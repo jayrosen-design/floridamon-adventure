@@ -290,12 +290,13 @@ export default class People {
   /** Shots, or a launch at the Cape: everything takes flight. */
   disturb(player, life, hour) {
     this.turn += 1;
-    if (this.boat && player.hero?.sea && this.turn % 2 && hour > 7 && hour < 20) { // it comes from the side and passes close by
+    if (this.boat && player.hero?.sea && (this.turn % 2 || this.place.open) && hour > 7 && hour < 20) { // it comes from the side and passes close by
       const a = player.yaw + (this.rnd() < 0.5 ? 1 : -1) * this.rnd.range(1.2, 1.9);
       this.trip = { x: player.x - Math.sin(a) * 85, z: Math.cos(a) * -85 + player.z, a, t: 0, sound: 0 };
       this.on('boat');
       return;
     }
+    if (this.place.open) return; // nobody hunts out here
     if (this.place.launch) {
       this.launch = { t: 0 };
       const d = 1700;

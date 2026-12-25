@@ -38,9 +38,9 @@ def build(id):
     j = json.dumps({'size': N, 'views': head, 'walks': [[[x - 256, y - 256] for x, y in l] for l in walks], 'decks': [[x - 256, y - 256, w, d] for x, y, w, d in decks]}).encode()
     raw = gzip.compress(struct.pack('<I', len(j)) + j + b''.join(parts.values()), 9, mtime=0); OUT.mkdir(parents=True, exist_ok=True); (OUT / f'{id}.txt').write_bytes(base64.b64encode(raw))
     # the colour of the land from the air, without the shadows, as a gentle tint round grey
-    C = nd.gaussian_filter(A[..., :3], (1.3, 1.3, 0)); mean = np.median(C[H > -.15], 0); tint = np.clip(128 * (.65 * (C / mean) + .35 * (C.mean(-1, keepdims=True) / mean.mean())) ** .7, 72, 148).astype('u1')
+    C = nd.gaussian_filter(A[..., :3], (1.3, 1.3, 0)); mean = np.median(C[H > -.15] if (H > -.15).any() else C.reshape(-1, 3), 0); tint = np.clip(128 * (.65 * (C / mean) + .35 * (C.mean(-1, keepdims=True) / mean.mean())) ** .7, 72, 148).astype('u1')
     Image.fromarray(tint).resize((256, 256), Image.LANCZOS).save(OUT / f'{id}.webp', quality=74, method=6)
-    w = H < 0; print(id, len(raw) // 1024, 'KB gz', (OUT / f'{id}.webp').stat().st_size // 1024, 'KB tint; trees', len(trees), 'over 6 m', (trees[:, 2] > 60).sum(), 'tallest', trees[:, 2].max() / 10, 'm; wet', w.mean().round(2), 'deepest', H.min().round(2), 'highest', H.max().round(2))
+    w = H < 0; print(id, len(raw) // 1024, 'KB gz', (OUT / f'{id}.webp').stat().st_size // 1024, 'KB tint; trees', len(trees), 'over 6 m', (trees[:, 2] > 60).sum(), 'tallest', trees[:, 2].max(initial=0) / 10, 'm; wet', w.mean().round(2), 'deepest', H.min().round(2), 'highest', H.max().round(2))
     v = lambda a, lo, hi: (np.clip((a - lo) / (hi - lo), 0, 1) * 255).astype('u1')
     one = np.stack([v(H, 0, 2), v(H, 0, 2) // 2 + v(-H, 0, 2) // 3 + 40, np.where(w, 255 - v(-H, 0, 3) // 2, 40)], -1); two = np.stack([v(tall, 0, 1), v(short, 0, 1), v(np.maximum(bare, mat), 0, 1)], -1); three = np.stack([v(shade, 0, 1)] * 3, -1)
     for x, y, t in trees: three[y, x] = (255, 80 if t > 60 else 220, 0)

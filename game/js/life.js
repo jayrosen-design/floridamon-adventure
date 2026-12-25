@@ -54,21 +54,26 @@ export default class Life {
   }
 
   /** Pond animals stay behind the dunes, beach animals in front of them. */
-  belongs(id, x) {
-    const { dune, marsh, beach } = this.place;
+  belongs(id, x, z) {
+    const { dune, marsh, beach, homes } = this.place;
+    if (homes) { // corals, seagrass or sand
+      if (homes.coral.includes(id)) return this.land.matAt(x, z) > 0.45;
+      if (homes.weed.includes(id)) return this.land.coverAt(x, z, 0) > 0.4;
+      return !homes.sand.includes(id) || this.land.coverAt(x, z, 2) > 0.6;
+    }
     return dune === undefined || (x < dune ? !beach.includes(id) : !marsh.includes(id));
   }
 
   arrive(s, player, from, to, group) {
     const { rnd, land } = this;
     const [lo, hi] = s.like;
-    const spot = s.kind === 'soar' ? { x: player.x + rnd.range(-to, to), z: player.z + rnd.range(-to, to), h: 0 } : land.find(rnd, player.x, player.z, from, to, (h, x) => h >= lo && h <= hi && this.belongs(s.id, x), 30)
-      ?? (s.kind === 'fish' ? land.find(rnd, player.x, player.z, from, to, (h, x) => h >= s.zone[0] && h <= s.zone[1] && this.belongs(s.id, x), 12) : null); // no shallows near: deep water will do
+    const spot = s.kind === 'soar' || (s.wings && this.place.open) ? { x: player.x + rnd.range(-to, to), z: player.z + rnd.range(-to, to), h: 0 } : land.find(rnd, player.x, player.z, from, to, (h, x, z) => h >= lo && h <= hi && this.belongs(s.id, x, z), 30)
+      ?? (s.kind === 'fish' ? land.find(rnd, player.x, player.z, from, to, (h, x, z) => h >= s.zone[0] && h <= s.zone[1] && this.belongs(s.id, x, z), 12) : null); // no shallows near: deep water will do
     if (!spot) return 0;
     let lead = null;
     let n = 0;
     for (let i = 0; i < group; i += 1) {
-      const at = i ? land.find(rnd, spot.x, spot.z, 0.2, 0.6 + s.far * 0.05 * Math.sqrt(group), (h) => h >= s.zone[0] && h <= s.zone[1], 10) : spot;
+      const at = i ? land.find(rnd, spot.x, spot.z, 0.2, 0.6 + s.far * 0.05 * Math.sqrt(group), (h) => (h >= s.zone[0] && h <= s.zone[1]) || (s.wings && this.place.open), 10) : spot;
       if (at) { const c = this.add(s, at.x, at.z); c.lead = lead; lead ??= c; n += 1; }
     }
     return n;
@@ -79,6 +84,7 @@ export default class Life {
     const c = { s, x, z, y: 0, h: land.height(x, z), yaw: rnd() * TAU, pitch: 0, roll: 0, bend: 0, v: 0, vy: 0, size: rnd.range(...s.size), state: 'idle', t: rnd() * 4, brain: rnd() * 0.5, food: rnd.range(0.3, 1), clip: 'idle', phase: rnd(), old: null, oldPhase: 0, mix: 0, tone: rnd.range(0.92, 1.08), glow: 0, flash: 0, air: false, alive: true, seed: rnd() * 100, goal: null, prey: null, ...more };
     c.y = this.level(c);
     if (s.kind === 'soar') { c.alt = rnd.range(...s.alt); c.y = c.alt; c.air = true; c.centre = { x: x + rnd.range(-20, 20), z: z + rnd.range(-20, 20) }; c.round = rnd() * TAU; c.wide = rnd.range(14, 34); c.spin = rnd() < 0.5 ? 1 : -1; }
+    if (s.wings && this.place.open) { c.air = true; this.takeOff(c); c.y = c.alt; } // nowhere to land: always on the wing
     if (s.kind === 'hawk') Object.assign(c, this.twig(x, z), { food: rnd.range(0.5, 1), v: 0 });
     if (s.kind === 'flit') { c.air = true; c.y = Math.max(c.h, 0) + rnd.range(0.2, 1); }
     this.all.push(c);

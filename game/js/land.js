@@ -100,7 +100,8 @@ export default class Land {
           const x = (i + 0.1 + rnd() * 0.8) * p.gap - HALF;
           const z = (j + 0.1 + rnd() * 0.8) * p.gap - HALF;
           const roll = rnd();
-          const [s, turn, tone] = [rnd.range(...p.size), rnd() * 6.2832, rnd()];
+          const [s, turn, t] = [rnd.range(...p.size), p.turn ? rnd.range(...p.turn) : rnd() * 6.2832, rnd()];
+          const tone = p.dead?.(x, z) > t ? 2 + t : t; // over 2: a dead coral, overgrown
           if (Math.abs(x) < HALF - 1 && Math.abs(z) < HALF - 1) {
             const h = this.height(x, z);
             const cell = Math.floor(z + HALF) * SIZE + Math.floor(x + HALF);

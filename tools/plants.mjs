@@ -8,6 +8,7 @@ import { dequantize } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import sharp from 'sharp';
 import { Matrix4, Vector3 } from 'three';
+import coral from './corals.mjs';
 import GARDEN from './garden.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -135,6 +136,13 @@ async function convert(id) {
   const own = path.join(here, 'sculpt/out', `${id}.glb`); // made for this game
   const doc = await io.read(existsSync(own) ? own : path.join(models, `${id}.glb`));
   await doc.transform(dequantize());
+  const raw = { raw: { width: TILE, height: TILE, channels: 3 } };
+  if (cfg.solid || cfg.press) {
+    const made = await coral(doc, cfg);
+    const [rgb, alpha] = await spread(await sharp(made.rgba, { raw: { width: TILE, height: TILE, channels: 4 } }).png().toBuffer());
+    if (cfg.solid) alpha.fill(255);
+    return pack(id, { ...made, solid: Boolean(cfg.solid), tall: false }, [{ input: rgb, ...raw, left: 0, top: 0 }, { input: alpha, ...raw, left: TILE, top: 0 }]);
+  }
   const parts = {};
   doc.getRoot().listNodes().filter((n) => n.getMesh()).forEach((node) => {
     const m = new Matrix4().fromArray(node.getWorldMatrix());
@@ -149,6 +157,14 @@ async function convert(id) {
   [bark, leaf].forEach(({ p }) => { for (let i = 0; i < p.length; i += 3) { top = Math.max(top, p[i + 1]); wide = Math.max(wide, Math.hypot(p[i], p[i + 2])); } });
   const tall = top > 3.5;
   const bodies = [cfg.near, cfg.mid].map((t) => build(bark, leaf, t, top, tall, cfg.stems ?? 0.25));
+  const [rgb, alpha] = await spread(leaf.material.getBaseColorTexture().getImage());
+  const layers = [{ input: rgb, ...raw, left: 0, top: 0 }, { input: alpha, ...raw, left: TILE, top: 0 }];
+  if (parts.bark) layers.push({ input: await sharp(bark.material.getBaseColorTexture().getImage()).removeAlpha().resize(TILE, TILE, { fit: 'fill' }).raw().toBuffer(), ...raw, left: TILE * 2, top: 0 });
+  return pack(id, { bodies, top, wide, tall, bark: Boolean(parts.bark) }, layers);
+}
+
+/** Writes two bodies and the pictures they share. */
+async function pack(id, { bodies, top, wide, tall, bark = false, solid }, layers) {
   const reach = Math.max(top, wide) * 1.05;
   const uvs = bodies.flatMap((b) => b.uv).reduce((m, v) => Math.max(m, Math.abs(v)), 1);
   const q = { pos: [], nrm: [], uv: [], index: [] };
@@ -169,10 +185,6 @@ async function convert(id) {
     body.forEach((v) => q.index.push(v));
     return { v: [v0, unique], i: [i0, body.length] };
   });
-  const [rgb, alpha] = await spread(leaf.material.getBaseColorTexture().getImage());
-  const raw = { raw: { width: TILE, height: TILE, channels: 3 } };
-  const layers = [{ input: rgb, ...raw, left: 0, top: 0 }, { input: alpha, ...raw, left: TILE, top: 0 }];
-  if (parts.bark) layers.push({ input: await sharp(bark.material.getBaseColorTexture().getImage()).removeAlpha().resize(TILE, TILE, { fit: 'fill' }).raw().toBuffer(), ...raw, left: TILE * 2, top: 0 });
   await sharp({ create: { width: TILE * layers.length, height: TILE, channels: 3, background: '#000' } }).composite(layers).webp({ quality: 80 }).toFile(path.join(out, `${id}.webp`));
 
   const streams = [];
@@ -183,7 +195,7 @@ async function convert(id) {
   add('nrm', Int8Array.from(q.nrm), 4, 'ATTRIBUTES');
   add('uv', Int16Array.from(q.uv), 4, 'ATTRIBUTES');
   add('index', Uint32Array.from(q.index), 4, 'TRIANGLES');
-  const head = JSON.stringify({ id, top: Number(top.toFixed(3)), wide: Number(wide.toFixed(3)), reach: Number(reach.toFixed(5)), uvs, bark: Boolean(parts.bark), tall, lods, views });
+  const head = JSON.stringify({ id, top: Number(top.toFixed(3)), wide: Number(wide.toFixed(3)), reach: Number(reach.toFixed(5)), uvs, bark, solid, tall, lods, views });
   const text = Buffer.from(head + ' '.repeat((4 - (Buffer.byteLength(head) % 4)) % 4));
   const size = Buffer.alloc(4);
   size.writeUInt32LE(text.length);

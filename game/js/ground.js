@@ -66,8 +66,11 @@ export function patch(cells, skirt) {
 export default class Ground {
   constructor(place, pictures) {
     const { ground, grass } = place;
+    const { bed } = ground; // the floor of a clear sea: sand, reef rock and the ground under seagrass, each as a colour
     const material = surface({
+      defines: bed ? { BED: 1 } : {},
       uniforms: {
+        ...(bed && { uSandy: { value: new THREE.Vector3(...bed.sand) }, uRock: { value: new THREE.Vector3(...bed.rock) }, uWeed: { value: new THREE.Vector3(...bed.weed) } }),
         tTurf: { value: pictures.grass }, tSoil: { value: pictures.soil }, tGravel: { value: pictures.gravel },
         uDry: { value: new THREE.Vector3(...ground.dry) }, uSand: { value: ground.sand }, uMossy: { value: new THREE.Vector3(...ground.moss) },
         uTurf: { value: new THREE.Vector3(...grass.turf) }, uLowG: { value: new THREE.Vector3(...grass.low) }, uHighG: { value: new THREE.Vector3(...grass.high) }, uTallG: { value: grass.tall }, uGrassFar: U.uGrassFar ??= { value: 100 },
@@ -94,6 +97,9 @@ export default class Ground {
         uniform sampler2D tTurf, tSoil, tGravel;
         uniform vec3 uDry, uMossy, uTurf, uLowG, uHighG;
         uniform float uSand;
+        #ifdef BED
+        uniform vec3 uSandy, uRock, uWeed;
+        #endif
         float lum0(vec3 c) { return dot(c, vec3(0.3, 0.6, 0.1)); }
         void main() {
           #ifdef CAST
@@ -126,11 +132,26 @@ export default class Ground {
           float sea = uSwell * smoothstep(20.0, 50.0, vP.x);
           float line = 0.10 + (mid.r - 0.5) * 0.16;
           float wet = 1.0 - smoothstep(line - 0.10, line + 0.16, vP.y);
+          #ifdef BED
+          vec3 stone = mix(texture(tGravel, q * 0.83).rgb, texture(tGravel, mat2(0.8, 0.6, -0.6, 0.8) * q * 0.31).rgb, 0.45);
+          float rough = clamp(lum0(stone) * 1.4 + (texture(uNoise, q * 0.47).g - 0.5) * 1.3, 0.0, 1.2);
+          float pale = smoothstep(0.38, 0.62, cover.b + (rough - 0.5) * 0.7);
+          float weed = smoothstep(0.15, 0.6, cover.r + (rough - 0.5) * 0.5);
+          // ripple marks lie across the swell
+          float mark = sin(q.x * 9.0 + q.y * 1.4 + big.g * 26.0 + mid.r * 9.0);
+          vec3 rock = uRock * (0.25 + rough * 1.6) * mix(vec3(1.0), vec3(1.25, 0.86, 0.98), smoothstep(0.50, 0.66, mid.g)) * mix(vec3(1.0), vec3(0.62, 0.72, 0.42), smoothstep(0.44, 0.62, texture(uNoise, q * 0.19).r));
+          vec3 floor1 = mix(rock, uSandy * (0.86 + 0.14 * grain.a + 0.07 * mark + 0.16 * (mid.g - 0.5)), pale);
+          c = mix(c, mix(floor1, uWeed * (0.6 + rough * 0.8), weed) * seen, wet);
+          #else
           c = mix(c, mix(mud, sand * 0.62, max(sea, uSand * 0.75)), wet);
+          #endif
           float puddle = uWet * smoothstep(0.52, 0.66, mid.r + 0.1) * (1.0 - uSand);
           c *= 1.0 - 0.35 * uWet * (1.0 - wet);
           // small lumps from the light and dark of the pictures
           float bump = (grain.g - 0.5) * 0.5 + (mid.g - 0.5) * 0.9;
+          #ifdef BED
+          bump += mark * 0.10 * pale + rough * 3.0 * (1.0 - pale) * (1.0 - weed);
+          #endif
           n = normalize(n + vec3(dFdx(bump), 0.0, dFdy(bump)) * 0.8 / (1.0 + far * 0.2));
           float under = clamp(1.0 - cover.r * 0.55 * (1.0 - vTop), 0.3, 1.0) * (1.0 - cover.a * 0.35);
           vec3 tops = mix(uLowG, uHighG, clamp(0.35 + (mid.r - 0.5) * 1.4 + (big.r - 0.5), 0.0, 1.0)) * (0.8 + grain.g * 0.4) * seen;

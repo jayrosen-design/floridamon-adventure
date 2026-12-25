@@ -176,6 +176,8 @@ vec3 veil(vec3 c, vec3 p) {
 /** Leaves and blades in the wind: how far a spot is pushed, for a stiffness of 0 (still) to 1. */
 export const WIND = /* glsl */`
 vec3 windAt(vec3 p, float free) {
+  // under the sea the swell pushes everything to and fro
+  if (p.y < -0.4 && uSwell > 0.01) { float s = sin(uTime * 0.95 + p.x * 0.09 + p.z * 0.03) + 0.35 * sin(uTime * 1.7 + p.x * 0.31 + p.z * 0.23); return vec3(0.75, -0.2 * abs(s), 0.18) * s * uSwell * free; }
   float gust = texture(uNoise, p.xz * 0.012 - uWind.xy * uWind.w * 0.012).r;
   float s = uWind.z * (0.35 + gust * 1.3);
   float w = sin(uTime * 2.1 + p.x * 0.6 + p.z * 0.5) * 0.5 + sin(uTime * 4.7 + p.x * 1.9 - p.z * 1.4) * 0.22;

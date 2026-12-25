@@ -13,7 +13,7 @@ export default class Grass {
     const { grass } = place;
     const [d0, d1, d2] = this.reach;
     (U.uGrassFar ??= { value: 0 }).value = d2;
-    const count = Math.round((CELL * CELL * quality.grass.dense) / 16) * 16;
+    const count = Math.round((CELL * CELL * quality.grass.dense * (grass.thick ?? 1)) / 16) * 16;
     this.material = surface({
       side: THREE.DoubleSide,
       uniforms: { uReach: { value: new THREE.Vector3(d0, d1, d2) }, uLowG: { value: new THREE.Vector3(...grass.low) }, uHighG: { value: new THREE.Vector3(...grass.high) }, uTurf: { value: new THREE.Vector3(...grass.turf) }, uSize: { value: new THREE.Vector2(grass.tall, grass.short) } },
