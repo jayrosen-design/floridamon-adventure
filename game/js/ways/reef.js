@@ -51,7 +51,7 @@ function step(life, c, dt) {
   let y = s.hang ? sea - lerp(...s.hang, swing) : c.h + lerp(...s.hover, swing);
   if (c.state === 'hunt' && c.prey) ({ y } = c.prey);
   else if (still) y = low;
-  else if (c.state === 'graze') y = low + tall * 0.35;
+  else if (c.state === 'graze') y = s.flat ? low : low + tall * 0.35;
   else if (c.state === 'flee' && s.sight < 4) y = c.h + 0.25;
   if (s.breathes) { c.breath = (c.breath ?? c.seed) + dt; const k = Math.sin(c.breath * 0.13); if (k > 0.86) { y = lerp(y, sea, smooth(0.86, 0.96, k)); if (!c.blew && k > 0.985) { c.blew = true; life.on('blow', c); } } else c.blew = false; } // up for air every 50 seconds
   const top = s.breathes ? sea - tall * 0.2 : sea - 0.2 - tall * 0.6;
@@ -60,7 +60,7 @@ function step(life, c, dt) {
   const den = s.den && c.v < 0.05; // the eel shows its head, the rest of it stays in the reef
   if (den) c.y = damp(c.y, c.h - 0.04, 4, dt);
   let pitch = -clamp((y - c.y) * 0.8, -0.4, 0.4);
-  if (den) pitch = -0.5; else if (c.state === 'graze' && !life.has(c, 'eat')) pitch = 0.45 + 0.2 * Math.sin(life.time * 5 + c.seed); else if (still || s.flat) pitch = 0;
+  if (den) pitch = -0.5; else if (c.state === 'graze' && !s.flat && !life.has(c, 'eat')) pitch = 0.45 + 0.2 * Math.sin(life.time * 5 + c.seed); else if (still || s.flat) pitch = 0;
   c.pitch = damp(c.pitch, pitch, 5, dt);
   if (s.flat && c.y < low + 0.15) life.lean(c, dt); else c.roll = damp(c.roll, 0, 4, dt);
   life.step(c, dt * (fast ? 1.5 : 1), fast);
