@@ -25,7 +25,7 @@ export default class Life {
     this.stats = { eaten: 0, born: 0 };
     this.meals = {}; // how often each kind fed another
     this.hour = 8;
-    this.empty = new Map(); // flowers the player drank from, and when they are full again
+    this.empty = new Map(); // flowers the player drank from and leaves it ate, and when they are full again
     this.full = (f) => !(this.empty.get(f.key) > this.time);
   }
 
@@ -267,6 +267,7 @@ export default class Life {
   /** One animal becomes another's meal. */
   eaten(p, by) {
     p.alive = false;
+    if (p.leaves) { this.empty.set(p.key, this.time + p.again); return; } // plants grow again
     const i = this.all.indexOf(p);
     if (i >= 0) this.all.splice(i, 1);
     const f = this.byId[p.s.id];
