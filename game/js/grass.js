@@ -1,0 +1,158 @@
+// Grass blade by blade, lit at the corners of each blade so that thousands of overlapping pixels stay cheap. Each square of 8 m holds the same blades; far away fewer are drawn, and wider, so nothing pops.
+import * as THREE from 'three';
+import { LIGHT, PUSH, surface, U } from './light.js';
+import { random } from './util.js';
+
+const CELL = 8;
+const LEVELS = [[1, 3], [0.25, 2], [0.0625, 1]]; // share of the blades, bends in a blade
+
+export default class Grass {
+  constructor(place, land, quality) {
+    this.land = land;
+    this.reach = quality.grass.reach;
+    const { grass } = place;
+    const [d0, d1, d2] = this.reach;
+    (U.uGrassFar ??= { value: 0 }).value = d2;
+    const count = Math.round((CELL * CELL * quality.grass.dense) / 16) * 16;
+    this.material = surface({
+      side: THREE.DoubleSide,
+      uniforms: { uReach: { value: new THREE.Vector3(d0, d1, d2) }, uLowG: { value: new THREE.Vector3(...grass.low) }, uHighG: { value: new THREE.Vector3(...grass.high) }, uTurf: { value: new THREE.Vector3(...grass.turf) }, uSize: { value: new THREE.Vector2(grass.tall, grass.short) } },
+      vertex: /* glsl */`
+        ${PUSH}
+        attribute vec4 blade; // where in the square, turn, rank
+        attribute vec2 cell;
+        uniform vec3 uReach, uLowG, uHighG, uTurf;
+        uniform vec2 uSize;
+        centroid varying vec3 vC;
+        varying vec3 vRoot;
+        float hash1(float n) { return fract(sin(n) * 43758.5453); }
+        ${LIGHT}
+        void main() {
+          vec2 f = vec2(hash1(cell.x * 0.37 + cell.y * 1.71), hash1(cell.x * 2.13 - cell.y * 0.53));
+          vec2 q = blade.xy;
+          if (f.x > 0.5) q.x = ${CELL}.0 - q.x;
+          if (f.y > 0.5) q = q.yx;
+          vec2 root = cell + q;
+          float rank = blade.w;
+          float id = hash1(rank * 91.7 + f.x * 7.0);
+          float id2 = hash1(rank * 47.1 + f.y * 13.0);
+          vec4 cover = textureLod(uCover, mapAt(root), 0.0);
+          float ground = landAt(root);
+          float d = distance(vec3(root.x, ground, root.y), cameraPosition);
+          float keep = d < uReach.x ? mix(1.0, 0.25, smoothstep(uReach.x * 0.45, uReach.x, d)) : d < uReach.y ? mix(0.25, 0.0625, smoothstep(uReach.x, uReach.y, d)) : 0.0625;
+          float on = smoothstep(keep, keep * 0.8, rank) * smoothstep(uReach.z, uReach.z * 0.8, d);
+          float isTall = step(id, cover.r * 1.05 - 0.04);
+          float isShort = (1.0 - isTall) * step(id2, cover.g * 1.1 - 0.05);
+          float tone = textureLod(uNoise, root * 0.07, 0.0).r;
+          float tall = isTall * uSize.x * (0.45 + 0.75 * id2) * (0.75 + tone * 0.5) + isShort * uSize.y * (0.35 + 0.95 * id) * (0.6 + tone * 0.8);
+          tall *= on * (1.0 - cover.a * 0.45);
+          tall *= 1.0 - 0.9 * inWay(vec3(root.x, max(ground, uGap.y) + min(tall, 0.3) * 0.5, root.y));
+          if (tall < 0.02) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+          float t = position.y;
+          float wide = (isTall > 0.5 ? 0.0058 : 0.0040) / sqrt(keep) * (1.0 + 0.6 * id) * (d > uReach.x ? 1.35 : 1.0);
+          wide = max(wide, d * 0.00085) * smoothstep(0.12, 0.5, d);
+          float a = blade.z + f.x * 6.28;
+          vec2 side = vec2(cos(a), sin(a));
+          vec2 lean = vec2(-side.y, side.x) * (isTall > 0.5 ? 0.20 : 0.42) * (0.4 + id);
+          vec3 p = vec3(root.x, ground - 0.02, root.y);
+          p.xz += side * position.x * wide * (1.0 - t * t * 0.92) + lean * t * t * tall;
+          p.y += t * tall * (1.0 - 0.16 * dot(lean, lean) * t);
+          p += windAt(vec3(root.x, ground, root.y), t * t * tall * 0.62);
+          p += pushAt(vec3(root.x, ground, root.y), tall) * t;
+          p.y = max(p.y, ground + 0.004 * t);
+          vec3 n = normalize(vec3(lean.x * 0.7 - side.y * position.x * 0.5, 1.0, lean.y * 0.7 + side.x * position.x * 0.5));
+          vec3 top = isTall > 0.5 ? mix(uHighG, uHighG * vec3(0.72, 0.92, 0.62), id) : uTurf * (0.8 + 0.5 * id2);
+          top = mix(top, vec3(0.52, 0.42, 0.22), step(0.86, id2) * 0.75 * isTall);
+          top = mix(top, vec3(0.30, 0.17, 0.07), isTall * step(0.72, id) * smoothstep(0.80, 0.94, t));
+          vec3 c = mix(isTall > 0.5 ? uLowG : uTurf * 0.45, top, smoothstep(0.0, 0.85, t)) * (0.72 + tone * 0.55) * tintAt(root, 0.7);
+          vec3 at = vec3(root.x, ground + tall * 0.6, root.y);
+          float bright = shadowAt(at, vec3(0.0, 1.0, 0.0)) * cloudShade(root);
+          float ao = mix(0.30, 1.0, smoothstep(0.0, 0.8, t));
+          c = shade(c, n, p, 0.55, 0.35 * t, ao, 0.5 * t, bright * mix(0.45, 1.0, t));
+          vC = veil(c, p);
+          vRoot = p;
+          gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+        }`,
+      fragment: 'centroid varying vec3 vC; varying vec3 vRoot; void main() { if (vRoot.y < uClip) discard; gl_FragColor = vec4(vC, 1.0); }',
+    });
+    this.group = new THREE.Group();
+    this.levels = LEVELS.map(([share, bends], level) => {
+      const n = Math.max(1, Math.round(count * share));
+      const rnd = random(77);
+      const per = bends * 2 + 1;
+      const pos = new Float32Array(n * per * 3);
+      const blade = new Float32Array(n * per * 4);
+      const index = [];
+      for (let i = 0, k = 0; i < n; i += 1) {
+        const b = [rnd() * CELL, rnd() * CELL, rnd() * 6.2832, (i + 0.5) / count];
+        for (let s = 0; s < per; s += 1, k += 1) {
+          const row = Math.floor(s / 2);
+          pos[k * 3] = s === per - 1 ? 0 : (s % 2) * 2 - 1;
+          pos[k * 3 + 1] = row / bends;
+          blade.set(b, k * 4);
+        }
+        const o = i * per;
+        for (let r = 0; r < bends - 1; r += 1) index.push(o + r * 2, o + r * 2 + 1, o + r * 2 + 2, o + r * 2 + 1, o + r * 2 + 3, o + r * 2 + 2);
+        index.push(o + per - 3, o + per - 2, o + per - 1);
+      }
+      const g = new THREE.InstancedBufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      g.setAttribute('blade', new THREE.BufferAttribute(blade, 4));
+      g.setIndex(index);
+      const most = [40, 220, 900][level];
+      const cells = new THREE.InstancedBufferAttribute(new Float32Array(most * 2), 2).setUsage(THREE.DynamicDrawUsage);
+      g.setAttribute('cell', cells);
+      const mesh = new THREE.Mesh(g, this.material);
+      mesh.frustumCulled = false;
+      this.group.add(mesh);
+      return { mesh, cells, most, n: 0 };
+    });
+    this.box = new THREE.Box3();
+    this.grow = place.grass.tall;
+    this.known = new Map();
+  }
+
+  /** Does any grass grow in this square? */
+  grows(x, z) {
+    const key = `${x},${z}`;
+    let v = this.known.get(key);
+    if (v === undefined) {
+      v = 0;
+      for (let b = 0.5; b < CELL; b += 1.75) for (let a = 0.5; a < CELL; a += 1.75) if (this.land.coverAt(x + a, z + b, 0) > 0.05 || this.land.coverAt(x + a, z + b, 1) > 0.06) v = 1;
+      const h = this.land.height(x + CELL / 2, z + CELL / 2);
+      v = v ? h + 10 : 0;
+      if (this.known.size > 9000) this.known.clear();
+      this.known.set(key, v);
+    }
+    return v;
+  }
+
+  fill(eye, frustum) {
+    const [d0, d1, d2] = this.reach;
+    this.levels.forEach((l) => { l.n = 0; }); // eslint-disable-line no-param-reassign
+    const r = Math.ceil(d2 / CELL);
+    const [cx, cz] = [Math.floor(eye.x / CELL), Math.floor(eye.z / CELL)];
+    for (let j = -r; j <= r; j += 1) {
+      for (let i = -r; i <= r; i += 1) {
+        const [x, z] = [(cx + i) * CELL, (cz + j) * CELL];
+        const [dx, dz] = [Math.max(x - eye.x, 0, eye.x - x - CELL), Math.max(z - eye.z, 0, eye.z - z - CELL)];
+        const flat = dx * dx + dz * dz;
+        if (flat < d2 * d2) {
+          const g = this.grows(x, z);
+          if (g) {
+            const h = g - 10;
+            this.box.min.set(x - 0.5, h - 0.8, z - 0.5);
+            this.box.max.set(x + CELL + 0.5, h + this.grow * 1.6 + 0.6, z + CELL + 0.5);
+            if (frustum.intersectsBox(this.box)) {
+              const up = Math.max(0, eye.y - h - 1);
+              const d = Math.sqrt(flat + up * up);
+              const l = this.levels[d < d0 ? 0 : d < d1 ? 1 : 2]; // eslint-disable-line no-nested-ternary
+              if (l.n < l.most && d < d2) { l.cells.array[l.n * 2] = x; l.cells.array[l.n * 2 + 1] = z; l.n += 1; }
+            }
+          }
+        }
+      }
+    }
+    this.levels.forEach(({ mesh, cells, n }) => { mesh.geometry.instanceCount = n; mesh.visible = n > 0; cells.clearUpdateRanges(); cells.addUpdateRange(0, n * 2); cells.needsUpdate = true; }); // eslint-disable-line no-param-reassign
+  }
+}

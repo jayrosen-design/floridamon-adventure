@@ -1,0 +1,91 @@
+// The last step: glow round bright things, shafts of sun, colours like film, and the wobble under water.
+import * as THREE from 'three';
+import { U } from './light.js';
+
+const flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+const vertexShader = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+const LEVELS = 4;
+
+function pass(fragmentShader, uniforms, extra = {}) {
+  const material = new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms, depthTest: false, depthWrite: false, blending: THREE.NoBlending, ...extra });
+  const scene = new THREE.Scene();
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
+  mesh.frustumCulled = false;
+  scene.add(mesh);
+  return { scene, u: uniforms };
+}
+
+export default class Post {
+  constructor(renderer, quality) {
+    this.renderer = renderer;
+    this.quality = quality;
+    const small = () => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+    this.main = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: quality.samples });
+    this.down = Array.from({ length: LEVELS }, small);
+    this.up = Array.from({ length: LEVELS - 1 }, small);
+    this.shafts = small();
+    const v = (value) => ({ value });
+    this.bright = pass(`uniform sampler2D tMap; uniform vec2 texel; uniform float floor1; varying vec2 vUv;
+      vec3 at(vec2 o) { return min(texture2D(tMap, vUv + o * texel).rgb, vec3(10.0)); }
+      void main() { vec3 c = (at(vec2(-1.0, -1.0)) + at(vec2(1.0, -1.0)) + at(vec2(-1.0, 1.0)) + at(vec2(1.0, 1.0))) * 0.25; float b = max(c.r, max(c.g, c.b)); if (floor1 > 0.0) c *= smoothstep(floor1, floor1 * 2.6, b); gl_FragColor = vec4(c, 1.0); }`, { tMap: v(null), texel: v(new THREE.Vector2()), floor1: v(0) });
+    this.widen = pass(`uniform sampler2D tMap, tBase; uniform vec2 texel; varying vec2 vUv;
+      vec3 at(float x, float y) { return texture2D(tMap, vUv + vec2(x, y) * texel).rgb; }
+      void main() { vec3 c = at(-2.0, 0.0) + at(2.0, 0.0) + at(0.0, -2.0) + at(0.0, 2.0) + (at(-1.0, -1.0) + at(1.0, -1.0) + at(-1.0, 1.0) + at(1.0, 1.0)) * 2.0; gl_FragColor = vec4(c / 12.0 + texture2D(tBase, vUv).rgb, 1.0); }`, { tMap: v(null), tBase: v(null), texel: v(new THREE.Vector2()) });
+    this.rays = pass(`uniform sampler2D tMap; uniform vec2 sun; varying vec2 vUv;
+      void main() { vec2 way = (sun - vUv) / 20.0; vec2 uv = vUv + way * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); vec3 lit = vec3(0.0); float keep = 1.0;
+        for (int i = 0; i < 20; i += 1) { vec3 c = texture2D(tMap, uv).rgb; float o = length(uv - sun); lit += min(c, vec3(4.0)) * keep * exp(-o * o * 6.0); keep *= 0.94; uv += way; }
+        gl_FragColor = vec4(lit / 12.0, 1.0); }`, { tMap: v(null), sun: v(new THREE.Vector2()) });
+    this.finish = pass(`uniform sampler2D tMap, tBloom, tShafts; uniform float bloom, beam, uTime, uUnder, hurt, blink, sleepy; uniform vec2 aspect; uniform vec3 tint; varying vec2 vUv;
+      vec3 film(vec3 x) { x *= 0.80; return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+      void main() {
+        vec2 uv = vUv;
+        if (uUnder > 0.5) uv += vec2(sin(uv.y * 14.0 + uTime * 1.7), cos(uv.x * 11.0 + uTime * 1.3)) * 0.0028;
+        vec2 o = uv - 0.5;
+        float edge = dot(o, o);
+        vec3 c = texture2D(tMap, uv).rgb;
+        c += texture2D(tBloom, uv).rgb * bloom;
+        c += texture2D(tShafts, uv).rgb * beam;
+        c *= 1.0 - smoothstep(0.16, 0.75, edge) * 0.42;
+        c = film(c * tint);
+        c = pow(c, vec3(1.0 / 2.2));
+        float g = dot(c, vec3(0.3, 0.59, 0.11));
+        c = mix(vec3(g), c, 1.13);
+        c = mix(c, c * c * (3.0 - 2.0 * c), 0.22);
+        c = mix(c, vec3(0.62, 0.05, 0.02), hurt * smoothstep(0.05, 0.42, edge) * 0.7);
+        // eyelids
+        float lid = smoothstep(0.0, 0.06, abs(vUv.y - 0.5) * 2.0 - (1.0 - blink) * 1.35 + 0.18 * (1.0 - cos((vUv.x - 0.5) * 3.0)));
+        c *= 1.0 - lid * step(0.001, blink);
+        c += (fract(sin(dot(gl_FragCoord.xy + fract(uTime) * 61.7, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.022;
+        gl_FragColor = vec4(c, 1.0);
+      }`, { tMap: v(this.main.texture), tBloom: v(this.up[0].texture), tShafts: v(this.shafts.texture), bloom: v(0.5), beam: v(0), uTime: U.uTime, uUnder: U.uUnder, hurt: v(0), blink: v(0), sleepy: v(0), aspect: v(new THREE.Vector2()), tint: v(new THREE.Vector3(1, 1, 1)) });
+    this.sun = new THREE.Vector3();
+  }
+
+  resize(w, h) {
+    if (this.w === w && this.h === h) return;
+    Object.assign(this, { w, h });
+    const at = (t, k) => t.setSize(Math.max(2, Math.round(w / k)), Math.max(2, Math.round(h / k)));
+    at(this.main, 1);
+    this.down.forEach((t, i) => at(t, 2 ** (i + 2)));
+    this.up.forEach((t, i) => at(t, 2 ** (i + 2)));
+    at(this.shafts, 6);
+  }
+
+  run(p, target) { this.renderer.setRenderTarget(target); this.renderer.render(p.scene, flat); }
+
+  render(camera) {
+    const { bright, widen, rays, finish, down, up } = this;
+    let from = this.main;
+    down.forEach((t, i) => { bright.u.tMap.value = from.texture; bright.u.texel.value.set(0.5 / from.width * (i ? 1 : 2), 0.5 / from.height * (i ? 1 : 2)); bright.u.floor1.value = i ? 0 : 0.95; this.run(bright, t); from = t; });
+    let last = down[LEVELS - 1];
+    for (let i = LEVELS - 2; i >= 0; i -= 1) { widen.u.tMap.value = last.texture; widen.u.tBase.value = down[i].texture; widen.u.texel.value.set(0.6 / last.width, 0.6 / last.height); this.run(widen, up[i]); last = up[i]; }
+    const s = this.sun.copy(U.uDisk.value);
+    const ahead = s.dot(new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion));
+    s.multiplyScalar(1000).add(camera.position).project(camera);
+    const near = Math.max(0, 1 - Math.max(Math.abs(s.x), Math.abs(s.y)) * 0.55);
+    const beam = ahead > 0.1 && U.uDisk.value.y > -0.03 && this.quality.shafts ? near * 0.42 * (1 - U.uCloud.value * 0.8) * (1 - U.uUnder.value) : 0;
+    finish.u.beam.value = beam;
+    if (beam > 0.01) { rays.u.tMap.value = down[0].texture; rays.u.sun.value.set(s.x * 0.5 + 0.5, s.y * 0.5 + 0.5); this.run(rays, this.shafts); }
+    this.run(finish, null);
+  }
+}

@@ -1,0 +1,152 @@
+// The ground: squares that get larger with distance, shaped by the height map, coloured by what covers them.
+import * as THREE from 'three';
+import { surface, U } from './light.js';
+
+const CELLS = 16;
+
+/** Splits the world into squares, small ones near the eye. Used for the land and for the water. */
+export class Tiles {
+  constructor(geometry, material, most = 420) {
+    this.most = most;
+    this.data = new Float32Array(most * 3);
+    const g = new THREE.InstancedBufferGeometry();
+    g.index = geometry.index;
+    g.setAttribute('position', geometry.attributes.position);
+    this.attr = new THREE.InstancedBufferAttribute(this.data, 3).setUsage(THREE.DynamicDrawUsage);
+    g.setAttribute('tile', this.attr);
+    this.mesh = new THREE.Mesh(g, material);
+    this.mesh.frustumCulled = false;
+    this.box = new THREE.Box3();
+    this.min = 16;
+    this.fine = 1.5;
+  }
+
+  /** wanted(x, z, size): false leaves a square out. */
+  fill(eye, frustum, { root = 2048, low = -6, high = 9, wanted = null } = {}) {
+    let n = 0;
+    const { data, box, most, min, fine } = this;
+    const add = (x, z, size) => {
+      box.min.set(x, low, z);
+      box.max.set(x + size, high, z + size);
+      if (!frustum.intersectsBox(box)) return;
+      const dx = Math.max(x - eye.x, 0, eye.x - x - size);
+      const dz = Math.max(z - eye.z, 0, eye.z - z - size);
+      const d = Math.hypot(dx, dz, Math.max(0, eye.y - high));
+      if (size > min && d < size * fine) { const h = size / 2; add(x, z, h); add(x + h, z, h); add(x, z + h, h); add(x + h, z + h, h); return; }
+      if ((wanted && !wanted(x, z, size)) || n >= most) return;
+      data[n * 3] = x; data[n * 3 + 1] = z; data[n * 3 + 2] = size;
+      n += 1;
+    };
+    const s = root / 2;
+    const [cx, cz] = [Math.round(eye.x / 512) * 512, Math.round(eye.z / 512) * 512];
+    add(cx - s, cz - s, s); add(cx, cz - s, s); add(cx - s, cz, s); add(cx, cz, s);
+    this.mesh.geometry.instanceCount = n;
+    this.attr.clearUpdateRanges();
+    this.attr.addUpdateRange(0, n * 3);
+    this.attr.needsUpdate = true;
+    this.mesh.visible = n > 0;
+    return n;
+  }
+}
+
+/** A flat square of cells; y is 1 on the skirt that hides the gaps between large and small squares. */
+export function patch(cells, skirt) {
+  const p = [];
+  const index = [];
+  const pad = skirt ? 1 : 0;
+  const n = cells + 1 + pad * 2;
+  for (let j = 0; j < n; j += 1) for (let i = 0; i < n; i += 1) { const [a, b] = [Math.min(cells, Math.max(0, i - pad)), Math.min(cells, Math.max(0, j - pad))]; p.push(a / cells, a !== i - pad || b !== j - pad ? 1 : 0, b / cells); }
+  for (let j = 0; j < n - 1; j += 1) for (let i = 0; i < n - 1; i += 1) { const a = j * n + i; index.push(a, a + n, a + 1, a + 1, a + n, a + n + 1); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+  g.setIndex(index);
+  return g;
+}
+
+export default class Ground {
+  constructor(place, pictures) {
+    const { ground, grass } = place;
+    const material = surface({
+      uniforms: {
+        tTurf: { value: pictures.grass }, tSoil: { value: pictures.soil }, tGravel: { value: pictures.gravel },
+        uDry: { value: new THREE.Vector3(...ground.dry) }, uSand: { value: ground.sand }, uMossy: { value: new THREE.Vector3(...ground.moss) },
+        uTurf: { value: new THREE.Vector3(...grass.turf) }, uLowG: { value: new THREE.Vector3(...grass.low) }, uHighG: { value: new THREE.Vector3(...grass.high) }, uTallG: { value: grass.tall }, uGrassFar: U.uGrassFar ??= { value: 100 },
+      },
+      vertex: /* glsl */`
+        attribute vec3 tile;
+        uniform float uTallG, uGrassFar;
+        varying vec3 vP;
+        varying float vTop;
+        void main() {
+          vec2 q = tile.xy + position.xz * tile.z;
+          float h = landAt(q);
+          // beyond the last blades the land itself rises to the height of the grass
+          float tall = textureLod(uCover, mapAt(q), 0.0).r;
+          float far = smoothstep(uGrassFar * 0.75, uGrassFar * 1.15, distance(q, cameraPosition.xz));
+          vTop = tall * far;
+          h += tall * far * uTallG * 0.62;
+          vP = vec3(q.x, h, q.y);
+          gl_Position = projectionMatrix * viewMatrix * vec4(vP.x, h - position.y * tile.z * 0.07, vP.z, 1.0);
+        }`,
+      fragment: /* glsl */`
+        varying vec3 vP;
+        varying float vTop;
+        uniform sampler2D tTurf, tSoil, tGravel;
+        uniform vec3 uDry, uMossy, uTurf, uLowG, uHighG;
+        uniform float uSand;
+        float lum0(vec3 c) { return dot(c, vec3(0.3, 0.6, 0.1)); }
+        void main() {
+          #ifdef CAST
+          gl_FragColor = vec4(1.0);
+          #else
+          if (vP.y < uClip) discard;
+          vec2 q = vP.xz;
+          float e = 0.5;
+          vec3 n = normalize(vec3(landAt(q - vec2(e, 0.0)) - landAt(q + vec2(e, 0.0)), 2.0 * e, landAt(q - vec2(0.0, e)) - landAt(q + vec2(0.0, e))));
+          vec4 cover = texture(uCover, mapAt(q));
+          vec4 big = texture(uNoise, q * 0.013);
+          vec4 mid = texture(uNoise, q * 0.071);
+          float far = distance(cameraPosition, vP);
+          // the same picture at two sizes and angles never looks tiled
+          vec3 turf = mix(texture(tTurf, q * 0.55).rgb, texture(tTurf, mat2(0.8, 0.6, -0.6, 0.8) * q * 0.13).rgb, 0.45);
+          vec3 soil = mix(texture(tSoil, q * 0.62).rgb, texture(tSoil, mat2(0.8, 0.6, -0.6, 0.8) * q * 0.17).rgb, 0.4);
+          soil = mix(soil, vec3(lum0(soil)) * vec3(1.06, 1.0, 0.88), 0.6);
+          vec4 grain = texture(uNoise, q * 1.7);
+          vec3 sand = vec3(0.40, 0.355, 0.285) * (0.86 + 0.20 * mid.g + 0.10 * grain.a) * (1.0 - 0.10 * smoothstep(0.45, 0.7, texture(uNoise, q * vec2(0.11, 0.42)).r));
+          vec3 bare = mix(soil * uDry * 1.15, sand, clamp(uSand * 0.9 + (big.g - 0.5) * 0.4 * step(0.01, uSand), 0.0, 1.0));
+          float lum = dot(turf, vec3(0.3, 0.6, 0.1));
+          vec3 lawn = mix(uTurf, uLowG * 1.6, 0.35) * (0.35 + lum * 2.0) * mix(vec3(1.0), vec3(1.22, 1.06, 0.75), smoothstep(0.4, 0.7, big.r));
+          float green = clamp(max(cover.g, cover.r * 0.8) + (mid.r - 0.5) * 0.7, 0.0, 1.0) * (1.0 - cover.a * 0.4);
+          vec3 seen = tintAt(q, 0.7);
+          vec3 c = mix(bare, lawn, smoothstep(0.25, 0.65, green)) * seen;
+          // leaf litter under the trees
+          c = mix(c, mix(soil, vec3(lum0(soil)), 0.45) * vec3(0.60, 0.52, 0.40) * (0.6 + mid.g * 0.6), smoothstep(0.25, 0.8, cover.a) * (1.0 - uSand * 0.6) * 0.8);
+          c = mix(c, uMossy * (0.4 + lum), smoothstep(0.5, 0.8, mid.r) * smoothstep(0.3, 0.9, cover.a) * 0.35);
+          vec3 mud = mix(vec3(0.075, 0.062, 0.036), vec3(0.115, 0.112, 0.055), mid.r) * (0.55 + dot(soil, vec3(1.2)) );
+          float sea = uSwell * smoothstep(20.0, 50.0, vP.x);
+          float line = 0.10 + (mid.r - 0.5) * 0.16;
+          float wet = 1.0 - smoothstep(line - 0.10, line + 0.16, vP.y);
+          c = mix(c, mix(mud, sand * 0.62, max(sea, uSand * 0.75)), wet);
+          float puddle = uWet * smoothstep(0.52, 0.66, mid.r + 0.1) * (1.0 - uSand);
+          c *= 1.0 - 0.35 * uWet * (1.0 - wet);
+          // small lumps from the light and dark of the pictures
+          float bump = (grain.g - 0.5) * 0.5 + (mid.g - 0.5) * 0.9;
+          n = normalize(n + vec3(dFdx(bump), 0.0, dFdy(bump)) * 0.8 / (1.0 + far * 0.2));
+          float under = clamp(1.0 - cover.r * 0.55 * (1.0 - vTop), 0.3, 1.0) * (1.0 - cover.a * 0.35);
+          vec3 tops = mix(uLowG, uHighG, clamp(0.35 + (mid.r - 0.5) * 1.4 + (big.r - 0.5), 0.0, 1.0)) * (0.8 + grain.g * 0.4) * seen;
+          // from above, a field of blades hides the ground
+          float over = cover.r * smoothstep(9.0, 46.0, far) * 0.85;
+          c = mix(c, tops * mix(0.75, 1.0, vTop), clamp(max(vTop * 1.4, over), 0.0, 1.0));
+          float bright = shadowAt(vP, n) * cloudShade(q);
+          float shiny = max(wet * 0.8 * step(-0.02, vP.y), max(puddle, uWet * 0.3));
+          c = shade(c, n, vP, mix(0.8, 0.28, shiny), 0.25 + shiny, under, 0.0, bright);
+          gl_FragColor = vec4(veil(c, vP), 1.0);
+          #endif
+        }`,
+    });
+    this.tiles = new Tiles(patch(CELLS, true), material);
+    this.mesh = this.tiles.mesh;
+  }
+
+  fill(eye, frustum) { return this.tiles.fill(eye, frustum); }
+}

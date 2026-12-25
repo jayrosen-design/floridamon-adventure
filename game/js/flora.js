@@ -1,0 +1,397 @@
+// Trees and plants: full bodies close by, light ones further off, and flat pictures of trees (taken as the level loads) far away.
+import * as THREE from 'three';
+import { CHUNK, SIZE } from './land.js';
+import { openPack, openPixels } from './load.js';
+import { PUSH, surface, U } from './light.js';
+
+const TILE = 512;
+const VIEWS = 8;
+const SHOT = 256; // pixels of one flat picture
+const HALF = SIZE / 2;
+
+const DITHER = 'float dither(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }';
+const PLANT_VERTEX = /* glsl */`
+  ${PUSH}
+  attribute vec4 pos4, nrm4;
+  attribute vec2 uv2;
+  attribute vec4 inst; // where, size
+  attribute vec4 more; // turn, tone, share drawn, 1 when it floats
+  uniform float uReachP, uUvs, uLayer, uTop, uBare, uSoft;
+  varying vec3 vP, vN, vUv3;
+  varying vec4 vX; // shade, leaf, tone, share
+  void main() {
+    float leaf = step(0.5, nrm4.w);
+    vec3 p = pos4.xyz * uReachP * inst.w;
+    float c = cos(more.x), s = sin(more.x);
+    mat3 turn = mat3(c, 0.0, -s, 0.0, 1.0, 0.0, s, 0.0, c);
+    p = turn * p;
+    vec3 n = turn * nrm4.xyz;
+    float t = clamp(pos4.y * uReachP / uTop, 0.0, 1.0);
+    vec3 root = inst.xyz;
+    #ifndef BAKE
+    float tall = uTop * inst.w;
+    // whole plant sways, leaves tremble
+    float bend = uSoft * t * t * tall * 0.30;
+    p += windAt(root, bend) + leaf * windAt(root + p * 2.0, 0.045 * min(tall, 2.5)) * (0.3 + t);
+    if (tall < 3.0) p += pushAt(root, tall) * t * (1.0 - more.w);
+    if (more.w > 0.5) root.y += seaAt(root.xz, 1.0) + sin(uTime * 0.9 + root.x) * 0.006;
+    #endif
+    vP = root + p;
+    vN = n;
+    vUv3 = vec3(uv2 * uUvs, uLayer + (1.0 - leaf) * uBare);
+    vX = vec4(pos4.w, leaf, more.y, more.z);
+    gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0);
+  }`;
+const PLANT_FRAGMENT = /* glsl */`
+  precision highp sampler2DArray;
+  uniform sampler2DArray tPlants;
+  uniform float uThin;
+  uniform vec3 uTint;
+  varying vec3 vP, vN, vUv3;
+  varying vec4 vX;
+  ${DITHER}
+  #ifdef BAKE
+  layout(location = 1) out vec4 outNormal;
+  #endif
+  void main() {
+    vec4 t = texture(tPlants, vUv3);
+    if (vX.y > 0.5) {
+      // far leaves would thin out to nothing: strengthen their edges with distance
+      vec2 dx = dFdx(vUv3.xy) * ${TILE}.0, dy = dFdy(vUv3.xy) * ${TILE}.0;
+      float mip = max(0.0, 0.5 * log2(max(dot(dx, dx), dot(dy, dy))));
+      if (t.a < mix(0.40, 0.22 + 0.55 * dither(gl_FragCoord.xy + floor(vUv3.xy * 40.0)), clamp(mip * 0.45 - 0.3, 0.0, 1.0))) discard;
+    }
+    #if !defined(CAST) && !defined(BAKE)
+    if (vP.y < uClip || inWay(vP) > dither(gl_FragCoord.xy + 3.0)) discard;
+    #endif
+    #ifndef BAKE
+    if (vX.w < 0.995 && dither(gl_FragCoord.xy) > vX.w) discard;
+    #endif
+    #ifdef CAST
+    gl_FragColor = vec4(1.0);
+    #else
+    vec3 c = t.rgb * mix(vec3(1.0), uTint, vX.y);
+    c *= mix(vec3(0.86, 0.90, 0.84), vec3(1.12, 1.08, 1.0), vX.z);
+    #ifdef BAKE
+    gl_FragColor = vec4(c, 1.0);
+    outNormal = vec4(normalize(vN) * 0.5 + 0.5, vX.x);
+    #else
+    vec3 n = normalize(vN);
+    if (!gl_FrontFacing && vX.y < 0.5) n = -n;
+    if (vX.y < 0.5) { float up = dot(t.rgb, vec3(0.4)); n = normalize(n + vec3(dFdx(up), 0.0, dFdy(up)) * 0.5); }
+    // bark is darker and greener where the water has stood
+    if (vX.y < 0.5) c *= mix(vec3(0.42, 0.44, 0.32), vec3(1.0), smoothstep(0.02, 0.42, vP.y));
+    float bright = shadowAt(vP, n) * cloudShade(vP.xz);
+    c = shade(c, n, vP, 0.55, vX.y * 0.22 + uWet * 0.5, vX.x, vX.y * uThin, bright);
+    gl_FragColor = vec4(veil(c, vP), 1.0);
+    #endif
+    #endif
+  }`;
+
+export default class Flora {
+  static async open(place, land, quality, step = () => {}) {
+    const list = place.plants.map((p) => p.id);
+    const parts = await Promise.all(list.map(async (id) => {
+      const [pack, picture] = await Promise.all([openPack(`data/plants/${id}.txt`), openPixels(`data/plants/${id}.webp`)]);
+      step();
+      return { id, ...pack, picture };
+    }));
+    return new Flora(place, land, quality, parts);
+  }
+
+  constructor(place, land, quality, parts) {
+    Object.assign(this, { place, land, quality });
+    this.group = new THREE.Group();
+    this.casters = new THREE.Group();
+    this.texture = Flora.pictures(parts);
+    this.kinds = parts.map((part, i) => this.kind(part, i, place.plants[i]));
+    this.box = new THREE.Box3();
+    this.at = { x: 1e9, z: 1e9 };
+  }
+
+  /** All leaves and barks in one stack of pictures. */
+  static pictures(parts) {
+    const data = new Uint8Array(TILE * TILE * 4 * parts.length * 2);
+    parts.forEach(({ picture }, i) => {
+      const { data: d, width } = picture;
+      const bark = width > TILE * 2;
+      let o = i * 2 * TILE * TILE * 4;
+      const second = o + TILE * TILE * 4;
+      for (let y = 0; y < TILE; y += 1) {
+        for (let x = 0; x < TILE; x += 1, o += 4) {
+          const k = (y * width + x) * 4;
+          data[o] = d[k]; data[o + 1] = d[k + 1]; data[o + 2] = d[k + 2]; data[o + 3] = d[k + TILE * 4];
+          if (bark) { const b = k + TILE * 8; const q = second + (y * TILE + x) * 4; data[q] = d[b]; data[q + 1] = d[b + 1]; data[q + 2] = d[b + 2]; data[q + 3] = 255; }
+        }
+      }
+    });
+    const t = new THREE.DataArrayTexture(data, TILE, TILE, parts.length * 2);
+    Object.assign(t, { colorSpace: THREE.SRGBColorSpace, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true, anisotropy: 2, needsUpdate: true });
+    return t;
+  }
+
+  kind({ id, head, read }, i, rule) {
+    const [pos, nrm, uv, index] = [read('pos', Int16Array), read('nrm', Int8Array), read('uv', Int16Array), read('index', Uint32Array)];
+    const { top, tall } = head;
+    const soft = tall ? 0.10 : 0.55;
+    const uniforms = {
+      tPlants: { value: this.texture }, uReachP: { value: head.reach }, uUvs: { value: head.uvs }, uLayer: { value: i * 2 }, uTop: { value: top }, uBare: { value: 1 }, uSoft: { value: soft }, uThin: { value: tall ? 0.45 : 0.6 }, uTint: { value: new THREE.Vector3(1, 1, 1) },
+    };
+    const material = surface({ vertex: PLANT_VERTEX, fragment: PLANT_FRAGMENT, uniforms, side: THREE.DoubleSide });
+    const bodies = head.lods.map(({ v: [v0, vn], i: [i0, n] }) => ({
+      index: new THREE.BufferAttribute(vn < 65536 ? Uint16Array.from(index.subarray(i0, i0 + n)) : index.slice(i0, i0 + n), 1),
+      pos4: new THREE.BufferAttribute(pos.slice(v0 * 4, (v0 + vn) * 4), 4, true),
+      nrm4: new THREE.BufferAttribute(nrm.slice(v0 * 4, (v0 + vn) * 4), 4, true),
+      uv2: new THREE.BufferAttribute(uv.slice(v0 * 2, (v0 + vn) * 2), 2, true),
+    }));
+    const list = (body, most, mat, group) => {
+      const g = new THREE.InstancedBufferGeometry();
+      g.setIndex(body.index);
+      ['pos4', 'nrm4', 'uv2'].forEach((k) => g.setAttribute(k, body[k]));
+      const inst = new THREE.InstancedBufferAttribute(new Float32Array(most * 4), 4).setUsage(THREE.DynamicDrawUsage);
+      const more = new THREE.InstancedBufferAttribute(new Float32Array(most * 4), 4).setUsage(THREE.DynamicDrawUsage);
+      g.setAttribute('inst', inst);
+      g.setAttribute('more', more);
+      const mesh = new THREE.Mesh(g, mat);
+      mesh.frustumCulled = false;
+      group.add(mesh);
+      return { mesh, inst, more, most, n: 0 };
+    };
+    const q = this.quality.flora;
+    const nearTo = (tall ? 12 : 3.2 + top * 2.6) * q;
+    const midTo = (tall ? 36 : 11 + top * 17) * q;
+    const small = (rule?.gap ?? 3) < 3;
+    return {
+      id, head, uniforms, bodies, tall, top, nearTo, midTo, wide: head.wide, float: rule?.float ?? false,
+      near: list(bodies[0], tall ? 60 : small ? 420 : 160, material, this.group), // eslint-disable-line no-nested-ternary
+      mid: list(bodies[1], tall ? 260 : 1100, material, this.group),
+      cast: list(bodies[1], tall ? 160 : 260, material.cast(), this.casters),
+    };
+  }
+
+  /** Takes the flat pictures of every tree from eight sides. */
+  bake(renderer) {
+    const trees = this.kinds.filter((k) => k.tall);
+    this.trees = trees;
+    const target = new THREE.WebGLRenderTarget(SHOT * VIEWS, SHOT * trees.length, { count: 2, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, colorSpace: THREE.NoColorSpace });
+    target.textures.forEach((t) => { t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 2; }); // eslint-disable-line no-param-reassign
+    const camera = new THREE.OrthographicCamera(-1, 1, 1, 0, 0.1, 200);
+    const scene = new THREE.Scene();
+    const old = [renderer.getRenderTarget(), renderer.autoClear];
+    const colour = new THREE.Color();
+    renderer.getClearColor(colour);
+    const alpha = renderer.getClearAlpha();
+    renderer.autoClear = false;
+    renderer.setRenderTarget(target);
+    renderer.setClearColor(0x000000, 0);
+    renderer.clear();
+    this.frames = trees.map((k, row) => {
+      const side = Math.max(k.top, k.wide * 2) * 1.03;
+      const mat = new THREE.ShaderMaterial({ uniforms: { ...U, ...k.uniforms }, defines: { BAKE: 1 }, side: THREE.DoubleSide, vertexShader: k.near.mesh.material.vertexShader, fragmentShader: k.near.mesh.material.fragmentShader.replace('void main() {\n    vec4 t =', 'void main() {\n    vec4 t =') });
+      const g = new THREE.InstancedBufferGeometry();
+      g.setIndex(k.bodies[0].index);
+      ['pos4', 'nrm4', 'uv2'].forEach((n) => g.setAttribute(n, k.bodies[0][n]));
+      g.setAttribute('inst', new THREE.InstancedBufferAttribute(new Float32Array([0, 0, 0, 1]), 4));
+      g.setAttribute('more', new THREE.InstancedBufferAttribute(new Float32Array([0, 0.5, 1, 0]), 4));
+      g.instanceCount = 1;
+      const mesh = new THREE.Mesh(g, mat);
+      mesh.frustumCulled = false;
+      scene.add(mesh);
+      Object.assign(camera, { left: -side / 2, right: side / 2, top: side, bottom: 0 });
+      camera.updateProjectionMatrix();
+      for (let v = 0; v < VIEWS; v += 1) {
+        const a = (v / VIEWS) * Math.PI * 2;
+        camera.position.set(Math.sin(a) * 90, 0, Math.cos(a) * 90);
+        camera.lookAt(0, 0, 0);
+        target.viewport.set(v * SHOT, row * SHOT, SHOT, SHOT);
+        renderer.setRenderTarget(target);
+        renderer.render(scene, camera);
+      }
+      scene.remove(mesh);
+      mat.dispose();
+      return side;
+    });
+    renderer.setRenderTarget(old[0]);
+    renderer.autoClear = old[1]; // eslint-disable-line prefer-destructuring
+    renderer.setClearColor(colour, alpha);
+    this.flat(target);
+  }
+
+  flat(target) {
+    this.target = target;
+    const rows = this.trees.length;
+    const material = surface({
+      side: THREE.DoubleSide,
+      uniforms: { tShot: { value: target.textures[0] }, tBend: { value: target.textures[1] }, uFrom: { value: 36 * this.quality.flora } },
+      vertex: /* glsl */`
+        attribute vec4 inst; // where, size of the square
+        attribute vec4 more; // turn, tone, row, unused
+        uniform float uFrom;
+        varying vec3 vP;
+        varying vec4 vS; // picture place, two views
+        varying vec4 vM; // tone, blend, share, turn
+        void main() {
+          vec3 root = inst.xyz;
+          vec2 to = cameraPosition.xz - root.xz;
+          float d = length(to);
+          to /= max(d, 0.01);
+          vec3 side = vec3(to.y, 0.0, -to.x);
+          vP = root + side * (position.x - 0.5) * inst.w + vec3(0.0, position.y * inst.w, 0.0);
+          vP += windAt(root, position.y * position.y * inst.w * 0.02);
+          float a = (atan(to.x, to.y) - more.x) / 6.2831853 * ${VIEWS}.0;
+          float v0 = floor(a);
+          vS = vec4(position.x, position.y, mod(v0, ${VIEWS}.0), mod(v0 + 1.0, ${VIEWS}.0));
+          vM = vec4(more.y, a - v0, smoothstep(uFrom - 5.0, uFrom, d), more.x);
+          vRow = more.z;
+          gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0);
+          if (d < uFrom - 5.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+        }`.replace('void main', 'varying float vRow;\n        void main'),
+      fragment: /* glsl */`
+        uniform sampler2D tShot, tBend;
+        varying vec3 vP;
+        varying vec4 vS, vM;
+        varying float vRow;
+        ${DITHER}
+        void main() {
+          #ifdef CAST
+          gl_FragColor = vec4(1.0);
+          #else
+          if (vP.y < uClip || inWay(vP) > dither(gl_FragCoord.xy + 3.0)) discard;
+          float k = dither(gl_FragCoord.xy);
+          if (k > vM.z) discard;
+          // both nearest pictures, mixed
+          vec2 cell = vec2(${VIEWS}.0, ${rows}.0);
+          vec2 in1 = clamp(vS.xy, 0.004, 0.996);
+          vec2 dx = dFdx(vS.xy), dy = dFdy(vS.xy);
+          vec2 u0 = (vec2(vS.z, vRow) + in1) / cell, u1 = (vec2(vS.w, vRow) + in1) / cell;
+          vec4 t = mix(textureGrad(tShot, u0, dx / cell, dy / cell), textureGrad(tShot, u1, dx / cell, dy / cell), vM.y);
+          float mip = max(0.0, 0.5 * log2(max(dot(dx, dx), dot(dy, dy)) * ${SHOT * SHOT}.0));
+          if (t.a * (1.0 + mip * 0.35) < 0.36) discard;
+          vec4 b = mix(textureGrad(tBend, u0, dx / cell, dy / cell), textureGrad(tBend, u1, dx / cell, dy / cell), vM.y);
+          t.rgb /= max(t.a, 0.3);
+          b = b / max(t.a, 0.3);
+          vec3 n = normalize(b.xyz * 2.0 - 1.0);
+          float c0 = cos(vM.w), s0 = sin(vM.w);
+          n = vec3(c0 * n.x + s0 * n.z, n.y, -s0 * n.x + c0 * n.z);
+          vec3 c = t.rgb * mix(vec3(0.86, 0.90, 0.84), vec3(1.12, 1.08, 1.0), vM.x);
+          c = shade(c, n, vP, 0.8, 0.1, b.a * 0.85, 0.25, cloudShade(vP.xz) * 0.72);
+          gl_FragColor = vec4(veil(c, vP), 1.0);
+          #endif
+        }`,
+    });
+    const g = new THREE.InstancedBufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0], 3));
+    g.setIndex([0, 1, 2, 0, 2, 3]);
+    this.most = 14000;
+    this.flatInst = new THREE.InstancedBufferAttribute(new Float32Array(this.most * 4), 4).setUsage(THREE.DynamicDrawUsage);
+    this.flatMore = new THREE.InstancedBufferAttribute(new Float32Array(this.most * 4), 4).setUsage(THREE.DynamicDrawUsage);
+    g.setAttribute('inst', this.flatInst);
+    g.setAttribute('more', this.flatMore);
+    this.flats = new THREE.Mesh(g, material);
+    this.flats.frustumCulled = false;
+    this.group.add(this.flats);
+  }
+
+  /** Refills the far trees when the eye enters another chunk. */
+  far(eye) {
+    const [cx, cz] = [Math.floor((eye.x + HALF) / CHUNK), Math.floor((eye.z + HALF) / CHUNK)];
+    if (cx === this.at.x && cz === this.at.z) return;
+    this.at = { x: cx, z: cz };
+    const r = this.quality.far;
+    let n = 0;
+    const [a, b] = [this.flatInst.array, this.flatMore.array];
+    const row = this.kinds.map((k) => this.trees.indexOf(k));
+    for (let j = -r; j <= r; j += 1) {
+      for (let i = -r; i <= r; i += 1) {
+        const c = i * i + j * j <= r * r ? this.land.chunkAt(cx + i, cz + j) : null;
+        if (c) {
+          this.land.chunks[c.index].forEach((p) => {
+            const t = row[p.kind];
+            if (t < 0 || n >= this.most) return;
+            a.set([p.x * c.fx + c.ox, p.y, p.z * c.fz + c.oz, this.frames[t] * p.s], n * 4);
+            b.set([p.turn, p.tone, t, 0], n * 4);
+            n += 1;
+          });
+        }
+      }
+    }
+    this.flats.geometry.instanceCount = n;
+    [this.flatInst, this.flatMore].forEach((t) => { t.clearUpdateRanges(); t.addUpdateRange(0, n * 4); t.needsUpdate = true; }); // eslint-disable-line no-param-reassign
+  }
+
+  /** Lists the plants near the eye, and those whose shadows can fall into view. */
+  fill(eye, frustum, focus, shadowReach) {
+    this.far(eye);
+    const { kinds, box } = this;
+    kinds.forEach((k) => { k.near.n = 0; k.mid.n = 0; k.cast.n = 0; }); // eslint-disable-line no-param-reassign
+    const r = 3;
+    const [cx, cz] = [Math.floor((eye.x + HALF) / CHUNK), Math.floor((eye.z + HALF) / CHUNK)];
+    const put = (list, x, p, z, turn, share) => {
+      if (list.n >= list.most) return;
+      const o = list.n * 4;
+      const [a, b] = [list.inst.array, list.more.array];
+      a[o] = x; a[o + 1] = p.y; a[o + 2] = z; a[o + 3] = p.s;
+      b[o] = turn; b[o + 1] = p.tone; b[o + 2] = share; b[o + 3] = p.float ? 1 : 0;
+      list.n += 1; // eslint-disable-line no-param-reassign
+    };
+    for (let j = -r; j <= r; j += 1) {
+      for (let i = -r; i <= r; i += 1) {
+        const c = this.land.chunkAt(cx + i, cz + j);
+        if (c) {
+          const [x0, z0] = [(cx + i) * CHUNK - HALF, (cz + j) * CHUNK - HALF];
+          box.min.set(x0 - 6, -2, z0 - 6);
+          box.max.set(x0 + CHUNK + 6, 28, z0 + CHUNK + 6);
+          const seen = frustum.intersectsBox(box);
+          const shady = Math.hypot(Math.max(x0 - focus.x, 0, focus.x - x0 - CHUNK), Math.max(z0 - focus.z, 0, focus.z - z0 - CHUNK)) < shadowReach;
+          if (seen || shady) {
+            const list = this.land.chunks[c.index];
+            for (let q = 0; q < list.length; q += 1) {
+              const p = list[q];
+              const k = kinds[p.kind];
+              const [x, z] = [p.x * c.fx + c.ox, p.z * c.fz + c.oz];
+              const d = Math.hypot(x - eye.x, z - eye.z, k.tall ? 0 : eye.y - p.y);
+              const { turn } = p;
+              if (seen && d < k.midTo) {
+                let { s } = p;
+                let share = 1;
+                if (k.tall) share = Math.min(1, (k.midTo - d) / 5);
+                else if (d > k.midTo * 0.75) s *= (k.midTo - d) / (k.midTo * 0.25); // small plants shrink away
+                const at = s === p.s ? p : { ...p, s };
+                put(d < k.nearTo ? k.near : k.mid, x, at, z, turn, share);
+              }
+              if (shady && (k.tall || k.top > 0.7) && !k.float && Math.hypot(x - focus.x, z - focus.z) < shadowReach + k.top) put(k.cast, x, p, z, turn, 1);
+            }
+          }
+        }
+      }
+    }
+    kinds.forEach((k) => [k.near, k.mid, k.cast].forEach((l) => {
+      l.mesh.geometry.instanceCount = l.n; // eslint-disable-line no-param-reassign
+      l.mesh.visible = l.n > 0; // eslint-disable-line no-param-reassign
+      if (l.n) [l.inst, l.more].forEach((t) => { t.clearUpdateRanges(); t.addUpdateRange(0, l.n * 4); t.needsUpdate = true; }); // eslint-disable-line no-param-reassign
+    }));
+  }
+
+  /** Trees near a spot, for birds to perch and roost in: [x, y, z]. */
+  perch(rnd, x, z, reach) {
+    const [cx, cz] = [Math.floor((x + HALF) / CHUNK), Math.floor((z + HALF) / CHUNK)];
+    const r = Math.ceil(reach / CHUNK);
+    let best = null;
+    let far = reach;
+    for (let j = -r; j <= r; j += 1) {
+      for (let i = -r; i <= r; i += 1) {
+        const c = this.land.chunkAt(cx + i, cz + j);
+        if (c) {
+          this.land.chunks[c.index].forEach((p) => {
+            const k = this.kinds[p.kind];
+            if (!k.tall) return;
+            const [px, pz] = [p.x * c.fx + c.ox, p.z * c.fz + c.oz];
+            const d = Math.hypot(px - x, pz - z) * (0.7 + rnd() * 0.6);
+            if (d < far) { far = d; best = { x: px, y: p.y + k.top * p.s * 0.93, z: pz }; }
+          });
+        }
+      }
+    }
+    return best;
+  }
+}

@@ -1,0 +1,44 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><base href="/"><style>html,body{margin:0;height:100%;overflow:hidden}canvas{width:100%;height:100%;display:block}</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script></head><body><canvas id="c"></canvas>
+<script type="module">
+import * as THREE from 'three';
+import View, { QUALITY } from '/js/view.js';
+import { PLACES } from '/js/places.js';
+import { U } from '/js/light.js';
+window.err = [];
+const q = new URLSearchParams(location.search);
+const v = new View(document.getElementById('c'), QUALITY[q.get('q') ?? 'high']);
+window.v = v; window.U = U; window.THREE = THREE;
+const oldErr = console.error; 
+await v.open(PLACES[q.get('p') ?? 'everglades'], () => {});
+window.shot = async (o) => {
+  const { eye, at, hour = 10, cloud = 0.3, time = 5, fov = 58 } = o;
+  U.uTime.value = time; U.uWind.value.w = time;
+  U.uMist.value = o.mist ?? 0; U.uWet.value = o.wet ?? 0; U.uRain.value = o.rain ?? 0; U.uBow.value = o.bow ?? 0;
+  v.sky.set(hour, cloud);
+  v.camera.fov = fov;
+  const g = v.land.height(eye[0], eye[2]);
+  v.camera.position.set(eye[0], o.abs ? eye[1] : Math.max(g, 0) + eye[1], eye[2]);
+  const ga = v.land.height(at[0], at[2]);
+  v.camera.lookAt(at[0], o.abs ? at[1] : Math.max(ga, 0) + at[1], at[2]);
+  v.under = v.camera.position.y < 0;
+  v.look(new THREE.Vector3(at[0], ga, at[2]));
+  const all = o.animals ?? [];
+  await v.herd.open([...new Set(all.map((a) => a.id))]);
+  for (const a of all) if (a.level === 0) await v.herd.dress(a.id);
+  v.herd.begin();
+  for (const a of all) {
+    const k = v.herd.kinds[a.id]; const c = k.head.clips[a.clip ?? 'idle'];
+    const first = v.herd.pose(k, c, a.t ?? 0.3, c, 0, 0);
+    const y = a.y ?? Math.max(v.land.height(a.x, a.z), a.sink ?? -9) + (a.up ?? 0);
+    const e = new THREE.Euler(a.pitch ?? 0, a.yaw ?? 0, a.roll ?? 0, 'YXZ');
+    v.herd.add(k, first, { x: a.x, y, z: a.z, size: a.size ?? 1, q: new THREE.Quaternion().setFromEuler(e), bend: a.bend ?? 0, tone: 1, glow: a.glow ?? 0, level: a.level ?? 1, seen: true, cast: true });
+  }
+  v.herd.end();
+  v.draw(1/60);
+  const i = v.renderer.info; v.renderer.getContext().finish();
+  return { calls: i.render.calls, tris: i.render.triangles, programs: i.programs.length };
+};
+window.atlas = async () => { const t = v.flora.target; const w = t.width, h = t.height; const d = new Uint8Array(w * h * 4); await v.renderer.readRenderTargetPixelsAsync(t, 0, 0, w, h, d); const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); const im = g.createImageData(w, h); for (let i = 0; i < d.length; i += 4) { im.data[i] = Math.sqrt(d[i] / 255) * 255; im.data[i + 1] = Math.sqrt(d[i + 1] / 255) * 255; im.data[i + 2] = d[i + 3] < 128 ? 255 : Math.sqrt(d[i + 2] / 255) * 255; im.data[i + 3] = 255; } g.putImageData(im, 0, 0); return c.toDataURL('image/jpeg', 0.8); };
+window.ready = true;
+</script></body></html>

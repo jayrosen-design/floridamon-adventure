@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Floridamon Adventures</title>
+<meta name="author" content="jayrosen-design">
+<meta name="description" content="Floridamon Adventures is a 3D browser game and living model of wild Florida. Play as an alligator, a great blue heron or a pig frog in the Everglades, Paynes Prairie or Cape Canaveral, rebuilt from US survey data. Eat, hide, find a mate and sleep while weather, tides of day and night and a whole food chain go on around you.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f4c52">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+</head>
+<body data-view="title">
+<canvas id="world" aria-label="A living 3D model of a wild place in Florida"></canvas>
+<div class="photo" id="photo" aria-hidden="true"></div>
+<div class="shade" aria-hidden="true"></div>
+<div id="stick" hidden aria-hidden="true"><i></i></div>
+
+<div class="hud" id="hud" inert>
+  <div class="dial" id="dial" role="img" aria-label="Food">
+    <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="53"/><circle id="food" cx="60" cy="60" r="53" pathLength="100"/><circle class="thin" cx="60" cy="60" r="43"/><circle class="thin" id="rest" cx="60" cy="60" r="43" pathLength="100"/></svg>
+    <img id="face" alt="" width="76" height="76">
+  </div>
+  <p class="hearts" id="hearts" role="img" aria-label="3 of 3 lives"></p>
+  <p class="seen" id="seen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/><path class="slash" d="M4 4l16 16"/></svg><span id="seenText">Hidden</span></p>
+  <div class="goal" id="goal"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="14"/><circle id="goalRing" cx="18" cy="18" r="14" pathLength="100"/><path id="goalTick" d="M11 18.5l5 5 9-10"/></svg><p><b id="goalText"></b><span id="goalCount"></span></p></div>
+  <div class="clock" id="clock"><svg viewBox="0 0 100 40" aria-hidden="true"><path d="M8 34a42 42 0 0 1 84 0"/><circle id="orb" r="7" cx="8" cy="34"/></svg><p><b id="time">7:00</b><span id="sky">Clear</span></p></div>
+  <button class="round pause" id="pause" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
+  <div class="find" id="find" aria-hidden="true"><img id="findFace" alt="" width="56" height="56"><p><b id="findName"></b><span id="findLine"></span></p></div>
+  <button class="pill extra" id="extra" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span></span></button>
+  <button class="round second" id="second" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span></span></button>
+  <button class="round main" id="main" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span></span></button>
+  <div class="mark" id="mark" hidden aria-hidden="true"><i></i><b></b></div>
+  <div class="mark danger" id="danger" hidden aria-hidden="true"><i></i></div>
+  <p class="cheer" id="cheer" role="status"></p>
+  <p class="hint" id="hint" role="status"></p>
+</div>
+
+<main class="screen title" id="title">
+  <h1><span>Floridamon</span> <span>Adventures</span></h1>
+  <div class="foot">
+    <p class="lead">Live a day as a wild animal, in real places mapped from the air.</p>
+    <div class="row">
+      <button class="big" id="play" type="button">Play</button>
+      <button class="plain" id="openGuide" type="button">Field guide</button>
+      <button class="plain" id="openAbout" type="button">How real is it?</button>
+    </div>
+  </div>
+</main>
+
+<section class="screen map" id="map" aria-labelledby="mapTitle">
+  <header><button class="round" id="mapBack" type="button" aria-label="Back to the title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="mapTitle">Where do you want to live?</h2></header>
+  <div class="chart"><svg id="florida" viewBox="0 0 1000 957" aria-hidden="true"></svg><div id="pins"></div></div>
+  <ul id="places"></ul>
+</section>
+
+<section class="screen select" id="select" aria-labelledby="selectName">
+  <header><button class="round" id="selectBack" type="button" aria-label="Back to the map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><p id="selectPlace"></p></header>
+  <div class="about" id="card">
+    <h2 id="selectName"></h2><p class="sci" id="selectSci"></p>
+    <dl><div><dt>Size</dt><dd id="selectSize"></dd></div><div><dt>Eats</dt><dd id="selectEats"></dd></div><div><dt>Watch out for</dt><dd id="selectFears"></dd></div></dl>
+  </div>
+  <div class="pick"><div id="animals" role="group" aria-label="Choose your animal"></div><button class="big" id="go" type="button">Start</button></div>
+</section>
+
+<div class="loading" id="loading" role="status" hidden><p id="loadText">Loading</p><div class="bar"><i id="bar"></i></div></div>
+
+<dialog id="paused" aria-labelledby="pausedTitle">
+  <h1 id="pausedTitle">Paused</h1>
+  <div class="column">
+    <button class="big" id="resume" type="button" autofocus>Keep going</button>
+    <button class="plain" id="pausedGuide" type="button">Field guide</button>
+    <button class="plain" id="sound" type="button" aria-pressed="true">Sound on</button>
+    <button class="plain" id="restart" type="button">Start this day over</button>
+    <button class="plain" id="quit" type="button">Back to the map</button>
+  </div>
+  <p class="keys">Keys: WASD or arrows to move, Q and E to look, Space for the big button, Shift for the second, F to call or sleep, C to creep.</p>
+</dialog>
+
+<dialog id="day" class="report" closedby="none" aria-labelledby="dayTitle">
+  <h1 id="dayTitle" tabindex="-1" autofocus></h1><p id="dayLine"></p>
+  <h2>You ate</h2><div class="ate" id="dayAte"></div>
+  <h2>The food web round you</h2><ul class="web" id="dayWeb"></ul>
+  <div class="fact"><h2 id="factTitle"></h2><p id="factText"></p><p class="source" id="factSource"></p></div>
+  <div class="row"><button class="big" id="nextDay" type="button">Next day</button><button class="plain" id="dayQuit" type="button">Back to the map</button></div>
+</dialog>
+
+<dialog id="lost" class="report" closedby="none" aria-labelledby="lostTitle">
+  <h1 id="lostTitle" tabindex="-1" autofocus></h1><p id="lostLine"></p>
+  <div class="fact"><h2 id="lostFact"></h2><p id="lostText"></p><p class="source" id="lostSource"></p></div>
+  <div class="row"><button class="big" id="again" type="button">Live again</button><button class="plain" id="lostQuit" type="button">Back to the map</button></div>
+</dialog>
+
+<dialog id="guide" class="wide" aria-labelledby="guideTitle">
+  <header><h1 id="guideTitle">Field guide</h1><p id="guideLine"></p><button class="round" id="guideClose" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+  <div class="split"><div class="shelf" id="shelf" tabindex="0" role="region" aria-label="Animals"></div><article id="entry" tabindex="0"></article></div>
+</dialog>
+
+<dialog id="about" class="wide" aria-labelledby="aboutTitle">
+  <header><h1 id="aboutTitle">How real is it?</h1><button class="round" id="aboutClose" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+  <div class="text" id="aboutText" tabindex="0">
+    <h2>Three real places</h2>
+    <ul id="sites"></ul>
+    <h2>Measured</h2>
+    <p>Each world is a square of 512 by 512 metres at one metre detail. The ground comes from the elevation maps of the US Geological Survey (3DEP). Laser scans from planes (USGS lidar, 2017 and 2018) gave the place and height of the trees, and the shape of paths and boardwalks. Aerial photographs with near-infrared (USDA NAIP) show open water, floating plants and the colour of the land. The sea floor at the Cape comes from NOAA.</p>
+    <p>Sun and moon follow their true paths for each place on 21 May, with a full moon. In that season fireflies glow, kites hunt, frogs call and sea turtles come ashore.</p>
+    <h2>Estimated</h2>
+    <p>Lidar cannot tell one kind of tree from another, so the kinds were chosen by height and ground from what grows there. The depth of ponds and lagoon, the water level and the numbers of animals are estimates. There are more animals close together than on a real walk, days pass in minutes, and a frog sees prey from further off. Beyond the mapped square the land repeats as a mirror image. At the Cape, alligators, frogs and pond fish live in the fresh marshes behind the dunes. Here they use the lagoon shore, which in truth is salty.</p>
+    <h2>Animals</h2>
+    <p>Models, facts and voices come from Floridamon. Who eats whom follows its records. Every entry in the field guide names its source.</p>
+    <h2>Voices</h2>
+    <ul id="credits"></ul>
+    <h2>Made by</h2>
+    <p>Floridamon Adventures is a game by jayrosen-design.</p>
+  </div>
+</dialog>
+<noscript>Floridamon Adventures needs JavaScript and WebGL 2.</noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,223 @@
+// Draws every animal. All bones of all visible animals share one picture that the graphics card reads, so a whole marsh costs a few draw calls.
+import * as THREE from 'three';
+import { openPack, openPicture } from './load.js';
+import { surface } from './light.js';
+
+const ACROSS = 256; // bones in one row of the picture
+const ROWS = 32;
+
+const VERTEX = /* glsl */`
+  precision highp sampler2D;
+  attribute vec4 pos4, nrm4, joint, weight;
+  attribute vec2 uv2;
+  attribute vec4 inst; // where, size
+  attribute vec4 turn; // rotation
+  attribute vec4 rig; // first bone, bend, tone, glow
+  uniform sampler2D tBones;
+  uniform float uReachA;
+  varying vec3 vP, vN;
+  varying vec2 vUv2;
+  varying vec2 vR;
+  vec3 spin(vec4 q, vec3 v) { return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
+  void main() {
+    vec4 a = vec4(0.0), b = vec4(0.0), c = vec4(0.0);
+    for (int i = 0; i < 4; i += 1) {
+      float w = weight[i];
+      if (w <= 0.0) continue;
+      int k = int(rig.x + joint[i] + 0.5);
+      ivec2 t = ivec2((k & ${ACROSS - 1}) * 3, k >> 8);
+      a += texelFetch(tBones, t, 0) * w;
+      b += texelFetch(tBones, t + ivec2(1, 0), 0) * w;
+      c += texelFetch(tBones, t + ivec2(2, 0), 0) * w;
+    }
+    vec4 p = vec4(pos4.xyz * uReachA, 1.0);
+    vec3 q = vec3(dot(a, p), dot(b, p), dot(c, p));
+    vec3 n = vec3(dot(a.xyz, nrm4.xyz), dot(b.xyz, nrm4.xyz), dot(c.xyz, nrm4.xyz));
+    // the body curves into its turns
+    float z = q.z / uReachA;
+    float g = rig.y * z;
+    float cs = cos(g), sn = sin(g);
+    q.x = cs * q.x + sn * q.z * 0.5;
+    n.xz = vec2(cs * n.x + sn * n.z, cs * n.z - sn * n.x);
+    vP = inst.xyz + spin(turn, q * inst.w);
+    vN = spin(turn, normalize(n));
+    vUv2 = uv2;
+    vR = rig.zw;
+    gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0);
+  }`;
+const FRAGMENT = /* glsl */`
+  uniform sampler2D tSkin;
+  uniform vec2 uGloss; // roughness, shine
+  uniform float uNight; // light of its own (fireflies)
+  varying vec3 vP, vN;
+  varying vec2 vUv2;
+  varying vec2 vR;
+  #ifdef BUMPS
+  uniform sampler2D tBumps;
+  #endif
+  void main() {
+    vec4 t = texture(tSkin, vUv2);
+    #ifdef CUT
+    if (t.a < 0.5) discard;
+    #endif
+    #ifdef CAST
+    gl_FragColor = vec4(1.0);
+    #else
+    if (vP.y < uClip) discard;
+    vec3 n = normalize(vN);
+    #ifdef CUT
+    if (!gl_FrontFacing) n = -n;
+    #endif
+    #ifdef BUMPS
+    vec3 b = texture(tBumps, vUv2).xyz * 2.0 - 1.0;
+    vec3 px = dFdx(vP), py = dFdy(vP);
+    vec2 ux = dFdx(vUv2), uy = dFdy(vUv2);
+    vec3 r1 = cross(py, n), r2 = cross(n, px);
+    vec3 tx = r1 * ux.x + r2 * uy.x, ty = r1 * ux.y + r2 * uy.y;
+    float k = inversesqrt(max(max(dot(tx, tx), dot(ty, ty)), 1e-12));
+    n = normalize(tx * k * b.x + ty * k * b.y + n * b.z);
+    #endif
+    vec3 c = t.rgb * vR.x;
+    float bright = shadowAt(vP, n) * cloudShade(vP.xz);
+    float wet = max(uWet * 0.5, smoothstep(0.05, -0.02, vP.y));
+    vec3 plain = c;
+    c = shade(c * (1.0 - 0.18 * wet), n, vP, mix(uGloss.x, 0.35, wet), uGloss.y + wet * 0.8, 1.0, 0.0, bright);
+    if (!(dot(c, vec3(1.0)) < 90.0) || min(c.r, min(c.g, c.b)) < 0.0) c = plain * uUp; // a triangle seen edge on has no direction
+    c += t.rgb * uNight;
+    // a soft rim marks what is within reach
+    vec3 e = normalize(cameraPosition - vP);
+    c += max(vR.y, 0.0) * (pow(1.0 - max(dot(n, e), 0.0), 2.0) * vec3(1.5, 1.1, 0.35) + 0.10 * vec3(1.0, 0.8, 0.3)) * (0.35 + uDay);
+    c = mix(c, vec3(0.9, 0.12, 0.05) * (0.3 + uDay), max(-vR.y, 0.0) * 0.6);
+    // at night the animal you play stands out a little from the dark
+    float mine = (1.0 - uDay) * (1.0 - uUnder) * smoothstep(uGap.w * 14.0, uGap.w * 5.0, distance(vP, uGap.xyz));
+    c += mine * (plain * 0.34 + vec3(0.10, 0.14, 0.22) * pow(1.0 - max(dot(n, e), 0.0), 2.0));
+    gl_FragColor = vec4(veil(c, vP), 1.0);
+    #endif
+  }`;
+
+export default class Herd {
+  constructor() {
+    this.group = new THREE.Group();
+    this.casters = new THREE.Group();
+    this.data = new Float32Array(ACROSS * 3 * ROWS * 4);
+    this.bones = new THREE.DataTexture(this.data, ACROSS * 3, ROWS, THREE.RGBAFormat, THREE.FloatType);
+    this.bones.needsUpdate = true;
+    this.kinds = {};
+    this.used = 0;
+    this.q = new THREE.Quaternion();
+  }
+
+  async open(ids, step = () => {}) {
+    await Promise.all(ids.map(async (id) => { if (!this.kinds[id]) { this.kinds[id] = await this.kind(id); step(); } }));
+  }
+
+  /** Lets go of animals another place does not need. */
+  keep(ids) {
+    Object.keys(this.kinds).filter((id) => !ids.includes(id)).forEach((id) => {
+      const k = this.kinds[id];
+      [...k.lods, k.cast].forEach((l) => { l.mesh.geometry.dispose(); l.mesh.removeFromParent(); });
+      k.pictures.forEach((t) => t.dispose());
+      delete this.kinds[id];
+    });
+  }
+
+  async kind(id) {
+    const { head, read } = await openPack(`data/animals/${id}.txt`);
+    const skin = await openPicture(`data/animals/${id}.webp`);
+    const [pos, nrm, uv, joint, weight, index, poses] = [read('pos', Int16Array), read('nrm', Int8Array), read('uv', Uint16Array), read('joint', Uint8Array), read('weight', Uint8Array), read('index', Uint32Array), read('poses', Int16Array)];
+    const defines = head.cut ? { CUT: 1 } : {};
+    const swims = /gar|bass|gill|mosquito|mullet|ray|dolphin|manatee|loggerhead|frog|alligator|softshell|cottonmouth/.test(id);
+    const uniforms = { tBones: { value: this.bones }, uReachA: { value: head.reach }, tSkin: { value: skin }, uGloss: { value: new THREE.Vector2(Math.max(0.32, head.rough), swims ? 0.9 : 0.35) }, uNight: { value: 0 } };
+    const side = head.cut ? THREE.DoubleSide : THREE.FrontSide;
+    const material = surface({ vertex: VERTEX, fragment: FRAGMENT, uniforms, defines, side });
+    const pictures = [skin];
+    const lods = head.lods.map((l, i) => this.body(l, { pos, nrm, uv, joint, weight, index }, material, this.group, [60, 60, 90][i + (head.hero ? 0 : 1)]));
+    const cast = this.body(head.lods.at(-1), { pos, nrm, uv, joint, weight, index }, material.cast(), this.casters, 90);
+    const kind = { id, head, poses, lods, cast, material, uniforms, pictures, hero: head.hero, side, defines };
+    return kind;
+  }
+
+  /** Sharp pictures for the animal you play as. */
+  async dress(id) {
+    const k = this.kinds[id];
+    if (!k?.hero || k.dressed) return;
+    k.dressed = true;
+    const [skin, bumps] = await Promise.all([openPicture(`data/animals/${id}_hero.webp`), openPicture(`data/animals/${id}_bumps.webp`, { colour: false })]);
+    k.pictures.push(skin, bumps);
+    k.lods[0].mesh.material = surface({ vertex: VERTEX, fragment: FRAGMENT, uniforms: { ...k.uniforms, tSkin: { value: skin }, tBumps: { value: bumps } }, defines: { ...k.defines, BUMPS: 1 }, side: k.side });
+  }
+
+  body({ v: [v0, vn], i: [i0, n] }, a, material, group, most) {
+    const g = new THREE.InstancedBufferGeometry();
+    const cut = (s, size) => s.slice(v0 * size, (v0 + vn) * size);
+    g.setAttribute('pos4', new THREE.BufferAttribute(cut(a.pos, 4), 4, true));
+    g.setAttribute('nrm4', new THREE.BufferAttribute(cut(a.nrm, 4), 4, true));
+    g.setAttribute('uv2', new THREE.BufferAttribute(cut(a.uv, 2), 2, true));
+    g.setAttribute('joint', new THREE.BufferAttribute(cut(a.joint, 4), 4));
+    g.setAttribute('weight', new THREE.BufferAttribute(cut(a.weight, 4), 4, true));
+    g.setIndex(new THREE.BufferAttribute(Uint16Array.from(a.index.subarray(i0, i0 + n)), 1));
+    const lists = ['inst', 'turn', 'rig'].map((name) => { const t = new THREE.InstancedBufferAttribute(new Float32Array(most * 4), 4).setUsage(THREE.DynamicDrawUsage); g.setAttribute(name, t); return t; });
+    const mesh = new THREE.Mesh(g, material);
+    mesh.frustumCulled = false;
+    mesh.visible = false;
+    group.add(mesh);
+    return { mesh, lists, most, n: 0 };
+  }
+
+  begin() {
+    this.used = 0;
+    Object.values(this.kinds).forEach((k) => { k.lods.forEach((l) => { l.n = 0; }); k.cast.n = 0; }); // eslint-disable-line no-param-reassign
+  }
+
+  /** Writes one animal's bones: clip a at time ta, blended with clip b. Returns the number of its first bone. */
+  pose(k, a, ta, b, tb, mix) {
+    const { head, poses } = k;
+    const n = head.bones.length;
+    if (this.used + n > ACROSS * ROWS) return -1;
+    const first = this.used;
+    this.used += n;
+    const { data } = this;
+    const { frames } = head;
+    const at = (clip, t) => { const f = Math.min(1, Math.max(0, t)) * clip.n; const i = Math.min(clip.n - 1, Math.floor(f)); return [clip.at + i, f - i]; };
+    const [fa, ka] = at(a, ta);
+    const [fb, kb] = mix > 0.001 ? at(b, tb) : [0, 0];
+    const turn = 2 / 32767;
+    const move = head.far / 32767;
+    for (let j = 0; j < n; j += 1) {
+      const o = (Math.floor((first + j) / ACROSS) * ACROSS * 3 + ((first + j) % ACROSS) * 3) * 4;
+      const pa = (j * frames + fa) * 12;
+      const pb = (j * frames + fb) * 12;
+      for (let c = 0; c < 12; c += 1) {
+        let v = poses[pa + c] * (1 - ka) + poses[pa + 12 + c] * ka;
+        if (mix > 0.001) v += (poses[pb + c] * (1 - kb) + poses[pb + 12 + c] * kb - v) * mix;
+        data[o + c] = v * (c % 4 === 3 ? move : turn);
+      }
+    }
+    return first;
+  }
+
+  /** Adds an animal to this frame. level: 0 full (played), 1 near, 2 far; cast: does it throw a shadow in view? */
+  add(k, first, { x, y, z, size, q, bend = 0, tone = 1, glow = 0, level, seen, cast }) {
+    const put = (l) => {
+      if (l.n >= l.most) return;
+      const o = l.n * 4;
+      const [i, t, r] = l.lists;
+      i.array[o] = x; i.array[o + 1] = y; i.array[o + 2] = z; i.array[o + 3] = size;
+      t.array[o] = q.x; t.array[o + 1] = q.y; t.array[o + 2] = q.z; t.array[o + 3] = q.w;
+      r.array[o] = first; r.array[o + 1] = bend; r.array[o + 2] = tone; r.array[o + 3] = glow;
+      l.n += 1; // eslint-disable-line no-param-reassign
+    };
+    if (seen) put(k.lods[k.hero ? level : Math.max(0, level - 1)]);
+    if (cast) put(k.cast);
+  }
+
+  end() {
+    this.count = 0;
+    Object.values(this.kinds).forEach((k) => [...k.lods, k.cast].forEach((l) => {
+      l.mesh.visible = l.n > 0; // eslint-disable-line no-param-reassign
+      l.mesh.geometry.instanceCount = l.n; // eslint-disable-line no-param-reassign
+      if (l.n) l.lists.forEach((t) => { t.clearUpdateRanges(); t.addUpdateRange(0, l.n * 4); t.needsUpdate = true; }); // eslint-disable-line no-param-reassign
+    }));
+    this.bones.needsUpdate = true;
+  }
+}

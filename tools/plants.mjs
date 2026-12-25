@@ -1,0 +1,196 @@
+// node tools/plants.mjs [id ...]   Turns Floridamon's plants into game/data/plants/<id>.txt (two bodies) and <id>.webp (leaf colours, leaf shapes and bark, side by side).
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { NodeIO } from '@gltf-transform/core';
+import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
+import { dequantize } from '@gltf-transform/functions';
+import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
+import sharp from 'sharp';
+import { Matrix4, Vector3 } from 'three';
+import GARDEN from './garden.mjs';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const models = path.join(process.env.FLORIDAMON ?? path.join(here, '../../floridamon'), 'public/models');
+const out = path.join(here, '../game/data/plants');
+mkdirSync(out, { recursive: true });
+await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready, MeshoptSimplifier.ready]);
+const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
+const TILE = 512;
+
+function random(seed) { let s = seed; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; }
+
+function read(prim, matrix) {
+  const get = (name, n) => { const a = prim.getAttribute(name); const r = new Float32Array(a.getCount() * n); const e = []; for (let i = 0; i < a.getCount(); i += 1) { a.getElement(i, e); for (let k = 0; k < n; k += 1) r[i * n + k] = e[k]; } return r; };
+  const p = get('POSITION', 3);
+  const n = get('NORMAL', 3);
+  const v = new Vector3();
+  for (let i = 0; i < p.length; i += 3) { v.fromArray(p, i).applyMatrix4(matrix).toArray(p, i); v.fromArray(n, i).transformDirection(matrix).toArray(n, i); }
+  return { p, n, uv: get('TEXCOORD_0', 2), index: Uint32Array.from(prim.getIndices().getArray()) };
+}
+
+/** Groups of triangles that hang together: single leaves, fronds and twigs. */
+function pieces({ p, index }) {
+  const parent = Int32Array.from({ length: p.length / 3 }, (_, i) => i);
+  const find = (i) => { let k = i; while (parent[k] !== k) { parent[k] = parent[parent[k]]; k = parent[k]; } return k; };
+  for (let i = 0; i < index.length; i += 3) { parent[find(index[i])] = find(index[i + 1]); parent[find(index[i + 1])] = find(index[i + 2]); }
+  const groups = new Map();
+  for (let i = 0; i < index.length; i += 3) { const g = find(index[i]); if (!groups.has(g)) groups.set(g, []); groups.get(g).push(index[i], index[i + 1], index[i + 2]); }
+  return [...groups.values()];
+}
+
+function build(bark, leaf, tris, top, tall, stems) {
+  const rnd = random(tris * 7919 + 13);
+  const V = { p: [], n: [], uv: [], shade: [], leaf: [], i: [] };
+  const goal = Math.round(tris * (tall ? 0.27 : 0.2)) * 3;
+  let wood = bark.index;
+  if (wood.length > goal) [wood] = MeshoptSimplifier.simplifyWithAttributes(wood, bark.p, 3, bark.uv, 2, [0.05, 0.05], null, goal, 1, ['Permissive', 'Prune']);
+  if (wood.length > goal * 1.3) [wood] = MeshoptSimplifier.simplifySloppy(wood, bark.p, 3, null, goal, 1);
+  const seen = new Map();
+  wood.forEach((v) => {
+    if (!seen.has(v)) { seen.set(v, V.p.length / 3); V.p.push(...bark.p.subarray(v * 3, v * 3 + 3)); V.n.push(...bark.n.subarray(v * 3, v * 3 + 3)); V.uv.push(bark.uv[v * 2], bark.uv[v * 2 + 1]); V.shade.push(1); V.leaf.push(0); }
+    V.i.push(seen.get(v));
+  });
+  const room = tris - V.i.length / 3;
+  let groups = pieces(leaf);
+  const mid = [0, 1, 2].map((a) => { let s = 0; for (let i = a; i < leaf.p.length; i += 3) s += leaf.p[i]; return s / (leaf.p.length / 3); });
+  let far = 0;
+  for (let i = 0; i < leaf.p.length; i += 3) far = Math.max(far, Math.hypot(leaf.p[i] - mid[0], leaf.p[i + 1] - mid[1], leaf.p[i + 2] - mid[2]));
+  const known = new Set(); // back sides lie exactly on the front sides; the game draws both sides of one leaf
+  groups = groups.filter((g) => {
+    const c = [0, 0, 0];
+    const u = new Set(g);
+    u.forEach((v) => { for (let a = 0; a < 3; a += 1) c[a] += leaf.p[v * 3 + a] / u.size; });
+    const id = c.map((x) => Math.round((x / top) * 4000)).join();
+    if (known.has(id)) return false;
+    known.add(id);
+    return true;
+  });
+  // flat leaves are thinned out and enlarged; blades and twigs, which have many segments, are simplified first
+  const cards = groups.filter((g) => g.length <= 30);
+  let blades = groups.filter((g) => g.length > 30);
+  const sum = (list) => list.reduce((n, g) => n + g.length / 3, 0);
+  const spare = Math.round(room * (cards.length > 40 ? stems : 1));
+  if (sum(blades) > spare) blades = pieces({ p: leaf.p, index: MeshoptSimplifier.simplifyWithAttributes(Uint32Array.from(blades.flat()), leaf.p, 3, leaf.uv, 2, [0.3, 0.3], null, spare * 3, 1, blades.length < 90 ? ['Permissive'] : [])[0] });
+  const share = [[cards, room - Math.min(spare, sum(blades))], [blades, spare]].map(([list, most]) => Math.min(1, most / Math.max(1, sum(list))));
+  const few = blades.length < 90;
+  [...cards, ...blades].forEach((g, i) => {
+    const card = i < cards.length;
+    // stems that carry the plant always stay, and get thicker so that they can be seen
+    const ys = g.map((v) => leaf.p[v * 3 + 1]);
+    const [y0, y1] = [Math.min(...ys), Math.max(...ys)];
+    const stem = !tall && !card && y1 - y0 > top * 0.42;
+    const thin = card ? share[0] : few || stem ? 1 : share[1]; // eslint-disable-line no-nested-ternary
+    if (rnd() > thin) return;
+    const grow = Math.min(tall ? 2.0 : 1.9, thin ** -0.44);
+    const verts = [...new Set(g)];
+    const c = [0, 0, 0];
+    verts.forEach((v) => { for (let a = 0; a < 3; a += 1) c[a] += leaf.p[v * 3 + a] / verts.length; });
+    // blades and stalks that stand on the ground keep their length and only get wider
+    const low = Math.min(...verts.map((v) => leaf.p[v * 3 + 1])) < top * 0.12 && !tall;
+    const [s, wide] = low ? [Math.min(grow, 1.12), Math.max(stems > 0.5 ? 2.2 : 1, Math.min(1.7, grow))] : [grow, 1];
+    const lucky = 0.88 + rnd() * 0.12;
+    const map = new Map();
+    const rows = Array.from({ length: 14 }, () => [0, 0, 0]);
+    const row = (v) => rows[Math.min(13, Math.floor(((leaf.p[v * 3 + 1] - y0) / (y1 - y0 + 1e-6)) * 14))];
+    if (stem) verts.forEach((v) => { const r = row(v); r[0] += leaf.p[v * 3]; r[1] += leaf.p[v * 3 + 2]; r[2] += 1; });
+    verts.forEach((v) => {
+      map.set(v, V.p.length / 3);
+      const q = [0, 1, 2].map((a) => c[a] + (leaf.p[v * 3 + a] - c[a]) * s * (a === 1 ? 1 : wide));
+      if (stem) { const r = row(v); const k = stems > 0.8 ? 4.6 : stems > 0.5 ? 2.6 : 1.5; q[0] = r[0] / r[2] + (leaf.p[v * 3] - r[0] / r[2]) * k; q[1] = leaf.p[v * 3 + 1]; q[2] = r[1] / r[2] + (leaf.p[v * 3 + 2] - r[1] / r[2]) * k; }
+      V.p.push(q[0], Math.max(q[1], -0.02 * top), q[2]);
+      const d = [0, 1, 2].map((a) => (q[a] - mid[a]) / far);
+      const nx = leaf.n.subarray(v * 3, v * 3 + 3);
+      const flip = d[0] * nx[0] + d[1] * nx[1] + d[2] * nx[2] < 0 ? -1 : 1;
+      const n = new Vector3(d[0] * 1.2 + nx[0] * flip * 0.7, d[1] * 1.2 + nx[1] * flip * 0.7 + 0.45, d[2] * 1.2 + nx[2] * flip * 0.7).normalize();
+      V.n.push(n.x, n.y, n.z);
+      V.uv.push(leaf.uv[v * 2], leaf.uv[v * 2 + 1]);
+      V.shade.push((0.42 + 0.58 * Math.min(1, Math.hypot(...d) * 1.35)) * (0.78 + 0.22 * Math.min(1, Math.max(0, d[1] + 0.6))) * lucky);
+      V.leaf.push(1);
+    });
+    g.forEach((v) => V.i.push(map.get(v)));
+  });
+  return V;
+}
+
+/** Spreads leaf colours into the empty space round them, so edges never turn dark. */
+async function spread(image) {
+  const base = await sharp(image).ensureAlpha().resize(TILE, TILE).raw().toBuffer();
+  const seen = new Uint8Array(TILE * TILE);
+  let edge = [];
+  for (let i = 0; i < seen.length; i += 1) if (base[i * 4 + 3] > 100) { seen[i] = 1; edge.push(i); }
+  while (edge.length) {
+    const next = [];
+    edge.forEach((i) => { const x = i % TILE; [[x > 0, i - 1], [x < TILE - 1, i + 1], [i >= TILE, i - TILE], [i < TILE * (TILE - 1), i + TILE]].forEach(([ok, j]) => { if (ok && !seen[j]) { seen[j] = 1; for (let c = 0; c < 3; c += 1) base[j * 4 + c] = base[i * 4 + c]; next.push(j); } }); });
+    edge = next;
+  }
+  const rgb = Buffer.alloc(TILE * TILE * 3);
+  const alpha = Buffer.alloc(TILE * TILE * 3);
+  for (let i = 0; i < seen.length; i += 1) for (let c = 0; c < 3; c += 1) { rgb[i * 3 + c] = base[i * 4 + c]; alpha[i * 3 + c] = base[i * 4 + 3]; }
+  return [rgb, alpha];
+}
+
+async function convert(id) {
+  const cfg = GARDEN[id];
+  const own = path.join(here, 'sculpt/out', `${id}.glb`); // made for this game
+  const doc = await io.read(existsSync(own) ? own : path.join(models, `${id}.glb`));
+  await doc.transform(dequantize());
+  const parts = {};
+  doc.getRoot().listNodes().filter((n) => n.getMesh()).forEach((node) => {
+    const m = new Matrix4().fromArray(node.getWorldMatrix());
+    node.getMesh().listPrimitives().forEach((prim) => { const material = prim.getMaterial(); parts[material.getAlphaMode() === 'MASK' ? 'leaf' : 'bark'] = { ...read(prim, m), material }; });
+  });
+  const { leaf } = parts;
+  if (cfg.bare === false) delete parts.bark;
+  const none = new Float32Array();
+  const bark = parts.bark ?? { p: none, n: none, uv: none, index: new Uint32Array(), material: leaf.material };
+  let top = 0;
+  let wide = 0;
+  [bark, leaf].forEach(({ p }) => { for (let i = 0; i < p.length; i += 3) { top = Math.max(top, p[i + 1]); wide = Math.max(wide, Math.hypot(p[i], p[i + 2])); } });
+  const tall = top > 3.5;
+  const bodies = [cfg.near, cfg.mid].map((t) => build(bark, leaf, t, top, tall, cfg.stems ?? 0.25));
+  const reach = Math.max(top, wide) * 1.05;
+  const uvs = bodies.flatMap((b) => b.uv).reduce((m, v) => Math.max(m, Math.abs(v)), 1);
+  const q = { pos: [], nrm: [], uv: [], index: [] };
+  const lods = bodies.map((b) => {
+    const body = Uint32Array.from(b.i);
+    const [order, unique] = MeshoptEncoder.reorderMesh(body, true, true);
+    const back = new Uint32Array(unique);
+    order.forEach((to, from) => { if (to !== 0xffffffff) back[to] = from; });
+    const v0 = q.pos.length / 4;
+    const i0 = q.index.length;
+    back.forEach((v) => {
+      for (let k = 0; k < 3; k += 1) q.pos.push(Math.round(Math.max(-1, Math.min(1, b.p[v * 3 + k] / reach)) * 32767));
+      q.pos.push(Math.round(b.shade[v] * 32767));
+      for (let k = 0; k < 3; k += 1) q.nrm.push(Math.round(b.n[v * 3 + k] * 127));
+      q.nrm.push(b.leaf[v] * 127);
+      q.uv.push(...[0, 1].map((k) => Math.round((b.uv[v * 2 + k] / uvs) * 32767)));
+    });
+    body.forEach((v) => q.index.push(v));
+    return { v: [v0, unique], i: [i0, body.length] };
+  });
+  const [rgb, alpha] = await spread(leaf.material.getBaseColorTexture().getImage());
+  const raw = { raw: { width: TILE, height: TILE, channels: 3 } };
+  const layers = [{ input: rgb, ...raw, left: 0, top: 0 }, { input: alpha, ...raw, left: TILE, top: 0 }];
+  if (parts.bark) layers.push({ input: await sharp(bark.material.getBaseColorTexture().getImage()).removeAlpha().resize(TILE, TILE, { fit: 'fill' }).raw().toBuffer(), ...raw, left: TILE * 2, top: 0 });
+  await sharp({ create: { width: TILE * layers.length, height: TILE, channels: 3, background: '#000' } }).composite(layers).webp({ quality: 80 }).toFile(path.join(out, `${id}.webp`));
+
+  const streams = [];
+  let offset = 0;
+  const views = {};
+  const add = (name, array, stride, mode) => { const count = array.byteLength / stride; const packed = MeshoptEncoder.encodeGltfBuffer(new Uint8Array(array.buffer), count, stride, mode); streams.push(Buffer.from(packed)); views[name] = [offset, packed.length, count, stride]; offset += packed.length; };
+  add('pos', Int16Array.from(q.pos), 8, 'ATTRIBUTES');
+  add('nrm', Int8Array.from(q.nrm), 4, 'ATTRIBUTES');
+  add('uv', Int16Array.from(q.uv), 4, 'ATTRIBUTES');
+  add('index', Uint32Array.from(q.index), 4, 'TRIANGLES');
+  const head = JSON.stringify({ id, top: Number(top.toFixed(3)), wide: Number(wide.toFixed(3)), reach: Number(reach.toFixed(5)), uvs, bark: Boolean(parts.bark), tall, lods, views });
+  const text = Buffer.from(head + ' '.repeat((4 - (Buffer.byteLength(head) % 4)) % 4));
+  const size = Buffer.alloc(4);
+  size.writeUInt32LE(text.length);
+  const file = Buffer.concat([size, text, ...streams]);
+  writeFileSync(path.join(out, `${id}.txt`), file.toString('base64'));
+  return `${id} ${lods.map((l) => l.i[1] / 3).join('/')} tris ${top.toFixed(1)} m, ${(file.length / 1024).toFixed(0)} KB`;
+}
+
+const ids = process.argv.length > 2 ? process.argv.slice(2) : Object.keys(GARDEN);
+console.log((await Promise.all(ids.map(convert))).join('\n'));
