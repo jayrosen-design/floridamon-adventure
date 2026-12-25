@@ -2,15 +2,16 @@
 import * as THREE from 'three';
 import Follow from './camera.js';
 import Effects from './effects.js';
+import { HEROES } from './heroes.js';
 import Input from './input.js';
 import Life from './life.js';
 import { PUSHERS, U } from './light.js';
 import People from './people.js';
 import PLACES from './places.js';
-import Player, { HEROES } from './player.js';
+import Player from './player.js';
 import Sound from './sound.js';
-import SPECIES, { FAUNA } from './species.js';
-import Story, { DAYS } from './story.js';
+import SPECIES, { FAUNA, FLOWERS } from './species.js';
+import Story from './story.js';
 import Ui from './ui.js';
 import { clamp, inText, smooth } from './util.js';
 import View, { QUALITY } from './view.js';
@@ -74,7 +75,8 @@ function open(id) {
     g.people = null;
     await Promise.all([view.open(place, step), view.herd.open(ids, step)]);
     view.herd.keep(ids);
-    await Promise.all(place.animals.map((a) => view.herd.dress(a)));
+    if (g.place !== place) return;
+    await view.herd.dress(g.animal);
     if (g.place !== place) return;
     settle(g.animal);
     g.share = 1;
@@ -90,6 +92,7 @@ function open(id) {
 function settle(animal, day = 1) {
   const { place } = g;
   g.animal = animal;
+  view.herd.dress(animal).catch(() => {}); // it stays playable with the plain picture
   g.day = day;
   g.seed = Math.floor(Math.random() * 1e6);
   g.life = new Life(view, place, FAUNA[place.id], g.seed);
@@ -97,12 +100,13 @@ function settle(animal, day = 1) {
   const [x, z] = place.start[animal];
   const s = SPECIES[animal];
   // the nearest spot to the start where this animal can stand
-  const fits = (h, px, pz) => h >= s.like[0] && h <= Math.min(s.like[1], 0.1) && !view.land.clearOf({ x: px, z: pz }, 0.5);
+  const { flits } = HEROES[animal];
+  const fits = (h, px, pz) => flits || (h >= s.like[0] && h <= Math.min(s.like[1], 0.1) && !view.land.clearOf({ x: px, z: pz }, 0.5));
   const at = view.land.find(g.life.rnd, x, z, 0, 3, fits, 60) ?? view.land.find(g.life.rnd, x, z, 0, 20, fits, 400) ?? { x, z };
   g.player = new Player(animal, g.life, { x: at.x, z: at.z, yaw: place.id === 'canaveral' ? 2.6 : 0.6 });
   g.player.on = heard;
   g.life.on = seen;
-  g.hour = DAYS[animal].begin;
+  g.hour = HEROES[animal].begin;
   g.life.hour = g.hour;
   g.life.stock(g.player, true);
   g.weather = new Weather(place, g.seed);
@@ -149,12 +153,14 @@ function seen(what, c, other) {
   if (far >= 1) return;
   const size = long(c);
   if (what === 'splash') { effects.splash(c.x, 0, c.z, size, 12); ring(c.x, c.z, size * 0.4, -0.05); sound.splash(size * 0.6, far, pan); } else if (what === 'wake') ring(c.x + Math.sin(c.yaw) * size * 0.3, c.z + Math.cos(c.yaw) * size * 0.3, Math.max(0.08, size * 0.12), -0.012);
-  else if (what === 'fly') { sound.flap(0.7, far, pan); if (c.h < 0) { ring(c.x, c.z, 0.3, -0.04); effects.splash(c.x, 0, c.z, 0.4, 6); } } else if (what === 'blow') { effects.puff(c.x, 0.15, c.z, 0.7, 8); sound.burst({ type: 'highpass', from: 1500, to: 900, long: 0.5, loud: 0.2 * (1 - far) }); } else if (what === 'flee') { if (c.h < -0.05 && !c.air) { ring(c.x, c.z, size * 0.3, -0.03); sound.splash(size * 0.3, far + 0.2, pan); } if (Math.random() < 0.35) sound.speak(c, view.camera.position, follow.view); } else if (what === 'catch') { if (other.h < 0) { effects.splash(other.x, 0, other.z, long(other), 10); ring(other.x, other.z, 0.3, -0.05); sound.splash(0.3, far, pan); } if (other.s.wings) effects.feathers(other.x, other.y + 0.4, other.z, 1, 0); }
+  else if (what === 'fly') { sound.flap(0.7, far, pan); if (c.h < 0) { ring(c.x, c.z, 0.3, -0.04); effects.splash(c.x, 0, c.z, 0.4, 6); } } else if (what === 'blow') { effects.puff(c.x, 0.15, c.z, 0.7, 8, 1); sound.burst({ type: 'highpass', from: 1500, to: 900, long: 0.5, loud: 0.2 * (1 - far) }); } else if (what === 'flee') { if (c.h < -0.05 && !c.air) { ring(c.x, c.z, size * 0.3, -0.03); sound.splash(size * 0.3, far + 0.2, pan); } if (Math.random() < 0.35) sound.speak(c, view.camera.position, follow.view); } else if (what === 'catch') { if (other.h < 0) { effects.splash(other.x, 0, other.z, long(other), 10); ring(other.x, other.z, 0.3, -0.05); sound.splash(0.3, far, pan); } if (other.s.wings) effects.feathers(other.x, other.y + 0.4, other.z, 1, 0); }
 }
 
 const DEATH = {
   eaten: (by) => [`The ${inText(guide[by.s.id].name)} caught you`, `Your body feeds the ${inText(guide[by.s.id].name)}. Nothing is wasted in the food web.`],
   hunger: () => ['You ran out of food', 'Every movement costs energy. Where prey is hard to find, animals starve.'],
+  air: () => ['You ran out of air', 'A dolphin is a mammal. It has to come up to breathe, again and again, all its life.'],
+  boat: () => ['A motor boat hit you', 'Boats hurt dolphins, manatees and sea turtles every year. Slow boats give them time to dive.'],
   people: () => ['You were too close', 'Poaching is against the law, and it still happens.'],
 };
 
@@ -162,21 +168,24 @@ const DEATH = {
 function heard(what, data) {
   const { player, story } = g;
   const p = player;
-  const front = p.size * { american_alligator: 1.3, great_blue_heron: 0.6, pig_frog: 0.08 }[p.id];
+  const { hero } = p;
+  const front = p.size * hero.front;
   const [fx, fz] = [p.x + Math.sin(p.yaw) * front, p.z + Math.cos(p.yaw) * front];
-  const wide = { american_alligator: 0.9, great_blue_heron: 0.3, pig_frog: 0.1 }[p.id];
-  if (what === 'attack') { if (p.id === 'pig_frog') sound.burst({ from: 1800, to: 700, long: 0.08, loud: 0.3 }); else sound.flap(0.8); } else if (what === 'eat') {
+  const { wide } = hero;
+  if (hero.flits && wings(what, data)) return;
+  if (hero.sea && fins(what, data)) return;
+  if (what === 'attack') { if (p.id === 'pig_frog') sound.burst({ from: 1800, to: 700, long: 0.08, loud: 0.3 }); else sound.flap(hero.low ? 0.5 : 0.8); } else if (what === 'eat') {
     if (p.id === 'american_alligator') { sound.snap(); follow.shake = 1; } else sound.burst({ from: 1900, to: 300, long: 0.1, loud: 0.5 });
     sound.eat();
     buzz(35);
-    if (data.h < 0 && data.y < 0.1) { effects.splash(fx, 0, fz, wide, 16); ring(fx, fz, wide * 0.5, -0.06); sound.splash(wide * 0.8); } else effects.puff(fx, p.h, fz, wide * 0.5);
+    if (hero.sea && data.y < -0.5) sound.splash(0.3); else if (data.h < 0 && data.y < 0.1) { effects.splash(fx, 0, fz, wide, 16); ring(fx, fz, wide * 0.5, -0.06); sound.splash(wide * 0.8); } else effects.puff(fx, p.h, fz, wide * 0.5);
     if (data.s.wings) effects.feathers(data.x, data.y + 0.4, data.z, 1, data.s.id === 'great_blue_heron' ? 1 : 0);
-    effects.signs('spark', fx, p.y + HEROES[p.id].look * 0.5 + wide * 0.2, fz, wide * 0.16, 4);
+    effects.signs('spark', fx, p.y + hero.look * 0.5 + wide * 0.2, fz, wide * 0.16, 4);
     ui.find(data.s.id, meet(data.s.id) ? `New in your field guide. ${guide[data.s.id].size}` : guide[data.s.id].size);
     story?.ate(data);
-  } else if (what === 'miss') { if (p.id === 'american_alligator') sound.snap(); if (p.h < 0) { effects.splash(fx, 0, fz, wide * 0.6, 8); ring(fx, fz, wide * 0.4, -0.04); sound.splash(wide * 0.5); } if (data) tell('miss', 'Missed! Move slowly and get closer first.'); } else if (what === 'fly') { sound.flap(1); if (p.h < 0) { ring(p.x, p.z, 0.4, -0.05); effects.splash(p.x, 0, p.z, 0.4, 8); } } else if (what === 'flap') sound.flap(0.45); else if (what === 'land') { if (p.h < 0) { ring(p.x, p.z, wide * 0.6, -0.05); effects.splash(p.x, 0, p.z, wide * 0.6, 8); sound.splash(wide * 0.5); } else { effects.puff(p.x, p.h, p.z, wide * 0.5); sound.burst({ type: 'lowpass', from: 300, to: 90, long: 0.12, loud: 0.3 }); } } else if (what === 'perch') { sound.flap(0.7); ui.hint('A good lookout. Tap Fly to leave.'); } else if (what === 'plunge' || what === 'dive') { ring(p.x, p.z, wide * 0.7, -0.07); effects.splash(p.x, 0, p.z, wide * 0.7, 14); sound.splash(wide * 0.8); if (what === 'dive') tell('dive', 'Under water you are hard to see. You can hold your breath for a long time.'); } else if (what === 'rise') { ring(p.x, p.z, wide * 0.5, 0.04); sound.splash(wide * 0.4); } else if (what === 'kick') { ring(p.x, p.z, wide, -0.05); sound.splash(0.15); } else if (what === 'leap') sound.burst({ from: 800, to: 300, long: 0.12, loud: 0.25 }); else if (what === 'run') sound.burst({ type: 'lowpass', from: 420, to: 120, long: 0.3, loud: 0.4 }); else if (what === 'call') {
+  } else if (what === 'miss') { if (p.id === 'american_alligator') sound.snap(); if (p.h < 0 && !p.under) { effects.splash(fx, 0, fz, wide * 0.6, 8); ring(fx, fz, wide * 0.4, -0.04); sound.splash(wide * 0.5); } if (data) tell('miss', 'Missed! Move slowly and get closer first.'); } else if (what === 'fly') { sound.flap(1); if (p.h < 0) { ring(p.x, p.z, 0.4, -0.05); effects.splash(p.x, 0, p.z, 0.4, 8); } } else if (what === 'flap') sound.flap(0.45); else if (what === 'land') { if (p.h < 0) { ring(p.x, p.z, wide * 0.6, -0.05); effects.splash(p.x, 0, p.z, wide * 0.6, 8); sound.splash(wide * 0.5); } else { effects.puff(p.x, p.h, p.z, wide * 0.5); sound.burst({ type: 'lowpass', from: 300, to: 90, long: 0.12, loud: 0.3 }); } } else if (what === 'perch') { sound.flap(0.7); ui.hint('A good lookout. Tap Fly to leave.'); } else if (what === 'plunge' || what === 'dive') { ring(p.x, p.z, wide * 0.7, -0.07); effects.splash(p.x, 0, p.z, wide * 0.7, 14); sound.splash(wide * 0.8); if (what === 'dive') tell('dive', 'Under water you are hard to see. You can hold your breath for a long time.'); } else if (what === 'rise') { ring(p.x, p.z, wide * 0.5, 0.04); sound.splash(wide * 0.4); } else if (what === 'kick') { ring(p.x, p.z, wide, -0.05); sound.splash(0.15); } else if (what === 'leap') sound.burst({ from: 800, to: 300, long: 0.12, loud: 0.25 }); else if (what === 'slide') { ring(fx, fz, wide * 0.8, -0.07); effects.splash(fx, 0, fz, wide, 18); sound.splash(wide); story?.did('slide'); } else if (what === 'run') sound.burst({ type: 'lowpass', from: 420, to: 120, long: 0.3, loud: 0.4 }); else if (what === 'call') {
     sound.voice(p.id, 0, 0, { most: p.callFor + 0.6, loud: 1.2 });
-    effects.signs('note', fx, p.y + HEROES[p.id].look * 0.9 + wide * 0.3, fz, wide * 0.2, 3);
+    effects.signs('note', fx, p.y + hero.look * 0.9 + wide * 0.3, fz, wide * 0.2, 3);
     // a bull's bellow makes the water dance on his back
     if (p.id === 'american_alligator' && p.h < 0) { g.dance = 2.2; buzz([60, 40, 60, 40, 60]); }
     story?.called();
@@ -184,33 +193,61 @@ function heard(what, data) {
     sound.hurt();
     follow.shake = 1.4;
     buzz(120);
-    if (p.alive) ui.hint(data.why === 'eaten' ? `The ${inText(guide[data.by.s.id].name)} grabbed you. Hide or flee!` : data.why === 'hunger' ? 'You are starving. Find food!' : 'That was close. Hide!', { bad: true }); // eslint-disable-line no-nested-ternary
-  } else if (what === 'die') { g.dying = 1.7; } else if (what === 'heal') { effects.signs('heart', p.x, p.y + HEROES[p.id].look, p.z, wide * 0.2, 2); sound.chime(2); } else if (what === 'deep') tell('deep', 'Too deep to wade. Fly across, or stay near the edge.');
+    if (p.alive) ui.hint(data.why === 'eaten' ? `The ${inText(guide[data.by.s.id].name)} grabbed you. ${hero.flight}` : { hunger: 'You are starving. Find food!', air: 'You need air! Swim up.', boat: 'A boat hit you! Dive when you hear a motor.' }[data.why] ?? 'That was close. Hide!', { bad: true }); // eslint-disable-line no-nested-ternary
+  } else if (what === 'die') { g.dying = 1.7; } else if (what === 'heal') { effects.signs('heart', p.x, p.y + hero.look, p.z, wide * 0.2, 2); sound.chime(2); } else if (what === 'deep') tell('deep', 'Too deep to wade. Fly across, or stay near the edge.');
+}
+
+/** A butterfly makes hardly a sound. True when nothing more is to be said. */
+function wings(what, data) {
+  const { player: p, story } = g;
+  if (what === 'eat') {
+    sound.burst({ from: 900, to: 500, long: 0.14, loud: 0.12 });
+    sound.chime(1);
+    effects.signs('spark', p.x, p.y + 0.05, p.z, 0.011, 4);
+    ui.find(data.s.id, meet(data.s.id) ? `New in your field guide. ${guide[data.s.id].size}` : guide[data.s.id].size);
+    story?.ate(data);
+  } else if (what === 'no') { if (!p.perch) tell('sip', 'No fresh flower in reach. Look for the ones that sparkle.'); } else if (what === 'settle') { if (story?.goal?.kind !== 'bask') tell('settle', 'You are hard to see now. Push to fly on.'); } else if (what === 'flap') sound.flap(0.12); else if (what === 'call') {
+    sound.flap(0.15);
+    effects.signs('heart', p.x, p.y + 0.09, p.z, 0.022, 2);
+    story?.called();
+  } else if (what === 'dodge') { sound.flap(0.5); ui.hint('Dodged! It is wide in its turns.', { long: 2200 }); } else return what === 'attack';
+  return true;
+}
+
+/** Sounds and splashes of a dolphin. True when nothing more is to be said. */
+function fins(what, data) {
+  const { player: p, story } = g;
+  if (what === 'click') {
+    for (let i = 0; i < 9; i += 1) sound.tone(5200 - i * 90, 3400, 0.018, 0.16, i * 0.05, 'square');
+    if (p.under) effects.signs('glow', p.x + Math.sin(p.yaw) * 1.6, p.y, p.z + Math.cos(p.yaw) * 1.6, 0.12, 3);
+    if (data) tell('click', 'Your clicks bounce back from fish. The nearest one is marked.'); else ui.hint('No echo. Swim on and click again.', { long: 2500 });
+  } else if (what === 'breach') { ring(p.x, p.z, 1.1, -0.07); effects.splash(p.x, 0, p.z, 1.1, 16); sound.splash(0.9); fins('blow'); story?.did('leap'); } else if (what === 'plunge') { ring(p.x, p.z, 1.4, -0.09); effects.splash(p.x, 0, p.z, 1.6, 26); sound.splash(1.3); follow.shake = 0.5; } else if (what === 'blow') { effects.puff(p.x + Math.sin(p.yaw) * 0.8, p.y + 0.35, p.z + Math.cos(p.yaw) * 0.8, 0.5, 6, 1); sound.burst({ type: 'highpass', from: 1700, to: 900, long: 0.42, loud: 0.3 }); } else if (what === 'shallow') tell('shallow', 'Too shallow here. A dolphin can strand.'); else return false;
+  return true;
 }
 
 /** What people do. */
 function human(what, data) {
   if (g.mode !== 'play') return;
   const { player } = g;
-  if (what === 'people') ui.hint('Shots far off. Hide or get away!', { bad: true, long: 6000 });
-  else if (what === 'shot') { sound.shot(clamp(Math.hypot(data.x - player.x, data.z - player.z) / 200, 0.1, 0.8)); buzz(40); } else if (what === 'near') { if (player.grace <= 0) player.lose('people'); } else if (what === 'safe') ui.hint('It is quiet again. Poaching is illegal in every Florida park.');
+  if (what === 'people') ui.hint(player.hero.flits ? 'Shots far off. The birds take flight.' : 'Shots far off. Hide or get away!', { bad: true, long: 6000 });
+  else if (what === 'boat') ui.hint('A motor boat! Keep swimming: under water you are safer.', { bad: true, long: 5000 });
+  else if (what === 'motor') sound.burst({ type: 'lowpass', from: 210, to: 170, q: 1.4, long: 0.34, loud: 0.55 * (1 - clamp(data / 75)) ** 1.5, attack: 0.06 });
+  else if (what === 'wake') { ring(data.x, data.z, 1.1, -0.06); effects.splash(data.x, 0, data.z, 0.8, 4); }
+  else if (what === 'ram') { if (player.grace <= 0) player.lose('boat'); }
+  else if (what === 'shot') { sound.shot(clamp(Math.hypot(data.x - player.x, data.z - player.z) / 200, 0.1, 0.8)); buzz(40); } else if (what === 'near') { if (player.grace <= 0 && !player.hero.flits) player.lose('people'); } else if (what === 'safe') ui.hint('It is quiet again. Poaching is illegal in every Florida park.');
   else if (what === 'launch') { ui.hint('A rocket launch from Cape Canaveral, eight kilometres away.', { long: 6500 }); } else if (what === 'rumble') { sound.rumble(); follow.shake = 0.7; } else if (what === 'litter') {
     player.sick = data.kind === 'line' ? 7 : 5;
     sound.burst({ type: 'highpass', from: 2400, to: 1200, long: 0.25, loud: 0.3 });
     buzz(60);
-    ui.hint({ line: 'Tangled in old fishing line! It slows you down for a while. Thousands of birds die this way.', bag: 'A plastic bag. It is not food, but turtles and birds swallow bags every day.', bottle: 'A plastic bottle. It stays in the swamp for hundreds of years.', can: 'A drink can. Small animals crawl in and cannot get out.' }[data.kind], { bad: true, long: 6500 });
+    ui.hint({ line: `Tangled in old fishing line! It slows you down for a while. Thousands of ${player.hero.sea ? 'sea animals' : 'birds'} die this way.`, bag: 'A plastic bag. It is not food, but turtles and birds swallow bags every day.', bottle: 'A plastic bottle. It stays in the swamp for hundreds of years.', can: 'A drink can. Small animals crawl in and cannot get out.' }[data.kind], { bad: true, long: 6500 });
   }
 }
 
-const NICE = { eat: 'Well fed', bask: 'Warm and awake', cover: 'Well hidden', high: 'What a view', mate: 'A pair' };
-
 function tale(what, data) {
-  if (what === 'goal') { ui.goal(data); setTimeout(() => { if (g.story?.goal === data && g.mode === 'play') ui.hint(data.hint, { long: 6500 }); }, 1600); } else if (what === 'done') { ui.count(data); if (NICE[data.kind]) { ui.done(); ui.cheer(NICE[data.kind]); sound.chime(3); } } else if (what === 'far') ui.hint('Too far away. Fly to the mark first.'); else if (what === 'answer') { sound.voice(data.s.id, 0.35, near(data).pan, { most: 4, rate: 1.08 }); effects.signs('note', data.x, data.y + HEROES[data.s.id].look + 0.1, data.z, HEROES[data.s.id].back * 0.05, 3); ui.hint('An answer! Your mate is on the way.'); } else if (what === 'pair') effects.signs('heart', (data.x + g.player.x) / 2, g.player.y + HEROES[data.s.id].look + 0.1, (data.z + g.player.z) / 2, HEROES[data.s.id].back * 0.06, 5);
+  if (what === 'goal') { ui.goal(data); setTimeout(() => { if (g.story?.goal === data && g.mode === 'play') ui.hint(data.hint, { long: 6500 }); }, 1600); } else if (what === 'done') { ui.count(data); if (data.nice) { ui.done(); ui.cheer(data.nice); sound.chime(3); } } else if (what === 'far') ui.hint('Too far away. Fly to the mark first.'); else if (what === 'answer') { if (HEROES[data.s.id].flits) { ui.hint('It likes your dance. Stay close together.'); return; } sound.voice(data.s.id, 0.35, near(data).pan, { most: 4, rate: 1.08 }); effects.signs('note', data.x, data.y + HEROES[data.s.id].look + 0.1, data.z, HEROES[data.s.id].back * 0.05, 3); ui.hint(HEROES[data.s.id].sea || data.s.id === 'north_american_river_otter' ? 'An answer! They are on the way.' : 'An answer! Your mate is on the way.'); } else if (what === 'pair') effects.signs('heart', (data.x + g.player.x) / 2, g.player.y + HEROES[data.s.id].look + 0.1, (data.z + g.player.z) / 2, HEROES[data.s.id].back * 0.06, 5);
 }
 
 // ---- screens ----
-const FEARS = { american_alligator: 'People, plastic and dry years', great_blue_heron: 'Alligators, fishing line and oil', pig_frog: 'Herons, snakes, alligators and otters' };
-
 function title() { g.mode = 'title'; ui.view('title'); input.on = false; bar(); }
 
 function map() { g.mode = 'map'; ui.view('map'); input.on = false; bar(); }
@@ -221,15 +258,16 @@ async function select(id) {
   g.mode = 'select';
   ui.view('select');
   const place = PLACES[id];
+  if (!place.animals.includes(g.animal)) [g.animal] = place.animals;
   ui.choose(place.animals, pick);
-  ui.chosen(g.animal, place, FEARS[g.animal]);
+  ui.chosen(g.animal, place, HEROES[g.animal].fears);
   ui.live(g.place?.id === id && Boolean(g.life));
   bar();
   try { await open(id); } catch (e) { console.error(e); if (g.place === place) { g.ready = null; g.place = null; ui.busy(0, 'Could not load this place. Check your connection and try again.'); } return; }
   if (g.mode === 'select' && g.place === place && g.player.id !== g.animal) settle(g.animal);
 }
 
-function pick(id) { g.animal = id; ui.chosen(id, g.place, FEARS[id]); if (g.life) settle(id); }
+function pick(id) { g.animal = id; ui.chosen(id, g.place, HEROES[id].fears); if (g.life) settle(id); }
 
 function start(day = 1) {
   if (!g.life) return;
@@ -280,7 +318,7 @@ function report() {
   input.on = false;
   sound.music('home', 0.2);
   const n = life.stats.eaten;
-  ui.day({ title: day === 1 ? 'You lived through the day' : `Day ${day} is done`, line: `Near you, ${n === 1 ? 'one animal was' : `${n || 'no'} animals were`} eaten by others${life.stats.pairs ? ', and one new pair was formed' : ''}.`, eaten: story.eaten, meals: life.meals, fact: facts[(day - 1) % facts.length] });
+  ui.day({ title: day === 1 ? 'You lived through the day' : `Day ${day} is done`, line: `Near you, ${n === 1 ? 'one animal was' : `${n || 'no'} animals were`} eaten by others${life.stats.pairs ? ', and one new pair was formed' : ''}.`, fed: player.hero.flits ? 'You drank from' : 'You ate', eaten: story.eaten, meals: life.meals, fact: facts[(day - 1) % facts.length] });
 }
 
 function lost() {
@@ -297,7 +335,7 @@ function lost() {
 }
 
 const leave = () => { ['paused', 'day', 'lost'].forEach((d) => ui.close(d)); g.story = null; g.night = null; sound.music('home', 0.22); settle(g.animal); map(); };
-const book = (first) => ui.book(g.place && g.mode !== 'title' ? [...Object.keys(FAUNA[g.place.id])] : Object.keys(guide), met, first);
+const book = (first) => ui.book(g.place && g.mode !== 'title' ? [...Object.keys(FAUNA[g.place.id]), ...g.place.plants.map((p) => p.id).filter((id) => FLOWERS.includes(id))] : Object.keys(guide), met, first);
 
 ui.on('play', () => { sound.wake(); sound.music('home', 0.22); map(); });
 ui.on('openGuide', () => book());
@@ -353,8 +391,7 @@ function fireflies(dt) {
 function push() {
   const list = U.uPush.value;
   const p = g.player;
-  const wide = { american_alligator: 0.62, great_blue_heron: 0.26, pig_frog: 0.075 }[p.id];
-  list[0].set(p.x, p.y, p.z, p.air ? 0 : wide);
+  list[0].set(p.x, p.y, p.z, p.air ? 0 : p.hero.push);
   let n = 1;
   if (p.id === 'american_alligator') { const [s, c] = [Math.sin(p.yaw), Math.cos(p.yaw)]; list[1].set(p.x + s * 0.85, p.y, p.z + c * 0.85, 0.4); list[2].set(p.x - s * 0.95, p.y, p.z - c * 0.95, 0.34); n = 3; }
   for (let i = 0; i < g.life.all.length && n < PUSHERS; i += 1) { const c = g.life.all[i]; if (!c.air && c.s.kind !== 'fish' && Math.hypot(c.x - p.x, c.z - p.z) < 26) { const l = long(c); if (l > 0.35) { list[n].set(c.x, c.y, c.z, l * 0.24); n += 1; } } }
@@ -374,11 +411,28 @@ function onScreen(at, high, edge = 46) {
 
 function buttons() {
   const { player: p, story } = g;
-  ui.button('main', { american_alligator: 'bite', great_blue_heron: 'strike', pig_frog: 'tongue' }[p.id], HEROES[p.id].main, { off: p.air || Boolean(p.perch) });
-  if (p.id === 'american_alligator') ui.button('second', p.swims ? p.under ? 'rise' : 'dive' : 'run', p.swims ? p.under ? 'Rise' : 'Dive' : 'Run'); // eslint-disable-line no-nested-ternary
+  const { hero } = p;
+  let [icon, word] = hero.main;
+  if (hero.sea && !p.target && p.state === 'free') [icon, word] = ['click', 'Click'];
+  ui.button('main', icon, word, { off: hero.flits ? !p.bloom || p.state === 'sip' : p.air || Boolean(p.perch) });
+  if (hero.low) ui.button('second', p.swims ? p.under ? 'rise' : 'dive' : 'run', p.swims ? p.under ? 'Rise' : 'Dive' : 'Run'); // eslint-disable-line no-nested-ternary
   else if (p.id === 'great_blue_heron') ui.button('second', 'fly', p.air ? 'Climb' : 'Fly');
+  else if (hero.flits) ui.button('second', 'fly', p.perch ? 'Fly' : 'Climb');
+  else if (hero.sea) ui.button('second', 'leap', 'Leap');
   else { ui.button('second', 'leap', p.swims ? 'Kick' : 'Leap'); ui.ready(p.loading ? p.charge : 0); }
-  if (story.bed) ui.button('extra', 'sleep', 'Sleep', { want: true }); else ui.button('extra', 'call', 'Call', { want: story.goal?.kind === 'mate' && Boolean(story.mate) && !story.mate.follow, hidden: p.air });
+  if (story.bed) ui.button('extra', 'sleep', 'Sleep', { want: true });
+  else { const wants = story.goal?.kind === 'mate' && Boolean(story.mate) && !story.mate.follow; ui.button('extra', hero.flits ? 'dance' : 'call', hero.flits ? 'Dance' : 'Call', { want: wants, hidden: hero.flits ? !wants || !p.air : p.air }); }
+}
+
+/** Butterflies see patterns on flowers that we cannot: fresh ones sparkle. */
+function sparkle(dt, p) {
+  g.glint = (g.glint ?? 0) - dt;
+  if (g.glint > 0 || !p.around) return;
+  g.glint = 0.09;
+  const fresh = p.around.filter((f) => g.life.full(f));
+  if (!fresh.length) return;
+  const f = fresh[Math.floor(Math.random() ** 1.6 * fresh.length)];
+  effects.add('spark', f.x + (Math.random() - 0.5) * 0.1, f.y + 0.03 + Math.random() * 0.05, f.z + (Math.random() - 0.5) * 0.1, { size: f === p.bloom ? 0.05 : 0.03, vy: 0.05, fall: 0, life: 0.7, spin: 1.2 });
 }
 
 /** The day: goals, night, and what is shown on the page. */
@@ -406,7 +460,9 @@ function live(dt, stick, night) {
   }
   const hunter = p.alive && p.grace <= 0 ? life.all.find((c) => c.prey === p && c.state === 'hunt') : null;
   ui.mark('danger', hunter ? onScreen(hunter, 0.5) : null);
-  if (hunter) tell(`hunt${hunter.s.id}`, `The ${inText(guide[hunter.s.id].name)} has seen you. ${p.id === 'pig_frog' ? 'Leap for the water or sit still in the plants.' : 'Get away!'}`, { bad: true });
+  if (hunter) tell(`hunt${hunter.s.id}`, `The ${inText(guide[hunter.s.id].name)} has seen you. ${p.hero.flight}`, { bad: true });
+  if (p.hero.flits && p.alive) sparkle(dt, p);
+  if (p.breath < 0.25 && p.alive) tell(`air${g.day}`, 'You need air. Leap, or let go to float up.', { bad: true });
   const m = story.mark();
   ui.mark('mark', m ? onScreen(m, 0) : null, m ? `${Math.round(Math.hypot(m.x - p.x, m.z - p.z))} m` : '');
   buttons();
@@ -442,11 +498,12 @@ function step(dt) {
   const night = 1 - sky.day;
   const look = input.read(dt);
   life.update(dt, g.time, g.hour, playing ? p : { ...p, alive: false, seen: 0, id: '' });
+  p.rain = weather.rain;
   p.update(dt, playing ? look : { x: 0, y: 0 }, input, follow.view, night);
   if (people) people.update(dt, g.time, g.hour, playing ? p : { ...p, alive: false }, life);
   if (g.dance > 0) { g.dance -= dt; if (view.frame % 2 === 0) ring(p.x + (Math.random() - 0.5) * 1.3, p.z + (Math.random() - 0.5) * 1.6, 0.06, 0.03); if (view.frame % 5 === 0) effects.splash(p.x + (Math.random() - 0.5) * 0.7, 0.05, p.z + (Math.random() - 0.5) * 1.4, 0.05, 3); }
   // the water opens for us
-  if (p.swims && !p.under && p.v > 0.12 && view.frame % 5 === 0) { const f = p.size * { american_alligator: 1.25, great_blue_heron: 0.1, pig_frog: 0.06 }[p.id]; ring(p.x + Math.sin(p.yaw) * f, p.z + Math.cos(p.yaw) * f, p.id === 'pig_frog' ? 0.07 : 0.2, -0.016 * clamp(p.v)); } else if (p.id === 'great_blue_heron' && p.h < 0 && !p.air && p.v > 0.1 && view.frame % 16 === 0) ring(p.x, p.z, 0.12, -0.02);
+  if (p.swims && !p.under && p.hero.wake && p.v > 0.12 && view.frame % 5 === 0) { const f = p.size * p.hero.wake; ring(p.x + Math.sin(p.yaw) * f, p.z + Math.cos(p.yaw) * f, p.id === 'pig_frog' ? 0.07 : 0.2, -0.016 * clamp(p.v)); } else if (p.id === 'great_blue_heron' && p.h < 0 && !p.air && p.v > 0.1 && view.frame % 16 === 0) ring(p.x, p.z, 0.12, -0.02);
   if (playing) view.under = follow.update(dt, p, look, life);
   else {
     const h = HEROES[p.id];

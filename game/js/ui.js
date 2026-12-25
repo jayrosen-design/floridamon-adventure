@@ -10,6 +10,9 @@ const ICONS = {
   bite: '<path d="M3 8.5c5-4.5 13-4.5 18 0l-2.2 3-2.4-2.6-2.3 2.8-2.1-2.9-2.1 2.9-2.3-2.8-2.4 2.6zM4.5 15.5c4.7 4 10.3 4 15 0"/>',
   strike: '<path d="M3 6c4-2.5 7.5-1.5 9 1l9 10.5-11-6.7C7 11.5 4 10 3 6z"/><path d="M7 6.3v.1"/>',
   tongue: '<path d="M3 7c4-4 10-4 13 0M3 7c2 4 6 5 9 4.5 5-.8 8 1.5 7.5 4.5-.4 2.6-4 2.8-4.5.4"/>',
+  sip: '<path d="M12 21v-8M12 13c-5 .5-7.500-2-8-7 3 0 4.500 1 5.500 3C9.800 6.500 10.500 4.500 12 3c1.500 1.500 2.200 3.500 2.500 6 1-2 2.500-3 5.500-3-.5 5-3 7.500-8 7z"/>',
+  click: '<path d="M4 12h2.500M9 9v6M12.500 6.500v11M16 4v16M19.500 8.500v7"/>',
+  dance: '<path d="M12 7v11M12 9C10 4 4 3 3.500 6.500S8 13 12 12.500c4 .5 8-2.500 8.500-6S14 4 12 9zM12 12.500c-3.500 0-6 2-5 4.500s4 1.500 5-1c1 2.500 4 3.500 5 1s-1.500-4.500-5-4.500z"/>',
   dive: '<path d="M3 6c2-1.5 4-1.5 6 0s4 1.5 6 0 4-1.5 6 0M12 10v10M7.5 15.5L12 20l4.5-4.5"/>',
   rise: '<path d="M3 19c2-1.5 4-1.5 6 0s4 1.5 6 0 4-1.5 6 0M12 15V4M7.5 8.5L12 4l4.5 4.5"/>',
   run: '<path d="M4 6l6 6-6 6M12 6l6 6-6 6"/>',
@@ -117,7 +120,7 @@ export default class Ui {
 
   state(p) {
     this.ring('food', p.food);
-    this.ring('rest', p.rest);
+    this.ring('rest', p.breath ?? p.rest); // a dolphin watches its breath instead
     const low = p.food < 0.2;
     if (this.now.low !== low) { this.now.low = low; $('dial').classList.toggle('low', low); }
     $('dial').ariaLabel = `Food ${Math.round(p.food * 10) * 10} percent`;
@@ -195,7 +198,8 @@ export default class Ui {
     $(prefix[2]).replaceChildren(...(a ? ['Source: ', make('a', { href: a.source, target: '_blank', rel: 'noopener', textContent: a.sourceName })] : []));
   }
 
-  day({ title, line, eaten, meals, fact }) {
+  day({ title, line, fed, eaten, meals, fact }) {
+    $('dayFed').textContent = fed;
     $('dayTitle').textContent = title;
     $('dayLine').textContent = line;
     const ate = Object.entries(eaten);
@@ -220,7 +224,7 @@ export default class Ui {
       const a = this.guide[id];
       $('shelf').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === id)));
       const row = (t, d) => make('div', {}, make('dt', { textContent: t }), make('dd', { textContent: d }));
-      $('entry').replaceChildren(make('img', { src: face(id), alt: a.name }), make('h2', { textContent: a.name }), make('p', { className: 'sci', textContent: a.sci }), make('p', { textContent: a.about }), make('dl', {}, row('Size', a.size), row('Eats', a.eats), row('Status', a.status), row('Threat', a.risk), row('You can help', a.help)), make('p', { className: 'source' }, 'Source: ', make('a', { href: a.source, target: '_blank', rel: 'noopener', textContent: a.sourceName })));
+      $('entry').replaceChildren(make('img', { src: face(id), alt: a.name }), make('h2', { textContent: a.name }), make('p', { className: 'sci', textContent: a.sci }), make('p', { textContent: a.about }), make('dl', {}, row('Size', a.size), ...(a.eats ? [row('Eats', a.eats)] : []), row('Status', a.status), row('Threat', a.risk), row('You can help', a.help)), make('p', { className: 'source' }, 'Source: ', make('a', { href: a.source, target: '_blank', rel: 'noopener', textContent: a.sourceName })));
       $('entry').scrollTop = 0;
     };
     $('shelf').replaceChildren(...list.map((id) => { const b = make('button', { type: 'button', className: met.has(id) ? '' : 'new' }, make('img', { src: face(id), alt: '', loading: 'lazy' }), this.guide[id].name); b.dataset.id = id; b.addEventListener('click', () => show(id)); return b; }));
@@ -229,6 +233,6 @@ export default class Ui {
   }
 
   credits() {
-    $('credits').replaceChildren(...Object.values(this.guide).filter((a) => a.sound).map((a) => make('li', {}, `${a.name}: ${a.sound.what}. ${a.sound.by}, ${a.sound.license}`)));
+    $('credits').replaceChildren(...Object.values(this.guide).filter((a) => a.sound).map((a) => make('li', {}, [`${a.name}: ${a.sound.what}.`, a.sound.by && `${a.sound.by}, ${a.sound.license}`].filter(Boolean).join(' '))));
   }
 }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Floridamon Adventures</title>
 <meta name="author" content="jayrosen-design">
-<meta name="description" content="Floridamon Adventures is a 3D browser game and living model of wild Florida. Play as an alligator, a great blue heron or a pig frog in the Everglades, Paynes Prairie or Cape Canaveral, rebuilt from US survey data. Eat, hide, find a mate and sleep while weather, tides of day and night and a whole food chain go on around you.">
+<meta name="description" content="Floridamon Adventures is a 3D browser game and living model of wild Florida. Play as an alligator, a great blue heron, a pig frog, a butterfly, a river otter or a dolphin in the Everglades, Paynes Prairie or Cape Canaveral, rebuilt from US survey data. Eat, hide, find a mate and sleep while weather, tides of day and night and a whole food chain go on around you.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f4c52">
 <link rel="stylesheet" href="style.css">
@@ -79,7 +79,7 @@
 
 <dialog id="day" class="report" closedby="none" aria-labelledby="dayTitle">
   <h1 id="dayTitle" tabindex="-1" autofocus></h1><p id="dayLine"></p>
-  <h2>You ate</h2><div class="ate" id="dayAte"></div>
+  <h2 id="dayFed"></h2><div class="ate" id="dayAte"></div>
   <h2>The food web round you</h2><ul class="web" id="dayWeb"></ul>
   <div class="fact"><h2 id="factTitle"></h2><p id="factText"></p><p class="source" id="factSource"></p></div>
   <div class="row"><button class="big" id="nextDay" type="button">Next day</button><button class="plain" id="dayQuit" type="button">Back to the map</button></div>
@@ -105,7 +105,7 @@
     <p>Each world is a square of 512 by 512 metres at one metre detail. The ground comes from the elevation maps of the US Geological Survey (3DEP). Laser scans from planes (USGS lidar, 2017 and 2018) gave the place and height of the trees, and the shape of paths and boardwalks. Aerial photographs with near-infrared (USDA NAIP) show open water, floating plants and the colour of the land. The sea floor at the Cape comes from NOAA.</p>
     <p>Sun and moon follow their true paths for each place on 21 May, with a full moon. In that season fireflies glow, kites hunt, frogs call and sea turtles come ashore.</p>
     <h2>Estimated</h2>
-    <p>Lidar cannot tell one kind of tree from another, so the kinds were chosen by height and ground from what grows there. The depth of ponds and lagoon, the water level and the numbers of animals are estimates. There are more animals close together than on a real walk, days pass in minutes, and a frog sees prey from further off. Beyond the mapped square the land repeats as a mirror image. At the Cape, alligators, frogs and pond fish live in the fresh marshes behind the dunes. Here they use the lagoon shore, which in truth is salty.</p>
+    <p>Lidar cannot tell one kind of tree from another, so the kinds were chosen by height and ground from what grows there. The depth of ponds and lagoon, the water level and the numbers of animals are estimates. There are more animals close together than on a real walk, days pass in minutes, and a frog sees prey from further off. Flowers with nectar sparkle for the butterfly, because real butterflies see ultraviolet patterns there that we cannot. Fish that the dolphin finds by echo light up. Beyond the mapped square the land repeats as a mirror image. At the Cape, alligators, frogs and pond fish live in the fresh marshes behind the dunes. Here they use the lagoon shore, which in truth is salty.</p>
     <h2>Animals</h2>
     <p>Models, facts and voices come from Floridamon. Who eats whom follows its records. Every entry in the field guide names its source.</p>
     <h2>Voices</h2>

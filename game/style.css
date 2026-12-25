@@ -133,9 +133,9 @@ svg { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round
 .select h2 { font-size: clamp(2rem, 6vw, 3.6rem); } .sci { font-style: italic; margin: 3px 0 9px; }
 .select dl { display: grid; gap: 4px; } .select dl div { display: flex; gap: 8px; } dt { font-weight: 700; flex: none; } dd { margin: 0; }
 .pick { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; } .pick .big { color: var(--ink); }
-#animals { display: flex; gap: 12px; }
-.animal { width: 88px; height: 88px; border-radius: 50%; padding: 6px; background: var(--paper); box-shadow: 0 0 0 3px var(--ink); }
-.animal img { width: 100%; height: 100%; object-fit: contain; }
+#animals { display: flex; gap: clamp(7px, 2vw, 12px); min-width: 0; }
+.animal { flex: 0 1 88px; min-width: 0; aspect-ratio: 1; border-radius: 50%; padding: 6px; background: var(--paper); box-shadow: 0 0 0 3px var(--ink); }
+.animal img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .animal[aria-pressed=true] { background: var(--sun); box-shadow: 0 0 0 3px var(--ink), 0 0 0 7px var(--sun); }
 
 .loading { position: fixed; left: 50%; bottom: calc(var(--foot) + 4vh); transform: translateX(-50%); width: min(300px, 76vw); text-align: center; color: #fff; font-weight: 700; text-shadow: 0 1px 3px rgb(4 24 24 / .9); }
@@ -178,7 +178,7 @@ dialog h1 { font-size: 2.2rem; margin-bottom: 14px; outline: none; } dialog h2 {
   .hud .main { width: 82px; height: 82px; } .hud .second { width: 66px; height: 66px; right: calc(var(--edge-r) + 96px); } .pill { bottom: calc(var(--foot) + 100px); }
   .hint { bottom: calc(var(--foot) + 78px); max-width: min(430px, calc(100% - 400px)); }
   .title h1 { font-size: 24vh; } .lead { margin-bottom: 10px; }
-  .select .about { margin-bottom: 6px; } .select h2 { font-size: 1.9rem; } .animal { width: 68px; height: 68px; } .pick .big { flex: 0 0 auto; }
+  .select .about { margin-bottom: 6px; } .select h2 { font-size: 1.9rem; } .animal { flex-basis: 68px; } .pick .big { flex: 0 0 auto; }
   #paused .column { grid-template-columns: 1fr 1fr; } #paused .big { grid-column: 1 / -1; }
   .map { grid-template: auto 1fr / minmax(0, 1fr) minmax(0, 1.2fr); } .chart { width: min(100%, calc(100dvh - 76px)); } .place img { min-height: 74px; } .place b { font-size: 1.15rem; } .place small { display: none; } #places { gap: 9px; }
   .split { grid-template: 1fr / minmax(0, 1.2fr) minmax(0, 1fr); }

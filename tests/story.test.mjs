@@ -1,6 +1,7 @@
 // The day of each animal: goals come in order, and only the right thing at the right time counts.
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import Player from '../game/js/player.js';
 import Story from '../game/js/story.js';
 
 function day(id, number = 1) {
@@ -11,6 +12,9 @@ function day(id, number = 1) {
     land: { find: () => ({ x: 9, z: 9, h: 0 }), coverAt: () => life.cover, vegAt: () => 0 },
     cover: 0,
     flora: { perch: () => ({ x: 5, y: 8, z: 0 }) },
+    all,
+    full: (f) => !f.empty,
+    blooms: () => [{ id: 'tickseed', x: 2, y: 0.5, z: 0, d: 2, empty: true }, { id: 'tickseed', x: 4, y: 0.5, z: 0, d: 4 }],
     add(s, x, z, more) { const c = { s, x, y: 0, z, ...more }; all.push(c); return c; },
   };
   const player = { id, x: 0, y: 0, z: 0, h: 0.1, still: 0, size: 1, alive: true, state: 'free', s: { id, like: [-1, 1], zone: [-1, 1] } };
@@ -49,6 +53,53 @@ test('a heron eats, climbs, mates and roosts, in that order', () => {
   assert.equal(story.bed, false, 'slept on the ground');
 });
 
+test('a butterfly warms up, sips, dances and roosts, and is shown only fresh flowers', () => {
+  const { life, player, story } = day('palamedes_swallowtail');
+  Object.assign(player, { h: -0.5, still: 1, air: true });
+  wait(story, 10);
+  assert.equal(story.goal.kind, 'bask', 'warm while flying over water');
+  Object.assign(player, { perch: { x: 0, z: 0 }, air: false }); wait(story, 10);
+  assert.equal(story.goal.kind, 'eat');
+  Object.assign(player, { perch: null, air: true });
+  assert.equal(story.mark().x, 4, 'the mark is on an empty flower');
+  for (let i = 0; i < 5; i += 1) story.ate({ s: { id: 'tickseed' } });
+  assert.equal(story.goal.kind, 'mate');
+  Object.assign(story.mate, { x: 8, z: 0 }); story.called(); wait(story, 5);
+  assert.equal(story.goal.kind, 'mate', 'danced alone');
+  Object.assign(story.mate, { x: 0.2, z: 0 }); story.called(); wait(story, 5);
+  assert.equal(story.goal.kind, 'bed');
+  life.hour = 19.5;
+  assert.equal(story.bed, false, 'slept in the air');
+  Object.assign(player, { perch: { id: 'tickseed' }, air: false });
+  assert.equal(story.bed, true);
+});
+
+test('an otter slides and a dolphin leaps, and nothing else counts for it', () => {
+  [['north_american_river_otter', 'slide', 1], ['bottlenose_dolphin', 'leap', 3]].forEach(([id, kind, need]) => {
+    const { story } = day(id);
+    story.did(kind);
+    assert.equal(story.goal.kind, 'eat', `${id} was done before it ate`);
+    for (let i = 0; i < (id === 'bottlenose_dolphin' ? 5 : 3); i += 1) story.ate(meal);
+    assert.equal(story.goal.kind, kind);
+    story.ate(meal);
+    assert.equal(story.goal.kind, kind);
+    for (let i = 0; i < need; i += 1) story.did(kind);
+    assert.equal(story.goal.kind, 'mate');
+  });
+});
+
+test('the slide leads up the nearest bank, and from there to the nearest water', () => {
+  const { life, player, story } = day('north_american_river_otter');
+  life.land.height = (x) => (x > 6 ? 0.2 : x < -3 ? -1 : -0.1); // eslint-disable-line no-nested-ternary
+  for (let i = 0; i < 3; i += 1) story.ate(meal);
+  player.h = -0.1;
+  assert.ok(story.mark().x > 6 && story.mark().x < 8);
+  Object.assign(player, { h: 0.2, x: 7 });
+  assert.ok(story.mark().x < -3 && story.mark().x > -6);
+  Object.assign(player, { h: -0.05, x: 0, run: 1 });
+  assert.ok(story.mark().x < -3, 'the mark jumps back to the bank during the dash');
+});
+
 test('a mate that cannot find the way still arrives', () => {
   const { player, story } = day('pig_frog');
   story.at = 2; story.begin(); story.life.land.find = () => null;
@@ -59,4 +110,39 @@ test('a mate that cannot find the way still arrives', () => {
 
 test('later days ask for more meals, but never more than six', () => {
   assert.deepEqual([1, 2, 4, 9].map((n) => day('pig_frog', n).story.plan[0].need), [3, 4, 6, 6]);
+});
+
+test('a butterfly can drink from the fresh flower it wakes up on, but only once', () => {
+  const flower = { id: 'tickseed', key: 'a', x: 0, y: 0.5, z: 0, d: 0 };
+  const life = { empty: new Map(), time: 0, all: [], land: { height: () => 0.2 }, level: () => 0.2, swims: () => false, blooms: () => [flower], full: (f) => !life.empty.has(f.key), play() {} };
+  const wings = new Player('palamedes_swallowtail', life, { x: 0, z: 0 });
+  assert.equal(wings.perch, flower);
+  const sip = () => { wings.state = 'free'; wings.sniff = 0; wings.aim(0); wings.act({ held: {}, took: (b) => b === 'main' }); return wings.state; };
+  assert.equal(sip(), 'sip', 'cannot drink where it sits');
+  life.empty.set('a', 80);
+  assert.equal(sip(), 'free', 'drinks from an empty flower');
+});
+
+test('a call from a treetop ends, so the heron can fly on or sleep there', () => {
+  const clips = { idle: { seconds: 1 } };
+  const life = {
+    all: [],
+    land: { height: () => 0.2, clearOf() {}, coverAt: () => 0, vegAt: () => 0 },
+    flora: { perch: () => null },
+    herd: { kinds: { great_blue_heron: { head: { clips } } } },
+    level: () => 0.2,
+    swims: () => false,
+    length: () => 1,
+    play() {},
+    advance() {},
+  };
+  const heron = new Player('great_blue_heron', life, { x: 0, z: 0 });
+  const input = { held: {}, took: () => false };
+  heron.perch = { x: 0, y: 6, z: 0 };
+  assert.ok(heron.call());
+  assert.equal(heron.state, 'call');
+  for (let i = 0; i < 90; i += 1) heron.update(1 / 30, { x: 0, y: 0 }, input, 0, 0);
+  assert.equal(heron.state, 'free', 'stuck in its call');
+  heron.act({ held: {}, took: (b) => b === 'second' });
+  assert.ok(heron.air, 'cannot leave the tree');
 });

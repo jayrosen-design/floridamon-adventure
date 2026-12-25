@@ -1,11 +1,10 @@
 // The living world: every animal round the player looks out for danger, gets hungry, hunts, grazes, sleeps and breeds.
 import * as THREE from 'three';
 import { CHUNK, HALF } from './land.js';
-import { SPECIES } from './species.js';
+import { FLOWERS, SPECIES } from './species.js';
 import { around, clamp, damp, lerp, random, smooth, TAU, turnTo } from './util.js';
 import { seaHeight } from './water.js';
 
-const FLOWERS = ['pickerelweed', 'tickseed', 'purple_thistle', 'swamp_milkweed', 'beach_sunflower', 'duck_potato', 'railroad_vine', 'white_water_lily', 'water_hyacinth'];
 const euler = new THREE.Euler(0, 0, 0, 'YXZ');
 const quat = new THREE.Quaternion();
 const point = new THREE.Vector3();
@@ -26,6 +25,8 @@ export default class Life {
     this.stats = { eaten: 0, born: 0 };
     this.meals = {}; // how often each kind fed another
     this.hour = 8;
+    this.empty = new Map(); // flowers the player drank from, and when they are full again
+    this.full = (f) => !(this.empty.get(f.key) > this.time);
   }
 
   // ---- who is here ----
@@ -61,7 +62,8 @@ export default class Life {
   arrive(s, player, from, to, group) {
     const { rnd, land } = this;
     const [lo, hi] = s.like;
-    const spot = s.kind === 'soar' ? { x: player.x + rnd.range(-to, to), z: player.z + rnd.range(-to, to), h: 0 } : land.find(rnd, player.x, player.z, from, to, (h, x) => h >= lo && h <= hi && this.belongs(s.id, x), 30);
+    const spot = s.kind === 'soar' ? { x: player.x + rnd.range(-to, to), z: player.z + rnd.range(-to, to), h: 0 } : land.find(rnd, player.x, player.z, from, to, (h, x) => h >= lo && h <= hi && this.belongs(s.id, x), 30)
+      ?? (s.kind === 'fish' ? land.find(rnd, player.x, player.z, from, to, (h, x) => h >= s.zone[0] && h <= s.zone[1] && this.belongs(s.id, x), 12) : null); // no shallows near: deep water will do
     if (!spot) return 0;
     let lead = null;
     let n = 0;
@@ -77,9 +79,17 @@ export default class Life {
     const c = { s, x, z, y: 0, h: land.height(x, z), yaw: rnd() * TAU, pitch: 0, roll: 0, bend: 0, v: 0, vy: 0, size: rnd.range(...s.size), state: 'idle', t: rnd() * 4, brain: rnd() * 0.5, food: rnd.range(0.3, 1), clip: 'idle', phase: rnd(), old: null, oldPhase: 0, mix: 0, tone: rnd.range(0.92, 1.08), glow: 0, flash: 0, air: false, alive: true, seed: rnd() * 100, goal: null, prey: null, ...more };
     c.y = this.level(c);
     if (s.kind === 'soar') { c.alt = rnd.range(...s.alt); c.y = c.alt; c.air = true; c.centre = { x: x + rnd.range(-20, 20), z: z + rnd.range(-20, 20) }; c.round = rnd() * TAU; c.wide = rnd.range(14, 34); c.spin = rnd() < 0.5 ? 1 : -1; }
+    if (s.kind === 'hawk') Object.assign(c, this.twig(x, z), { food: rnd.range(0.5, 1), v: 0 });
     if (s.kind === 'flit') { c.air = true; c.y = Math.max(c.h, 0) + rnd.range(0.2, 1); }
     this.all.push(c);
     return c;
+  }
+
+  /** A high twig near a spot, or the tip of a tall weed where no tree stands: c.home is where the bird returns to. */
+  twig(x, z) {
+    // a tree, or where there are none a cattail or sea oats, or else the ground
+    const t = this.flora.perch(this.rnd, x, z, 40) ?? this.tops(x, z, 40, (k) => k.tip[1] > 1.2)[0] ?? { x, z, y: Math.max(this.land.height(x, z), 0) };
+    return { x: t.x, y: t.y, z: t.z, home: t };
   }
 
   /** The height an animal rests at: on the ground, at the surface, or half way down the water. */
@@ -125,6 +135,7 @@ export default class Life {
     const { rnd } = this;
     const { s } = c;
     if (c.state === 'strike') return;
+    if (s.kind === 'hawk') { this.watch(c, player); return; }
     const danger = this.scared(c, player);
     if (danger) { this.flee(c, danger); return; }
     if (c.state === 'flee' && c.t > 0) return;
@@ -172,6 +183,7 @@ export default class Life {
     const p = c.follow;
     const d = Math.hypot(p.x - c.x, p.z - c.z);
     const r = c.gap ?? 1;
+    if (c.s.kind === 'flit') { const a = this.time * 2.2; c.goal = { x: p.x + Math.cos(a) * r, y: p.y + 0.06 * Math.sin(a * 1.7), z: p.z + Math.sin(a) * r }; c.state = 'go'; c.t = 1; return; } // two butterflies circle each other
     if (d > r) { const a = c.seed; c.goal = { x: p.x + Math.cos(a) * r * 0.55, z: p.z + Math.sin(a) * r * 0.55 }; c.state = 'go'; c.hurry = clamp(d / r - 1, 0, 1.4); c.t = 1; } else if (c.t <= 0) { c.state = 'idle'; c.goal = null; c.t = 1 + this.rnd() * 2; }
   }
 
@@ -199,8 +211,31 @@ export default class Life {
     const reach = s.reach * c.size + (prey.reachable ?? prey.size * 0.12);
     const d = Math.hypot(prey.x - c.x, prey.z - c.z);
     c.goal = { x: prey.x, z: prey.z };
-    if (d < reach) this.strike(c, prey);
+    if (d < reach && Math.abs(prey.y - c.y) < this.tall(c)) this.strike(c, prey);
   }
+
+  /** How far up a hunter can bite: a frog cannot pull a butterfly from the tree tops. */
+  tall(c) { return Math.min(1.3, 0.35 + c.s.reach); }
+
+  /** A flycatcher on its twig looks round for insects in the air. */
+  watch(c, player) {
+    const { s } = c;
+    if (c.air || !awake(s.day, this.hour)) return;
+    c.food -= 0.004;
+    if (c.t > 0 || c.food > 0.8) return;
+    let near = s.sight;
+    let prey = null;
+    const look = (p, far) => { const d = Math.hypot(p.x - c.x, p.y - c.y, p.z - c.z) * far; if (d < near && !this.tucked(p)) { near = d; prey = p; } };
+    if (s.eats.has(player.id) && player.alive && player.grace <= 0) look(player, 0.8 / Math.max(player.seen, 0.2));
+    this.all.forEach((p) => { if (p.s.kind === 'flit' && !p.keep && s.eats.has(p.s.id)) look(p, 1); });
+    c.t = 1;
+    if (!prey) { if (this.rnd() < 0.04) { c.home = this.twig(player.x + this.rnd.range(-20, 20), player.z + this.rnd.range(-20, 20)).home; c.air = true; c.state = 'go'; } return; }
+    Object.assign(c, { air: true, state: 'hunt', prey, t: 6, tries: 2, past: false });
+    if (prey.warn) prey.warn(c);
+  }
+
+  /** An insect that sits still is hard to find. */
+  tucked(p) { return p.hurt ? Boolean(p.perch) && p.seen < 0.24 : p.rest > 0; } // only the player can be hurt
 
   strike(c, prey) {
     const { s } = c;
@@ -223,7 +258,7 @@ export default class Life {
     if (!p?.alive) return;
     const d = Math.hypot(p.x - c.x, p.z - c.z);
     const reach = s.reach * c.size * 1.25 + (p.reachable ?? p.size * 0.15);
-    if (p.hurt) { const caught = d < reach && Math.abs(p.y - c.y) < 1.3; if (caught) p.hurt(c); else this.on('miss', c); c.food = Math.max(c.food, caught ? 0.72 : 0.5); c.prey = null; return; }
+    if (p.hurt) { const caught = d < reach && Math.abs(p.y - c.y) < this.tall(c); if (caught) p.hurt(c); else this.on('miss', c); c.food = Math.max(c.food, caught ? 0.72 : 0.5); c.prey = null; return; }
     if (d < reach && this.rnd() < 0.62) { this.eaten(p, c); c.food = Math.min(1, c.food + 0.5); this.on('catch', c, p); } else { this.flee(p, c); this.on('miss', c, p); }
     c.prey = null;
   }
@@ -295,6 +330,37 @@ export default class Life {
     return { x: c.x + rnd.range(-4, 4), z: c.z + rnd.range(-4, 4), y: Math.max(0, c.h) + rnd.range(0.3, 1.2) };
   }
 
+  /** The flowering plants round a spot, nearest first, each with the height of its blooms. */
+  blooms(x, z, far) { return this.tops(x, z, far, (k) => FLOWERS.includes(k.id)); }
+
+  /** The highest points of the plants round a spot, nearest first. */
+  tops(x, z, far, fits) {
+    const { land, flora } = this;
+    const out = [];
+    const cell = (v) => Math.floor((v + HALF) / CHUNK);
+    for (let j = cell(z - far); j <= cell(z + far); j += 1) {
+      for (let i = cell(x - far); i <= cell(x + far); i += 1) {
+        const c = land.chunkAt(i, j);
+        if (c) land.chunks[c.index].forEach((p, n) => { const k = flora.kinds[p.kind]; if (!fits(k)) return; const [s, co] = [Math.sin(p.turn), Math.cos(p.turn)]; const [tx, ty, tz] = k.tip; const [px, pz] = [p.x * c.fx + c.ox + (tx * co + tz * s) * p.s, p.z * c.fz + c.oz + (tz * co - tx * s) * p.s]; const d = Math.hypot(px - x, pz - z); if (d < far) out.push({ key: `${i},${j},${n}`, id: k.id, x: px, y: p.y + ty * p.s, z: pz, h: p.y, d }); });
+      }
+    }
+    return out.sort((a, b) => a.d - b.d);
+  }
+
+  /** The top of the grass and leaves at a spot, where something light can sit. */
+  leafAt(x, z) { const { land, place: { grass } } = this; return Math.max(land.coverAt(x, z, 0) * grass.tall * 0.62, land.coverAt(x, z, 1) * grass.short * 0.6); }
+
+  /** Where the surface of the water is at a spot. */
+  sea(x, z) { return this.place.water.waves ? seaHeight(x, z, -this.land.height(x, z)) : 0; }
+
+  /** Clicks travel out and come back: fish in reach light up, the nearest first. */
+  ping(player, far) {
+    const list = this.all.filter((c) => player.can(c) && Math.hypot(c.x - player.x, c.z - player.z) < far);
+    const away = (c) => Math.hypot(c.x - player.x, c.z - player.z);
+    list.sort((a, b) => away(a) - away(b)).forEach((c, i) => { c.echo = 6; c.first = i === 0; }); // eslint-disable-line no-param-reassign
+    return list.length;
+  }
+
   // ---- moving ----
   has(c, clip) { return Boolean(this.herd.kinds[c.s.id]?.head.clips[clip]); }
 
@@ -364,8 +430,8 @@ export default class Life {
 
   fish(c, dt) {
     const { s } = c;
-    const fast = c.state === 'flee' || (c.state === 'hunt' && c.prey && Math.hypot(c.prey.x - c.x, c.prey.z - c.z) < 1.6);
-    this.walk(c, dt, (fast ? s.run : s.walk) * c.size);
+    const fast = c.state === 'flee' || (c.state === 'hunt' && c.prey && Math.hypot(c.prey.x - c.x, c.prey.z - c.z) < (s.rush ?? 1.6));
+    this.walk(c, dt, (fast ? s.run : s.walk * (1 + (c.hurry ?? 0))) * c.size);
     let y = this.level(c);
     if (c.state === 'hunt' && c.prey) y = clamp(c.prey.y, c.h + 0.05, -0.06);
     if (s.breathes) { c.breath = (c.breath ?? c.seed) + dt; const k = Math.sin(c.breath * 0.55); if (k > 0.55) { y = lerp(y, 0.02 * c.size, smooth(0.55, 0.9, k)); if (!c.blew && k > 0.9) { c.blew = true; this.on('blow', c); } } else c.blew = false; }
@@ -429,6 +495,39 @@ export default class Life {
       c.h = this.land.height(c.x, c.z);
       if (c.h >= c.s.zone[0] - 0.1 || c.t <= -20) { c.air = false; c.state = 'idle'; c.t = this.rnd.range(1, 5); c.goal = null; c.v = 0.4; c.y = c.h; c.clip = 'idle'; c.mix = 0; if (c.h < 0) this.on('splash', c); } else { this.settle(c); c.t = 20; }
     }
+  }
+
+  /** A flycatcher in the air: quick, but wide in its turns, so a sharp dodge can throw it off. */
+  hawk(c, dt) {
+    const { s, prey } = c;
+    c.h = this.land.height(c.x, c.z);
+    if (!c.air) { c.v = 0; c.pitch = damp(c.pitch, 0, 6, dt); c.roll = damp(c.roll, 0, 6, dt); this.play(c, 'idle'); this.advance(c, dt / this.length(c, 'idle')); return; }
+    if (prey && (!prey.alive || c.t <= 0 || c.tries <= 0 || this.tucked(prey))) { c.prey = null; c.state = 'go'; }
+    const g = c.prey ?? c.home;
+    const [dx, dy, dz] = [g.x - c.x, g.y - c.y, g.z - c.z];
+    const flat = Math.hypot(dx, dz);
+    const off = Math.abs(around(c.yaw, Math.atan2(dx, dz)));
+    const before = c.yaw;
+    c.yaw = turnTo(c.yaw, Math.atan2(dx, dz), (c.prey ? 2.4 : 3) * dt);
+    c.v = damp(c.v, c.prey ? s.run : Math.min(s.walk, 0.7 + flat * 1.3), 2.6, dt);
+    c.vy = damp(c.vy, clamp((dy / Math.max(flat, 0.7)) * Math.max(c.v, 1.5), -5, 3.6), 5, dt);
+    c.x += Math.sin(c.yaw) * c.v * dt;
+    c.z += Math.cos(c.yaw) * c.v * dt;
+    c.y = Math.max(Math.max(c.h, 0) + 0.12, c.y + c.vy * dt);
+    c.pitch = damp(c.pitch, clamp(-c.vy * 0.12, -0.6, 0.6), 6, dt);
+    c.roll = damp(c.roll, clamp((-around(before, c.yaw) / Math.max(dt, 0.001)) * 0.35, -0.9, 0.9), 6, dt);
+    this.play(c, 'move');
+    this.advance(c, dt / this.length(c, 'move'));
+    if (!c.prey) { if (flat < 0.3 && Math.abs(dy) < 0.3) Object.assign(c, { air: false, state: 'idle', t: this.rnd.range(3, 8), x: g.x, y: g.y, z: g.z }); return; }
+    const close = Math.hypot(dx, dy, dz) < 0.2 + (prey.reachable ?? 0.05);
+    if (close && prey.swerve > 1.1) { // a sharp turn at the last moment: it shoots past
+      if (!c.past) { c.past = true; c.tries -= 1; c.v = s.run; c.yaw += this.rnd() < 0.5 ? 0.7 : -0.7; prey.on('dodge', c); }
+    } else if (close && !c.past) {
+      const got = Boolean(prey.hurt) || this.rnd() < 0.75;
+      if (prey.hurt) prey.hurt(c); else if (got) { this.eaten(prey, c); this.on('catch', c, prey); }
+      c.food = got ? 1.6 : c.food; // enough for a while
+      c.tries = 0;
+    } else if (flat < 2.4 && off > 1.5 && !c.past) { c.past = true; c.tries -= 1; if (prey.hurt) prey.on('dodge', c); } else if (off < 0.6) c.past = false;
   }
 
   soar(c, dt, player) {
@@ -496,7 +595,9 @@ export default class Life {
 
   /** Now and then a hunter comes our way: nobody low in the food chain is left in peace for long. */
   prowl(player) {
-    const hunters = this.all.filter((c) => c.s.eats.has(player.id) && !c.keep && !c.air && c.s.kind !== 'soar' && ['idle', 'go'].includes(c.state) && (!c.s.day || awake(c.s.day, this.hour)));
+    const bird = this.all.find((c) => c.s.kind === 'hawk' && c.s.eats.has(player.id) && !c.air && c.food < 0.9);
+    if (bird && this.rnd() < 0.6) { Object.assign(bird, { home: this.twig(player.x, player.z).home, air: true, state: 'go', prey: null, food: 0.5 }); return; }
+    const hunters = this.all.filter((c) => c.s.eats.has(player.id) && c.s.kind !== 'hawk' && !c.keep && !c.air && c.s.kind !== 'soar' && ['idle', 'go'].includes(c.state) && (!c.s.day || awake(c.s.day, this.hour)));
     if (!hunters.length || this.all.some((c) => c.prey === player)) return;
     const far = (c) => Math.hypot(c.x - player.x, c.z - player.z);
     const c = hunters.reduce((a, b) => (far(a) < far(b) ? a : b));
@@ -524,6 +625,7 @@ export default class Life {
         c.t -= dt;
         c.brain -= dt;
         c.mix = Math.max(0, c.mix - dt * 5);
+        if (c.echo > 0) c.echo -= dt;
         if (c.brain <= 0) { c.brain = 0.22 + this.rnd() * 0.2; this.think(c, player); }
         if (c.state === 'strike' && c.t <= 0) this.bite(c);
         else if (c.state === 'eat' && c.t <= 0) { c.state = 'idle'; c.t = 1 + this.rnd() * 3; }
@@ -531,6 +633,7 @@ export default class Life {
         if (kind === 'fish') this.fish(c, dt);
         else if (kind === 'bird') this.bird(c, dt);
         else if (kind === 'soar') this.soar(c, dt, player);
+        else if (kind === 'hawk') this.hawk(c, dt);
         else if (kind === 'flit') this.flit(c, dt);
         else this.walker(c, dt);
       }
@@ -562,6 +665,6 @@ export default class Life {
     euler.set(c.pitch, c.yaw, c.roll);
     quat.setFromEuler(euler);
     const mid = c.s.kind === 'fish' ? ((head.high + head.low) / 2) * c.size : 0;
-    this.herd.add(k, first, { x: c.x, y: c.y - mid, z: c.z, size: c.size, q: quat, bend: c.bend, tone: c.tone, glow: c.flash > 0 ? -c.flash : c.glow, level: level ?? (look > 0.05 ? 1 : 2), seen, cast });
+    this.herd.add(k, first, { x: c.x, y: c.y - mid, z: c.z, size: c.size, q: quat, bend: c.bend, tone: c.tone, glow: c.flash > 0 ? -c.flash : Math.max(c.glow, clamp(c.echo ?? 0)), level: level ?? (look > 0.05 ? 1 : 2), seen, cast });
   }
 }

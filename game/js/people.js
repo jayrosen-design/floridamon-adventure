@@ -1,6 +1,7 @@
-// The human side: the boardwalks that stand at the real places, a few visitors, litter, an oil slick, shots far off and rocket launches.
+// The human side: the boardwalks that stand at the real places, a few visitors, litter, an oil slick, shots far off, motor boats and rocket launches.
 import * as THREE from 'three';
 import { surface, U } from './light.js';
+import { seaHeight } from './water.js';
 import { clamp, damp, random, smooth, turnTo } from './util.js';
 
 const PROP_VERTEX = /* glsl */`
@@ -25,6 +26,9 @@ const PROP_VERTEX = /* glsl */`
     p.xz = mat2(c, -s, s, c) * p.xz * spot.w; p.y *= spot.w; n.xz = mat2(c, -s, s, c) * n.xz;
     p += spot.xyz;
     if (part > -5.0 && tint.r > 0.98 && tint.g > 0.98) vC = mix(vec3(0.62, 0.16, 0.12), vec3(0.12, 0.28, 0.40), step(0.33, pose.w)) * (0.7 + pose.w * 0.6) + step(0.66, pose.w) * vec3(0.35, 0.28, 0.05);
+    #endif
+    #ifdef MOVES
+    p = (modelMatrix * vec4(p, 1.0)).xyz; n = mat3(modelMatrix) * n;
     #endif
     vP = p; vN = n;
     gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
@@ -106,6 +110,25 @@ const LITTER = {
   line: { name: 'Old fishing line', size: 0.3, make: (b) => { for (let i = 0; i < 4; i += 1) b.add(new THREE.TorusGeometry(0.34 + i * 0.05, 0.007, 4, 22), [0.55, 0.72, 0.70], at(i * 0.05 - 0.08, 0.05 + i * 0.03, i * 0.04 - 0.05, 1.35 + i * 0.12, i * 0.2)); b.add(new THREE.SphereGeometry(0.06, 8, 6), [0.75, 0.12, 0.06], at(0.36, 0.06, 0)); } },
 };
 
+/** A small motor boat, 6 m long, with its bow towards z. */
+function motorboat() {
+  const b = new Build();
+  const white = [0.86, 0.87, 0.85];
+  const hull = new THREE.CylinderGeometry(1.06, 0.62, 0.95, 20, 1); // an oval hull, cut off at the stern
+  const p = hull.attributes.position;
+  for (let i = 0; i < p.count; i += 1) { const z = p.getZ(i); p.setZ(i, z < 0 ? z * 2.1 : z * 3.6); if (z > 0.5 && p.getY(i) > 0) p.setY(i, p.getY(i) + (z - 0.5) * 0.35); }
+  hull.computeVertexNormals();
+  b.add(hull, white, at(0, 0.28, 0));
+  b.box(0, 0.72, -0.35, 1.5, 0.1, 2.6, [0.30, 0.42, 0.50]);
+  b.box(0, 1.05, 0.15, 0.62, 0.75, 0.5, white);
+  b.box(0, 1.55, 0.34, 0.66, 0.42, 0.05, [0.35, 0.45, 0.50]);
+  b.box(0, 0.98, -0.85, 1.2, 0.42, 0.42, [0.72, 0.68, 0.58]);
+  b.box(0, 0.75, -2.35, 0.42, 0.75, 0.5, [0.10, 0.10, 0.11]);
+  [-0.55, 0.55].forEach((x) => b.box(x, 1.55, -0.3, 0.05, 1.7, 0.05, [0.5, 0.5, 0.5]));
+  b.box(0, 2.42, -0.3, 1.5, 0.06, 1.7, [0.16, 0.33, 0.45]);
+  return b.done();
+}
+
 /** Many copies of one body. */
 class Many {
   constructor(geometry, most, group, casters) {
@@ -143,7 +166,9 @@ export default class People {
     this.litter = [];
     this.next = 100 + this.rnd() * 60; // seconds to the next disturbance
     this.launch = null;
+    this.turn = 0; // which disturbance comes next
     this.trail();
+    if (place.id === 'canaveral') { this.boat = new THREE.Mesh(motorboat(), surface({ vertex: PROP_VERTEX, fragment: PROP_FRAGMENT, side: THREE.DoubleSide, defines: { MOVES: 1 } })); this.boat.visible = false; this.group.add(this.boat); }
   }
 
   /** Follows a mapped path over the land and gives each step of it a height. */
@@ -257,13 +282,20 @@ export default class People {
     let guard = 0;
     while (this.litter.length < want && guard < 30) {
       guard += 1;
-      const s = land.find(rnd, player.x, player.z, 7, 46, (h) => h > -1.6 && h < 0.7, 8);
+      const s = land.find(rnd, player.x, player.z, 7, 46, (h) => h > (player.hero?.sea ? -4 : -1.6) && h < 0.7, 8);
       if (s) { const kind = rnd.pick(['bottle', 'can', 'bag', 'line']); this.litter.push({ ...s, kind, yaw: rnd() * 6.28, size: LITTER[kind].size * rnd.range(0.85, 1.15), used: 0 }); }
     }
   }
 
   /** Shots, or a launch at the Cape: everything takes flight. */
   disturb(player, life, hour) {
+    this.turn += 1;
+    if (player.hero?.sea && this.turn % 2 && hour > 7 && hour < 20) { // it comes from the side and passes close by
+      const a = player.yaw + (this.rnd() < 0.5 ? 1 : -1) * this.rnd.range(1.2, 1.9);
+      this.trip = { x: player.x - Math.sin(a) * 85, z: Math.cos(a) * -85 + player.z, a, t: 0, sound: 0 };
+      this.on('boat');
+      return;
+    }
     if (this.place.id === 'canaveral') {
       this.launch = { t: 0 };
       const d = 1700;
@@ -319,11 +351,12 @@ export default class People {
       const y = wet ? -0.02 + Math.sin(time * 1.3 + l.yaw * 5) * 0.008 : l.h;
       this.rubbish[l.kind].put(l.x, y, l.z, l.size, l.yaw + (wet ? Math.sin(time * 0.4 + l.yaw) * 0.2 : 0), 0, 0, 0);
       l.used = Math.max(0, l.used - dt); // eslint-disable-line no-param-reassign
-      if (player.alive && !player.air && l.used <= 0 && Math.hypot(l.x - player.x, l.z - player.z) < l.size * 0.6 + player.reachable) { l.used = 30; this.on('litter', { ...l, name: LITTER[l.kind].name }); } // eslint-disable-line no-param-reassign
+      if (player.alive && !player.air && !player.hero?.flits && l.used <= 0 && Math.abs(player.y - y) < 0.8 && Math.hypot(l.x - player.x, l.z - player.z) < l.size * 0.6 + player.reachable) { l.used = 30; this.on('litter', { ...l, name: LITTER[l.kind].name }); } // eslint-disable-line no-param-reassign
     });
     Object.values(this.rubbish).forEach((r) => r.done());
     this.next -= dt;
     if (this.next <= 0 && player.alive && player.state !== 'sleep') { this.next = Math.max(70, 170 - this.day * 15) + this.rnd() * 60; this.disturb(player, life, hour); }
+    if (this.trip) this.pass(dt, time, player);
     if (this.launch) {
       this.launch.t += dt;
       this.smoke.material.uniforms.uAge.value = this.launch.t;
@@ -341,6 +374,24 @@ export default class People {
       if (!safe) { s.hit -= dt; if (s.hit <= 0) { s.hit = 8; this.on('near', s); } }
       if ((s.calm > 3.5 && s.t > 8) || s.t > 40) { this.shots = null; this.on('safe'); }
     }
+  }
+
+  /** The motor boat on its way. It turns from the beach, and hits whatever swims close under the surface. */
+  pass(dt, time, player) {
+    const { trip: b, land, boat } = this;
+    b.t += dt;
+    if (land.height(b.x + Math.sin(b.a) * 14, b.z + Math.cos(b.a) * 14) > -1.1) b.a = turnTo(b.a, Math.PI / 2, 0.7 * dt);
+    b.x += Math.sin(b.a) * 8.5 * dt;
+    b.z += Math.cos(b.a) * 8.5 * dt;
+    const sea = seaHeight(b.x, b.z, -land.height(b.x, b.z));
+    boat.visible = true;
+    boat.position.set(b.x, sea + 0.05, b.z);
+    boat.rotation.set(-0.07 + Math.sin(time * 2.1) * 0.02, b.a, Math.sin(time * 1.3) * 0.03, 'YXZ');
+    const d = Math.hypot(b.x - player.x, b.z - player.z);
+    b.sound -= dt;
+    if (b.sound <= 0) { b.sound = 0.12; this.on('motor', d); this.on('wake', { x: b.x - Math.sin(b.a) * 2.6, z: b.z - Math.cos(b.a) * 2.6 }); }
+    if (player.alive && d < 1.9 && player.y > sea - 0.85 && player.y < sea + 0.9) this.on('ram');
+    if (b.t > 24) { this.trip = null; boat.visible = false; }
   }
 
   /** An oil slick on the water near the player, from the third day on. */

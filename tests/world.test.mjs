@@ -2,11 +2,11 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
+import { HEROES } from '../game/js/heroes.js';
 import Land from '../game/js/land.js';
 import { readSurvey } from '../game/js/load.js';
-import { HEROES } from '../game/js/player.js';
 import { PLACES } from '../game/js/places.js';
-import { FAUNA, SPECIES } from '../game/js/species.js';
+import { FAUNA, FLOWERS, SPECIES } from '../game/js/species.js';
 import { inText } from '../game/js/util.js';
 
 const data = (f) => new URL(`../game/data/${f}`, import.meta.url);
@@ -24,6 +24,20 @@ test('every animal has a body, a skin, a picture and an entry with its source', 
   }));
 });
 
+test('every playable animal has its settings and a sharp skin', () => {
+  Object.values(PLACES).forEach(({ animals, start }) => animals.forEach((id) => {
+    assert.ok(HEROES[id] && start[id], `${id} has no settings or no start`);
+    ['_hero', '_bumps'].forEach((f) => assert.ok(existsSync(data(`animals/${id}${f}.webp`)), `${id} has no ${f}`));
+  }));
+});
+
+test('every flower that a butterfly drinks from has a picture and an entry with its source', () => {
+  FLOWERS.forEach((id) => {
+    assert.ok(existsSync(data(`pictures/${id}.webp`)), `${id} has no picture`);
+    assert.match(guide[id].source, /^https:/, `${id} has no source`);
+  });
+});
+
 test('the food web names only real kinds, and none eats itself', () => {
   Object.entries(SPECIES).forEach(([id, s]) => s.eats.forEach((p) => {
     assert.ok(SPECIES[plain(p)], `${id} eats ${p}, which does not exist`);
@@ -31,14 +45,15 @@ test('the food web names only real kinds, and none eats itself', () => {
   }));
 });
 
-test('in every place each playable animal finds prey, and the frog has hunters', () => {
+test('in every place each playable animal finds food, and the frog, the butterfly and the dolphin have hunters', () => {
   Object.entries(FAUNA).forEach(([place, fauna]) => {
     const { marsh = [], dune } = PLACES[place];
     PLACES[place].animals.forEach((hero) => {
       const [x] = PLACES[place].start[hero];
       const here = Object.keys(fauna).filter((id) => dune === undefined || x < dune || !marsh.includes(id));
-      assert.ok(here.some((id) => SPECIES[hero].eats.has(id)), `${hero} starves in ${place}`);
-      if (hero === 'pig_frog') assert.ok(here.some((id) => SPECIES[id].eats.has(hero)), `nothing hunts the frog in ${place}`);
+      const food = HEROES[hero].flits ? PLACES[place].plants.some((p) => FLOWERS.includes(p.id)) : here.some((id) => SPECIES[hero].eats.has(id));
+      assert.ok(food, `${hero} starves in ${place}`);
+      if (['pig_frog', 'palamedes_swallowtail', 'bottlenose_dolphin'].includes(hero)) assert.ok(here.some((id) => SPECIES[id].eats.has(hero)), `nothing hunts ${hero} in ${place}`);
     });
   });
 });
@@ -49,12 +64,13 @@ test('pond animals stay out of the sea at the Cape', () => {
   assert.equal(marsh.filter((id) => beach.includes(id)).length, 0);
 });
 
-test('every playable animal starts where it can stand', async () => {
+test('every playable animal starts where it can stand, and the dolphin where it can swim', async () => {
   for (const id of Object.keys(PLACES)) {
     const l = await land(id); // eslint-disable-line no-await-in-loop
     PLACES[id].animals.forEach((hero) => {
       const [x, z] = PLACES[id].start[hero];
-      assert.ok(l.height(x, z) > (HEROES[hero].deepest ?? -1), `${hero} in ${id} starts in deep water`);
+      const { sea, shallow, deepest = -1 } = HEROES[hero];
+      if (sea) assert.ok(l.height(x, z) < shallow, `${hero} in ${id} is stranded`); else assert.ok(l.height(x, z) > deepest, `${hero} in ${id} starts in deep water`);
       assert.ok(!l.clearOf({ x, z }, HEROES[hero].width), `${hero} in ${id} starts inside a tree`);
     });
   }

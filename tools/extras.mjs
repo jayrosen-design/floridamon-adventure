@@ -2,16 +2,16 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { FAUNA } from '../game/js/species.js';
+import { FAUNA, FLOWERS } from '../game/js/species.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const from = path.join(process.env.FLORIDAMON ?? path.join(here, '../../floridamon'), 'public');
 const to = path.join(here, '../game/data');
 ['sounds', 'pictures', 'music', 'fonts'].forEach((d) => mkdirSync(path.join(to, d), { recursive: true }));
 
-const all = Object.fromEntries(JSON.parse(readFileSync(path.join(from, 'data/animals.json'), 'utf8')).map((a) => [a.id, a]));
+const all = Object.fromEntries(['animals', 'flora'].flatMap((f) => JSON.parse(readFileSync(path.join(from, `data/${f}.json`), 'utf8'))).map((a) => [a.id, a]));
 const HEARD = ['barred_owl', 'red_winged_blackbird', 'limpkin', 'southern_cricket_frog']; // heard but not seen
-const ids = [...new Set([...Object.values(FAUNA).flatMap((f) => Object.keys(f)), ...HEARD])].sort();
+const ids = [...new Set([...Object.values(FAUNA).flatMap((f) => Object.keys(f)), ...HEARD, ...FLOWERS])].sort();
 const guide = {};
 let bytes = 0;
 ids.forEach((id) => {
@@ -44,4 +44,4 @@ await Promise.all([['national-park', 'NationalPark'], ['atkinson-hyperlegible-ne
   if (!r.ok) throw new Error(`${font}: ${r.status}`);
   writeFileSync(path.join(to, 'fonts', `${name}.woff2`), Buffer.from(await r.arrayBuffer()));
 }));
-console.log(ids.length, 'animals,', Object.values(guide).filter((g) => g.sound).length, 'voices,', Math.round(bytes / 1024), 'KB; map', line.length, 'characters');
+console.log(ids.length, 'animals and flowers,', Object.values(guide).filter((g) => g.sound).length, 'voices,', Math.round(bytes / 1024), 'KB; map', line.length, 'characters');

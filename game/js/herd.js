@@ -126,7 +126,7 @@ export default class Herd {
     const skin = await openPicture(`data/animals/${id}.webp`);
     const [pos, nrm, uv, joint, weight, index, poses] = [read('pos', Int16Array), read('nrm', Int8Array), read('uv', Uint16Array), read('joint', Uint8Array), read('weight', Uint8Array), read('index', Uint32Array), read('poses', Int16Array)];
     const defines = head.cut ? { CUT: 1 } : {};
-    const swims = /gar|bass|gill|mosquito|mullet|ray|dolphin|manatee|loggerhead|frog|alligator|softshell|cottonmouth/.test(id);
+    const swims = /gar|bass|gill|mosquito|mullet|ray|dolphin|manatee|loggerhead|frog|alligator|softshell|cottonmouth|otter|trout|shark/.test(id);
     const uniforms = { tBones: { value: this.bones }, uReachA: { value: head.reach }, tSkin: { value: skin }, uGloss: { value: new THREE.Vector2(Math.max(0.32, head.rough), swims ? 0.9 : 0.35) }, uNight: { value: 0 } };
     const side = head.cut ? THREE.DoubleSide : THREE.FrontSide;
     const material = surface({ vertex: VERTEX, fragment: FRAGMENT, uniforms, defines, side });
@@ -181,7 +181,7 @@ export default class Herd {
     const at = (clip, t) => { const f = Math.min(1, Math.max(0, t)) * clip.n; const i = Math.min(clip.n - 1, Math.floor(f)); return [clip.at + i, f - i]; };
     const [fa, ka] = at(a, ta);
     const [fb, kb] = mix > 0.001 ? at(b, tb) : [0, 0];
-    const turn = 2 / 32767;
+    const turn = (head.wide ?? 2) / 32767;
     const move = head.far / 32767;
     for (let j = 0; j < n; j += 1) {
       const o = (Math.floor((first + j) / ACROSS) * ACROSS * 3 + ((first + j) % ACROSS) * 3) * 4;

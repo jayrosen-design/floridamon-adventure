@@ -31,8 +31,8 @@ export default class Follow {
     const air = p.air ? 1 : 0;
     this.air = damp(this.air ?? air, air || p.perch ? 1 : 0, 1.6, dt);
     this.sunk = damp(this.sunk ?? 0, p.under ? 1 : 0, 3, dt);
-    const far = lerp(hero.back, p.id === 'great_blue_heron' ? 5.4 : hero.back, this.air) * wide * lerp(1, 0.86, this.sunk);
-    const high = lerp(hero.up, 1.7, this.air) + far * Math.sin(this.tilt);
+    const far = lerp(hero.back, hero.far ?? hero.back, this.air) * wide * lerp(1, 0.86, this.sunk);
+    const high = lerp(hero.up, hero.high ?? hero.up, this.air) + far * Math.sin(this.tilt);
     const rate = this.new ? 1e4 : 14;
     at.set(damp(at.x, p.x, rate, dt), damp(at.y, p.y + hero.look * lerp(1, 0.6, this.air), this.new ? 1e4 : p.state === 'leap' ? 5 : 9, dt), damp(at.z, p.z, rate, dt)); // eslint-disable-line no-nested-ternary
     const level = far * Math.cos(this.tilt);
@@ -46,7 +46,7 @@ export default class Follow {
     }
     this.near = this.new ? k : damp(this.near ?? 1, k, k < (this.near ?? 1) ? 9 : 2, dt);
     eye.set(at.x - Math.sin(this.view) * level * this.near, at.y + high * lerp(0.75, 1, this.near), at.z - Math.cos(this.view) * level * this.near);
-    const gap = p.id === 'pig_frog' ? 0.07 : 0.22;
+    const { gap } = hero;
     const ground = land.height(eye.x, eye.z);
     const sea = life.view.place.water.waves ? seaHeight(eye.x, eye.z, -ground) : 0;
     if (p.under && this.sunk > 0.45 && ground < -0.16) eye.y = clamp(eye.y - 0.35 * this.sunk, ground + Math.min(0.12, (sea - ground) * 0.4), sea - 0.07);
@@ -63,8 +63,8 @@ export default class Follow {
       if (Math.abs(off) < 0.05) camera.position.y = sea + (under ? -0.05 : 0.05);
     }
     if (this.shake > 0) { this.shake = Math.max(0, this.shake - dt * 2.5); const s = this.shake ** 2 * 0.05 * hero.back; camera.position.x += Math.sin(life.time * 71) * s; camera.position.y += Math.sin(life.time * 57) * s * 0.6; }
-    const ahead = p.air ? 2 : hero.back * 0.24;
-    camera.lookAt(at.x + Math.sin(this.view) * ahead, at.y + (p.air ? 0.2 : hero.back * 0.05), at.z + Math.cos(this.view) * ahead);
+    const ahead = hero.back * (p.air ? 0.65 : 0.24);
+    camera.lookAt(at.x + Math.sin(this.view) * ahead, at.y + hero.back * (p.air ? 0.065 : 0.05), at.z + Math.cos(this.view) * ahead);
     const fov = (camera.aspect < 0.8 ? 66 : 56) + clamp(p.v / 9) * 9;
     camera.fov = damp(camera.fov, fov, 3, dt);
     U.uGap.value.set(p.x, p.y + hero.look * 0.6, p.z, hero.back * (p.perch ? 0.05 : 0.115));

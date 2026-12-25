@@ -83,6 +83,7 @@ void main() {
   }
   // far city lights on the horizon at night
   c += vec3(0.30, 0.17, 0.07) * uGlowCity * night * exp(-max(h, 0.0) * 9.0) * smoothstep(0.35, 1.0, dot(normalize(d.xz + 0.0001), uCity));
+  if (uUnder > 0.5) c = mix(uDeepLit * 1.25, c, smoothstep(0.02, 0.12, h)); // under water the distance is water
   gl_FragColor = vec4(min(c, vec3(40.0)), 1.0);
 }`;
 

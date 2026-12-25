@@ -11,6 +11,9 @@ export const CAST = {
   american_alligator: { hero: true, near: 4200, far: 800, pic: 512, clips: [...usual(), ['swim', 'gatorSwim'], ['bite', 'gatorBite'], ['bellow', 'gatorBellow'], ['float', 'gatorFloat']] },
   great_blue_heron: { hero: true, near: 3800, far: 700, pic: 512, clips: [...usual(), ['strike', 'eat', 3.55, 5.1, 30]] },
   great_blue_heron_flying: { hero: true, made: true, near: 3000, far: 600, pic: 512, clips: flyer },
+  palamedes_swallowtail: { hero: true, near: 1500, far: 260, pic: 512, clips: [['idle', 'idle', 0, null, 8], ['eat', 'eat', 1.6, 6.4, 10], ['move', 'move', 0, null, 30], ['flutter', 'move', 0.16, 0.48, 60]] },
+  north_american_river_otter: { hero: true, near: 2800, far: 560, clips: runner(['swim', 'otterSwim'], ['dive', 'otterDive'], ['float', 'otterFloat'], ['bite', 'otterBite']) },
+  bottlenose_dolphin: { hero: true, near: 2600, far: 520, clips: [...fish, ['bite', 'dolphinSnap']] },
   pig_frog: { hero: true, near: 2600, far: 420, pic: 512, clips: [...usual(), ['call', 'call', 0, null, 12], ['leap', 'frogLeap'], ['swim', 'frogSwim'], ['tongue', 'eat', 1.70, 2.6, 30]] },
 
   great_egret: { near: 3000, far: 600, clips: usual() },
@@ -29,6 +32,7 @@ export const CAST = {
   laughing_gull_flying: { made: true, near: 1600, far: 360, pic: 256, clips: flyer },
   anhinga: { near: 2800, far: 560, clips: usual() },
   purple_gallinule: { near: 2200, far: 420, pic: 256, clips: usual() },
+  eastern_kingbird: { near: 1700, far: 320, pic: 256, open: ['eat', 1.39], clips: [['idle', 'idle', 0, null, 8], ['move', 'kingbirdFly']] },
   sanderling: { near: 1500, far: 300, pic: 256, clips: usual() },
   bald_eagle: { near: 2600, far: 520, clips: soarer },
   osprey: { near: 2600, far: 520, clips: soarer },
@@ -39,7 +43,6 @@ export const CAST = {
   florida_panther: { near: 3400, far: 700, clips: runner() },
   raccoon: { near: 2800, far: 560, clips: runner() },
   marsh_rabbit: { near: 2200, far: 420, pic: 256, clips: runner() },
-  north_american_river_otter: { near: 2800, far: 560, clips: runner(['swim', 'otterSwim']) },
   american_bison: { near: 3600, far: 760, clips: usual(6, 8) },
   florida_cracker_horse: { near: 3600, far: 760, clips: usual(6, 8) },
 
@@ -49,7 +52,8 @@ export const CAST = {
   eastern_mosquitofish: { near: 700, far: 140, pic: 256, clips: fish },
   striped_mullet: { near: 1400, far: 260, pic: 256, clips: [...fish, ['leap', 'leap', 0, null, 20]] },
   spotted_eagle_ray: { near: 2200, far: 420, clips: fish },
-  bottlenose_dolphin: { near: 2600, far: 520, clips: fish },
+  spotted_seatrout: { near: 1500, far: 280, pic: 256, clips: fish },
+  bull_shark: { near: 2600, far: 520, clips: [...fish, ['bite', 'sharkBite']] },
   florida_manatee: { near: 2600, far: 520, clips: fish },
   loggerhead_sea_turtle: { near: 2800, far: 560, clips: fish },
 

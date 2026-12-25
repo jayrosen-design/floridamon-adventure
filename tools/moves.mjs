@@ -1,4 +1,6 @@
 // Movements the Floridamon models do not have, posed on their own bones. t runs from 0 to 1.
+import { Quaternion } from 'three';
+
 const { sin, cos, PI } = Math;
 const TAU = PI * 2;
 const has = (rig, name) => rig.index[name] !== undefined;
@@ -25,6 +27,24 @@ function gatorBody(rig, p, t, power) {
     rig.turn(p, `hleg${s}`, 58 + 5 * sin(TAU * t), 0, q * 20);
     rig.turn(p, `hshin${s}`, 24, 0, 0);
     rig.turn(p, `hfoot${s}`, 40, 0, 0);
+  });
+}
+
+/** An otter in the water: a soft wave through back and tail while the feet paddle in turn. */
+function otterBody(rig, p, t, power, dive = 0) {
+  const w = (k) => sin(TAU * t - k);
+  rig.turn(p, 'spine1', 4 * power * w(0), 0, 0);
+  rig.turn(p, 'spine2', 4 * power * w(-0.6), 0, 0);
+  // at the surface the head is held high; under water the neck is stretched out ahead
+  rig.turn(p, 'neck0', -8 + 34 * dive, 0, 0);
+  rig.turn(p, 'neck1', 16 * dive, 0, 0);
+  rig.turn(p, 'head', -6 - 26 * dive, 0, 0);
+  [6, 9, 12, 14].forEach((a, i) => rig.turn(p, `tail${i}`, a * power * w(0.8 + i * 0.7), 0, 0));
+  ['L', 'R'].forEach((s, i) => {
+    rig.turn(p, `arm${s}`, 48 + 18 * dive + 10 * w(i * PI) * (1 - dive), 0, 0);
+    rig.turn(p, `forearm${s}`, 30, 0, 0);
+    rig.turn(p, `thigh${s}`, 52 + 10 * dive + 14 * w(i * PI * (1 - dive)), 0, 0); // under water both feet kick together
+    rig.turn(p, `foot${s}`, 30 * cos(TAU * t - i * PI), 0, 0);
   });
 }
 
@@ -86,26 +106,57 @@ const MOVES = {
       return p;
     },
   },
-  otterSwim: {
-    seconds: 1.1,
-    fps: 18,
-    loop: true,
+  otterSwim: { seconds: 1.1, fps: 18, loop: true, at(rig, t) { const p = rig.pose(); otterBody(rig, p, t, 1); return p; } },
+  otterFloat: { seconds: 2.6, fps: 8, loop: true, at(rig, t) { const p = rig.pose(); otterBody(rig, p, t, 0.35); return p; } },
+  otterDive: { seconds: 0.9, fps: 20, loop: true, at(rig, t) { const p = rig.pose(); otterBody(rig, p, t, 1.7, 1); return p; } },
+  otterBite: {
+    seconds: 0.5,
+    fps: 36,
     at(rig, t) {
       const p = rig.pose();
-      const w = (k) => sin(TAU * t - k);
-      rig.turn(p, 'spine1', 4 * w(0), 0, 0);
-      rig.turn(p, 'spine2', 4 * w(-0.6), 0, 0);
-      rig.turn(p, 'neck0', -8, 0, 0);
-      rig.turn(p, 'head', -6, 0, 0);
-      [6, 9, 12, 14].forEach((a, i) => rig.turn(p, `tail${i}`, a * w(0.8 + i * 0.7), 0, 0));
-      ['L', 'R'].forEach((s, i) => {
-        rig.turn(p, `arm${s}`, 48 + 10 * w(i * PI), 0, 0);
-        rig.turn(p, `forearm${s}`, 30, 0, 0);
-        rig.turn(p, `thigh${s}`, 52 + 14 * w(i * PI), 0, 0);
-        rig.turn(p, `foot${s}`, 30 * cos(TAU * t - i * PI), 0, 0);
-      });
+      const reach = track(t, [0, 0], [0.34, 1], [0.6, 0.8], [1, 0]);
+      const gape = track(t, [0, 0], [0.30, 34], [0.42, 0], [0.62, 8], [0.72, 0], [1, 0]);
+      const side = track(t, [0, 0], [0.44, 0], [0.58, 16], [0.76, -13], [1, 0]);
+      rig.turn(p, 'neck0', 20 * reach, side * 0.4, 0);
+      rig.turn(p, 'neck1', 10 * reach, side * 0.4, 0);
+      rig.turn(p, 'head', -24 * reach - gape * 0.25, side * 0.5, side * 0.3);
+      rig.turn(p, 'jaw', gape, 0, 0);
+      [8, 9, 10].forEach((a, i) => rig.turn(p, `tail${i}`, 0, a * sin(TAU * t - i * 0.8) * (1 - t), 0));
       return p;
     },
+  },
+  /** One stroke of the flukes drives the dolphin forward while its jaws open and shut. */
+  dolphinSnap: {
+    seconds: 0.6,
+    fps: 34,
+    at(rig, t) {
+      const p = rig.pose();
+      const gape = track(t, [0, 0], [0.34, 24], [0.46, 0], [0.62, 6], [0.72, 0], [1, 0]);
+      rig.turn(p, 'jaw', gape, 0, 0);
+      [0, 0, 2, 3, 4, 6, 8, 11, 14].forEach((a, i) => rig.turn(p, `spine${i}`, a * sin(TAU * t * 1.5 - i * 0.42) * (1 - t * 0.7), 0, 0));
+      return p;
+    },
+  },
+  /** The model rests with its jaws open, so opening them is a turn back to rest. */
+  sharkBite: {
+    seconds: 0.8,
+    fps: 30,
+    at(rig, t) {
+      const p = rig.sample('idle', 0);
+      const { jaw } = rig.index;
+      const gape = track(t, [0, 0], [0.34, 1.25], [0.48, 0], [1, 0]);
+      const shut = p[jaw].r.clone();
+      p[jaw].r.copy(new Quaternion().slerpQuaternions(shut, rig.rest[jaw].r, gape));
+      [0, 0, 3, 4, 6, 8, 10, 12, 14].forEach((a, i) => rig.turn(p, `spine${i}`, 0, a * sin(TAU * t * 1.4 - i * 0.5) * (1 - t * 0.6), 0));
+      return p;
+    },
+  },
+  /** One beat of the model's own flight, held in place because the game moves the bird. */
+  kingbirdFly: {
+    seconds: 0.1,
+    fps: 90,
+    loop: true,
+    at(rig, t) { const p = rig.sample('eat', 1.37 + (t % 1) * 0.082); const { body } = rig.index; p[body].t.copy(rig.rest[body].t); rig.turn(p, 'body', 26, 0, 0); rig.turn(p, 'head', -20, 0, 0); return p; },
   },
   /** A bounding gallop: hind legs push together, the back flexes, the front legs reach and catch. */
   run: {

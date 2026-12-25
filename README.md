@@ -1,6 +1,6 @@
 # Floridamon Adventures
 
-Live a day as a wild animal in the real Florida. You are an alligator, a great blue heron or a pig frog. Eat, hide, find a mate and sleep, while weather, day and night and a whole food chain go on around you.
+Live a day as a wild animal in the real Florida. You are an alligator, a great blue heron, a pig frog, a butterfly, a river otter or a bottlenose dolphin. Eat, hide, find a mate and sleep, while weather, day and night and a whole food chain go on around you.
 
 By **jayrosen-design**. It runs in the browser, on phones and computers.
 
@@ -18,9 +18,20 @@ Open the address it prints (Node 22 or newer). `npm install` is only needed for 
 | --- | --- | --- | --- |
 | Move | Drag anywhere. A light push is slow and quiet | WASD or arrows, hold C to creep | Left stick |
 | Look | Second finger | Q and E, or right mouse button | Right stick |
-| Bite, strike, tongue | Big button | Space | A |
-| Dive or run, fly, leap | Second button | Shift | B |
-| Call, sleep | Third button | F | X |
+| Bite, strike, tongue, sip, click | Big button | Space | A |
+| Dive or run, fly, climb, leap | Second button | Shift | B |
+| Call, dance, sleep | Third button | F | X |
+
+## The animals
+
+| Animal | Where | How it lives |
+| --- | --- | --- |
+| American alligator | All three places | Warms up in the sun, drifts close and bites |
+| Great blue heron | All three places | Wades and spears fish, flies, roosts in a tree |
+| Pig frog | All three places | Snaps up insects, hides from almost everyone |
+| Palamedes swallowtail | All three places | Drinks from fresh flowers and shakes off kingbirds with sharp turns |
+| North American river otter | All three places | Chases fish under water and slides down the bank |
+| Common bottlenose dolphin | Cape Canaveral | Finds fish by echo, comes up to breathe, leaps, and stays clear of sharks and boats |
 
 ## The places
 
@@ -51,6 +62,8 @@ Each world is a square of 512 by 512 m at 1 m detail.
 **Changed for play**
 
 - A day passes in minutes, and a frog sees prey from further off.
+- Fresh flowers sparkle for the butterfly. Real butterflies see ultraviolet patterns there that we cannot.
+- Fish that a dolphin finds by echo light up, and it needs air about once a minute.
 - Beyond the mapped square the land repeats as a mirror image.
 - At the Cape, alligators, frogs and pond fish use the lagoon shore. In truth that water is salty, and they live in the fresh marshes near it.
 
@@ -58,7 +71,7 @@ Who eats whom follows the records in Floridamon. Each entry in the field guide n
 
 ## People
 
-People appear in small ways: visitors on the boardwalks, litter, fishing line, an oil slick from the third day on, poachers' shots far off, and rocket launches at the Cape. Every day ends with one way people threaten the animal and one way to help it.
+People appear in small ways: visitors on the boardwalks, litter, fishing line, an oil slick from the third day on, poachers' shots far off, and motor boats and rocket launches at the Cape. Every day ends with one way people threaten the animal and one way to help it.
 
 ## Code
 
@@ -67,7 +80,8 @@ People appear in small ways: visitors on the boardwalks, litter, fishing line, a
 | `game/js/main.js` | Screens, and one frame of the game |
 | `game/js/places.js`, `species.js` | The places, and how each kind of animal lives |
 | `game/js/life.js` | The living world: fear, hunger, hunting, flocks, sleep |
-| `game/js/player.js`, `story.js` | The animal you play, and the goals of its day |
+| `game/js/heroes.js` | The animals you can play: body, camera, moves, words and goals. A new one starts here |
+| `game/js/player.js`, `story.js` | How the animal you play moves, and how its day goes |
 | `game/js/weather.js`, `sky.js`, `people.js` | Weather, sun and moon, and human traces |
 | `game/js/land.js`, `ground.js`, `water.js`, `grass.js`, `flora.js`, `herd.js` | The surveyed land and everything drawn on it |
 | `game/js/light.js`, `view.js`, `post.js` | Light, the order of drawing, and the finish |
@@ -93,6 +107,7 @@ Add `?quality=low`, `mid` or `high` to the address to choose the detail by hand.
   - Bald eagle: [Hans Lütgens / Tierstimmenarchiv, Museum für Naturkunde Berlin](https://suche.tierstimmenarchiv.de/?unique_id=TSA:Haliaeetus_leucocephalus_Lue_59_3_1), CC BY-SA 4.0
   - Barred owl: [Aaron Stoll](https://www.inaturalist.org/observations/40866422), CC0 1.0
   - Common bottlenose dolphin: [NOAA Fisheries](https://www.fisheries.noaa.gov/national/science-data/sounds-ocean-mammals), Public domain (US government)
+  - Eastern kingbird: [Jonathon Jongsma](https://xeno-canto.org/134875), CC BY-SA 3.0
   - Florida Cracker horse: [Jennifer Rycenga](https://www.inaturalist.org/observations/69121529), CC BY 4.0
   - Florida panther: [L Reid](https://www.inaturalist.org/observations/418165750), CC BY 4.0
   - Great blue heron: [Aimee Lusty](https://www.inaturalist.org/observations/92046509), CC BY 4.0
@@ -115,4 +130,4 @@ Add `?quality=low`, `mid` or `high` to the address to choose the detail by hand.
   - White ibis: [Hans Lütgens / Tierstimmenarchiv, Museum für Naturkunde Berlin](https://suche.tierstimmenarchiv.de/?unique_id=TSA:Eudocimus_albus_Lue_62_3_1), CC BY-SA 4.0
   - White-tailed deer: [Kristi Zoebelein](https://www.inaturalist.org/observations/250326530), CC0 1.0
   - Wood stork: [Lyndsey](https://www.inaturalist.org/observations/54671904), CC BY 4.0
-  - Re-created from descriptions, not recorded: Eastern lubber grasshopper, Florida cottonmouth, Florida manatee, Gopher tortoise, Atlantic sand fiddler crab, Striped mullet, Turkey vulture, Zebra longwing.
+  - Re-created from descriptions, not recorded: Eastern lubber grasshopper, Florida cottonmouth, Florida manatee, Gopher tortoise, Atlantic sand fiddler crab, Spotted seatrout, Striped mullet, Turkey vulture, Zebra longwing.

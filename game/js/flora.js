@@ -72,6 +72,9 @@ const PLANT_FRAGMENT = /* glsl */`
     #else
     vec3 c = t.rgb * mix(vec3(1.0), uTint, vX.y);
     c *= mix(vec3(0.86, 0.90, 0.84), vec3(1.12, 1.08, 1.0), vX.z);
+    // petals are photographed bright: held back, or the sun burns them out
+    float most = max(c.r, max(c.g, c.b));
+    c *= min(1.0, (0.36 + (most - 0.36) * 0.4) / max(most, 0.01));
     #ifdef BAKE
     gl_FragColor = vec4(c, 1.0);
     outNormal = vec4(normalize(vN) * 0.5 + 0.5, vX.x);
@@ -134,6 +137,9 @@ export default class Flora {
     const [pos, nrm, uv, index] = [read('pos', Int16Array), read('nrm', Int8Array), read('uv', Int16Array), read('index', Uint32Array)];
     const { top, tall } = head;
     const soft = tall ? 0.10 : 0.55;
+    let high = 0; // the highest point of the full body, where a butterfly lands
+    for (let v = 0; v < head.lods[0].v[1]; v += 1) if (pos[v * 4 + 1] > pos[high * 4 + 1]) high = v;
+    const tip = [0, 1, 2].map((n) => (pos[high * 4 + n] / 32767) * head.reach);
     const uniforms = {
       tPlants: { value: this.texture }, uReachP: { value: head.reach }, uUvs: { value: head.uvs }, uLayer: { value: i * 2 }, uTop: { value: top }, uBare: { value: 1 }, uSoft: { value: soft }, uThin: { value: tall ? 0.45 : 0.6 }, uTint: { value: new THREE.Vector3(1, 1, 1) },
     };
@@ -162,7 +168,7 @@ export default class Flora {
     const midTo = (tall ? 36 : 11 + top * 17) * q;
     const small = (rule?.gap ?? 3) < 3;
     return {
-      id, head, uniforms, bodies, tall, top, nearTo, midTo, wide: head.wide, float: rule?.float ?? false,
+      id, head, uniforms, bodies, tall, top, tip, nearTo, midTo, wide: head.wide, float: rule?.float ?? false,
       near: list(bodies[0], tall ? 60 : small ? 420 : 160, material, this.group), // eslint-disable-line no-nested-ternary
       mid: list(bodies[1], tall ? 260 : 1100, material, this.group),
       cast: list(bodies[1], tall ? 160 : 260, material.cast(), this.casters),

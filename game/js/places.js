@@ -11,8 +11,8 @@ const everglades = {
   site: 'Royal Palm and the Anhinga Trail, Everglades National Park',
   line: 'A slow river of grass',
   at: [25.383, -80.607],
-  animals: ['american_alligator', 'great_blue_heron', 'pig_frog'],
-  start: { american_alligator: [-55, 111], great_blue_heron: [-41, 13], pig_frog: [-39, 33] },
+  animals: ['american_alligator', 'great_blue_heron', 'pig_frog', 'palamedes_swallowtail', 'north_american_river_otter'],
+  start: { american_alligator: [-55, 111], great_blue_heron: [-41, 13], pig_frog: [-39, 33], palamedes_swallowtail: [-48, 14], north_american_river_otter: [-49, 100] },
   seed: 11,
   north: 0,
   city: [0.72, -0.69], // towards Homestead and Miami
@@ -47,7 +47,7 @@ const paynes = {
   line: 'Wild horses and bison in a sea of grass',
   at: [29.604, -82.302],
   animals: everglades.animals,
-  start: { american_alligator: [59, -23], great_blue_heron: [61, -25], pig_frog: [57, -11] },
+  start: { american_alligator: [59, -23], great_blue_heron: [61, -25], pig_frog: [57, -11], palamedes_swallowtail: [-144, 140], north_american_river_otter: [59, -20] },
   seed: 23,
   north: 0,
   city: [-0.25, -0.97], // towards Gainesville
@@ -80,15 +80,15 @@ const canaveral = {
   site: 'Playalinda Beach, Canaveral National Seashore',
   line: 'Wild shore beside the rockets',
   at: [28.690, -80.658],
-  animals: everglades.animals,
-  start: { american_alligator: [-127, 163], great_blue_heron: [64, 20], pig_frog: [-127, 161] },
+  animals: [...everglades.animals, 'bottlenose_dolphin'],
+  start: { american_alligator: [-127, 163], great_blue_heron: [64, 20], pig_frog: [-127, 161], palamedes_swallowtail: [46, -40], north_american_river_otter: [-127, 158], bottlenose_dolphin: [170, 20] },
   seed: 37,
   north: -0.612, // the map is turned by 35 degrees so that the beach runs straight
   city: [-0.96, 0.28], // towards Titusville
   shore: 240, // east of this the sea floor stays the same for ever
   dune: 20, // the marsh and lagoon lie west of this line, the ocean beach east of it
-  marsh: ['eastern_mosquitofish', 'bluegill', 'southern_leopard_frog', 'pig_frog', 'american_alligator', 'roseate_spoonbill', 'sand_fiddler_crab'],
-  beach: ['atlantic_ghost_crab', 'sanderling', 'loggerhead_sea_turtle', 'spotted_eagle_ray'],
+  marsh: ['eastern_mosquitofish', 'bluegill', 'southern_leopard_frog', 'pig_frog', 'american_alligator', 'north_american_river_otter', 'roseate_spoonbill', 'sand_fiddler_crab'],
+  beach: ['atlantic_ghost_crab', 'sanderling', 'loggerhead_sea_turtle', 'spotted_eagle_ray', 'spotted_seatrout', 'bull_shark'],
   water: { deep: [0.020, 0.075, 0.075], absorb: [0.52, 0.20, 0.17], waves: 1, scum: 0 },
   ground: { dry: [1.0, 0.93, 0.76], sand: 1, moss: [0.40, 0.44, 0.22] },
   grass: { tall: 0.80, short: 0.30, low: [0.070, 0.085, 0.030], high: [0.290, 0.280, 0.130], turf: [0.130, 0.155, 0.065] },

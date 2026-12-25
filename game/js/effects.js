@@ -25,7 +25,7 @@ export default class Effects {
         void main() {
           float r = length(vUv); float a; vec3 c; vec3 day = uUp * 1.3 + uSunCol * 0.22;
           if (vL.x < 0.5) { a = smoothstep(1.0, 0.35, r) * 0.75; c = day * 1.15 + vec3(0.04); }
-          else if (vL.x < 1.5) { a = smoothstep(1.0, 0.0, r) * 0.34; c = day * vec3(0.62, 0.53, 0.40); }
+          else if (vL.x < 1.5) { a = smoothstep(1.0, 0.0, r) * 0.34; c = day * mix(vec3(0.62, 0.53, 0.40), vec3(1.0), vL.w); }
           else if (vL.x < 2.5) { a = smoothstep(1.0, 0.86, r); c = day * mix(vec3(0.95), vec3(0.45, 0.55, 0.65), vL.w); }
           else if (vL.x < 3.5) { a = smoothstep(0.5, 0.0, abs(vUv.x * vUv.y) * 9.0 + r * 0.45); c = vec3(1.7, 1.25, 0.45); }
           else if (vL.x < 4.5) { vec2 p = vUv * 1.25; p.y += 0.15; p.x = abs(p.x); float d = length(p - vec2(0.42, 0.33)) - 0.47; d = min(d, box(mat2(0.707, 0.707, -0.707, 0.707) * (p - vec2(0.0, 0.03)), vec2(0.0)) - 0.0); float h = pow(p.x * p.x + p.y * p.y - 0.62, 3.0) - p.x * p.x * p.y * p.y * p.y; a = smoothstep(0.03, -0.02, h); c = vec3(0.95, 0.16, 0.20) * (0.5 + 0.7 * uDay); }
@@ -93,7 +93,8 @@ export default class Effects {
     }
   }
 
-  puff(x, y, z, size, n = 6) { for (let i = 0; i < n; i += 1) { const a = Math.random() * 6.28; this.add('dust', x + Math.cos(a) * size * 0.3, y + size * 0.1, z + Math.sin(a) * size * 0.3, { size: size * 0.35, vx: Math.cos(a) * size, vy: size * 0.7, vz: Math.sin(a) * size, fall: 0, grow: size * 1.2, life: 0.9 }); } }
+  /** Dust, or with tone 1 the white breath of a dolphin. */
+  puff(x, y, z, size, n = 6, tone = 0) { for (let i = 0; i < n; i += 1) { const a = Math.random() * 6.28; this.add('dust', x + Math.cos(a) * size * 0.3, y + size * 0.1, z + Math.sin(a) * size * 0.3, { size: size * 0.35, vx: Math.cos(a) * size, vy: size * 0.7, vz: Math.sin(a) * size, fall: 0, grow: size * 1.2, life: 0.9, tone }); } }
 
   feathers(x, y, z, size, tone) { for (let i = 0; i < 7; i += 1) { const a = Math.random() * 6.28; this.add('feather', x, y, z, { size: 0.05 * size, vx: Math.cos(a) * 0.7, vy: 0.5 + Math.random() * 0.7, vz: Math.sin(a) * 0.7, fall: 0.9, life: 2.4, turn: a, spin: 2 * (Math.random() - 0.5), tone }); } }
 

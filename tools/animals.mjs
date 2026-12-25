@@ -38,13 +38,20 @@ function gather(rig) {
   return V;
 }
 
-function simplify(V, target) {
+/** The vertices in a pose, for a body whose resting pose hides a part: a bird with its wings folded away. */
+function posed(rig, V, pose) {
+  const bones = rig.matrices(pose);
+  const v = new Vector3();
+  return V.p.map((_, i) => (i % 3 ? 0 : [0, 1, 2, 3].reduce((sum, k) => sum.addScaledVector(v.fromArray(V.p, i).applyMatrix4(bones[V.j[(i / 3) * 4 + k]]), V.w[(i / 3) * 4 + k]), new Vector3()).toArray())).filter(Boolean).flat();
+}
+
+function simplify(V, target, shape = V.p) {
   const index = Uint32Array.from(V.index);
   if (index.length / 3 <= target) return index;
   const n = V.p.length / 3;
   const extra = new Float32Array(n * 5);
   for (let i = 0; i < n; i += 1) { for (let k = 0; k < 3; k += 1) extra[i * 5 + k] = V.n[i * 3 + k]; extra[i * 5 + 3] = V.uv[i * 2]; extra[i * 5 + 4] = V.uv[i * 2 + 1]; }
-  const [small] = MeshoptSimplifier.simplifyWithAttributes(index, Float32Array.from(V.p), 3, extra, 5, [0.25, 0.25, 0.25, 1.2, 1.2], null, target * 3, 1, ['Permissive', 'Prune']);
+  const [small] = MeshoptSimplifier.simplifyWithAttributes(index, Float32Array.from(shape), 3, extra, 5, [0.25, 0.25, 0.25, 1.2, 1.2], null, target * 3, 1, ['Permissive', 'Prune']);
   return small;
 }
 
@@ -79,7 +86,8 @@ async function pack(id) {
   rig.height = highest - lowest;
 
   // ---- bodies: near, far, and for the ones you play the whole model first ----
-  const bodies = [...(spec.hero ? [Uint32Array.from(V.index)] : []), simplify(V, spec.near), simplify(V, spec.far)];
+  const shape = spec.open && posed(rig, V, rig.sample(...spec.open));
+  const bodies = [...(spec.hero ? [Uint32Array.from(V.index)] : []), simplify(V, spec.near, shape), simplify(V, spec.far, shape)];
   const reach = V.p.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
   const pos = [];
   const nrm = [];
@@ -128,11 +136,13 @@ async function pack(id) {
     for (let k = 0; k <= n; k += 1) frames.push(rig.matrices(made ? made.at(rig, k / n) : rig.sample(source, from + (seconds * k) / n)));
   });
   let far = 1e-6;
-  frames.forEach((f) => f.forEach(({ elements: e }) => { far = Math.max(far, Math.abs(e[12]), Math.abs(e[13]), Math.abs(e[14])); }));
+  let wide = 2; // the largest turn or stretch: folded wings open to ten times their size
+  frames.forEach((f) => f.forEach(({ elements: e }) => e.forEach((v, k) => { if (k > 11) far = k < 15 ? Math.max(far, Math.abs(v)) : far; else wide = Math.max(wide, Math.abs(v)); })));
+  wide = round(Math.ceil(wide * 100) / 100);
   const poses = new Int16Array(frames.length * bones * 12);
   let o = 0;
   // one bone after another through all frames, which packs far better than frame after frame
-  for (let b = 0; b < bones; b += 1) frames.forEach((f) => { const e = f[b].elements; [0, 4, 8, 12, 1, 5, 9, 13, 2, 6, 10, 14].forEach((k) => { poses[o] = Math.round((k > 11 ? e[k] / far : e[k] / 2) * 32767); o += 1; }); });
+  for (let b = 0; b < bones; b += 1) frames.forEach((f) => { const e = f[b].elements; [0, 4, 8, 12, 1, 5, 9, 13, 2, 6, 10, 14].forEach((k) => { poses[o] = Math.round((k > 11 ? e[k] / far : e[k] / wide) * 32767); o += 1; }); });
 
   const looks = await pictures(rig, id, spec);
   const rest = rig.pose();
@@ -153,7 +163,7 @@ async function pack(id) {
   const views = {};
   streams.forEach(([name, packed, count, stride]) => { views[name] = [offset, packed.length, count, stride]; offset += packed.length; });
   const head = JSON.stringify({
-    id, reach: round(reach), far: round(far), low: round(lowest), high: round(highest), size: rig.metres && [0, 1, 2].map((k) => { let a = 1e9; let b = -1e9; for (let i = k; i < V.p.length; i += 3) { a = Math.min(a, V.p[i]); b = Math.max(b, V.p[i]); } return round(b - a, 4); }), front: round(V.p.reduce((m, v, i) => (i % 3 === 2 ? Math.max(m, v) : m), 0), 4), ...looks, hero: Boolean(spec.hero), lods, bones: rig.names, parents: rig.parents, joints: rig.names.map((n) => rig.at(rest, n).toArray().map((x) => round(x))), clips, frames: frames.length, views,
+    id, reach: round(reach), far: round(far), ...(wide > 2 ? { wide } : {}), low: round(lowest), high: round(highest), size: rig.metres && [0, 1, 2].map((k) => { let a = 1e9; let b = -1e9; for (let i = k; i < V.p.length; i += 3) { a = Math.min(a, V.p[i]); b = Math.max(b, V.p[i]); } return round(b - a, 4); }), front: round(V.p.reduce((m, v, i) => (i % 3 === 2 ? Math.max(m, v) : m), 0), 4), ...looks, hero: Boolean(spec.hero), lods, bones: rig.names, parents: rig.parents, joints: rig.names.map((n) => rig.at(rest, n).toArray().map((x) => round(x))), clips, frames: frames.length, views,
   });
   const pad = (4 - (Buffer.byteLength(head) % 4)) % 4;
   const text = Buffer.from(head + ' '.repeat(pad));
