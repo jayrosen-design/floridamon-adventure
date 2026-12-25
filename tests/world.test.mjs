@@ -7,6 +7,7 @@ import { readSurvey } from '../game/js/load.js';
 import { HEROES } from '../game/js/player.js';
 import { PLACES } from '../game/js/places.js';
 import { FAUNA, SPECIES } from '../game/js/species.js';
+import { inText } from '../game/js/util.js';
 
 const data = (f) => new URL(`../game/data/${f}`, import.meta.url);
 const guide = JSON.parse(readFileSync(data('guide.json'), 'utf8'));
@@ -72,4 +73,8 @@ test('the Cape has dunes, a beach and a sea that gets deeper', async () => {
   assert.ok(mean(50) > 2, 'no dune');
   assert.ok(mean(72) > -0.3 && mean(72) < 1, 'no beach');
   assert.ok(mean(120) < -0.8 && mean(220) < mean(120), 'the sea floor does not fall');
+});
+
+test('names keep the capital of a place inside a sentence', () => {
+  assert.deepEqual(['American alligator', 'Great blue heron', 'North American river otter', 'Raccoon'].map(inText), ['American alligator', 'great blue heron', 'North American river otter', 'raccoon']);
 });

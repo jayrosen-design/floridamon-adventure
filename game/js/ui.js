@@ -1,6 +1,6 @@
 // Everything on the page around the 3D view.
 import { PLACES } from './places.js';
-import { clamp } from './util.js';
+import { clamp, inText } from './util.js';
 
 const $ = (id) => document.getElementById(id);
 const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -18,6 +18,8 @@ const ICONS = {
   call: '<path d="M4 9.5v5h3.5l5 4V5.5l-5 4zM16 9a4.5 4.5 0 0 1 0 6M18.7 6.3a8.5 8.5 0 0 1 0 11.4"/>',
   sleep: '<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>',
 };
+
+const times = (n) => (n > 1 ? ` × ${n}` : '');
 
 export default class Ui {
   constructor(guide) { this.guide = guide; this.text = {}; this.faces = {}; }
@@ -197,9 +199,9 @@ export default class Ui {
     $('dayTitle').textContent = title;
     $('dayLine').textContent = line;
     const ate = Object.entries(eaten);
-    $('dayAte').replaceChildren(...(ate.length ? ate.map(([id, n]) => make('span', {}, make('img', { src: face(id), alt: '' }), `${n} ${this.guide[id].name.toLowerCase()}`)) : ['Nothing today.']));
+    $('dayAte').replaceChildren(...(ate.length ? ate.map(([id, n]) => make('span', {}, make('img', { src: face(id), alt: '' }), `${this.guide[id].name}${times(n)}`)) : ['Nothing today.']));
     const top = Object.entries(meals).sort((a, b) => b[1] - a[1]).slice(0, 6);
-    $('dayWeb').replaceChildren(...(top.length ? top.map(([k, n]) => { const [a, b] = k.split('>'); return make('li', {}, make('img', { src: face(a), alt: '' }), make('span', { textContent: `${this.guide[a].name} ate ${n} ${this.guide[b].name.toLowerCase()}` }), make('img', { src: face(b), alt: '' })); }) : [make('li', { textContent: 'A quiet day: nobody near you was eaten.' })]));
+    $('dayWeb').replaceChildren(...(top.length ? top.map(([k, n]) => { const [a, b] = k.split('>'); return make('li', {}, make('img', { src: face(a), alt: '' }), make('span', { textContent: `${this.guide[a].name} ate ${inText(this.guide[b].name)}${times(n)}` }), make('img', { src: face(b), alt: '' })); }) : [make('li', { textContent: 'A quiet day: nobody near you was eaten.' })]));
     this.fact(['factTitle', 'factText', 'factSource'], fact);
     this.open('day');
   }

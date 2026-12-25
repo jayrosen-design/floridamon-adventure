@@ -12,7 +12,7 @@ import Sound from './sound.js';
 import SPECIES, { FAUNA } from './species.js';
 import Story, { DAYS } from './story.js';
 import Ui from './ui.js';
-import { clamp, smooth } from './util.js';
+import { clamp, inText, smooth } from './util.js';
 import View, { QUALITY } from './view.js';
 import Weather from './weather.js';
 
@@ -153,7 +153,7 @@ function seen(what, c, other) {
 }
 
 const DEATH = {
-  eaten: (by) => [`The ${guide[by.s.id].name.toLowerCase()} caught you`, `Your body feeds the ${guide[by.s.id].name.toLowerCase()}. Nothing is wasted in the food web.`],
+  eaten: (by) => [`The ${inText(guide[by.s.id].name)} caught you`, `Your body feeds the ${inText(guide[by.s.id].name)}. Nothing is wasted in the food web.`],
   hunger: () => ['You ran out of food', 'Every movement costs energy. Where prey is hard to find, animals starve.'],
   people: () => ['You were too close', 'Poaching is against the law, and it still happens.'],
 };
@@ -184,7 +184,7 @@ function heard(what, data) {
     sound.hurt();
     follow.shake = 1.4;
     buzz(120);
-    if (p.alive) ui.hint(data.why === 'eaten' ? `The ${guide[data.by.s.id].name.toLowerCase()} grabbed you. Hide or flee!` : data.why === 'hunger' ? 'You are starving. Find food!' : 'That was close. Hide!', { bad: true }); // eslint-disable-line no-nested-ternary
+    if (p.alive) ui.hint(data.why === 'eaten' ? `The ${inText(guide[data.by.s.id].name)} grabbed you. Hide or flee!` : data.why === 'hunger' ? 'You are starving. Find food!' : 'That was close. Hide!', { bad: true }); // eslint-disable-line no-nested-ternary
   } else if (what === 'die') { g.dying = 1.7; } else if (what === 'heal') { effects.signs('heart', p.x, p.y + HEROES[p.id].look, p.z, wide * 0.2, 2); sound.chime(2); } else if (what === 'deep') tell('deep', 'Too deep to wade. Fly across, or stay near the edge.');
 }
 
@@ -272,9 +272,9 @@ function report() {
   saved.days += 1;
   keep();
   const own = guide[player.id];
-  const facts = [[`Protecting the ${own.name.toLowerCase()}`, `${own.risk} ${own.help}`, player.id], LESSONS[place.id]];
+  const facts = [[`Protecting the ${inText(own.name)}`, `${own.risk} ${own.help}`, player.id], LESSONS[place.id]];
   const eaten = Object.keys(story.eaten);
-  if (eaten.length) { const id = eaten[eaten.length - 1]; facts.push([`About the ${guide[id].name.toLowerCase()}`, `${guide[id].about} ${guide[id].help}`, id]); }
+  if (eaten.length) { const id = eaten[eaten.length - 1]; facts.push([`About the ${inText(guide[id].name)}`, `${guide[id].about} ${guide[id].help}`, id]); }
   g.mode = 'report';
   input.release();
   input.on = false;
@@ -293,7 +293,7 @@ function lost() {
   input.on = false;
   keep();
   const a = guide[id];
-  ui.lost({ title: t, line, fact: why === 'eaten' ? [a.name, `${a.about} It eats: ${a.eats.toLowerCase()}.`, id] : [`What threatens the ${a.name.toLowerCase()}`, `${a.risk} ${a.help}`, id] });
+  ui.lost({ title: t, line, fact: why === 'eaten' ? [a.name, `${a.about} It eats: ${inText(a.eats)}.`, id] : [`What threatens the ${inText(a.name)}`, `${a.risk} ${a.help}`, id] });
 }
 
 const leave = () => { ['paused', 'day', 'lost'].forEach((d) => ui.close(d)); g.story = null; g.night = null; sound.music('home', 0.22); settle(g.animal); map(); };
@@ -406,7 +406,7 @@ function live(dt, stick, night) {
   }
   const hunter = p.alive && p.grace <= 0 ? life.all.find((c) => c.prey === p && c.state === 'hunt') : null;
   ui.mark('danger', hunter ? onScreen(hunter, 0.5) : null);
-  if (hunter) tell(`hunt${hunter.s.id}`, `The ${guide[hunter.s.id].name.toLowerCase()} has seen you. ${p.id === 'pig_frog' ? 'Leap for the water or sit still in the plants.' : 'Get away!'}`, { bad: true });
+  if (hunter) tell(`hunt${hunter.s.id}`, `The ${inText(guide[hunter.s.id].name)} has seen you. ${p.id === 'pig_frog' ? 'Leap for the water or sit still in the plants.' : 'Get away!'}`, { bad: true });
   const m = story.mark();
   ui.mark('mark', m ? onScreen(m, 0) : null, m ? `${Math.round(Math.hypot(m.x - p.x, m.z - p.z))} m` : '');
   buttons();

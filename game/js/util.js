@@ -45,3 +45,6 @@ export function offLine(line, x, z) {
   }
   return best;
 }
+
+/** An animal's name inside a sentence: only names of places keep their capital. */
+export const inText = (name) => (/^(American|Atlantic|Everglades|Florida|Gulf|North)\b/.test(name) ? name : name[0].toLowerCase() + name.slice(1));
