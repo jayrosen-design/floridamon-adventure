@@ -64,6 +64,7 @@ export default class Story {
   get bed() {
     const { player, life, hero } = this;
     if (this.goal?.kind !== 'bed' || !within(hero.bed, life.hour) || player.air || player.state !== 'free') return false;
+    if (hero.rests) return hero.rests(this);
     if (hero.home === 'tree') return Boolean(player.perch);
     if (player.still < 1) return false;
     return Boolean(hero.sea) || this.covered || (player.id === 'american_alligator' && player.h > -0.9);
@@ -77,6 +78,7 @@ export default class Story {
     if (goal.kind === 'bask' && (player.h > -0.12 || player.perch) && player.still > 0.6 && sun > 0.02) { goal.have = Math.min(goal.need, goal.have + dt); if (goal.have >= goal.need) this.done(); }
     if (goal.kind === 'cover') { if (player.still > 0.5 && this.covered) { goal.have += dt; if (goal.have >= goal.need) this.done(); } }
     if (goal.kind === 'high' && player.perch) this.done();
+    this.hero.goals?.[goal.kind]?.step?.(this, dt, sun);
     if (mate) {
       if (mate.answer > 0) { mate.answer -= dt; if (mate.answer <= 0) this.on('answer', mate); }
       let d = Math.hypot(mate.x - player.x, mate.z - player.z);
@@ -117,6 +119,8 @@ export default class Story {
   mark() {
     const { mate, player, goal, hero, life } = this;
     if (mate) return mate.follow ? null : { x: mate.x, y: mate.y + hero.look + 0.4, z: mate.z };
+    const own = hero.goals?.[goal?.kind]?.mark;
+    if (own) return own(this);
     if (goal?.kind === 'eat') {
       if (hero.sea) return life.all.find((c) => c.echo > 0 && c.first) ?? null;
       const f = hero.flits && !player.perch && life.blooms(player.x, player.z, 40).find(life.full);

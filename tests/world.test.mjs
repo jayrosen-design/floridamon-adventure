@@ -5,8 +5,8 @@ import test from 'node:test';
 import { HEROES } from '../game/js/heroes.js';
 import Land from '../game/js/land.js';
 import { readSurvey } from '../game/js/load.js';
-import { PLACES } from '../game/js/places.js';
-import { FAUNA, FLOWERS, SPECIES } from '../game/js/species.js';
+import { FAUNA, PLACES } from '../game/js/places.js';
+import { FLOWERS, SPECIES } from '../game/js/species.js';
 import { inText } from '../game/js/util.js';
 
 const data = (f) => new URL(`../game/data/${f}`, import.meta.url);

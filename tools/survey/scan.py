@@ -1,6 +1,7 @@
-# scan.py <name> <dataset> <easting> <northing> <half> : laser points from the USGS -> name_pts.npz : x,y (web mercator -> UTM 17N), z, class, return no
+# scan.py <id> <dataset> <folder> : laser points from the USGS -> name_pts.npz : x,y (web mercator -> UTM 17N), z, class, return no
 import sys, json, io, math, urllib.request, concurrent.futures as cf, numpy as np, laspy
-name, ds, E0, N0, half = sys.argv[1], sys.argv[2], float(sys.argv[3]), float(sys.argv[4]), float(sys.argv[5])
+from common import site
+S = site(sys.argv[1]); ds, here = sys.argv[2:4]; name = S.GRID; E0, N0, deg = S.MIDDLE; half = 370 if deg else 256
 B = f'https://s3-us-west-2.amazonaws.com/usgs-lidar-public/{ds}/'
 get = lambda p: urllib.request.urlopen(B + p, timeout=40).read()
 a, f = 6378137.0, 1 / 298.257223563
@@ -40,5 +41,5 @@ def load(k):
     la, lo = unmerc(x[m], y[m]); e, nn = utm(la, lo)
     return np.stack([e - E0, nn - N0, np.asarray(las.z)[m], np.asarray(las.classification)[m], np.asarray(las.return_number)[m]]).astype('f4')
 with cf.ThreadPoolExecutor(16) as ex: P = np.concatenate([r for r in ex.map(load, nodes) if r is not None], axis=1)
-np.savez(f'survey/{name}_pts.npz', p=P); c, k = np.unique(P[3], return_counts=True)
+np.savez(f'{here}/{name}_pts.npz', p=P); c, k = np.unique(P[3], return_counts=True)
 print(name, P.shape, 'z', np.percentile(P[2], [1, 25, 50, 75, 99]).round(2), 'classes', dict(zip(c.astype(int).tolist(), k.tolist())))

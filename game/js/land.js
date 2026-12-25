@@ -1,6 +1,6 @@
 // The land: one square of 512 m surveyed at a real place, repeated mirrored so that the world has no edge.
 import * as THREE from 'three';
-import { TALL } from './places.js';
+import { TALL } from './places/trees.js';
 import { clamp, noise, random } from './util.js';
 
 export const SIZE = 512;

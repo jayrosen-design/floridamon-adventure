@@ -78,16 +78,16 @@ People appear in small ways: visitors on the boardwalks, litter, fishing line, a
 | Where | What |
 | --- | --- |
 | `game/js/main.js` | Screens, and one frame of the game |
-| `game/js/places.js`, `species.js` | The places, and how each kind of animal lives |
+| `game/js/places`, `species.js` | One file per place, and how each kind of animal lives |
 | `game/js/life.js` | The living world: fear, hunger, hunting, flocks, sleep |
-| `game/js/heroes.js` | The animals you can play: body, camera, moves, words and goals. A new one starts here |
+| `game/js/heroes` | One file per animal you can play: body, camera, moves, words and goals. `heroes.js` explains the fields |
 | `game/js/player.js`, `story.js` | How the animal you play moves, and how its day goes |
 | `game/js/weather.js`, `sky.js`, `people.js` | Weather, sun and moon, and human traces |
 | `game/js/land.js`, `ground.js`, `water.js`, `grass.js`, `flora.js`, `herd.js` | The surveyed land and everything drawn on it |
 | `game/js/light.js`, `view.js`, `post.js` | Light, the order of drawing, and the finish |
-| `tools/survey` | Turns public survey data into a place |
+| `tools/survey` | Turns public survey data into a place, with one file per site |
 | `tools/animals.mjs`, `plants.mjs`, `extras.mjs` | Pack models, facts, voices and pictures from a copy of Floridamon next to this folder |
-| `tests` | `npm test` checks the food web, the land and the goals |
+| `tests` | `npm test` checks the food web, the land and the goals. `npm run days` lives whole days as every animal in every place, without a screen |
 
 Add `?quality=low`, `mid` or `high` to the address to choose the detail by hand.
 

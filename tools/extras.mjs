@@ -2,7 +2,8 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { FAUNA, FLOWERS } from '../game/js/species.js';
+import { FAUNA, PLACES } from '../game/js/places.js';
+import { FLOWERS } from '../game/js/species.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const from = path.join(process.env.FLORIDAMON ?? path.join(here, '../../floridamon'), 'public');
@@ -10,8 +11,8 @@ const to = path.join(here, '../game/data');
 ['sounds', 'pictures', 'music', 'fonts'].forEach((d) => mkdirSync(path.join(to, d), { recursive: true }));
 
 const all = Object.fromEntries(['animals', 'flora'].flatMap((f) => JSON.parse(readFileSync(path.join(from, `data/${f}.json`), 'utf8'))).map((a) => [a.id, a]));
-const HEARD = ['barred_owl', 'red_winged_blackbird', 'limpkin', 'southern_cricket_frog']; // heard but not seen
-const ids = [...new Set([...Object.values(FAUNA).flatMap((f) => Object.keys(f)), ...HEARD, ...FLOWERS])].sort();
+const HEARD = Object.values(PLACES).flatMap(({ chorus: { day, night } }) => [...day, ...night]); // some are heard but not seen
+const ids = [...new Set([...Object.values(FAUNA).flatMap((f) => Object.keys(f)), ...Object.values(PLACES).flatMap((p) => p.animals), ...HEARD, ...FLOWERS])].sort();
 const guide = {};
 let bytes = 0;
 ids.forEach((id) => {
@@ -37,7 +38,7 @@ const rings = (florida.type === 'Polygon' ? [florida.arcs] : florida.arcs).map((
 const [west, north, wide] = [-87.75, 31.1, 1000 / 7.95];
 const place = (lon, lat) => [(lon - west) * wide, (north - lat) * wide * 1.135];
 const line = rings.map((r) => `M${r.map(([x, y]) => place(x, y).map((v) => v.toFixed(1)).join(' ')).join('L')}Z`).join('');
-writeFileSync(path.join(to, 'map.json'), JSON.stringify({ size: [1000, place(0, 24.4)[1]].map(Math.round), line, places: { everglades: place(-80.607, 25.383), paynes: place(-82.302, 29.604), canaveral: place(-80.658, 28.690) } }));
+writeFileSync(path.join(to, 'map.json'), JSON.stringify({ size: [1000, place(0, 24.4)[1]].map(Math.round), line, places: Object.fromEntries(Object.values(PLACES).map(({ id, at: [lat, lon] }) => [id, place(lon, lat)])) }));
 
 await Promise.all([['national-park', 'NationalPark'], ['atkinson-hyperlegible-next', 'Atkinson']].map(async ([font, name]) => {
   const r = await fetch(`https://cdn.jsdelivr.net/npm/@fontsource-variable/${font}/files/${font}-latin-wght-normal.woff2`);

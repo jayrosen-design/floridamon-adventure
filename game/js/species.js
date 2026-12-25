@@ -1,4 +1,5 @@
 // Who lives here and how: where each animal goes, how fast, what it eats and when it wakes.
+// way: a way of living of its own, from ways/: { think(life, c, player), step(life, c, dt, player) }. think returns true when it has decided; step moves the animal and replaces the usual walk, swim or flight.
 // zone: lowest and highest land it stands on or swims over (metres, water at 0). far: how far from the player it is kept. feed: how much of a meal it is.
 const fish = (o) => ({ kind: 'fish', zone: [-9, -0.22], walk: 0.35, run: 2.4, sight: 2.2, far: 26, feed: 0.2, ...o });
 const wader = (o) => ({ kind: 'bird', zone: [-0.42, 0.7], like: [-0.36, 0.02], walk: 0.4, run: 1.1, sight: 11, far: 62, feed: 0.5, reach: 0.75, bite: [0.28, 0.45], day: [6, 19.7], ...o });
@@ -6,7 +7,17 @@ const beast = (o) => ({ kind: 'walk', zone: [0.05, 9], walk: 0.9, run: 5.5, sigh
 const bug = (o) => ({ kind: 'flit', zone: [-0.5, 9], walk: 0.8, run: 2.6, sight: 0.9, far: 20, feed: 0.12, day: [6.6, 19.3], ...o });
 const soarer = (o) => ({ kind: 'soar', zone: [-9, 99], walk: 7, run: 13, sight: 60, far: 130, feed: 0.6, alt: [16, 34], day: [7, 19], ...o });
 /** Plants that feed butterflies. */
-export const FLOWERS = ['pickerelweed', 'tickseed', 'purple_thistle', 'swamp_milkweed', 'beach_sunflower', 'duck_potato', 'railroad_vine', 'white_water_lily', 'water_hyacinth'];
+export const FLOWERS = [
+  'pickerelweed',
+  'tickseed',
+  'purple_thistle',
+  'swamp_milkweed',
+  'beach_sunflower',
+  'duck_potato',
+  'railroad_vine',
+  'white_water_lily',
+  'water_hyacinth',
+];
 const SMALL_FISH = ['eastern_mosquitofish', 'bluegill', 'striped_mullet'];
 const BUGS = ['eastern_lubber', 'blue_dasher', 'common_green_darner', 'palamedes_swallowtail', 'zebra_longwing', 'monarch', 'gulf_fritillary', 'big_dipper_firefly'];
 const FROGS = ['pig_frog', 'southern_leopard_frog'];
@@ -68,12 +79,9 @@ export const SPECIES = {
   gulf_fritillary: bug({ over: 'flowers', walk: 1.0 }),
   big_dipper_firefly: bug({ over: 'grass', walk: 0.35, run: 0.9, high: [0.15, 1.4], day: [19.4, 5.2], feed: 0.08, glows: true, far: 24 }),
 };
+/** New prey for hunters named above: [hunter, prey, …]. One line for each addition. */
+const ALSO = [
+];
+ALSO.forEach(([id, ...prey]) => { SPECIES[id].eats = [...(SPECIES[id].eats ?? []), ...prey]; });
 Object.entries(SPECIES).forEach(([id, s]) => { Object.assign(s, { id, eats: new Set(s.eats ?? []), size: s.size ?? [0.88, 1.06], like: s.like ?? s.zone, bite: s.bite ?? [0, 0.3], group: s.group ?? 1 }); });
-
-/** How many of each live round the player. */
-export const FAUNA = {
-  everglades: { eastern_mosquitofish: 24, bluegill: 12, florida_bass: 4, florida_gar: 4, everglades_crayfish: 9, florida_apple_snail: 5, blue_dasher: 11, eastern_lubber: 8, palamedes_swallowtail: 4, zebra_longwing: 6, big_dipper_firefly: 16, pig_frog: 6, american_alligator: 3, florida_softshell_turtle: 2, florida_cottonmouth: 2, great_blue_heron: 2, great_egret: 4, white_ibis: 5, roseate_spoonbill: 3, wood_stork: 2, anhinga: 2, purple_gallinule: 3, eastern_kingbird: 2, swallow_tailed_kite: 2, turkey_vulture: 2, bald_eagle: 1, white_tailed_deer: 3, florida_panther: 1, marsh_rabbit: 3, raccoon: 2, north_american_river_otter: 2 },
-  paynes: { eastern_mosquitofish: 16, bluegill: 10, florida_bass: 4, florida_gar: 3, everglades_crayfish: 6, eastern_lubber: 10, blue_dasher: 9, palamedes_swallowtail: 4, monarch: 5, gulf_fritillary: 5, big_dipper_firefly: 16, southern_leopard_frog: 6, pig_frog: 3, american_alligator: 3, florida_softshell_turtle: 2, great_blue_heron: 2, great_egret: 3, white_ibis: 5, wood_stork: 2, purple_gallinule: 3, sandhill_crane: 4, eastern_kingbird: 2, bald_eagle: 1, turkey_vulture: 3, white_tailed_deer: 3, american_bison: 6, florida_cracker_horse: 4, marsh_rabbit: 4, raccoon: 2, north_american_river_otter: 2, green_anole: 3 },
-  canaveral: { striped_mullet: 12, spotted_seatrout: 8, eastern_mosquitofish: 14, bluegill: 5, spotted_eagle_ray: 1, bull_shark: 1, bottlenose_dolphin: 3, florida_manatee: 2, loggerhead_sea_turtle: 1, atlantic_ghost_crab: 6, sand_fiddler_crab: 12, common_green_darner: 9, palamedes_swallowtail: 4, gulf_fritillary: 6, eastern_lubber: 7, green_anole: 4, big_dipper_firefly: 10, southern_leopard_frog: 6, pig_frog: 3, american_alligator: 3, great_blue_heron: 2, great_egret: 3, roseate_spoonbill: 3, brown_pelican: 5, laughing_gull: 6, sanderling: 6, eastern_kingbird: 2, osprey: 2, turkey_vulture: 2, gopher_tortoise: 2, raccoon: 2, north_american_river_otter: 2, marsh_rabbit: 3 },
-};
 export default SPECIES;

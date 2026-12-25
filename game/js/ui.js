@@ -1,4 +1,5 @@
 // Everything on the page around the 3D view.
+import { HEROES } from './heroes.js';
 import { PLACES } from './places.js';
 import { clamp, inText } from './util.js';
 
@@ -21,6 +22,8 @@ const ICONS = {
   call: '<path d="M4 9.5v5h3.5l5 4V5.5l-5 4zM16 9a4.5 4.5 0 0 1 0 6M18.7 6.3a8.5 8.5 0 0 1 0 11.4"/>',
   sleep: '<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>',
 };
+
+Object.values(HEROES).forEach((h) => Object.assign(ICONS, h.icons));
 
 const times = (n) => (n > 1 ? ` × ${n}` : '');
 

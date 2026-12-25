@@ -14,11 +14,7 @@ export default class Player {
     this.y = life.level(this);
     this.sick = 0;
     this.rain = 0; // set by the game, because rain is heavy for small wings
-    if (this.hero.flits) { // the day begins on a flower
-      const [f] = life.blooms(x, z, 12);
-      Object.assign(this, f ? { x: f.x, y: f.y, z: f.z, perch: f } : { air: true, y: Math.max(this.h, 0) + 0.6 }, { idle: 0 });
-    }
-    if (this.hero.sea) this.breath = 1;
+    this.hero.born?.(this);
   }
 
   get swims() { return Boolean(this.hero.sea) || (this.life.swims(this) && !this.pad); }
@@ -37,8 +33,7 @@ export default class Player {
     const way = push > 0.02 ? Math.atan2(Math.sin(view) * stick.y - Math.cos(view) * stick.x, Math.cos(view) * stick.y + Math.sin(view) * stick.x) : null;
     this.aim(night);
     if (this.alive && this.state !== 'sleep') this.act(input);
-    if (hero.sea) this.cruise(dt, way, push);
-    else if (hero.flits) this.flutter(dt, way, push, input);
+    if (hero.steer) hero.steer(this, dt, way, push, input);
     else if (this.state === 'leap') this.fall(dt, way);
     else if (this.air) this.fly(dt, way, push, input);
     else this.walk(dt, way, push);
@@ -54,17 +49,10 @@ export default class Player {
     this.food = Math.max(0, this.food - dt * hero.hunger * (this.run > 0 || this.air ? 1.5 : 1) * (this.sick > 0 ? 2.5 : 1));
     this.rest = Math.max(0, this.rest - dt * (hero.sea ? 0 : this.air ? 0.006 : this.run > 0 ? 0.02 : 0.0021)); // eslint-disable-line no-nested-ternary
     if (this.still > 2 && !this.air) this.rest = Math.min(1, this.rest + dt * (hero.flits ? 0.05 : 0.012));
-    if (hero.sea) this.gasp(dt);
+    hero.needs?.(this, dt);
     if (this.food <= 0) { this.empty = (this.empty ?? 0) + dt; if (this.empty > 14) { this.empty = 0; this.lose('hunger'); } } else this.empty = 0;
     // a well-fed animal heals
     if (this.food > 0.6 && this.hearts < 3) { this.heal = (this.heal ?? 0) + dt; if (this.heal > 32) { this.heal = 0; this.hearts += 1; this.on('heal'); } }
-  }
-
-  /** A dolphin breathes air: one quick breath at the surface lasts for a while. */
-  gasp(dt) {
-    if (this.y > this.life.sea(this.x, this.z) - 0.3) { if (this.breath < 0.9) this.on('blow'); this.breath = 1; return; }
-    this.breath -= dt / this.hero.breath;
-    if (this.breath <= 0) { this.breath = 0.3; this.rising = 2; this.lose('air'); }
   }
 
   lose(why, by) {
@@ -113,8 +101,9 @@ export default class Player {
     const { hero } = this;
     if (this.target) this.target.glow = 0;
     this.target = null;
-    if (!this.alive || this.state !== 'free' || ((this.perch || this.air) && !hero.flits)) return;
-    if (hero.flits) { this.scent(); return; }
+    if (!this.alive || this.state !== 'free') return;
+    if (hero.sense) { hero.sense(this); return; }
+    if (this.perch || this.air) return;
     let best = 1e9;
     const far = (hero.reach + hero.lunge) * 1.02;
     this.life.all.forEach((p) => {
@@ -128,22 +117,11 @@ export default class Player {
     if (this.target) this.target.glow = Math.hypot(this.target.x - this.x, this.target.z - this.z) < far ? 1 : 0.35;
   }
 
-  /** The nearest fresh flower that a butterfly could drop onto. */
-  scent() {
-    this.sniff = (this.sniff ?? 0) - 1;
-    if (this.sniff > 0) return;
-    this.sniff = 6; // steps until it looks again
-    this.around = this.life.blooms(this.x, this.z, 7);
-    this.bloom = this.around.find((f) => f.d < this.hero.reach && Math.abs(f.y - this.y) < 1.1 && this.life.full(f)) ?? null;
-  }
-
   act(input) {
     const { hero, life } = this;
     if (this.state !== 'free') return;
-    if (hero.flits) {
-      if (input.took('main')) { if (this.bloom) this.sip(this.bloom); else this.on('no'); }
-    } else if (hero.sea && !this.target && input.took('main')) this.click();
-    else if (input.took('main')) {
+    if (hero.press?.(this, input)) return;
+    if (input.took('main')) {
       if (this.air || this.perch) { this.on('no'); return; }
       this.state = 'attack';
       this.t = 0;
@@ -153,31 +131,16 @@ export default class Player {
       this.on('attack');
       if (this.prey) { const d = Math.hypot(this.prey.x - this.x, this.prey.z - this.z); this.dash = clamp((d - hero.reach * 0.8) / hero.hit, 0, hero.lunge / hero.hit); } else this.dash = (hero.lunge * 0.4) / hero.hit;
     }
-    this.second(input);
-  }
-
-  /** Down onto a flower: the tongue uncoils and drinks. */
-  sip(f) {
-    Object.assign(this, { state: 'sip', t: 0, done: false, perch: f, air: false, v: 0 });
-    this.life.play(this, 'eat', 0);
-    this.on('attack');
-  }
-
-  /** The click of a dolphin finds fish that it cannot see. */
-  click() {
-    if (this.t < (this.quiet ?? 0)) return;
-    this.quiet = this.t + 1.6;
-    this.on('click', this.life.ping(this, 46));
+    if (!hero.press) this.second(input);
   }
 
   second(input) {
     const pressed = input.took('second');
     const { held } = input;
-    if (this.hero.flits) return; // held to climb: see flutter
-    if (this.hero.sea) { if (pressed) this.rising = 1.6; } else if (this.hero.low) {
+    if (this.hero.low) {
       if (!pressed) return;
       if (this.swims) { this.under = !this.under; this.on(this.under ? 'dive' : 'rise'); } else if (this.rest > 0.12) { this.run = 2.4; this.slid = false; this.on('run'); }
-    } else if (this.id === 'great_blue_heron') {
+    } else if (this.hero.flies) {
       if (pressed && !this.air) { this.air = true; this.perch = null; this.vy = 3; this.v = Math.max(this.v, 3.4); this.up = 0.8; this.mix = 0; this.clip = 'move'; this.on('fly'); }
     } else {
       // the frog gathers its legs while the button is down and jumps when it is let go
@@ -233,139 +196,6 @@ export default class Player {
   }
 
   // ---- moving ----
-  /** A butterfly drifts just above the plants, climbs while the button is held, and settles when it is left alone. */
-  flutter(dt, way, push, input) {
-    const { hero, life, land } = this;
-    this.h = land.height(this.x, this.z);
-    const climb = input.held.second && this.alive && this.state === 'free';
-    const [ground, leaf] = [Math.max(this.h, 0), life.leafAt(this.x, this.z)];
-    if (this.perch) {
-      const p = this.perch;
-      if (this.state === 'sip') {
-        if (!this.done && this.t > 0.7) { this.done = true; life.empty.set(p.key, life.time + 80); this.food = Math.min(1, this.food + 0.2); this.on('eat', { s: SPECIES[p.id] ?? { id: p.id }, x: p.x, y: p.y, z: p.z, h: p.h, flower: true }); }
-        if (this.t > hero.over) this.state = 'free';
-      }
-      if (this.state !== 'free' || (push < 0.2 && !climb)) {
-        this.x = damp(this.x, p.x, 7, dt);
-        this.z = damp(this.z, p.z, 7, dt);
-        this.y = damp(this.y, p.y, 7, dt);
-        this.v = 0;
-        this.pitch = damp(this.pitch, 0, 6, dt);
-        this.roll = damp(this.roll, 0, 6, dt);
-        life.play(this, this.state === 'sip' ? 'eat' : 'idle');
-        life.advance(this, dt / life.length(this, this.clip));
-        return;
-      }
-      Object.assign(this, { perch: null, air: true, vy: 0.8, idle: 0 });
-      this.on('flap');
-    }
-    this.idle = push > 0.05 || climb ? 0 : this.idle + dt;
-    const weak = (1 - 0.5 * this.rain) * (this.rest < 0.06 ? 0.45 : 1) * (this.food <= 0 ? 0.6 : 1);
-    const rests = this.idle > 0.8 && this.state === 'free' && (this.h > -0.03 || leaf > 0.12);
-    const low = ground + leaf;
-    const wish = rests ? low : low + 0.34 + 0.07 * Math.sin(life.time * 1.9);
-    let rise = clamp((wish - this.y) * 1.7, -1.0, 1.4);
-    if (climb) rise = this.y > ground + 14 ? 0 : 1.7 * weak;
-    this.vy = damp(this.vy, rise, 4.5, dt);
-    this.v = damp(this.v, push * hero.land * weak * (climb ? 1.25 : 1), way === null ? 2.6 : 4, dt);
-    const before = this.yaw;
-    if (way !== null) this.yaw = turnTo(this.yaw, way, hero.turn * dt * (0.4 + 0.6 * push));
-    const spin = around(before, this.yaw) / Math.max(dt, 0.001);
-    this.swerve = damp(this.swerve ?? 0, Math.abs(spin), 5, dt);
-    // no butterfly flies in a straight line
-    const sway = Math.sin(life.time * 5.1) * 0.22 * clamp(this.v);
-    this.x += (Math.sin(this.yaw) * this.v + Math.cos(this.yaw) * sway) * dt;
-    this.z += (Math.cos(this.yaw) * this.v - Math.sin(this.yaw) * sway) * dt;
-    this.y = Math.max(ground + 0.03, this.y + (this.vy + Math.sin(life.time * 9.3) * 0.16) * dt);
-    this.roll = damp(this.roll, clamp(-spin * 0.1 - sway * 0.8, -0.6, 0.6), 6, dt);
-    this.pitch = damp(this.pitch, clamp(-this.vy * 0.22, -0.4, 0.3), 5, dt);
-    land.clearOf(this, hero.width);
-    const quick = climb || this.vy > 0.4 || this.v > 1.4;
-    life.play(this, quick ? 'flutter' : 'move');
-    life.advance(this, dt / life.length(this, this.clip));
-    if (rests && this.y < low + 0.05) {
-      const f = life.blooms(this.x, this.z, 0.5)[0];
-      Object.assign(this, { air: false, perch: f ?? { x: this.x, y: low, z: this.z }, vy: 0, v: 0 });
-      this.on('settle');
-    }
-  }
-
-  /** A dolphin swims at any depth, follows its prey up and down, rises to breathe and leaps. */
-  cruise(dt, way, push) {
-    const { hero, life, land } = this;
-    if (this.state === 'leap') { this.arc(dt, way); return; }
-    const sea = life.sea(this.x, this.z);
-    this.h = land.height(this.x, this.z);
-    this.rising = Math.max(0, (this.rising ?? 0) - dt);
-    let want = push * hero.water * (this.sick > 0 ? 0.6 : 1);
-    if (this.state === 'attack') {
-      if (!this.done && this.prey?.alive) this.yaw = turnTo(this.yaw, Math.atan2(this.prey.x - this.x, this.prey.z - this.z), 7 * dt);
-      want = this.t < hero.hit ? this.dash : 0;
-      if (!this.done && this.t >= hero.hit) this.strike();
-      if (this.t > hero.over) this.state = 'free';
-    }
-    if (this.rising > 0) want = Math.max(want, 5.6);
-    if (way !== null) {
-      const before = this.yaw;
-      this.yaw = turnTo(this.yaw, way, hero.turn * dt * (0.45 + 0.55 * push));
-      const spin = around(before, this.yaw) / Math.max(dt, 0.001);
-      this.bend = damp(this.bend, clamp(spin * 0.07, -0.2, 0.2), 4, dt);
-      this.roll = damp(this.roll, clamp(-spin * 0.16, -0.4, 0.4), 4, dt);
-      if (this.state === 'free' && !(this.rising > 0)) want *= clamp(1.3 - Math.abs(around(this.yaw, way)) * 0.45, 0.35, 1);
-    } else { this.bend = damp(this.bend, 0, 3, dt); this.roll = damp(this.roll, 0, 3, dt); }
-    this.v = damp(this.v, want, this.state === 'attack' ? 14 : want > this.v ? 2.6 : 1.1, dt); // eslint-disable-line no-nested-ternary
-    this.x += Math.sin(this.yaw) * this.v * dt;
-    this.z += Math.cos(this.yaw) * this.v * dt;
-    let h = land.height(this.x, this.z);
-    if (h > hero.shallow) { // back to where there is water under the belly
-      const [sx, sz] = land.slope(this.x, this.z, 1.5);
-      const steep = Math.hypot(sx, sz) || 1;
-      const k = clamp((h - hero.shallow) / steep, 0, 4 * dt + this.v * dt);
-      this.x -= (sx / steep) * k;
-      this.z -= (sz / steep) * k;
-      h = land.height(this.x, this.z);
-      this.on('shallow');
-    }
-    this.h = h;
-    // how deep: up for air, level with the prey, or half way down
-    const [top, floor] = [sea - 0.14, h + 0.42];
-    let y = sea - clamp((sea - h) * 0.55, 0.45, 1.3);
-    const chased = this.state === 'attack' ? this.prey : this.target;
-    if (chased?.alive) y = clamp(chased.y, floor, sea - 0.3);
-    if (this.v < 0.3 && push < 0.05 && this.state !== 'attack') y = top; // left alone it floats up
-    if (this.breath < 0.12) y = top;
-    if (this.rising > 0) { this.vy = damp(this.vy, 4.6, 3.2, dt); } else this.vy = damp(this.vy, clamp((y - this.y) * 2.4, -1.8, 1.8), 4, dt);
-    this.y = Math.max(floor, this.y + this.vy * dt);
-    if (this.rising > 0 && this.y > sea - 0.12) { // through the surface
-      Object.assign(this, { state: 'leap', t: 0, rising: 0, vy: 4.4 + 1.7 * clamp(this.v / 5.6), v: Math.max(this.v, 3.2), breath: 1 });
-      this.on('breach');
-      return;
-    }
-    if (this.rising <= 0) this.y = Math.min(this.y, sea - 0.05);
-    this.under = this.y < sea - 0.42;
-    this.pitch = damp(this.pitch, clamp(-Math.atan2(this.vy, Math.max(this.v, 1)), -0.95, 0.95), 6, dt);
-    const { clips } = life.herd.kinds[this.id].head;
-    if (this.state === 'attack') { life.advance(this, dt / clips[this.clip].seconds); return; }
-    life.play(this, this.v > 0.25 ? 'move' : 'idle');
-    life.advance(this, (dt / clips[this.clip].seconds) * (this.clip === 'move' ? clamp(this.v / 2.2, 0.4, 2.6) : 1));
-  }
-
-  /** Through the air in a curve and back into the sea. */
-  arc(dt, way) {
-    const { life } = this;
-    if (way !== null) this.yaw = turnTo(this.yaw, way, 1.2 * dt);
-    this.vy -= 9.8 * dt;
-    this.x += Math.sin(this.yaw) * this.v * dt;
-    this.z += Math.cos(this.yaw) * this.v * dt;
-    this.y += this.vy * dt;
-    this.h = this.land.height(this.x, this.z);
-    this.under = false;
-    this.pitch = damp(this.pitch, clamp(-Math.atan2(this.vy, this.v), -1.1, 1.1), 9, dt);
-    life.play(this, 'move');
-    life.advance(this, dt / life.length(this, 'move'));
-    if (this.vy < 0 && this.y < life.sea(this.x, this.z) - 0.1) { Object.assign(this, { state: 'free', vy: Math.max(this.vy, -3.2) }); this.on('plunge', 'leap'); }
-  }
-
   walk(dt, way, push) {
     const { hero, life, land } = this;
     const { life: { herd } } = this;

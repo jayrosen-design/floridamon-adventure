@@ -1,0 +1,47 @@
+// Playalinda Beach at Cape Canaveral: ocean, dunes and the salt marsh behind them.
+import { smooth } from '../util.js';
+import { choose } from './trees.js';
+
+export default {
+  id: 'canaveral',
+  name: 'Cape Canaveral',
+  site: 'Playalinda Beach, Canaveral National Seashore',
+  line: 'Wild shore beside the rockets',
+  at: [28.690, -80.658],
+  animals: ['american_alligator', 'great_blue_heron', 'pig_frog', 'palamedes_swallowtail', 'north_american_river_otter', 'bottlenose_dolphin'],
+  start: { american_alligator: [-127, 163], great_blue_heron: [64, 20], pig_frog: [-127, 161], palamedes_swallowtail: [46, -40], north_american_river_otter: [-127, 158], bottlenose_dolphin: [170, 20] },
+  seed: 37,
+  yaw: 2.6, // which way an animal looks at first
+  boats: true, // motor boats on the open water
+  launch: true, // rockets rise from pad 39B
+  north: -0.612, // the map is turned by 35 degrees so that the beach runs straight
+  city: [-0.96, 0.28], // towards Titusville
+  shore: 240, // east of this the sea floor stays the same for ever
+  dune: 20, // the marsh and lagoon lie west of this line, the ocean beach east of it
+  marsh: ['eastern_mosquitofish', 'bluegill', 'southern_leopard_frog', 'pig_frog', 'american_alligator', 'north_american_river_otter', 'roseate_spoonbill', 'sand_fiddler_crab'],
+  beach: ['atlantic_ghost_crab', 'sanderling', 'loggerhead_sea_turtle', 'spotted_eagle_ray', 'spotted_seatrout', 'bull_shark'],
+  water: { deep: [0.020, 0.075, 0.075], absorb: [0.52, 0.20, 0.17], waves: 1, scum: 0 },
+  ground: { dry: [1.0, 0.93, 0.76], sand: 1, moss: [0.40, 0.44, 0.22] },
+  grass: { tall: 0.80, short: 0.30, low: [0.070, 0.085, 0.030], high: [0.290, 0.280, 0.130], turf: [0.130, 0.155, 0.065] },
+  weather: { clear: 6, cloudy: 3, mist: 1, rain: 2, storm: 2 },
+  tree(h, t, x, z, r) {
+    if (h < 0.35 && x < 0) return 'red_mangrove';
+    if (t > 4.2) return choose(r, [['cabbage_palm', 0.6], ['sea_grape', 0.4]]);
+    return x > 6 ? choose(r, [['sea_grape', 0.5], ['saw_palmetto', 0.5]]) : choose(r, [['myrtle_oak', 0.4], ['cabbage_palm', 0.2], ['sea_grape', 0.2], ['saw_palmetto', 0.2]]);
+  },
+  plants: [
+    ...['red_mangrove', 'cabbage_palm', 'sea_grape', 'myrtle_oak'].map((id) => ({ id })),
+    { id: 'saw_palmetto', gap: 2.8, size: [0.6, 1.05], at: (x, z, h, n, veg) => (h > 0.4 && x < 50 && veg > 0.5 && veg < 2.4 ? 0.45 : 0) },
+    { id: 'sea_oats', gap: 1.3, size: [0.75, 1.1], at: (x, z, h, n) => (h > 1.4 && x > 8 && x < 66 ? 0.22 + smooth(-0.2, 0.3, n(x * 0.06, z * 0.06, 2)) * 0.55 : 0) },
+    { id: 'railroad_vine', gap: 2.6, size: [0.8, 1.3], at: (x, z, h, n) => (h > 1.0 && x > 40 && x < 68 ? 0.2 + 0.5 * smooth(-0.1, 0.3, n(x * 0.05 + 50, z * 0.05, 2)) : 0) },
+    { id: 'beach_sunflower', gap: 2.4, size: [0.8, 1.3], at: (x, z, h, n) => (h > 0.9 && x > 4 && x < 60 ? smooth(-0.1, 0.35, n(x * 0.06 + 19, z * 0.06, 2)) * 0.6 : 0) },
+    { id: 'prickly_pear', gap: 3.4, size: [0.9, 1.4], at: (x, z, h) => (h > 0.8 && x > -20 && x < 55 ? 0.2 : 0) },
+    { id: 'smooth_cordgrass', gap: 1.2, size: [0.7, 1.1], at: (x, z, h) => (h > -0.34 && h < 0.10 && x < 0 ? 0.55 : 0) },
+  ],
+  /** How many of each live round the player. */
+  fauna: { striped_mullet: 12, spotted_seatrout: 8, eastern_mosquitofish: 14, bluegill: 5, spotted_eagle_ray: 1, bull_shark: 1, bottlenose_dolphin: 3, florida_manatee: 2, loggerhead_sea_turtle: 1, atlantic_ghost_crab: 6, sand_fiddler_crab: 12, common_green_darner: 9, palamedes_swallowtail: 4, gulf_fritillary: 6, eastern_lubber: 7, green_anole: 4, big_dipper_firefly: 10, southern_leopard_frog: 6, pig_frog: 3, american_alligator: 3, great_blue_heron: 2, great_egret: 3, roseate_spoonbill: 3, brown_pelican: 5, laughing_gull: 6, sanderling: 6, eastern_kingbird: 2, osprey: 2, turkey_vulture: 2, gopher_tortoise: 2, raccoon: 2, north_american_river_otter: 2, marsh_rabbit: 3 },
+  /** Who is heard by day and by night, near or far. */
+  chorus: { day: ['laughing_gull', 'osprey', 'sanderling', 'laughing_gull', 'great_egret'], night: ['southern_leopard_frog', 'limpkin', 'southern_cricket_frog'] },
+  /** What the place teaches at the end of a day: title, text, animal in the guide whose source is shown. */
+  lesson: ['Wild because it was left alone', 'The shore next to the launch pads stayed free of hotels, so sea turtles still find a dark beach. Bright lights on other beaches lead hatchlings away from the sea.', null],
+};

@@ -136,6 +136,7 @@ export default class Life {
     const { s } = c;
     if (c.state === 'strike') return;
     if (s.kind === 'hawk') { this.watch(c, player); return; }
+    if (s.way?.think?.(this, c, player)) return;
     const danger = this.scared(c, player);
     if (danger) { this.flee(c, danger); return; }
     if (c.state === 'flee' && c.t > 0) return;
@@ -630,7 +631,8 @@ export default class Life {
         if (c.state === 'strike' && c.t <= 0) this.bite(c);
         else if (c.state === 'eat' && c.t <= 0) { c.state = 'idle'; c.t = 1 + this.rnd() * 3; }
         const { kind } = c.s;
-        if (kind === 'fish') this.fish(c, dt);
+        if (c.s.way?.step) c.s.way.step(this, c, dt, player);
+        else if (kind === 'fish') this.fish(c, dt);
         else if (kind === 'bird') this.bird(c, dt);
         else if (kind === 'soar') this.soar(c, dt, player);
         else if (kind === 'hawk') this.hawk(c, dt);

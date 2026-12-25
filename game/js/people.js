@@ -168,7 +168,7 @@ export default class People {
     this.launch = null;
     this.turn = 0; // which disturbance comes next
     this.trail();
-    if (place.id === 'canaveral') { this.boat = new THREE.Mesh(motorboat(), surface({ vertex: PROP_VERTEX, fragment: PROP_FRAGMENT, side: THREE.DoubleSide, defines: { MOVES: 1 } })); this.boat.visible = false; this.group.add(this.boat); }
+    if (place.boats) { this.boat = new THREE.Mesh(motorboat(), surface({ vertex: PROP_VERTEX, fragment: PROP_FRAGMENT, side: THREE.DoubleSide, defines: { MOVES: 1 } })); this.boat.visible = false; this.group.add(this.boat); }
   }
 
   /** Follows a mapped path over the land and gives each step of it a height. */
@@ -183,7 +183,7 @@ export default class People {
       long += d;
     }
     // over water a boardwalk 0.9 m up, on dry ground a path
-    list.forEach((p) => { p.h = this.land.height(p.x, p.z); p.y = p.h > 0.38 && this.place.id !== 'paynes' ? p.h + 0.05 : Math.max(p.h, 0) + 0.85; }); // eslint-disable-line no-param-reassign
+    list.forEach((p) => { p.h = this.land.height(p.x, p.z); p.y = p.h > 0.38 && !this.place.boardwalk ? p.h + 0.05 : Math.max(p.h, 0) + 0.85; }); // eslint-disable-line no-param-reassign
     const raw = list.map((p) => p.y);
     list.forEach((p, i) => { let [s, n] = [0, 0]; for (let k = -4; k <= 4; k += 1) { const v = raw[i + k]; if (v !== undefined) { s += v; n += 1; } } p.y = Math.max(s / n, p.h + 0.04); }); // eslint-disable-line no-param-reassign
     return { list, long };
@@ -290,13 +290,13 @@ export default class People {
   /** Shots, or a launch at the Cape: everything takes flight. */
   disturb(player, life, hour) {
     this.turn += 1;
-    if (player.hero?.sea && this.turn % 2 && hour > 7 && hour < 20) { // it comes from the side and passes close by
+    if (this.boat && player.hero?.sea && this.turn % 2 && hour > 7 && hour < 20) { // it comes from the side and passes close by
       const a = player.yaw + (this.rnd() < 0.5 ? 1 : -1) * this.rnd.range(1.2, 1.9);
       this.trip = { x: player.x - Math.sin(a) * 85, z: Math.cos(a) * -85 + player.z, a, t: 0, sound: 0 };
       this.on('boat');
       return;
     }
-    if (this.place.id === 'canaveral') {
+    if (this.place.launch) {
       this.launch = { t: 0 };
       const d = 1700;
       const [dx, dz] = [-0.17, 0.985]; // towards pad 39B, 7.7 km down the beach

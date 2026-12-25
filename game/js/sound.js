@@ -1,13 +1,6 @@
 // Voices are real recordings from Floridamon. Wind, rain, insects, water and thunder are made on the spot.
 import { clamp, smooth } from './util.js';
 
-// who is heard at which hour, near or far
-const CHORUS = {
-  everglades: { day: ['red_winged_blackbird', 'anhinga', 'purple_gallinule', 'great_egret', 'white_ibis', 'osprey'], night: ['pig_frog', 'southern_cricket_frog', 'southern_leopard_frog', 'barred_owl', 'limpkin'] },
-  paynes: { day: ['sandhill_crane', 'red_winged_blackbird', 'purple_gallinule', 'florida_cracker_horse', 'bald_eagle'], night: ['southern_cricket_frog', 'southern_leopard_frog', 'pig_frog', 'barred_owl'] },
-  canaveral: { day: ['laughing_gull', 'osprey', 'sanderling', 'laughing_gull', 'great_egret'], night: ['southern_leopard_frog', 'limpkin', 'southern_cricket_frog'] },
-};
-
 export default class Sound {
   constructor(on, guide) {
     this.on = on;
@@ -178,7 +171,7 @@ export default class Sound {
     this.wait -= dt;
     if (this.wait <= 0 && !under && !still) {
       this.wait = 4 + Math.random() * 9;
-      const list = CHORUS[place.id][hour > 6 && hour < 19.8 ? 'day' : 'night'];
+      const list = place.chorus[hour > 6 && hour < 19.8 ? 'day' : 'night'];
       this.voice(list[Math.floor(Math.random() * list.length)], 0.55 + Math.random() * 0.3, Math.random() * 1.6 - 0.8, { most: 4 });
     }
   }
