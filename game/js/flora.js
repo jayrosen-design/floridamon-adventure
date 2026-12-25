@@ -141,7 +141,7 @@ export default class Flora {
     for (let v = 0; v < head.lods[0].v[1]; v += 1) if (pos[v * 4 + 1] > pos[high * 4 + 1]) high = v;
     const tip = [0, 1, 2].map((n) => (pos[high * 4 + n] / 32767) * head.reach);
     const uniforms = {
-      tPlants: { value: this.texture }, uReachP: { value: head.reach }, uUvs: { value: head.uvs }, uLayer: { value: i * 2 }, uTop: { value: top }, uBare: { value: 1 }, uSoft: { value: soft }, uThin: { value: tall ? 0.45 : 0.6 }, uTint: { value: new THREE.Vector3(1, 1, 1) },
+      tPlants: { value: this.texture }, uReachP: { value: head.reach }, uUvs: { value: head.uvs }, uLayer: { value: i * 2 }, uTop: { value: top }, uBare: { value: 1 }, uSoft: { value: soft }, uThin: { value: tall ? 0.45 : 0.6 }, uTint: { value: new THREE.Vector3(...(rule?.tint ?? [1, 1, 1])) },
     };
     const material = surface({ vertex: PLANT_VERTEX, fragment: PLANT_FRAGMENT, uniforms, side: THREE.DoubleSide });
     const bodies = head.lods.map(({ v: [v0, vn], i: [i0, n] }) => ({
@@ -165,7 +165,7 @@ export default class Flora {
     };
     const q = this.quality.flora;
     const nearTo = (tall ? 12 : 3.2 + top * 2.6) * q;
-    const midTo = (tall ? 36 : 11 + top * 17) * q;
+    const midTo = (tall ? 36 : 11 + top * 17) * q * (rule?.reach ?? 1); // reach: how much further a low plant is drawn than its height would allow
     const small = (rule?.gap ?? 3) < 3;
     return {
       id, head, uniforms, bodies, tall, top, tip, nearTo, midTo, wide: head.wide, float: rule?.float ?? false,
@@ -356,7 +356,7 @@ export default class Flora {
               const k = kinds[p.kind];
               const [x, z] = [p.x * c.fx + c.ox, p.z * c.fz + c.oz];
               const d = Math.hypot(x - eye.x, z - eye.z, k.tall ? 0 : eye.y - p.y);
-              const { turn } = p;
+              const turn = p.faces ? Math.atan2(Math.sin(p.turn) * c.fx, Math.cos(p.turn) * c.fz) : p.turn; // what sits on a trunk looks away from it, also in the mirrored land
               if (seen && d < k.midTo) {
                 let { s } = p;
                 let share = 1;

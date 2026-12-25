@@ -138,7 +138,7 @@ export default class Ground {
           float over = cover.r * smoothstep(9.0, 46.0, far) * 0.85;
           c = mix(c, tops * mix(0.75, 1.0, vTop), clamp(max(vTop * 1.4, over), 0.0, 1.0));
           float bright = shadowAt(vP, n) * cloudShade(q);
-          float shiny = max(wet * 0.8 * step(-0.02, vP.y), max(puddle, uWet * 0.3));
+          float shiny = max(wet * 0.8 * step(-0.02, vP.y), max(puddle, uWet * 0.3)) * (1.0 - cover.a * 0.8); // under trees mud mirrors leaves, not the bright sky
           c = shade(c, n, vP, mix(0.8, 0.28, shiny), 0.25 + shiny, under, 0.0, bright);
           gl_FragColor = vec4(veil(c, vP), 1.0);
           #endif

@@ -67,7 +67,7 @@ export default class Weather {
     this.flash = Math.max(0, this.flash - dt * 2.6);
     this.gust += dt * this.wind * 9;
     this.way += Math.sin(this.gust * 0.01) * dt * 0.01;
-    U.uWind.value.set(Math.cos(this.way), Math.sin(this.way), this.wind, this.gust);
+    U.uWind.value.set(Math.cos(this.way), Math.sin(this.way), this.wind * (this.place.wind ?? 1), this.gust); // wind: the share of it that reaches the ground in a forest
     U.uMist.value = this.mist;
     U.uRain.value = this.rain;
     U.uWet.value = this.wet;

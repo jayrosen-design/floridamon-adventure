@@ -192,6 +192,7 @@ export default class People {
   build() {
     const b = new Build();
     const { land } = this;
+    this.bits = []; // each stretch of the walks: its first and last corner, and where it is
     this.lines.forEach(({ list }) => {
       for (let i = 1; i < list.length; i += 1) {
         const [p, q] = [list[i - 1], list[i]];
@@ -211,10 +212,12 @@ export default class People {
             b.box(p.x + Math.cos(turn) * s, (p.y + 1 + base) / 2, p.z - Math.sin(turn) * s, 0.09, p.y + 1 - base, 0.09, WOOD, turn);
           });
         }
+        this.bits.push([this.bits.at(-1)?.[1] ?? 0, b.p.length / 3, mx, mz]);
       }
     });
     land.decks.forEach(([x, z, w, d]) => {
       const y = Math.max(land.height(x, z), 0) + 0.85;
+      const from = b.p.length / 3;
       const shape = new THREE.BoxGeometry(w, 0.05, d).toNonIndexed();
       const along = [...shape.attributes.position.array].filter((_, k) => k % 3 === 0).map((v) => 100 + v);
       b.add(shape, WOOD, at(x, y - 0.035, z), (k) => along[k]);
@@ -230,11 +233,23 @@ export default class People {
       };
       const [a, c] = [w / 2, d / 2];
       side(x - a, z - c, x + a, z - c); side(x - a, z + c, x + a, z + c); side(x - a, z - c, x - a, z + c); side(x + a, z - c, x + a, z + c);
+      this.bits.push([from, b.p.length / 3, x, z]);
     });
     const material = surface({ vertex: PROP_VERTEX, fragment: PROP_FRAGMENT, defines: { PLANKS: 1 } });
     const g = b.done();
-    this.group.add(new THREE.Mesh(g, material));
-    this.casters.add(new THREE.Mesh(g, material.cast()));
+    g.setIndex(new THREE.BufferAttribute(new Uint32Array(b.p.length / 3), 1).setUsage(THREE.DynamicDrawUsage));
+    [material, material.cast()].forEach((m, i) => { const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; (i ? this.casters : this.group).add(mesh); });
+    this.walk = g;
+  }
+
+  /** Two kilometres of railings are too much to draw: only what stands within 130 m. */
+  nearby(player) {
+    const { index } = this.walk;
+    let n = 0;
+    this.bits.forEach(([a, b, x, z]) => { if (Math.hypot(x - player.x, z - player.z) < 130) for (let i = a; i < b; i += 1) { index.array[n] = i; n += 1; } });
+    index.needsUpdate = true;
+    this.walk.setDrawRange(0, n);
+    this.seenFrom = { x: player.x, z: player.z };
   }
 
   /** Smoke and fire of a rocket, far beyond the haze. */
@@ -317,6 +332,7 @@ export default class People {
 
   update(dt, time, hour, player, life) {
     const day = hour > 7.5 && hour < 19.2;
+    if (!this.seenFrom || Math.hypot(player.x - this.seenFrom.x, player.z - this.seenFrom.z) > 12) this.nearby(player);
     this.tidy = (this.tidy ?? 0) - dt;
     if (this.tidy <= 0) { this.tidy = 2; this.spread(player); }
     this.walkers.forEach((w) => {
