@@ -11,6 +11,8 @@
 // needs(p, dt): wants besides food and rest. buttons(p, story): { main, second, extra: [icon, word, { off, want, hidden }] }. icons: { name: SVG paths }.
 // heard(what, data, p, game): sounds, splashes and words for what p.on() reports; return true when nothing more is to be said. show(dt, p, game): every frame.
 // goals: { kind: { step(story, dt, sun), mark(story) } } for a goal that only this animal has. rests(story): can it sleep here? ends: { why: (by) => [title, line] }.
+// below: lives on the bottom of the sea. keen: how much less light than a person it needs under water. floor(p, x, z): what it and the camera stand on, where that is not the ground.
+// brings: animals that a place only holds when this one is played. coat: { uniforms, vertex, fragment } for a skin that changes. pose(p, herd, first): moves the bones without a clip.
 // Plant eaters take sense, show and the mark for their food from heroes/graze.js.
 import american_alligator from './heroes/american_alligator.js';
 import bottlenose_dolphin from './heroes/bottlenose_dolphin.js';
@@ -18,6 +20,7 @@ import florida_scrub_jay from './heroes/florida_scrub_jay.js';
 import florida_panther from './heroes/florida_panther.js';
 import florida_manatee from './heroes/florida_manatee.js';
 import common_green_darner from './heroes/common_green_darner.js';
+import caribbean_reef_octopus from './heroes/caribbean_reef_octopus.js';
 import great_blue_heron from './heroes/great_blue_heron.js';
 import loggerhead_sea_turtle from './heroes/loggerhead_sea_turtle.js';
 import north_american_river_otter from './heroes/north_american_river_otter.js';
@@ -36,5 +39,6 @@ export const HEROES = {
   loggerhead_sea_turtle,
   florida_manatee,
   common_green_darner,
+  caribbean_reef_octopus,
 };
 export default HEROES;

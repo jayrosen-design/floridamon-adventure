@@ -359,7 +359,7 @@ export default {
   clip: 'bite', hit: 0.2, over: 0.62, meal: 0.3, hunger: 1 / 290, near: { all: 1, soar: 1 },
   front: 0.7, thick: 0.18, wide: 0.5, push: 0.42, mouth: () => [0.72, 0.42, 1.5], call: 'call',
   fears: 'Cars, lost forest and hunger', flight: 'Leap away into the thicket.',
-  begin: 19.3, bed: [6.5, 17], night: true, plan, goals, sense, press, steer, needs, heard, show,
+  begin: 19.3, bed: [6.5, 17], plan, goals, sense, press, steer, needs, heard, show,
   icons: {
     creep: '<path d="M2.500 15c2-4 5-5.500 9-5.200 3 .2 5.500-1.800 7.500-1.600 2 .2 2.700 2 2 3.300-.8 1.500-3 1.700-4.500 2.500M5.500 13v4.500M9.500 14v3.500M14 14v3.500M17 14v3.500M2.500 15c-.8 1.500-.6 2.800.5 3.500"/>',
     leaf: '<path d="M4 19c1-8 6-13.500 16-15 0 9.500-5 15-12.500 14.500M4 21c2-6 5.500-9.500 10-12"/>',

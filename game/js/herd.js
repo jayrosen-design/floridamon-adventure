@@ -1,5 +1,6 @@
 // Draws every animal. All bones of all visible animals share one picture that the graphics card reads, so a whole marsh costs a few draw calls.
 import * as THREE from 'three';
+import { HEROES } from './heroes.js';
 import { openPack, openPicture } from './load.js';
 import { surface } from './light.js';
 
@@ -33,6 +34,9 @@ const VERTEX = /* glsl */`
     vec4 p = vec4(pos4.xyz * uReachA, 1.0);
     vec3 q = vec3(dot(a, p), dot(b, p), dot(c, p));
     vec3 n = vec3(dot(a.xyz, nrm4.xyz), dot(b.xyz, nrm4.xyz), dot(c.xyz, nrm4.xyz));
+    #ifdef COAT
+    coatShape(q, n, p.xyz);
+    #endif
     // the body curves into its turns
     float z = q.z / uReachA;
     float g = rig.y * z;
@@ -83,6 +87,9 @@ const FRAGMENT = /* glsl */`
     float veins = 1.0 - smoothstep(0.10, 0.34, dot(t.rgb, vec3(0.3, 0.6, 0.1)));
     float clear = mix(mix(0.13, 0.34, smoothstep(0.15, 0.5, t.r - t.b)), 0.9, veins) + 0.4 * pow(1.0 - abs(dot(n, normalize(cameraPosition - vP))), 3.0);
     #endif
+    #ifdef COAT
+    coatSkin(c, n, vP);
+    #endif
     float bright = shadowAt(vP, n) * cloudShade(vP.xz);
     float wet = max(uWet * 0.5, smoothstep(0.05, -0.02, vP.y));
     vec3 plain = c;
@@ -100,6 +107,9 @@ const FRAGMENT = /* glsl */`
     // at night the animal you play stands out a little from the dark
     float mine = (1.0 - uDay) * (1.0 - uUnder) * smoothstep(uGap.w * 14.0, uGap.w * 5.0, distance(vP, uGap.xyz));
     c += mine * (plain * 0.34 + vec3(0.10, 0.14, 0.22) * pow(1.0 - max(dot(n, e), 0.0), 2.0));
+    #ifdef COAT
+    c += coatGlow(n, e);
+    #endif
     gl_FragColor = vec4(veil(c, vP), 1.0);
     #endif
   }`;
@@ -157,7 +167,9 @@ export default class Herd {
     const [skin, bumps] = await Promise.all([openPicture(`data/animals/${id}_hero.webp`), openPicture(`data/animals/${id}_bumps.webp`, { colour: false })]);
     k.pictures.push(skin, bumps);
     if (k.glass[0]) k.glass[0].mesh.material = surface({ vertex: VERTEX, fragment: FRAGMENT, uniforms: { ...k.uniforms, tSkin: { value: skin } }, defines: { ...k.defines, GLASS: 1 }, extra: { transparent: true, depthWrite: false } });
-    k.lods[0].mesh.material = surface({ vertex: VERTEX, fragment: FRAGMENT, uniforms: { ...k.uniforms, tSkin: { value: skin }, tBumps: { value: bumps } }, defines: { ...k.defines, BUMPS: 1 }, side: k.side });
+    const { coat } = HEROES[id]; // a skin that can change
+    const add = (text, own) => (own ? text.replace('void main() {', `${own}\n  void main() {`) : text);
+    k.lods[0].mesh.material = surface({ vertex: add(VERTEX, coat?.vertex), fragment: add(FRAGMENT, coat?.fragment), uniforms: { ...k.uniforms, ...coat?.uniforms, tSkin: { value: skin }, tBumps: { value: bumps } }, defines: { ...k.defines, BUMPS: 1, ...(coat && { COAT: 1 }) }, side: k.side });
   }
 
   body({ v: [v0, vn], i: [i0, n] }, a, material, group, most) {
@@ -182,6 +194,9 @@ export default class Herd {
     Object.values(this.kinds).forEach((k) => { [...k.lods, ...k.glass, k.cast].forEach((l) => { l.n = 0; }); }); // eslint-disable-line no-param-reassign
   }
 
+  /** Where a bone stands in the picture. */
+  spot(n) { return (Math.floor(n / ACROSS) * ACROSS * 3 + (n % ACROSS) * 3) * 4; }
+
   /** Writes one animal's bones: clip a at time ta, blended with clip b. Returns the number of its first bone. */
   pose(k, a, ta, b, tb, mix) {
     const { head, poses } = k;
@@ -197,7 +212,7 @@ export default class Herd {
     const turn = (head.wide ?? 2) / 32767;
     const move = head.far / 32767;
     for (let j = 0; j < n; j += 1) {
-      const o = (Math.floor((first + j) / ACROSS) * ACROSS * 3 + ((first + j) % ACROSS) * 3) * 4;
+      const o = this.spot(first + j);
       const pa = (j * frames + fa) * 12;
       const pb = (j * frames + fb) * 12;
       for (let c = 0; c < 12; c += 1) {

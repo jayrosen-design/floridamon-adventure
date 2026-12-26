@@ -21,6 +21,7 @@ export default class Post {
     this.renderer = renderer;
     this.quality = quality;
     this.open = 1; // how far the eye is opened
+    this.keen = 1; // how much less light than a person the animal needs under water
     const small = () => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
     this.main = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: quality.samples });
     this.down = Array.from({ length: LEVELS }, small);
@@ -83,7 +84,7 @@ export default class Post {
     const { tint } = this.finish.u;
     const under = uUnder.value > 0.5;
     const lit = uDeepLit.value;
-    this.open += ((under ? clamp((0.32 / Math.max(lit.x, lit.y, lit.z, 0.001)) ** 0.45, 1, 2.4) : 1) - this.open) * Math.min(1, dt * 2.5);
+    this.open += ((under ? clamp((0.32 * this.keen / Math.max(lit.x, lit.y, lit.z, 0.001)) ** 0.45, 1, 2.4 * this.keen ** 0.1) : 1) - this.open) * Math.min(1, dt * 2.5);
     const deep = under ? Math.max(0, uSkin.value - camera.position.y) : 0;
     tint.value.set(...uAbsorb.value.toArray().map((v) => Math.min(1.9, Math.exp(v * deep * 0.25)) * this.open));
   }

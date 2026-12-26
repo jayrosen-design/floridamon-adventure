@@ -63,7 +63,7 @@ const [first] = Object.keys(PLACES);
 
 // ---- opening a place ----
 const dress = (id) => Promise.all([id, SPECIES[id].wings].filter(Boolean).map((body) => view.herd.dress(body))); // sharp pictures, for a bird also with its wings open
-const idsOf = (place) => [...new Set([...Object.keys(FAUNA[place.id]), ...place.animals].flatMap((id) => [id, SPECIES[id].wings, HEROES[id]?.also].filter(Boolean)))];
+const idsOf = (place) => [...new Set([...Object.keys(FAUNA[place.id]), ...place.animals, ...place.animals.flatMap((id) => HEROES[id].brings ?? [])].flatMap((id) => [id, SPECIES[id].wings, HEROES[id]?.also].filter(Boolean)))];
 
 /** Shows how far a place has loaded, but only to those who wait for it. */
 function bar() { if (g.mode === 'select' && g.share < 1) ui.busy(g.share, `Waking up ${g.place.name}`); else ui.busy(null); }
@@ -105,6 +105,7 @@ function settle(animal, day = 1) {
   const { place } = g;
   g.animal = animal;
   dress(animal).catch(() => {}); // it stays playable with the plain picture
+  view.post.keen = HEROES[animal].keen ?? 1;
   g.day = day;
   g.seed = Math.floor(Math.random() * 1e6);
   g.life = new Life(view, place, FAUNA[place.id], g.seed);
@@ -301,7 +302,7 @@ function start(day = 1) {
   ui.begin(p.id);
   ui.view('play');
   ui.goal(g.story.goal);
-  ui.cheer(`${p.hero.night ? 'Night' : 'Day'} ${day}`);
+  ui.cheer(`${turn()} ${day}`);
   const touch = window.matchMedia('(pointer: coarse)').matches;
   setTimeout(() => { if (g.mode === 'play' && g.day === day) ui.hint(day === 1 ? `${touch ? 'Drag anywhere to move. A light push is slow and quiet.' : 'WASD or drag to move. Hold C to creep.'}` : g.story.goal.hint, { long: 6000 }); }, 900);
   if (day === 1) setTimeout(() => { if (g.mode === 'play' && g.day === 1) ui.hint(g.story.goal?.hint, { long: 6500 }); }, 7600);
@@ -318,6 +319,9 @@ function finish(end) {
   keep();
 }
 
+/** Some animals sleep by day: their day is a night. */
+const turn = () => ((g.player.hero.begins?.[g.place.id] ?? g.player.hero.begin) > 15 ? 'Night' : 'Day');
+
 /** The night is over: what the day was like. */
 function report() {
   const { player, story, life, day, place } = g;
@@ -332,9 +336,10 @@ function report() {
   input.on = false;
   sound.music('home', 0.2);
   const n = life.stats.eaten;
-  const time = player.hero.night ? 'night' : 'day';
+  const time = turn().toLowerCase();
+  $('nextDay').textContent = `Next ${time}`;
   ui.day({
-    title: day === 1 ? `You lived through the ${time}` : `${time === 'day' ? 'Day' : 'Night'} ${day} is done`,
+    title: day === 1 ? `You lived through the ${time}` : `${turn()} ${day} is done`,
     line: `${own.name}, ${place.name}, ${time} ${day}`,
     fed: player.hero.fed ?? (player.hero.flits ? 'You drank from' : 'You ate'),
     diary: g.diary,
@@ -570,6 +575,7 @@ function step(dt) {
   const look = input.read(dt);
   life.update(dt, g.time, g.hour, playing ? p : { ...p, alive: false, seen: 0, id: '' });
   p.rain = weather.rain;
+  p.shown = !playing; // in the menu
   p.update(dt, playing ? look : { x: 0, y: 0 }, input, follow.view, night);
   if (people) people.update(dt, g.time, g.hour, playing ? p : { ...p, alive: false }, life);
   if (g.dance > 0) { g.dance -= dt; if (view.frame % 2 === 0) ring(p.x + (Math.random() - 0.5) * 1.3, p.z + (Math.random() - 0.5) * 1.6, 0.06, 0.03); if (view.frame % 5 === 0) effects.splash(p.x + (Math.random() - 0.5) * 0.7, 0.05, p.z + (Math.random() - 0.5) * 1.4, 0.05, 3); }
@@ -582,11 +588,11 @@ function step(dt) {
     const far = h.back * (camera.aspect < 0.8 ? 1.05 : 0.86) * (g.mode === 'title' || camera.aspect < 0.6 ? 1.25 : 1);
     const [x, z] = [p.x + Math.sin(a) * far, p.z + Math.cos(a) * far];
     camera.fov = 50;
-    camera.position.set(x, Math.max(p.y + h.up * 0.9, Math.max(view.land.height(x, z), 0) + h.up * 0.35), z);
+    camera.position.set(x, Math.max(p.y + h.up * 0.9, (h.below ? view.land.height(x, z) : Math.max(view.land.height(x, z), 0)) + h.up * 0.35), z);
     // on a wide screen the animal stands to the right of its card, on a tall one above it
     const side = far * (camera.aspect > 1.9 ? 0.4 : camera.aspect > 1.1 ? 0.2 : 0); // eslint-disable-line no-nested-ternary
     camera.lookAt(p.x + Math.cos(a) * -side, p.y + h.look * 0.75 - (camera.aspect < 0.8 ? far * (camera.aspect < 0.6 && g.mode !== 'title' ? 0.24 : 0.15) : 0), p.z + Math.sin(a) * side);
-    view.under = false;
+    view.under = Boolean(h.below);
     U.uGap.value.set(p.x, p.y + h.look * 0.6, p.z, h.back * 0.12);
   }
   if (playing) live(dt, look, night);

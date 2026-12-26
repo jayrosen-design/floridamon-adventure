@@ -73,7 +73,7 @@ export const CAST = {
   goliath_grouper: { near: 2400, far: 480, clips: fish },
   green_moray: { near: 2000, far: 380, clips: fish },
   southern_stingray: { near: 1800, far: 340, clips: fish },
-  caribbean_reef_octopus: { near: 2600, far: 500, clips: usual(4, 6, 12) },
+  caribbean_reef_octopus: { hero: true, near: 2600, far: 500, clips: usual(4, 6, 12) },
   moon_jelly: { near: 2200, far: 420, pic: 256, clips: [['idle', 'idle', 0, null, 12], ['move', 'move', 0, null, 12]] },
 
   florida_softshell_turtle: { near: 2200, far: 420, pic: 256, clips: usual(6, 8) },
@@ -150,5 +150,6 @@ export const CAST = {
   upside_down_jelly: { near: 2000, far: 360, pic: 256, clips: [['idle', 'idle', 0, null, 4], ['move', 'move', 0, null, 8]] },
   green_heron: { near: 2600, far: 500, clips: usual() },
   green_heron_flying: { made: true, near: 2000, far: 420, clips: flyer },
+  florida_stone_crab: { near: 1800, far: 340, pic: 256, clips: usual(6, 8) },
 };
 export default CAST;

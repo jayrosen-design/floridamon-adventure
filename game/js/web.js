@@ -1,4 +1,5 @@
 // The food web of a place: who eats whom, step by step from the plants up to the top hunters. Everything here follows from the place, SPECIES and the guide.
+import { HEROES } from './heroes.js';
 import { FLOWERS, SPECIES } from './species.js';
 import { dance, DRAGONFLIES, SMALL } from './swarms.js';
 
@@ -19,7 +20,7 @@ export default function foodWeb(place, guide) {
   const rooted = [...new Set(place.plants.map((p) => p.plant ?? p.id))].filter((id) => guide[id]); // plant: the name in the guide, where a place has its own model of it
   const plants = rooted.filter((id) => !guide[id].eats);
   const flies = dance(place) ? Object.keys(SMALL) : [];
-  const animals = [...new Set([...Object.keys(place.fauna), ...place.animals, ...flies, ...rooted.filter((id) => guide[id].eats)])]; // corals grow like plants, but they are animals
+  const animals = [...new Set([...Object.keys(place.fauna), ...place.animals, ...place.animals.flatMap((id) => HEROES[id].brings ?? []), ...flies, ...rooted.filter((id) => guide[id].eats)])]; // corals grow like plants, but they are animals
   const heard = [...new Set([...place.chorus.day, ...place.chorus.night])].filter((id) => guide[id] && !animals.includes(id));
   const eats = Object.fromEntries(plants.map((id) => [id, []]));
   const young = new Set();

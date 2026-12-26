@@ -48,7 +48,8 @@ export default class Follow {
     this.near = this.new ? k : damp(this.near ?? 1, k, k < (this.near ?? 1) ? 9 : 2, dt);
     eye.set(at.x - Math.sin(this.view) * level * this.near, at.y + high * lerp(0.75, 1, this.near), at.z - Math.cos(this.view) * level * this.near);
     const { gap } = hero;
-    const ground = land.height(eye.x, eye.z);
+    const floor = (x, z) => hero.floor?.(p, x, z) ?? land.height(x, z);
+    const ground = floor(eye.x, eye.z);
     const sea = life.view.place.water.waves ? seaHeight(eye.x, eye.z, -ground) : 0;
     // above or below the surface: it changes once and for good, not to and fro with every wave
     this.stay = Math.max(0, (this.stay ?? 0) - dt);
@@ -61,7 +62,7 @@ export default class Follow {
       camera.position.z = damp(camera.position.z, eye.z, 11 * hold, dt);
       const crosses = this.below === camera.position.y > sea;
       camera.position.y = damp(camera.position.y, eye.y, (crosses ? 15 : 6) * hold, dt);
-      const g = land.height(camera.position.x, camera.position.z) + gap * 0.6;
+      const g = floor(camera.position.x, camera.position.z) + gap * 0.6;
       if (camera.position.y < g) camera.position.y = g;
       // the eye steps through the skin of the water, where half the picture would be cut
       if (this.below ? camera.position.y > sea - 0.09 && camera.position.y < sea + 0.12 : camera.position.y < sea + 0.09 && camera.position.y > sea - 0.12) camera.position.y = sea + (this.below ? -0.09 : 0.09);
