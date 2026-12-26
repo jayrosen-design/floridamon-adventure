@@ -307,17 +307,17 @@ def water_lettuce():
     spots = []
     for k in range(400):
         q = way(rng.uniform(0, 360)) * .52 * rng.uniform(0, 1) ** .5
-        if all(np.linalg.norm(q - o) > .150 for o in spots):
+        if all(np.linalg.norm(q - o) > .235 for o in spots):
             spots.append(q)
     for q in spots:
-        size, first = rng.uniform(.75, 1.4), rng.uniform(0, 360)
-        for i in range(9):  # the young leaves stand in the middle, the old ones lie on the water
-            age = (i + .5) / 9
+        size, first = rng.uniform(1.0, 1.4), rng.uniform(0, 360)
+        for i in range(8):  # the young leaves stand in the middle, the old ones lie on the water; few and simple, so that packing keeps every rosette whole
+            age = (i + .5) / 8
             out, lift = way(first + i * 137.5), np.radians(74 - 62 * age)
             ln = size * (.075 + .045 * age)
             foot = q + out * .012 * age + UP * .004
             d = out * np.cos(lift) + UP * np.sin(lift)
-            p.blade([foot, foot + d * ln * .5, foot + d * ln * .9 + out * ln * .14 - UP * ln * .05], ln * .82, leaves[0 if age < .5 else 1], unit(UP * np.cos(lift) - out * np.sin(lift) + UP * .05), 4, 3, .28, puff=unit(UP + out * .4))
+            p.blade([foot, foot + d * ln * .5, foot + d * ln * .9 + out * ln * .14 - UP * ln * .05], ln * .82, leaves[0 if age < .5 else 1], unit(UP * np.cos(lift) - out * np.sin(lift) + UP * .05), 3, 3, .28, puff=unit(UP + out * .4))
     print('water lettuce', len(spots), 'rosettes')
     p.save()
 

@@ -34,7 +34,7 @@ export const GARDEN = {
   old_cypress: { near: 11000, mid: 2100, wood: 0.32 },
   pond_cypress: { near: 3400, mid: 850 },
   cypress_knees: { near: 1500, mid: 380, wood: 0.92 },
-  water_lettuce: { near: 800, mid: 170 },
+  water_lettuce: { near: 800, mid: 260 },
   fire_flag: { near: 1000, mid: 300, stems: 0.6 },
   sawgrass: { near: 900, mid: 220, stems: 0.6 },
   beautyberry: { near: 1500, mid: 340, stems: 0.6 },

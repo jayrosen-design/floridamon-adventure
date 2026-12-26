@@ -59,7 +59,7 @@ export default {
     { id: 'fire_flag', gap: 1.5, size: [0.65, 1.1], at: (x, z, h, n, veg) => (h > -0.75 && h < -0.03 && veg < 5 && x < 40 ? smooth(0.0, 0.35, n(x * 0.05 + 81, z * 0.05, 2)) * 0.6 : 0) },
     { id: 'sawgrass', gap: 1.7, size: [0.55, 0.9], at: (x, z, h, n, veg) => (h > -0.45 && h < 0.08 && veg < 3 && (x > 60 || marsh(x, z)) ? smooth(0, 0.4, n(x * 0.04 + 31, z * 0.04, 2)) * 0.6 : 0) },
     { id: 'pickerelweed', gap: 1.4, size: [0.8, 1.2], at: (x, z, h, n, veg) => (h > -0.5 && h < -0.03 && veg < 2.4 ? smooth(0.05, 0.4, n(x * 0.06 - 14, z * 0.06, 2)) * 0.55 : 0) },
-    { id: 'water_lettuce', gap: 0.8, size: [0.95, 1.5], float: true, reach: 2, tint: [0.74, 0.9, 0.72], at: (x, z, h, n, veg, mat) => (h < -0.12 ? mat * smooth(-0.3, -0.05, n(x * 0.06 - 50, z * 0.06 + 8, 2)) : 0) },
+    { id: 'water_lettuce', gap: 0.8, size: [0.9, 1.3], float: true, reach: 2, tint: [0.74, 0.9, 0.72], at: (x, z, h, n, veg, mat) => (h < -0.12 ? mat * smooth(-0.3, -0.05, n(x * 0.06 - 50, z * 0.06 + 8, 2)) : 0) },
     { id: 'muhly_grass', gap: 1.8, size: [0.7, 1.05], at: (x, z, h, n, veg) => (h > 0.02 && veg < 1.3 && x > 60 ? smooth(-0.1, 0.4, n(x * 0.03 + 60, z * 0.03, 2)) * 0.6 : 0) },
     { id: 'tickseed', gap: 1.8, size: [0.75, 1.05], at: (x, z, h, n, veg) => (h > 0.0 && veg < 1.5 && x > 60 ? smooth(0.05, 0.45, n(x * 0.04 + 22, z * 0.04, 2)) * 0.5 : 0) },
     { id: 'swamp_milkweed', gap: 2.4, size: [0.8, 1.1], at: (x, z, h, n, veg) => (h > -0.12 && h < 0.2 && veg < 2 && x > 40 ? smooth(0, 0.4, n(x * 0.05 - 80, z * 0.05, 2)) * 0.4 : 0) },
