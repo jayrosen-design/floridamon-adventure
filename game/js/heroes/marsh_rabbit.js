@@ -64,7 +64,7 @@ const comes = (place) => ['barred_owl', 'bobcat', ...(place === 'everglades' ? [
 function neighbours({ life }) {
   comes(life.place.id).filter((id) => !life.byId[id]).forEach((id) => {
     const come = () => { const f = { id, count: 1, plenty: 1 }; life.fauna.push(f); life.byId[id] = f; };
-    if (life.herd.open) life.herd.open([id, SPECIES[id].wings].filter(Boolean)).then(come); else come(); // without a screen there is nothing to load
+    if (life.herd.open) life.herd.open([id, SPECIES[id].wings].filter(Boolean)).then(come, () => {}); else come(); // without a screen there is nothing to load
   });
 }
 

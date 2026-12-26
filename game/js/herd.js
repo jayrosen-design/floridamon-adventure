@@ -2,10 +2,13 @@
 import * as THREE from 'three';
 import { HEROES } from './heroes.js';
 import { openPack, openPicture } from './load.js';
-import { surface } from './light.js';
+import { surface, U } from './light.js';
+import { aside, join } from './util.js';
 
 const ACROSS = 256; // bones in one row of the picture
 const ROWS = 32;
+const SPARE = 3 * 3500; // corners (three for a triangle) worth one call less
+const where = new THREE.Vector3();
 
 const VERTEX = /* glsl */`
   precision highp sampler2D;
@@ -115,7 +118,8 @@ const FRAGMENT = /* glsl */`
   }`;
 
 export default class Herd {
-  constructor() {
+  constructor(camera, frustum) {
+    Object.assign(this, { camera, frustum, speck: 0 }); // speck: small animals below this size, for each metre of distance, are not worth a call
     this.group = new THREE.Group();
     this.casters = new THREE.Group();
     this.data = new Float32Array(ACROSS * 3 * ROWS * 4);
@@ -170,10 +174,11 @@ export default class Herd {
     const k = this.kinds[id];
     if (!k?.hero || k.dressed) return;
     k.dressed = true;
-    const [skin, bumps] = await Promise.all([openPicture(`data/animals/${id}_hero.webp`), openPicture(`data/animals/${id}_bumps.webp`, { colour: false })]);
+    const [skin, bumps] = await Promise.all([openPicture(`data/animals/${id}_hero.webp`), openPicture(`data/animals/${id}_bumps.webp`, { colour: false })]).catch((e) => { k.dressed = false; throw e; }); // next time then
+    if (this.kinds[id] !== k) { skin.dispose(); bumps.dispose(); return; }
     k.pictures.push(skin, bumps);
     if (k.glass[0]) k.glass[0].mesh.material = surface({ vertex: VERTEX, fragment: FRAGMENT, uniforms: { ...k.uniforms, tSkin: { value: skin } }, defines: { ...k.defines, GLASS: 1 }, extra: { transparent: true, depthWrite: false } });
-    const coat = HEROES[id]?.coat; // a skin that can change
+    const coat = HEROES[id]?.coat; // a skin that can change; the body with open wings is no animal of its own
     const add = (text, own) => (own ? text.replace('void main() {', `${own}\n  void main() {`) : text);
     k.lods[0].mesh.material = surface({ vertex: add(VERTEX, coat?.vertex), fragment: add(FRAGMENT, coat?.fragment), uniforms: { ...k.uniforms, ...coat?.uniforms, tSkin: { value: skin }, tBumps: { value: bumps } }, defines: { ...k.defines, BUMPS: 1, ...(coat && { COAT: 1 }) }, side: k.side });
   }
@@ -192,13 +197,16 @@ export default class Herd {
     mesh.frustumCulled = false;
     mesh.visible = false;
     group.add(mesh);
-    return { mesh, lists, most, n: 0 };
+    return { mesh, lists, most, n: 0, size: n };
   }
 
   begin() {
     this.used = 0;
-    Object.values(this.kinds).forEach((k) => { [...k.lods, ...k.glass, k.cast].forEach((l) => { l.n = 0; }); }); // eslint-disable-line no-param-reassign
+    Object.values(this.kinds).forEach((k) => { [...k.lods, ...k.glass, k.cast].forEach((l) => { l.n = 0; l.dry = false; }); }); // eslint-disable-line no-param-reassign
   }
+
+  /** Lists with nobody whom the water could mirror. */
+  sunk() { return Object.values(this.kinds).flatMap((k) => [...k.lods, ...k.glass].filter((l) => l.n && !l.dry).map((l) => l.mesh)); }
 
   /** Where a bone stands in the picture. */
   spot(n) { return (Math.floor(n / ACROSS) * ACROSS * 3 + (n % ACROSS) * 3) * 4; }
@@ -232,8 +240,12 @@ export default class Herd {
 
   /** Adds an animal to this frame. level: 0 full (played), 1 near, 2 far; cast: does it throw a shadow in view? blur: more moments of the same beat, for wings too quick to see. */
   add(k, first, { x, y, z, size, q, bend = 0, tone = 1, glow = 0, level, seen, cast, blur = [] }) {
+    const long = Math.max(...k.head.size) * size;
+    const top = y + long;
+    const dry = top > 0 && (long > 0.25 || level === 0); // small ones are lost in the ripples
     const put = (l, from = first, last = glow) => {
       if (l.n >= l.most) return;
+      if (dry) l.dry = true; // eslint-disable-line no-param-reassign
       const o = l.n * 4;
       const [i, t, r] = l.lists;
       i.array[o] = x; i.array[o + 1] = y; i.array[o + 2] = z; i.array[o + 3] = size;
@@ -242,13 +254,18 @@ export default class Herd {
       l.n += 1; // eslint-disable-line no-param-reassign
     };
     const at = k.hero ? level : Math.max(0, level - 1);
+    if (long < 0.2 && long < this.speck * this.camera.position.distanceTo(where.set(x, y, z))) return;
     if (seen) put(k.lods[at]);
     if (seen && k.glass.length) [first, ...blur].forEach((f) => put(k.glass[at], f, blur.length ? 0.36 : 1));
-    if (cast) put(k.cast);
+    // no shadow under water, and none that falls beside the picture
+    const sun = U.uSun.value;
+    const falls = (top + 2) / Math.max(sun.y, 0.02);
+    if (cast && top > 0 && !aside(this.frustum.planes, x, z, Math.abs(top), long, -sun.x * falls, -sun.z * falls)) put(k.cast);
   }
 
   end() {
-    this.count = 0;
+    // one call for both when only a few are further off
+    Object.values(this.kinds).forEach(({ lods, glass }) => { const [near, far] = lods.slice(-2); if (near !== far && near.n && far.n * (near.size - far.size) < SPARE) [lods, glass].filter((l) => l.length).forEach((l) => { const [a, b] = l.slice(-2); b.dry ||= a.dry; a.dry ||= b.dry; join(b, a, b.lists.map((t, i) => [t, a.lists[i]])); }); });
     Object.values(this.kinds).forEach((k) => [...k.lods, ...k.glass, k.cast].forEach((l) => {
       l.mesh.visible = l.n > 0; // eslint-disable-line no-param-reassign
       l.mesh.geometry.instanceCount = l.n; // eslint-disable-line no-param-reassign

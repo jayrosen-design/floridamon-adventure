@@ -44,7 +44,7 @@ const nests = ({ land, den }) => [2.2, 4.0].map((a) => { const at = { x: den.x +
 function litter(p) {
   const { life } = p;
   const lay = () => { p.kittens = nests(p).map((at) => life.add(KITTEN, at.x, at.z, { keep: true, young: true, asleep: true, gap: 1.5, yaw: at.yaw })); p.on('kittens'); };
-  if (life.herd.open) life.herd.open([KITTEN.id]).then(lay); else lay(); // without a screen there is nothing to load
+  if (life.herd.open) life.herd.open([KITTEN.id]).then(lay, () => {}); else lay(); // without a screen there is nothing to load
 }
 
 // ---- hiding ----

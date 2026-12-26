@@ -12,6 +12,7 @@
 <link rel="preload" href="data/fonts/Atkinson.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+<link rel="modulepreload" href="js/main.js">
 </head>
 <body data-view="title">
 <canvas id="world" role="img" aria-label="A living 3D model of a wild place in Florida"></canvas>
@@ -115,7 +116,7 @@
 <dialog id="about" class="wide" aria-labelledby="tabReal">
   <header><div class="tabs" role="tablist" aria-label="About the game"><button type="button" role="tab" id="tabSchool" aria-selected="false" tabindex="-1">For teachers</button><button type="button" role="tab" id="tabReal" aria-selected="true">How real is it?</button><button type="button" role="tab" id="tabCredits" aria-selected="false" tabindex="-1">Credits</button></div><button class="round" id="aboutClose" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
   <div class="text" id="school" role="tabpanel" aria-labelledby="tabSchool" hidden>
-    <p>One day in the game takes about five minutes. Nobody has to sign in, and nothing that is played leaves this device. The tasks fit two Florida science standards: the flow of energy from the sun along the food chain (SC.4.L.17.3), and how plants, animals and people change the environment (SC.4.L.17.4).</p>
+    <p>Most days in the game take two to five minutes. The night on which the turtle nests takes longer. Nobody has to sign in, and nothing that is played leaves this device. The tasks fit two Florida science standards: the flow of energy from the sun along the food chain (SC.4.L.17.3), and how plants, animals and people change the environment (SC.4.L.17.4).</p>
     <h2>Three tasks</h2>
     <p class="pickPlace"><label>Place <select id="taskPlace"></select></label> <button class="plain" id="print" type="button">Print the tasks</button></p>
     <h3 class="onPaper" id="taskWhere"></h3>
@@ -131,7 +132,7 @@
   <div class="text" id="real" role="tabpanel" aria-labelledby="tabReal">
     <h2>Measured</h2>
     <ul class="dots">
-      <li>The ground: elevation maps of the US Geological Survey (3DEP), one height for every meter.</li>
+      <li>The ground: elevation maps of the US Geological Survey (3DEP), one height for about every three feet.</li>
       <li>The place and height of trees, and the shape of paths and boardwalks: laser scans from planes (USGS lidar).</li>
       <li>Open water, floating plants and the color of the land: aerial photographs with near-infrared (USDA NAIP).</li>
       <li>Sun and moon: their true paths for each place on 21 May, with a full moon.</li>
@@ -146,7 +147,7 @@
     <h2>Changed for play</h2>
     <ul class="dots" id="changed">
       <li>A day passes in minutes, and more animals live close together than on a real walk.</li>
-      <li>Beyond the mapped square of 512 by 512 meters the land repeats as a mirror image.</li>
+      <li>Beyond the mapped square, a third of a mile on each side, the land repeats as a mirror image.</li>
     </ul>
     <h2>The real places</h2>
     <ul class="dots" id="sites"></ul>
@@ -161,6 +162,12 @@
   </div>
 </dialog>
 <noscript>Floridamon Adventures needs JavaScript and WebGL 2.</noscript>
-<script type="module" src="js/main.js"></script>
+<script type="module">
+import('./js/main.js').catch((e) => {
+  const box = document.getElementById('loading');
+  if (box.hidden) { box.hidden = false; document.getElementById('loadText').textContent = 'Could not load the game. Check your connection and open this page again.'; }
+  throw e;
+});
+</script>
 </body>
 </html>

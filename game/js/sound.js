@@ -1,4 +1,5 @@
 // Voices are real recordings from Floridamon. Wind, rain, insects, water and thunder are made on the spot.
+import { get } from './load.js';
 import { clamp, smooth } from './util.js';
 
 export default class Sound {
@@ -63,7 +64,7 @@ export default class Sound {
   async clip(id) {
     if (this.clips[id] === undefined) {
       this.clips[id] = null;
-      if (this.guide[id]?.sound) try { this.clips[id] = await this.ctx.decodeAudioData(await (await fetch(`data/sounds/${id}.mp3`)).arrayBuffer()); } catch { this.clips[id] = false; }
+      if (this.guide[id]?.sound) try { this.clips[id] = await this.ctx.decodeAudioData(await get(`data/sounds/${id}.mp3`, 'arrayBuffer', new AbortController())); } catch { this.clips[id] = false; }
     }
     return this.clips[id];
   }
@@ -72,9 +73,9 @@ export default class Sound {
   async hear(id) {
     const g = this.ctx.createGain();
     g.gain.value = 0;
-    this.hum = g.gain;
+    this.hum = Object.assign(g.gain, { id });
     const buffer = await this.clip(id);
-    if (!buffer) return;
+    if (!buffer || this.hum !== g.gain) return;
     const s = Object.assign(this.ctx.createBufferSource(), { buffer, loop: true });
     s.connect(g).connect(this.out);
     s.start();
@@ -180,7 +181,7 @@ export default class Sound {
     const dark = place.open ? 0 : night * (1 - weather.rain * 0.8); // no insects out at sea
     this.bugs.gain.setTargetAtTime(dark * (0.03 + 0.03 * Math.max(0, Math.sin(t * 26))) * (0.6 + 0.4 * Math.sin(t * 0.4)), t, 0.012);
     this.bugs2.gain.setTargetAtTime((0.018 + dark * 0.03) * smooth(-0.2, 0.6, Math.sin(t * 0.9)) * Math.max(0, Math.sin(t * 17)) * (place.open ? 0 : 1), t, 0.015);
-    if (place.hum && !this.hum) this.hear(place.hum);
+    if (place.hum && this.hum?.id !== place.hum) { if (this.hum) set(this.hum, 0); this.hear(place.hum); }
     if (this.hum) set(this.hum, under && place.hum ? 0.3 : 0);
     this.wait -= dt;
     if (this.wait <= 0 && !under && !still) {

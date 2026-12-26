@@ -8,10 +8,12 @@ import { HEROES } from './heroes.js';
 import Input from './input.js';
 import Life from './life.js';
 import { PUSHERS, U } from './light.js';
+import { drop, get } from './load.js';
 import People from './people.js';
 import PLACES, { FAUNA } from './places.js';
 import Player from './player.js';
 import School, { SIGNS } from './school.js';
+import Sharp from './sharp.js';
 import Sound from './sound.js';
 import SPECIES from './species.js';
 import Story from './story.js';
@@ -31,7 +33,7 @@ try { Object.assign(saved, JSON.parse(localStorage.getItem('floridamon-adventure
 const [met, ate] = [new Set(saved.met), new Set(saved.ate)];
 const keep = () => { try { localStorage.setItem('floridamon-adventures', JSON.stringify({ ...saved, met: [...met], ate: [...ate] })); } catch { /* storage is off */ } };
 
-const guide = await (await fetch('data/guide.json')).json();
+const [guide, coast] = await Promise.all(['guide', 'map'].map((name) => get(`data/${name}.json`, 'json')));
 const ui = new Ui(guide);
 const sound = new Sound(saved.sound, guide);
 const book = new Book(guide, met, ate);
@@ -52,7 +54,6 @@ try { view = new View(canvas, tier()); } catch { ui.busy(0, 'This game needs Web
 const input = new Input(canvas, $('stick'), { main: $('main'), second: $('second'), extra: $('extra') });
 const effects = new Effects(view.quality);
 view.scene.add(effects.group);
-view.extras.push(effects.group);
 const cloud = new Cloud();
 view.scene.add(cloud.mesh);
 const follow = new Follow(view.camera);
@@ -76,6 +77,7 @@ function open(id) {
   if (g.place?.id === id && g.ready) return g.ready;
   const place = PLACES[id];
   Object.assign(g, { place, life: null, share: 0.02 });
+  drop();
   if (!place.animals.includes(g.animal)) [g.animal] = place.animals;
   ui.live(false);
   ui.photo(id);
@@ -90,7 +92,7 @@ function open(id) {
     await Promise.all([view.open(place, step), view.herd.open(ids, step)]);
     view.herd.keep(ids);
     if (g.place !== place) return;
-    await suit(g.animal, place);
+    await suit(g.animal, place).catch(() => {}); // it can be played with the plain picture
     if (g.place !== place) return;
     settle(g.animal);
     g.share = 1;
@@ -106,7 +108,7 @@ function open(id) {
 function settle(animal, day = 1) {
   const { place } = g;
   g.animal = animal;
-  suit(animal, place).catch(() => {}); // it stays playable with the plain picture
+  suit(animal, place).catch(() => {});
   view.post.keen = HEROES[animal].keen ?? 1;
   g.day = day;
   g.seed = Math.floor(Math.random() * 1e6);
@@ -131,6 +133,7 @@ function settle(animal, day = 1) {
   g.people.on = human;
   view.scene.add(g.people.group);
   view.dark.add(g.people.casters);
+  view.extras = [effects.group, ...Object.values(g.people.rubbish).map((r) => r.mesh)];
   effects.bits.length = 0;
   follow.reset(g.player);
   g.side = sideOf(g.player);
@@ -432,7 +435,7 @@ ui.on('openSchool', () => { school.tab('school'); card('about'); });
 ui.on('openAbout', () => { school.tab('real'); card('about'); });
 ui.on('mapBack', () => back('title'));
 ui.on('selectBack', () => back('map'));
-$('pick').addEventListener('submit', (e) => { e.preventDefault(); start(1); });
+$('pick').addEventListener('submit', (e) => { e.preventDefault(); if (g.life) start(1); else if (!g.ready) select(g.place.id); }); // or tries again to load the place
 ui.on('pause', pause);
 ui.on('resume', () => ui.close('paused'));
 $('paused').addEventListener('close', resume);
@@ -453,17 +456,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { pau
 
 // ---- one frame ----
 let last = performance.now();
-let slow = 0;
-let calm = 0;
-
-/** Fewer pixels while frames take too long, more once there is room again. */
-function adapt(ms) {
-  if (ms > 200) return;
-  slow = ms > 25 ? slow + ms : Math.max(0, slow - ms * 0.7);
-  calm = ms < 18.5 ? calm + ms : 0;
-  if (slow > 900 && view.scale > 0.55) { view.scale = Math.max(0.55, view.scale - 0.12); slow = 0; calm = 0; }
-  if (calm > 9000 && view.scale < 1) { view.scale = Math.min(1, view.scale + 0.08); calm = 0; }
-}
+const sharp = new Sharp();
 
 /** The Big Dipper firefly gives one long yellow flash while it swoops up, then waits about six seconds. */
 function fireflies(dt) {
@@ -544,14 +537,14 @@ function live(dt, stick, night) {
   if (p.food < 0.2 && p.alive) tell(`food${g.day}`, 'You are very hungry. Eat soon, or you lose a heart. The mark shows food.', { bad: true, long: 6500 });
   if (p.breath < 0.25 && p.alive) tell(`air${g.day}`, 'You need air. Leap, or let go to float up.', { bad: true });
   const m = story.mark();
-  ui.mark('mark', m ? onScreen(m, 0) : null, m ? `${Math.round(Math.hypot(m.x - p.x, m.z - p.z))} m` : '');
+  ui.mark('mark', m ? onScreen(m, 0) : null, m ? `${Math.round(Math.hypot(m.x - p.x, m.z - p.z) * 3.28)} ft` : '');
   buttons();
   ui.state(p);
   const { rise, fall } = view.sky;
   const dark = g.hour < rise || g.hour > fall;
   const share = dark ? ((g.hour - fall + 24) % 24) / (24 - fall + rise) : (g.hour - rise) / (fall - rise);
   ui.clock(g.hour, g.weather.name, share, dark);
-  if (stick && night > 0.9 && !threat) tell('night', `It is night. ${g.place.night ?? (p.hero.breath ? 'The water turns black' : 'Moonlight, fireflies and frogs')}: many animals hunt now.`);
+  if (stick && night > 0.9 && !threat) tell('night', `It is night. ${!g.place.open && view.land.height(p.x, p.z) < -1.5 ? 'Dark water' : g.place.night ?? 'Moonlight, fireflies and frogs'}: many animals hunt now.`);
 }
 
 function frame(now) {
@@ -561,7 +554,7 @@ function frame(now) {
   last = now;
   const busy = !g.life || g.mode === 'map' || g.mode === 'paused' || g.mode === 'report';
   if (busy) { if (g.mode === 'report' && g.life) sound.update(real / 1000, { hour: g.hour, weather: g.weather, under: false, place: g.place, night: 1, still: true }); return; }
-  adapt(real);
+  view.scale = sharp.next(real);
   step(Math.min(real / 1000, 0.05));
 }
 
@@ -589,13 +582,19 @@ function step(dt) {
   else {
     const h = HEROES[p.id];
     const a = g.side + (g.mode === 'title' ? Math.sin(g.time * 0.05) * 0.3 : Math.sin(g.time * 0.12) * 0.25);
-    const far = h.back * (camera.aspect < 0.8 ? 1.05 : 0.86) * (g.mode === 'title' || camera.aspect < 0.6 ? 1.25 : 1);
+    let far = h.back * (camera.aspect < 0.8 ? 1.05 : 0.86) * (g.mode === 'title' || camera.aspect < 0.6 ? 1.25 : 1);
+    let down = camera.aspect < 0.8 ? 0.15 : 0; // on a tall screen the animal stands above its card, so we look at a point below it
+    let aside = camera.aspect > 1.1 ? 0.2 : 0; // and on a wide one to the right of it
+    if (g.mode === 'select') {
+      const [from, to, card] = ui.room();
+      const half = Math.tan((25 * Math.PI) / 180);
+      if (aside) aside = card * half * camera.aspect;
+      else if (down && to - from > 0.09) { far *= clamp(0.3 / (to - from), 1, 1.7); down = (1 - from - to) * half; }
+    }
     const [x, z] = [p.x + Math.sin(a) * far, p.z + Math.cos(a) * far];
     camera.fov = 50;
     camera.position.set(x, Math.max(p.y + h.up * 0.9, (h.below ? view.land.height(x, z) : Math.max(view.land.height(x, z), 0)) + h.up * 0.35), z);
-    // on a wide screen the animal stands to the right of its card, on a tall one above it
-    const side = far * (camera.aspect > 1.9 ? 0.4 : camera.aspect > 1.1 ? 0.2 : 0); // eslint-disable-line no-nested-ternary
-    camera.lookAt(p.x + Math.cos(a) * -side, p.y + h.look * 0.75 - (camera.aspect < 0.8 ? far * (camera.aspect < 0.6 && g.mode !== 'title' ? 0.24 : 0.15) : 0), p.z + Math.sin(a) * side);
+    camera.lookAt(p.x - Math.cos(a) * far * aside, p.y + h.look * 0.75 - far * down, p.z + Math.sin(a) * far * aside);
     view.under = Boolean(h.below);
     U.uGap.value.set(p.x, p.y + h.look * 0.6, p.z, h.back * 0.12);
   }
@@ -623,7 +622,7 @@ function step(dt) {
   sound.update(dt, { hour: g.hour, weather, under: view.under, place, night, coast: place.water.waves * smooth(-90, 40, p.x), still: !playing });
 }
 
-await ui.map((id) => { select(id); enter('select'); });
+ui.map(coast, (id) => { select(id); enter('select'); });
 land();
 requestAnimationFrame(frame);
 window.game = { g, view, ui, step, start, settle, open, select, input, follow, sound, effects, book, school }; // for tests and for the curious

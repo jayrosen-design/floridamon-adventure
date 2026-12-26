@@ -35,10 +35,10 @@ export default class View {
     this.shadow = new Shadow(quality.shadow);
     this.post = new Post(this.renderer, quality);
     U.uRays.value = quality.name === 'low' ? 2 : 4;
-    this.herd = new Herd();
+    this.frustum = new THREE.Frustum();
+    this.herd = new Herd(this.camera, this.frustum);
     this.scene.add(this.herd.group);
     this.dark.add(this.herd.casters);
-    this.frustum = new THREE.Frustum();
     this.m = new THREE.Matrix4();
     this.scale = 1;
     this.frame = 0;
@@ -49,7 +49,8 @@ export default class View {
   async open(place, step) {
     this.close();
     this.pictures ??= Object.fromEntries(await Promise.all(['grass', 'soil', 'gravel'].map(async (n) => [n, await openPicture(`data/${n}.webp`, { repeat: true })])));
-    const [survey, tint] = await Promise.all([openSurvey(`data/places/${place.id}.txt`), openPicture(`data/places/${place.id}.webp`, { colour: false })]);
+    // first everything is fetched, then the place is built in one go: if a file fails, nothing stands half finished
+    const [survey, tint, plants] = await Promise.all([openSurvey(`data/places/${place.id}.txt`), openPicture(`data/places/${place.id}.webp`, { colour: false }), Flora.parts(place, step)]);
     step?.();
     const land = new Land(place, survey);
     Object.assign(tint, { wrapS: THREE.MirroredRepeatWrapping, wrapT: THREE.MirroredRepeatWrapping, generateMipmaps: false, minFilter: THREE.LinearFilter });
@@ -72,7 +73,7 @@ export default class View {
     this.ground = new Ground(place, this.pictures);
     this.grass = new Grass(place, land, this.quality);
     this.water = new Water(place, land, this.quality);
-    this.flora = await Flora.open(place, land, this.quality, step);
+    this.flora = new Flora(place, land, this.quality, plants);
     this.flora.bake(this.renderer);
     this.scene.add(this.ground.mesh, this.grass.group, this.flora.group, this.water.mesh);
     this.dark.add(this.flora.casters);
@@ -81,11 +82,8 @@ export default class View {
   close() {
     if (!this.land) return;
     [this.ground.mesh, this.grass.group, this.flora.group, this.water.mesh, this.flora.casters].forEach((o) => { o.removeFromParent(); o.traverse((m) => m.geometry?.dispose()); });
-    this.flora.texture.dispose();
-    this.water.target.dispose();
-    this.land.map.dispose();
-    this.land.coverMap.dispose();
-    U.uAerial.value.dispose();
+    // the materials stay, because their programs serve the next place
+    [this.flora.texture, this.flora.target, this.water.target, ...(this.water.ripples?.targets ?? []), this.land.map, this.land.coverMap, U.uAerial.value].forEach((t) => t?.dispose());
     this.land = null;
   }
 
@@ -103,6 +101,7 @@ export default class View {
     this.resize();
     const { camera, frustum } = this;
     this.focus.copy(focus);
+    this.herd.speck = (4 / this.ph) * 2 * Math.tan((camera.fov * Math.PI) / 360); // four pixels
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
     frustum.setFromProjectionMatrix(this.m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
@@ -130,19 +129,22 @@ export default class View {
     const reach = quality.shadowReach * clamp(0.75 + (eye.distanceTo(this.focus)) * 0.05, 0.8, 1.7);
     const ahead = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion).setY(0).normalize().multiplyScalar(reach * 0.55).add(this.focus);
     ground.fill(eye, frustum);
-    water.fill(eye, frustum);
-    grass.fill(eye, frustum);
-    flora.fill(eye, frustum, ahead, reach);
+    const shore = water.fill(eye, frustum); // from below its surface is seen too, but nothing is mirrored
+    const wet = under ? 1e9 : shore * 0.8; // a little less, because waves bend the mirror
+    grass.fill(eye, frustum, wet);
+    flora.fill(eye, frustum, ahead, reach, wet);
     shadow.aim(ahead, U.uSun.value, reach);
     renderer.setRenderTarget(shadow.target);
     renderer.clear();
     renderer.render(this.dark, shadow.camera);
     water.step(renderer, dt, this.focus);
     if (!under && water.mesh.visible) {
-      const hide = [water.mesh, ...this.extras, ...(quality.mirrorGrass ? [grass.levels[0].mesh] : [grass.group]), ...flora.kinds.filter((k) => k.top < 1.4 || quality.name === 'low').flatMap((k) => [k.near.mesh, k.mid.mesh])];
+      const parts = [grass, flora];
       const gap = U.uGap.value.w;
       U.uGap.value.w = 0;
-      water.mirror(renderer, scene, camera, this.pw, this.ph, hide);
+      parts.forEach((p) => p.reflect(true));
+      water.mirror(renderer, scene, camera, this.pw, this.ph, [water.mesh, ...this.extras, ...this.herd.sunk()]);
+      parts.forEach((p) => p.reflect(false));
       U.uGap.value.w = gap;
     }
     renderer.setRenderTarget(this.post.main);

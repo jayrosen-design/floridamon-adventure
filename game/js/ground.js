@@ -24,6 +24,7 @@ export class Tiles {
   /** wanted(x, z, size): false leaves a square out. */
   fill(eye, frustum, { root = 2048, low = -6, high = 9, wanted = null } = {}) {
     let n = 0;
+    this.nearest = 1e9;
     const { data, box, most, min, fine } = this;
     const add = (x, z, size) => {
       box.min.set(x, low, z);
@@ -35,6 +36,7 @@ export class Tiles {
       if (size > min && d < size * fine) { const h = size / 2; add(x, z, h); add(x + h, z, h); add(x, z + h, h); add(x + h, z + h, h); return; }
       if ((wanted && !wanted(x, z, size)) || n >= most) return;
       data[n * 3] = x; data[n * 3 + 1] = z; data[n * 3 + 2] = size;
+      this.nearest = Math.min(this.nearest, Math.hypot(dx, dz));
       n += 1;
     };
     const s = root / 2;
