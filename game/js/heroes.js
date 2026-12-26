@@ -11,6 +11,7 @@
 // Plant eaters take sense, show and the mark for their food from heroes/graze.js.
 import american_alligator from './heroes/american_alligator.js';
 import bottlenose_dolphin from './heroes/bottlenose_dolphin.js';
+import florida_panther from './heroes/florida_panther.js';
 import great_blue_heron from './heroes/great_blue_heron.js';
 import north_american_river_otter from './heroes/north_american_river_otter.js';
 import palamedes_swallowtail from './heroes/palamedes_swallowtail.js';
@@ -23,5 +24,6 @@ export const HEROES = {
   palamedes_swallowtail,
   north_american_river_otter,
   bottlenose_dolphin,
+  florida_panther,
 };
 export default HEROES;
