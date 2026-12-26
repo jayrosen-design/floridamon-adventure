@@ -27,6 +27,7 @@ export default class Post {
     this.down = Array.from({ length: LEVELS }, small);
     this.up = Array.from({ length: LEVELS - 1 }, small);
     this.shafts = small();
+    this.soft = small(); // the shafts once more without the grain of their few steps
     const v = (value) => ({ value });
     this.bright = pass(`uniform sampler2D tMap; uniform vec2 texel; uniform float floor1; varying vec2 vUv;
       vec3 at(vec2 o) { return min(texture2D(tMap, vUv + o * texel).rgb, vec3(10.0)); }
@@ -62,7 +63,7 @@ export default class Post {
         c *= 1.0 - lid * step(0.001, blink);
         c += (fract(sin(dot(gl_FragCoord.xy + fract(uTime) * 61.7, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.022;
         gl_FragColor = vec4(c, 1.0);
-      }`, { tMap: v(this.main.texture), tBloom: v(this.up[0].texture), tShafts: v(this.shafts.texture), bloom: v(0.5), beam: v(0), uTime: U.uTime, uUnder: U.uUnder, uNoise: U.uNoise, wash: v(0), hurt: v(0), blink: v(0), sleepy: v(0), aspect: v(new THREE.Vector2()), tint: v(new THREE.Vector3(1, 1, 1)) });
+      }`, { tMap: v(this.main.texture), tBloom: v(this.up[0].texture), tShafts: v(this.soft.texture), bloom: v(0.5), beam: v(0), uTime: U.uTime, uUnder: U.uUnder, uNoise: U.uNoise, wash: v(0), hurt: v(0), blink: v(0), sleepy: v(0), aspect: v(new THREE.Vector2()), tint: v(new THREE.Vector3(1, 1, 1)) });
     this.sun = new THREE.Vector3();
   }
 
@@ -74,6 +75,7 @@ export default class Post {
     this.down.forEach((t, i) => at(t, 2 ** (i + 2)));
     this.up.forEach((t, i) => at(t, 2 ** (i + 2)));
     at(this.shafts, 6);
+    at(this.soft, 6);
   }
 
   run(p, target) { this.renderer.setRenderTarget(target); this.renderer.render(p.scene, flat); }
@@ -106,7 +108,7 @@ export default class Post {
     const near = Math.max(0, 1 - Math.max(Math.abs(s.x), Math.abs(s.y)) * 0.55);
     const beam = ahead > 0.1 && U.uDisk.value.y > -0.03 && this.quality.shafts ? near * (under ? 0.5 * U.uNets.value : 0.42 * (1 - U.uCloud.value * 0.8)) : 0;
     finish.u.beam.value = beam;
-    if (beam > 0.01) { rays.u.tMap.value = down[0].texture; rays.u.sun.value.set(s.x * 0.5 + 0.5, s.y * 0.5 + 0.5); this.run(rays, this.shafts); }
+    if (beam > 0.01) { rays.u.tMap.value = down[0].texture; rays.u.sun.value.set(s.x * 0.5 + 0.5, s.y * 0.5 + 0.5); this.run(rays, this.shafts); bright.u.tMap.value = this.shafts.texture; bright.u.texel.value.set(0.5 / this.shafts.width, 0.5 / this.shafts.height); bright.u.floor1.value = 0; this.run(bright, this.soft); }
     this.run(finish, null);
   }
 }
