@@ -42,7 +42,7 @@ export default {
   /** Who is heard by day and by night, near or far. */
   chorus: { day: ['florida_scrub_jay', 'eastern_towhee', 'northern_mockingbird', 'northern_bobwhite', 'red_tailed_hawk', 'eastern_towhee', 'florida_scrub_jay'], night: ['chuck_wills_widow', 'southern_cricket_frog', 'common_nighthawk', 'chuck_wills_widow', 'southern_leopard_frog'] },
   events: ['fire', 'helper'], // land managers burn the scrub in turns; biologists have followed its jay families for decades
-  post: [150, -160], // where the biologists stand, beside the sand track
+  post: [156, -160], // where the biologists stand, beside the sand track
   /** What the place teaches at the end of a day: title, text, animal in the guide whose source is shown. */
-  lesson: ['Scrub needs fire', 'When the sea was higher, this ridge was a chain of islands, and some of its plants and animals still live nowhere else. They need a fire every few years, or the bushes close over the white sand. About 85 percent of this scrub is gone, most of it turned into citrus groves and homes.', 'florida_scrub_jay'],
+  lesson: ['Scrub needs fire', 'When the sea was higher, this ridge was a chain of islands, and some of its plants and animals still live nowhere else. They need a fire about every 5 to 20 years, or the bushes close over the white sand. By 1990 about 85 percent of the scrub on this ridge was gone, most of it turned into citrus groves and homes.', 'florida_scrub_jay'],
 };
