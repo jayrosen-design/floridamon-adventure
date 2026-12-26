@@ -1,6 +1,6 @@
 """Pictures of a midge and a mosquito for the field guide: small bodies of round shapes, traced ray by ray.
 Usage: flies.py      writes game/data/pictures/blind_mosquito.webp and mosquito.webp
-Shapes after the family pages of the University of Michigan (Animal Diversity Web): humped back, slim body, long legs; feathery feelers on a male midge, a long beak on a mosquito."""
+Shapes after Animal Diversity Web (Chironomidae: slim, long legs, front legs held out, feathery feelers on the male) and the field station of UW-Milwaukee (a midge lifts its front legs, a mosquito its hind legs)."""
 from pathlib import Path
 
 import numpy as np
