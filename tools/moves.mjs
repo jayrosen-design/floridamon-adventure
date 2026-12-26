@@ -71,6 +71,29 @@ function spread(rig, p, axis, up, span, chord) {
   });
 }
 
+/** A manatee: the chain of bones begins at the head, so whatever the head does is taken back behind it, and the trunk stays where it is.
+ * nod, turn: the head down, and to the left; arch: head and tail sink below the back; tail: the paddle up; flips: per flipper [forward, inward, bend of the hand]. */
+function cow(rig, p, { nod = 0, turn = 0, arch = 0, tail = 0, flips = [[0, 0, 0], [0, 0, 0]] }) {
+  const mid = rig.at(p, 'spine4');
+  rig.turn(p, 'spine0', nod + arch, turn, 0);
+  rig.turn(p, 'spine1', -nod * 0.55 - arch * 0.4, -turn * 0.5, 0);
+  rig.turn(p, 'spine2', -nod * 0.45 - arch * 0.3, -turn * 0.5, 0);
+  rig.turn(p, 'spine3', -arch * 0.3, 0, 0);
+  [5, 6, 7, 8].forEach((k, i) => rig.turn(p, `spine${k}`, tail * [0.15, 0.2, 0.3, 0.35][i] - arch * 0.3, 0, 0));
+  ['L', 'R'].forEach((s, i) => {
+    const [ahead, inward, hand] = flips[i];
+    rig.turn(p, `flip${s}`, -ahead, 0, (i ? 1 : -1) * inward);
+    rig.turn(p, `hand${s}`, -hand, 0, (i ? 1 : -1) * hand * 0.4);
+  });
+  p[0].t.add(mid.sub(rig.at(p, 'spine4')));
+}
+/** The two halves of the upper lip open, close and roll the food in. open: 0 to 1. */
+function lips(rig, p, open, jaw = open * 12) {
+  rig.turn(p, 'padL', -8 * open, 30 * open, 0);
+  rig.turn(p, 'padR', -8 * open, -30 * open, 0);
+  rig.turn(p, 'jaw', jaw, 0, 0);
+}
+
 const MOVES = {
   gatorSwim: { seconds: 1.5, fps: 20, loop: true, at(rig, t) { const p = rig.pose(); gatorBody(rig, p, t, 1); return p; } },
   gatorFloat: { seconds: 5, fps: 6, loop: true, at(rig, t) { const p = rig.pose(); gatorBody(rig, p, t, 0.32); [['L', 1], ['R', -1]].forEach(([s, q]) => { rig.turn(p, `fleg${s}`, -36, 0, q * 22); rig.turn(p, `hleg${s}`, -30, 0, q * 18); }); return p; } },
@@ -247,5 +270,41 @@ const MOVES = {
       return p;
     },
   },
+  /** One mouthful: a flipper after the other pulls the leaves in, the split lip takes them, and the jaw grinds. */
+  manateeGraze: {
+    seconds: 1.7,
+    fps: 16,
+    at(rig, t) {
+      const p = rig.pose();
+      const down = track(t, [0, 0], [0.18, 1], [0.72, 1], [1, 0]);
+      const pull = (d) => track(t, [0, 0], [0.12 + d, 1], [0.34 + d, 0.35], [0.5 + d, 0.8], [0.7 + d, 0.2], [1, 0]);
+      const chew = track(t, [0, 0], [0.22, 1], [0.32, 0.1], [0.42, 0.8], [0.52, 0.1], [0.62, 0.7], [0.72, 0], [0.8, 0.4], [0.9, 0], [1, 0]);
+      cow(rig, p, { nod: 34 * down, turn: 5 * down * sin(TAU * t), tail: 5 * down, flips: [0, 0.09].map((d) => [66 * pull(d) + 8 * down, 34 * pull(d), 34 * pull(d)]) });
+      lips(rig, p, chew);
+      return p;
+    },
+  },
+  /** Hanging in the water with a round back, head and paddle low, and the flippers loose. */
+  manateeFloat: { seconds: 7, fps: 5, loop: true, at(rig, t) { const p = rig.pose(); const w = sin(TAU * t); cow(rig, p, { nod: 6 + 2 * w, arch: 15 + 1.5 * w, tail: -6 + 2 * w, flips: [[4 + 5 * w, 6, 6], [4 - 5 * w, 6, 6]] }); return p; } },
+  /** Lying on the bottom, chin and paddle on the sand, the flippers tucked under the chest. */
+  manateeRest: { seconds: 8, fps: 4, loop: true, at(rig, t) { const p = rig.pose(); const w = sin(TAU * t); cow(rig, p, { nod: 9 + 0.8 * w, arch: 5, tail: -4, flips: [[-34 + w, 26, -10], [-34 - w, 26, -10]] }); return p; } },
+  /** Up or down without a stroke: long and still, the flippers along the sides. */
+  manateeGlide: { seconds: 5, fps: 5, loop: true, at(rig, t) { const p = rig.pose(); const w = sin(TAU * t); cow(rig, p, { nod: -4 + w, tail: 3 * w, flips: [[-42 + 2 * w, 4, -14], [-42 - 2 * w, 4, -14]] }); return p; } },
+  /** Only the nose comes out: the head tips up, stays for a breath, and sinks. */
+  manateeBreathe: { seconds: 1.9, fps: 12, at(rig, t) { const p = rig.pose(); const up = track(t, [0, 0], [0.24, 1], [0.6, 1], [1, 0]); cow(rig, p, { nod: -27 * up, arch: 5 * up, tail: -7 * up, flips: [[14 * up, 0, 0], [14 * up, 0, 0]] }); lips(rig, p, 0.25 * track(t, [0.2, 0], [0.32, 1], [0.6, 0]), 0); return p; } },
+  /** Nose to nose: the muzzle stretches forward, the bristles feel, and the flippers reach out. */
+  manateeNuzzle: {
+    seconds: 2.4,
+    fps: 14,
+    at(rig, t) {
+      const p = rig.pose();
+      const near = track(t, [0, 0], [0.2, 1], [0.8, 1], [1, 0]);
+      cow(rig, p, { nod: -12 * near + 7 * near * sin(TAU * t * 2), turn: 13 * near * sin(TAU * t * 1.5), arch: 4 * near, flips: [[48 * near + 9 * sin(TAU * t * 2) * near, 12 * near, 20 * near], [42 * near - 9 * sin(TAU * t * 2) * near, 12 * near, 20 * near]] });
+      lips(rig, p, near * (0.4 + 0.35 * sin(TAU * t * 4)), 0);
+      return p;
+    },
+  },
+  /** A calf at its mother's armpit: the head up and to one side, small sucks, and a paddle that hardly moves. */
+  manateeNurse: { seconds: 2.4, fps: 10, loop: true, at(rig, t) { const p = rig.pose(); const suck = 0.5 + 0.5 * sin(TAU * t * 3); cow(rig, p, { nod: -14 + 2.5 * suck, turn: 24, tail: 7 * sin(TAU * t), flips: [[24, 0, 8], [10, 0, 8]] }); lips(rig, p, 0.18 * suck, 3 * suck); return p; } },
 };
 export default MOVES;
