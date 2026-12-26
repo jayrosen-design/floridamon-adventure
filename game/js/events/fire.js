@@ -11,6 +11,7 @@ const LAST = 80; // seconds until the last grass catches fire
 const BURNS = 3.4; // seconds a tuft burns
 const when = new Float32Array(N * N); // the second at which the fire reaches each cell
 const half = new Uint16Array(N * N);
+const spot = (x, z) => Math.floor(x / 4) * 1000 + Math.floor(z / 4);
 
 const QUAD = [-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0];
 /** Soft pictures that always face the eye: spot: place and size, look: seed, strength, height for its width. */
@@ -61,15 +62,15 @@ const FLAME = `
   shape *= smoothstep(1.0, 0.86, max(abs(p.x), p.y));
   float a = smoothstep(0.10, 0.42, shape) * vL.y;
   if (a < 0.01) discard;
-  vec3 c = mix(vec3(1.7, 0.30, 0.025), vec3(3.6, 1.75, 0.42), smoothstep(0.25, 0.85, shape + (0.35 - p.y) * 0.5));
+  vec3 c = mix(vec3(1.15, 0.20, 0.018), vec3(1.9, 0.95, 0.20), smoothstep(0.25, 0.85, shape + (0.35 - p.y) * 0.5)) * mix(0.6, 1.0, smoothstep(3.0, 14.0, vFar));
   gl_FragColor = vec4(c * a, a * 0.55);`;
 const SMOKE = `
   vec2 p = vec2(vUv.x, vUv.y * 2.0 - 1.0);
   float r = length(p);
   float n = texture(uNoise, p * 0.16 + vL.x * 7.0 + uTime * 0.012).r + 0.5 * texture(uNoise, p * 0.43 - vL.x * 3.0 - uTime * 0.02).g - 0.7;
-  float a = smoothstep(1.0, 0.15, r - n * 0.75) * smoothstep(1.0, 0.72, r) * vL.y * smoothstep(1.0, 7.0, vFar);
+  float a = smoothstep(1.0, 0.0, r - n * 1.1) * smoothstep(1.0, 0.45, r) * vL.y * smoothstep(1.0, 7.0, vFar);
   if (a < 0.004) discard;
-  vec3 c = uUp * 1.15 + uSunCol * max(uSun.y, 0.15) * (0.30 + 0.18 * p.y + 0.3 * n);
+  vec3 c = uUp * 0.9 + uSunCol * max(uSun.y, 0.15) * (0.24 + 0.14 * p.y + 0.4 * n);
   gl_FragColor = vec4(mix(c, uHorizon, 0.25) * a, a);`;
 
 export default class Fire {
@@ -83,11 +84,12 @@ export default class Fire {
     people.group.add(this.flames.mesh, this.smoke.mesh);
     if (!U.uBurn.value) U.uBurn.value = Object.assign(new THREE.DataTexture(half, N, N, THREE.RedFormat, THREE.HalfFloatType), { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
     this.drift = []; // puffs of smoke
+    this.path = new Set(people.lines.flatMap((l) => l.list.flatMap((p) => [-4, 0, 4].flatMap((a) => [-4, 0, 4].map((b) => spot(p.x + a, p.z + b)))))); // the crew keeps the ground along the paths clear
     this.now = null; // seconds since the first flame, null when nothing burns
   }
 
   /** Dry ground with grass or brush. Wet ground, bare paths and water stop a fire. */
-  burns(x, z) { const { land } = this.people; return land.height(x, z) > 0.05 && land.coverAt(x, z, 2) < 0.75; }
+  burns(x, z) { const { land } = this.people; return land.height(x, z) > 0.05 && land.coverAt(x, z, 2) < 0.75 && !this.path.has(spot(x, z)); }
 
   start(player, life, hour) {
     if (this.now !== null || hour < 9 || hour > 17 || U.uWet.value > 0.35 || U.uRain.value > 0.05) return false;
@@ -106,6 +108,7 @@ export default class Fire {
     }
     if (!best) return false;
     this.light(best, wx, wz);
+    if (this.cells.length < 250) { this.close(); this.now = null; return false; } // too wet to burn
     this.life = life;
     life.fire = (c) => this.flees(c); // eslint-disable-line no-param-reassign
     this.told = {};
@@ -205,17 +208,17 @@ export default class Fire {
     const wind = U.uWind.value;
     this.puff -= dt;
     if (this.puff <= 0 && to > 0 && now < this.last + 12) {
-      this.puff = 11 / this.puffs;
+      this.puff = 13 / this.puffs;
       const c = this.cells[Math.floor(clamp(this.from - 30 + Math.random() * (to - this.from + 30), 0, to - 1))];
-      if (drift.length < this.puffs) drift.push({ x: c.x, y: c.y + 0.4, z: c.z, age: 0, seed: Math.random(), up: 0.9 + Math.random() * 0.8 });
+      if (drift.length < this.puffs) drift.push({ x: c.x, y: c.y + 0.4, z: c.z, age: 0, seed: Math.random(), up: 0.35 + Math.random() * 0.5 });
     }
     for (let i = drift.length - 1; i >= 0; i -= 1) {
       const s = drift[i];
-      s.age += dt / 11;
+      s.age += dt / 13;
       s.x += wind.x * (0.7 + wind.z * 2.6) * dt;
       s.z += wind.y * (0.7 + wind.z * 2.6) * dt;
       s.y += s.up * (1.3 - s.age * 0.6) * dt;
-      if (s.age >= 1) drift.splice(i, 1); else smoke.put(s.x, s.y - 0.5, s.z, 0.7 + s.age * 5.2, s.seed, 0.42 * smooth(0, 0.08, s.age) * smooth(1, 0.35, s.age), 2);
+      if (s.age >= 1) drift.splice(i, 1); else smoke.put(s.x, s.y - 0.5 - s.age * 2, s.z, 1 + Math.sqrt(s.age) * 8, s.seed, 0.36 * smooth(0, 0.12, s.age) * smooth(1, 0.2, s.age), 1.3);
     }
   }
 
@@ -228,7 +231,7 @@ export default class Fire {
     const back = 1.4 + smooth(24, 30, now) * 1.4; // behind the flames, on the side the wind comes from
     [[t, t < 1 ? 1 : 0], [0.12, 0]].forEach(([k, walks], i) => {
       const [x, z] = [a.x + (b.x - a.x) * k - wx * (back + i), a.z + (b.z - a.z) * k - wz * (back + i)];
-      people.stand(x, z, walks ? Math.atan2(b.x - a.x, b.z - a.z) : Math.atan2(wx, wz) + Math.sin(time * 0.2 + i * 2) * 0.5, { step: time * 7, swing: walks * 0.55, tone: 2 + i * 0.1 });
+      if (people.land.height(x, z) > -0.4) people.stand(x, z, walks ? Math.atan2(b.x - a.x, b.z - a.z) : Math.atan2(wx, wz) + Math.sin(time * 0.2 + i * 2) * 0.5, { step: time * 7, swing: walks * 0.55, tone: 2 + i * 0.1 });
     });
   }
 

@@ -1,5 +1,6 @@
 // Biologists, rangers and volunteers at work: they count, mark, tag and plant. Seeing them is good news.
-import { Build, Many, solid, swimmer } from '../props.js';
+import * as THREE from 'three';
+import { at, Build, Many, solid, swimmer } from '../props.js';
 import { turnTo } from '../util.js';
 
 const PALE = [0.80, 0.79, 0.72];
@@ -9,6 +10,22 @@ const DARK = [0.06, 0.07, 0.08];
 function scope(b, x, y, z) {
   [0, 2.1, 4.2].forEach((a) => b.rod([x, y + 1.25, z], [x + Math.sin(a) * 0.34, y, z + Math.cos(a) * 0.34], 0.014, DARK));
   b.rod([x, y + 1.33, z - 0.2], [x, y + 1.35, z + 0.22], 0.045, [0.16, 0.20, 0.13]);
+}
+
+/** A stick with a hook, and a cloth sack: this is how a snake is caught unhurt. */
+function sack(b, x, y, z) {
+  b.rod([x - 0.35, y, z + 0.2], [x - 0.2, y + 1.35, z + 0.1], 0.013, [0.45, 0.46, 0.47]);
+  b.rod([x - 0.35, y + 0.02, z + 0.2], [x - 0.25, y + 0.03, z + 0.36], 0.013, [0.45, 0.46, 0.47]);
+  b.add(new THREE.SphereGeometry(0.24, 10, 8), PALE, at(x + 0.2, y + 0.16, z + 0.1));
+  b.add(new THREE.ConeGeometry(0.12, 0.3, 8), PALE, at(x + 0.2, y + 0.46, z + 0.1));
+}
+
+/** A net with its floats, heaped up beside a tub of water. */
+function net(b, x, y, z) {
+  b.add(new THREE.CylinderGeometry(0.5, 0.42, 0.34, 18), [0.10, 0.26, 0.42], at(x + 0.1, y + 0.17, z));
+  b.add(new THREE.CylinderGeometry(0.46, 0.46, 0.02, 18), [0.20, 0.34, 0.34], at(x + 0.1, y + 0.31, z));
+  for (let i = 0; i < 11; i += 1) { const a = i * 0.9; b.add(new THREE.SphereGeometry(0.055, 8, 6), [0.75, 0.38, 0.06], at(x + 1.1 + Math.sin(a) * 0.3, y + 0.1 + i * 0.012, z + Math.cos(a) * 0.26)); }
+  b.add(new THREE.SphereGeometry(0.42, 12, 6), [0.10, 0.18, 0.14], new THREE.Matrix4().makeScale(1, 0.3, 0.9).setPosition(x + 1.1, y + 0.03, z));
 }
 
 /** Four stakes with a band round a turtle nest, a flat screen on the sand against raccoons, and a small sign. */
@@ -43,8 +60,8 @@ function garden(b, x, y, z, land) {
 const WORK = {
   canaveral: { say: 'Rangers marked this sea turtle nest. A screen keeps raccoons out, and the hatchlings still get through.', tools: nest },
   cypress: { say: 'Biologists count the birds of the swamp year after year. That is how we know that wood storks nest here less often than they once did.', tools: scope },
-  everglades: { say: 'This team looks for Burmese pythons. Since these giant snakes came here from Asia, rabbits and raccoons have become rare.', tools: scope },
-  mangrove: { say: 'Biologists catch young sawfish with a net, put a small tag on them and let them go. So they learn where sawfish grow up.', tools: scope },
+  everglades: { say: 'This team looks for Burmese pythons. Since these giant snakes came here from Asia, rabbits and raccoons have become rare.', tools: sack },
+  mangrove: { say: 'Biologists catch young sawfish with a net, put a small tag on them and let them go. So they learn where sawfish grow up.', tools: net },
   pineland: { say: 'Biologists set wooden boxes into the pines. Red-cockaded woodpeckers move in where very old trees are missing.', tools: box },
   reef: { say: 'Divers plant young corals by hand. Each one has a number, so that they can see how it grows.', tools: garden, under: true },
   scrub: { say: 'Biologists know every scrub-jay family here. They have followed them since 1969, bird by bird.', tools: scope },
@@ -56,7 +73,8 @@ export default class Helper {
     this.people = people;
     const { place, land } = people;
     const [x, z] = place.post;
-    Object.assign(this, WORK[place.id], { x, z, y: land.height(x, z), looks: 1 });
+    const deck = people.lines.flatMap((l) => l.list).find((p) => Math.hypot(p.x - x, p.z - z) < 1.5); // on a boardwalk they stand on its boards
+    Object.assign(this, WORK[place.id], { x, z, y: deck?.y ?? land.height(x, z), deck });
     const b = new Build();
     this.tools(b, x, this.y, z, land);
     // a clipboard lies ready, or hangs from the diver's hand
@@ -80,7 +98,7 @@ export default class Helper {
       this.team.forEach((p, i) => { // now and then one of them looks up at the animal
         const looks = far < 24 && Math.sin(time * 0.35 + i * 2) > 0.1;
         p.yaw = turnTo(p.yaw, looks ? Math.atan2(player.x - p.x, player.z - p.z) : Math.sin(time * 0.13 + i) * 0.35, 1.6 * dt); // eslint-disable-line no-param-reassign
-        people.stand(p.x, p.z, p.yaw, { tone: p.tone });
+        people.stand(p.x, p.z, p.yaw, { y: this.deck?.y, tone: p.tone });
       });
     }
     if (here && player.alive && far < (this.under ? 18 : 26)) people.on('helper', { say: this.say, good: true, long: 7000 });

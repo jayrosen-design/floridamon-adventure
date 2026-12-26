@@ -8,6 +8,6 @@ import fire from './events/fire.js';
 import glassboat from './events/glassboat.js'; // place.lane: the way of the boats
 import helper from './events/helper.js'; // place.post: where they stand
 import road from './events/road.js'; // place.road: its middle line. place.gate: the hour when it closes for the night
-import skiff from './events/skiff.js'; // place.lane, place.traps: floats of crab traps
+import skiff from './events/skiff.js'; // place.lane, place.traps
 
 export default { divers, fire, glassboat, helper, road, skiff };

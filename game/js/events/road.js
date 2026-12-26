@@ -1,6 +1,6 @@
 // A real road at the edge of the wild. Cars come seldom by day and more often in the evening; you hear them long before they are there.
 import * as THREE from 'three';
-import { U } from '../light.js';
+import { COMMON, U } from '../light.js';
 import { at, Build, LAMPS, Many, onward, paint, Ride, track } from '../props.js';
 import { clamp, smooth } from '../util.js';
 
@@ -47,6 +47,20 @@ function lay(points, land) {
   return b.done();
 }
 
+/** The light of the headlamps on the ground in front of a car. */
+const beam = () => new THREE.ShaderMaterial({
+  uniforms: { ...U, uLamps: LAMPS },
+  transparent: true,
+  depthWrite: false,
+  polygonOffset: true,
+  polygonOffsetFactor: -4,
+  polygonOffsetUnits: -8,
+  side: THREE.DoubleSide,
+  blending: THREE.AdditiveBlending,
+  vertexShader: `${COMMON} varying vec2 vUv; void main() { vUv = vec2(position.x / 3.5, (position.z - 2.0) / 20.0); vec3 p = (modelMatrix * vec4(position, 1.0)).xyz; p.y = max(landAt(p.xz), 0.0) + 0.12; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`,
+  fragmentShader: `${COMMON} uniform float uLamps; varying vec2 vUv; void main() { float w = 0.25 + vUv.y * 0.75; float a = smoothstep(w, w * 0.3, abs(vUv.x)) * smoothstep(0.0, 0.12, vUv.y) * pow(1.0 - vUv.y, 1.5) * uLamps; if (a < 0.004) discard; gl_FragColor = vec4(vec3(0.30, 0.26, 0.19) * a, a); }`,
+});
+
 export default class Road {
   constructor(people) {
     this.people = people;
@@ -54,6 +68,7 @@ export default class Road {
     const mesh = new THREE.Mesh(lay(place.road, land), paint({ ROAD: 1 }, { extra: { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 } }));
     people.group.add(mesh);
     this.bodies = new Many(car(), 2, people);
+    this.beams = [0, 1].map(() => { const m = new THREE.Mesh(new THREE.PlaneGeometry(7, 20, 4, 8).rotateX(-Math.PI / 2).translate(0, 0, 12), beam()); m.renderOrder = 5; m.visible = false; people.group.add(m); return m; });
     this.cars = [new Ride(place.road), new Ride(place.road)];
     this.wait = 30 + rnd() * 40;
     this.gate = place.gate ?? 24;
@@ -70,7 +85,13 @@ export default class Road {
       const free = cars.find((c) => !c.on);
       if (free && hour > 6 && hour < this.gate + 0.4 && free.nearest(player).off < 130) Object.assign(free, { tone: people.rnd(), hit: false, told: false, kind: false }).call(player, 170, FAST, hour > this.gate ? 1 : null);
     }
-    cars.forEach((c) => { if (c.on) this.drive(c, dt, dark, player, life); });
+    cars.forEach((c, i) => {
+      if (c.on) this.drive(c, dt, dark, player, life);
+      const m = this.beams[i];
+      m.visible = c.on && dark > 0.2;
+      m.position.set(c.x - Math.cos(c.yaw) * 1.5, 0, c.z + Math.sin(c.yaw) * 1.5);
+      m.rotation.y = c.yaw;
+    });
     bodies.done();
   }
 

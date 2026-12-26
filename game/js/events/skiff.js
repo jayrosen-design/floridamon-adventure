@@ -1,4 +1,4 @@
-// A flats boat in shallow water. It obeys the manatee sign. In places where people fish for crabs there are floats of traps, and pale scars where propellers cut the seagrass. place.traps: where the floats are, if any.
+// A flats boat in shallow water. It obeys the manatee sign. Where people fish for crabs there are the floats of their traps: place.traps, if any.
 import * as THREE from 'three';
 import { at, Build, guest, hull, Ride, solid, track } from '../props.js';
 import { seaHeight } from '../water.js';
@@ -42,7 +42,6 @@ export default class Skiff {
       b.add(new THREE.SphereGeometry(0.13, 12, 8), i % 2 ? [0.80, 0.28, 0.05] : [0.80, 0.80, 0.74], at(x, 0.04, z));
       b.rod([x, 0, z], [x + 0.5, h + 0.45, z + 0.3], 0.008, [0.5, 0.5, 0.45]);
       for (let e = 0; e < 4; e += 1) [0, 0.4].forEach((y) => { const [s, t] = [e & 1 ? 1 : -1, e & 2 ? 1 : -1]; b.box(x + 0.5 + (e < 2 ? 0 : s * 0.3), h + 0.04 + y, z + 0.3 + (e < 2 ? s * 0.3 : 0), e < 2 ? 0.62 : 0.03, 0.03, e < 2 ? 0.03 : 0.62, [0.12, 0.13, 0.10]); b.box(x + 0.5 + s * 0.3, h + 0.24, z + 0.3 + t * 0.3, 0.03, 0.42, 0.03, [0.12, 0.13, 0.10]); }); // eslint-disable-line no-bitwise
-      if (i % 2 === 0) this.scar(b, x + 6, z + 4, i, land);
     });
     this.set = solid(b.done(), people, {});
   }
@@ -61,23 +60,17 @@ export default class Skiff {
     b.add(new THREE.SphereGeometry(0.1, 10, 8), [0.05, 0.05, 0.05], turn.clone().multiply(at(-0.38, 1.79, 0.16)).multiply(new THREE.Matrix4().makeScale(1.2, 0.8, 0.1)));
   }
 
-  /** A long bare line in the seagrass, cut by a propeller. */
-  scar(b, x, z, seed, land) {
-    const dots = Array.from({ length: 16 }, (_, k) => { const a = seed * 1.3 + k * 0.03; return [x + Math.sin(a) * k * 1.6, z + Math.cos(a) * k * 1.6]; });
-    dots.slice(1).forEach(([px, pz], i) => { const [ax, az] = dots[i]; const y = land.height((ax + px) / 2, (az + pz) / 2); if (y < -0.4) b.add(new THREE.BoxGeometry(0.34, 0.03, 1.68), [0.58, 0.52, 0.40], at((ax + px) / 2, y + 0.03, (az + pz) / 2, 0, Math.atan2(px - ax, pz - az))); });
-  }
-
   update(dt, time, hour, player) {
     const { people, ride, boat, sign } = this;
     const off = Math.hypot(player.x - sign.x, player.z - sign.z);
     const trap = player.alive && this.traps.find(([x, z]) => Math.hypot(player.x - x, player.z - z) < 9);
     this.set.show(off < 260, false);
-    if (trap) people.on('skiff', player.under ? { say: 'The pale lines in the seagrass are cuts from propellers. They take years to grow over.', long: 7000 } : { say: 'A crab trap lies under this float. Lost traps go on catching animals, so volunteers haul them out every year.', long: 7000 });
+    if (trap) people.on('skiff', { say: 'A crab trap lies under this float. Lost traps go on catching animals, so volunteers haul them out every year.', long: 7000 });
     if (!ride.on) {
       this.wait -= dt;
       if (this.wait > 0 || hour < 7 || hour > 18.5) return;
       this.wait = 20;
-      if (ride.nearest(player).off < 110) ride.call(player, 120, 5);
+      if (ride.nearest(player).off < 135) ride.call(player, 120, 5);
       return;
     }
     const zone = Math.hypot(ride.x - sign.x, ride.z - sign.z) < 55;

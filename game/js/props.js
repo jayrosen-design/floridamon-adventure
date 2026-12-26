@@ -49,7 +49,7 @@ const PROP_FRAGMENT = /* glsl */`
     #else
     if (vP.y < uClip || inWay(vP) > dither(gl_FragCoord.xy + 3.0)) discard;
     vec3 n = normalize(gl_FrontFacing ? vN : -vN);
-    vec3 c = min(vC, vec3(0.9));
+    vec3 c = vC * min(1.0, 0.40 / max(max(vC.r, vC.g), max(vC.b, 0.01))); // white paint in full sun would glow
     #ifdef PLANKS
     // weathered boards, 14 cm wide, with dark gaps
     float board = vAlong / 0.145;
