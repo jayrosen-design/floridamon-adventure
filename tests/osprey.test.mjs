@@ -95,6 +95,9 @@ test('from high over the trees the main button brings it down on a tree top, als
     life.hour = 12;
     for (let i = 0; i < 20 * 30 && !p.perch; i += 1) { if (p.seat && !p.down) p.hero.press(p, { took: (k) => k === 'main' }); w.step(1 / 30, { x: 0, y: 0 }); }
     assert.ok(p.perch, id);
+    Object.assign(p, { perch: null, air: true, x: p.rim.x + 12, z: p.rim.z, y: p.rim.y + 9, v: 11, clip: 'glide', target: null, down: null, state: 'free' });
+    for (let i = 0; i < 20 * 30 && !p.perch; i += 1) { if (p.seat && !p.down) p.hero.press(p, { took: (k) => k === 'main' }); w.step(1 / 30, { x: 0, y: 0 }); }
+    assert.ok(p.perch?.nest, `${id}: near the nest it means the nest`);
   }
 });
 
