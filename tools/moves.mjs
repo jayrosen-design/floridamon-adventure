@@ -1,5 +1,5 @@
 // Movements the Floridamon models do not have, posed on their own bones. t runs from 0 to 1.
-import { Quaternion } from 'three';
+import { Quaternion, Vector3 } from 'three';
 
 const { sin, cos, PI } = Math;
 const TAU = PI * 2;
@@ -69,6 +69,48 @@ function spread(rig, p, axis, up, span, chord) {
     if (axis === 'cling') { rig.turn(p, name, 0, -q * up, 0); rig.turn(p, name, 0, 0, q * 82); } else { rig.turn(p, name, 0, 0, q * up); rig.turn(p, name, 0, -q * 82, 0); }
     p[rig.index[name]].s.set(chord, axis === 'cling' ? span : 0.7, axis === 'cling' ? 0.7 : span);
   });
+}
+
+/** A cat's legs: upper bone, lower bone, foot. */
+const LEGS = [['armL', 'forearmL', 'pawL'], ['armR', 'forearmR', 'pawR'], ['thighL', 'shinL', 'footL'], ['thighR', 'shinR', 'footR']];
+const turnOf = (m) => new Quaternion().setFromRotationMatrix(m.clone().extractRotation(m));
+/** Where the four feet are in a pose: each foot's joint and how it is turned. */
+const feet = (rig, p) => { const w = rig.world(p); return LEGS.map(([, , foot]) => { const m = w[rig.index[foot]]; return { at: new Vector3().setFromMatrixPosition(m), turn: turnOf(m) }; }); };
+/** Bends the legs so that the feet stand where they are told to, however low the body is. */
+function stand(rig, p, spots) {
+  const about = (name, q) => { const up = rig.parents[rig.index[name]]; const w = turnOf(rig.world(p)[up]); p[rig.index[name]].r.premultiply(w.clone().invert().multiply(q).multiply(w)); };
+  LEGS.forEach(([upper, lower, foot], i) => {
+    const { at, turn } = spots[i];
+    const [s, e, h] = [upper, lower, foot].map((n) => rig.at(p, n));
+    const [a, b] = [s.distanceTo(e), e.distanceTo(h)];
+    const d = Math.min(s.distanceTo(at), (a + b) * 0.995);
+    const [u, v] = [s.clone().sub(e), h.clone().sub(e)];
+    const want = Math.acos(Math.min(1, Math.max(-1, (a * a + b * b - d * d) / (2 * a * b))));
+    about(lower, new Quaternion().setFromAxisAngle(u.clone().cross(v).normalize(), want - u.angleTo(v)));
+    about(upper, new Quaternion().setFromUnitVectors(rig.at(p, foot).sub(s).normalize(), at.clone().sub(s).normalize()));
+    const w = turnOf(rig.world(p)[rig.index[lower]]);
+    p[rig.index[foot]].r.copy(w.invert().multiply(turn));
+  });
+}
+/** A cat with its belly near the ground, made from another pose of the same cat, whose toes stay where they are. low: 0 to 1. */
+function creep(rig, p, low) {
+  const spots = feet(rig, p);
+  const flat = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -0.5 * low);
+  [2, 3].forEach((i) => { // the heels come down and back, so the knees do not rise above the back
+    const toe = new Vector3(0, -0.17, 0.05).applyQuaternion(spots[i].turn);
+    spots[i].at.add(toe).sub(toe.applyQuaternion(flat));
+    spots[i].at.x *= 1 + 0.35 * low;
+    spots[i].turn.premultiply(flat);
+  });
+  p[rig.index.spine0].t.y -= 0.155 * low;
+  rig.turn(p, 'spine1', 4 * low, 0, 0); // the shoulders sink deepest
+  rig.turn(p, 'neck', 27 * low, 0, 0);
+  rig.turn(p, 'head', -31 * low, 0, 0);
+  rig.turn(p, 'tail0', 27 * low, 0, 0);
+  rig.turn(p, 'tail1', 3 * low, 0, 0);
+  rig.turn(p, 'tail2', -10 * low, 0, 0);
+  rig.turn(p, 'tail3', -8 * low, 0, 0);
+  stand(rig, p, spots);
 }
 
 const MOVES = {
@@ -244,6 +286,140 @@ const MOVES = {
       });
       const i = rig.index.spine0;
       p[i].t.y += rig.height * (0.05 * w(0.2) + 0.05);
+      return p;
+    },
+  },
+  /** The model's own walk, belly low, slow, and with a still head. */
+  pantherStalk: { seconds: 1.5, fps: 18, loop: true, speed: 0.37, at(rig, t) { const p = rig.sample('move', t * rig.clips.move.seconds); creep(rig, p, 1); return p; } },
+  /** Frozen in the crouch: only the tip of the tail and the ears move. */
+  pantherCrouch: {
+    seconds: 3,
+    fps: 8,
+    loop: true,
+    at(rig, t) {
+      const p = rig.pose();
+      creep(rig, p, 1);
+      rig.turn(p, 'tail3', 0, 9 * sin(TAU * t), 0);
+      rig.turn(p, 'tail4', 0, 16 * sin(TAU * t - 0.7), 0);
+      rig.turn(p, 'tail5', 0, 20 * sin(TAU * t - 1.4), 0);
+      rig.turn(p, 'spine0', 0, 1.6 * sin(TAU * 2 * t), 0); // the hips sway before a leap
+      return p;
+    },
+  },
+  /** From the push of the hind legs through the long stretch to the landing on the forepaws. The game moves the body through the air. */
+  pantherLeap: {
+    seconds: 0.8,
+    fps: 30,
+    at(rig, t) {
+      const p = rig.pose();
+      const reach = track(t, [0, 0.1], [0.22, 1], [0.62, 0.9], [1, 0.25]); // forelegs forward
+      const push = track(t, [0, 0], [0.16, 1], [0.5, 0.8], [0.86, -0.55], [1, -0.7]); // hind legs back, then drawn in under the body
+      const tuck = track(t, [0, 0.6], [0.18, 0], [0.5, 0.1], [0.84, 1], [1, 0.8]);
+      rig.turn(p, 'spine1', -7 * push, 0, 0);
+      rig.turn(p, 'spine2', -5 * push, 0, 0);
+      rig.turn(p, 'neck', 14 * reach, 0, 0);
+      rig.turn(p, 'head', -12 * reach, 0, 0);
+      rig.turn(p, 'tail0', 44 * push + 14, 0, 0);
+      rig.turn(p, 'tail1', 6 * push - 8, 0, 0);
+      rig.turn(p, 'tail2', -14, 0, 0);
+      ['L', 'R'].forEach((s, i) => {
+        const [up, back] = [i ? 7 : 0, i ? -6 : 0]; // one side a little ahead of the other
+        rig.turn(p, `arm${s}`, -66 * reach + up, 0, 0);
+        rig.turn(p, `forearm${s}`, 14 * reach + 24 * (1 - reach), 0, 0);
+        rig.turn(p, `paw${s}`, 26 * reach, 0, 0);
+        rig.turn(p, `thigh${s}`, 58 * push + back, 0, 0);
+        rig.turn(p, `shin${s}`, -26 * Math.max(0, push) + 34 * tuck, 0, 0);
+        rig.turn(p, `foot${s}`, 40 * Math.max(0, push) - 30 * tuck, 0, 0);
+      });
+      return p;
+    },
+  },
+  /** Both forepaws strike, then the jaws close on the neck. */
+  pantherBite: {
+    seconds: 0.62,
+    fps: 32,
+    at(rig, t) {
+      const p = rig.pose();
+      const spots = feet(rig, p);
+      const low = track(t, [0, 0.5], [0.3, 0.25], [0.5, 0.75], [1, 0]);
+      const strike = track(t, [0, 0], [0.26, 1], [0.5, 0.35], [0.8, 0]);
+      const gape = track(t, [0, 0], [0.28, 36], [0.46, 0], [0.6, 6], [0.72, 0], [1, 0]);
+      p[rig.index.spine0].t.y -= 0.13 * low;
+      rig.turn(p, 'spine1', 8 * low + 3 * strike, 0, 0);
+      rig.turn(p, 'neck', 24 * low + 20 * strike, 0, 0);
+      rig.turn(p, 'head', -10 * low - gape * 0.3, 0, 10 * track(t, [0, 0], [0.45, 0], [0.62, 1], [0.8, -0.8], [1, 0]));
+      rig.turn(p, 'jaw', gape, 0, 0);
+      rig.turn(p, 'tail0', 26 * strike, 0, 0);
+      [0, 1].forEach((i) => { spots[i].at.z += 0.28 * strike; spots[i].at.y += (i ? 0.1 : 0.17) * strike; spots[i].turn.premultiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -0.7 * strike)); });
+      stand(rig, p, spots);
+      return p;
+    },
+  },
+  /** One forepaw after the other reaches out and rakes leaves back over the prey. */
+  pantherRake: {
+    seconds: 1.3,
+    fps: 24,
+    loop: true,
+    at(rig, t) {
+      const p = rig.pose();
+      const spots = feet(rig, p);
+      p[rig.index.spine0].t.y -= 0.05;
+      p[rig.index.spine0].t.z -= 0.05;
+      rig.turn(p, 'neck', 30, 5 * sin(TAU * t), 0);
+      rig.turn(p, 'head', 4, 0, 0);
+      rig.turn(p, 'tail1', 0, 8 * sin(TAU * t), 0);
+      [0, 1].forEach((i) => {
+        const u = (t + i * 0.5) % 1;
+        const out = track(u, [0, 0], [0.2, 1], [0.5, -0.15], [0.62, 0], [1, 0]);
+        spots[i].at.z += 0.30 * out + (i ? 0.085 : 0);
+        spots[i].at.y += 0.15 * track(u, [0, 0], [0.11, 1], [0.22, 0.12], [0.5, 0], [0.56, 0.25], [0.64, 0], [1, 0]);
+        spots[i].at.x += (i ? -1 : 1) * 0.05 * out;
+      });
+      stand(rig, p, spots);
+      return p;
+    },
+  },
+  /** Head forward and mouth open, once for each of the calls in the recording. */
+  pantherCall: {
+    seconds: 2.5,
+    fps: 16,
+    at(rig, t) {
+      const p = rig.sample('idle', 0);
+      const up = track(t, [0, 0], [0.14, 1], [0.86, 1], [1, 0]);
+      const open = track(t, [0, 0], [0.16, 0], [0.21, 1], [0.29, 0.6], [0.35, 0], [0.6, 0], [0.66, 1], [0.76, 0.6], [0.83, 0], [1, 0]);
+      rig.turn(p, 'neck', 12 * up, 0, 0);
+      rig.turn(p, 'head', -16 * up - 8 * open, 0, 0);
+      rig.turn(p, 'jaw', 26 * open, 0, 0);
+      return p;
+    },
+  },
+  /** Asleep on its side, a little curled, the tail along the hind legs. */
+  pantherSleep: {
+    seconds: 4,
+    fps: 6,
+    loop: true,
+    at(rig, t) {
+      const p = rig.pose();
+      const breath = 0.5 - 0.5 * cos(TAU * t);
+      p[rig.index.spine0].t.y *= 0.23 + 0.011 * breath;
+      rig.turn(p, 'spine0', 0, 0, -84);
+      rig.turn(p, 'spine1', 9, 0, 0);
+      rig.turn(p, 'spine2', 11, 0, -4);
+      rig.turn(p, 'neck', 26, -5, 3);
+      rig.turn(p, 'head', 2, -7, 12);
+      rig.turn(p, 'tail0', -34, -5, 0);
+      rig.turn(p, 'tail1', -20, -3, 0);
+      rig.turn(p, 'tail2', -16, 0, 0);
+      rig.turn(p, 'tail3', -10, 0, 0);
+      rig.turn(p, 'tail4', -12, 0, 0);
+      [['L', 0], ['R', 1]].forEach(([side, upper]) => {
+        rig.turn(p, `arm${side}`, -30 - 22 * upper, 0, upper ? 4 : -9);
+        rig.turn(p, `forearm${side}`, 34 + 10 * upper, 0, 0);
+        rig.turn(p, `paw${side}`, 38, 0, 0);
+        rig.turn(p, `thigh${side}`, -34 - 14 * upper, 0, upper ? 4 : -13);
+        rig.turn(p, `shin${side}`, 26, 0, 0);
+        rig.turn(p, `foot${side}`, 14, 0, 0);
+      });
       return p;
     },
   },

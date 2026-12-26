@@ -42,7 +42,8 @@ export const CAST = {
   magnificent_frigatebird: { near: 2000, far: 420, clips: soarer },
 
   white_tailed_deer: { near: 3400, far: 700, clips: runner() },
-  florida_panther: { near: 3400, far: 700, clips: runner() },
+  florida_panther: { hero: true, near: 3400, far: 700, clips: runner(['stalk', 'pantherStalk'], ['crouch', 'pantherCrouch'], ['leap', 'pantherLeap'], ['bite', 'pantherBite'], ['rake', 'pantherRake'], ['call', 'pantherCall'], ['sleep', 'pantherSleep']) },
+  florida_panther_kitten: { made: true, near: 2600, far: 520, clips: runner(['sleep', 'pantherSleep']) },
   raccoon: { near: 2800, far: 560, clips: runner() },
   marsh_rabbit: { near: 2200, far: 420, pic: 256, clips: runner() },
   american_bison: { near: 3600, far: 760, clips: usual(6, 8) },
