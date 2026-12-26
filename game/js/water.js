@@ -111,11 +111,13 @@ export default class Water {
         varying vec3 vP;
         varying float vDepth;
         void main() {
-          vec2 q = tile.xy + position.xz * tile.z;
+          // seen from below the squares overlap a little, or the bright sky shines through the seams
+          vec2 q = tile.xy + (position.xz + (position.xz - 0.5) * 0.006 * uUnder) * tile.z;
           float land = landAt(q);
           float y = seaAt(q, -land);
           vec2 r = (q - uRippleAt.xy) / uRippleAt.z + 0.5;
-          if (uRippleAt.w > 0.5 && min(r.x, r.y) > 0.0 && max(r.x, r.y) < 1.0) y += textureLod(tRipple, r, 0.0).r * 0.5;
+          // close to the eye the skin of the water stays smooth, or a ring would cut through the picture
+          if (uRippleAt.w > 0.5 && min(r.x, r.y) > 0.0 && max(r.x, r.y) < 1.0) y += textureLod(tRipple, r, 0.0).r * 0.5 * smoothstep(0.4, 2.0, distance(q, cameraPosition.xz));
           vP = vec3(q.x, y, q.y);
           vDepth = y - land;
           gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0);
@@ -146,12 +148,12 @@ export default class Water {
           float land = landAt(vP.xz);
           float depth = vP.y - land;
           // an uneven edge, finer than the one metre steps of the map
-          depth -= texture(uNoise, vP.xz * 0.43).g * 0.075 * smoothstep(0.32, 0.0, depth);
+          if (uUnder < 0.5) depth -= texture(uNoise, vP.xz * 0.43).g * 0.075 * smoothstep(0.32, 0.0, depth);
           if (depth < 0.0) discard;
           vec3 way = vP - cameraPosition;
           float far = length(way);
           vec3 e = -way / far;
-          float sea = uSwell * smoothstep(15.0, 60.0, vP.x);
+          float sea = uSwell * smoothstep(uOpen - 5.0, uOpen + 40.0, vP.x);
           float wind = (0.018 + uWind.z * 0.075) * (1.0 + sea * 1.7) * smoothstep(0.0, 0.3, depth) + uWet * 0.01;
           vec2 flow = uWind.xy * uTime;
           vec2 s = (texture(tChop, vP.xz * 0.085 + flow * 0.010).rg - 0.5) * 1.3 + (texture(tChop, vP.zx * 0.31 - flow.yx * 0.022).rg - 0.5) + (texture(tChop, vP.xz * 1.15 + flow * 0.05).rg - 0.5) * 0.6 * smoothstep(30.0, 4.0, far);
@@ -167,15 +169,28 @@ export default class Water {
           if (sea > 0.01) { float o = 0.6; s += vec2(seaAt(vP.xz - vec2(o, 0.0), depth) - seaAt(vP.xz + vec2(o, 0.0), depth), seaAt(vP.xz - vec2(0.0, o), depth) - seaAt(vP.xz + vec2(0.0, o), depth)) / (2.0 * o); }
           vec3 n = normalize(vec3(s.x, 1.0, s.y));
           if (uUnder > 0.5) {
-            // from below: the sky squeezed into a round window, and a silver mirror outside it
-            float up = dot(-e, n);
-            float k = smoothstep(0.62, 0.74, up);
-            vec3 t = refract(-e, -n, 1.33);
-            vec3 sky = skyBase(vec3(t.x, abs(t.y), t.z)) * 1.15 + uSunCol * pow(max(dot(normalize(t + 0.0001), uSun), 0.0), 90.0) * 2.0;
-            vec3 glass = uDeepLit * (1.1 + 1.6 * abs(s.x + s.y));
-            vec3 c = veil(mix(glass, sky, k), vP - vec3(0.0, 0.01, 0.0));
-            float a = mix(1.0, 0.38, k);
-            gl_FragColor = vec4(c * a, a);
+            // from below: the whole sky squeezed into a round window, and round it a mirror that shows the floor
+            vec3 v = -e;
+            s *= 1.6 / (1.0 + far * 0.06);
+            s /= 1.0 + length(s); // no wave stands steeper than 45 degrees
+            n = normalize(vec3(s.x, 1.0, s.y));
+            float up = max(dot(v, n), 0.0);
+            // light bends flat at the rim of the window, 49 degrees from straight up. Ripples too fine to see blur the rim, more so far away
+            float bent = 1.0 - 1.77 * (1.0 - up * up);
+            vec3 t = normalize((v - n * up) * 1.33 + n * sqrt(max(bent, 0.002)));
+            float blur = 0.05 + 0.10 * smoothstep(2.0, 25.0, far) + min(fwidth(up), 0.25);
+            float f = 1.0 - 0.98 * smoothstep(0.66 - blur, 0.68 + blur * 1.6, up);
+            float s0 = max(dot(t, uSun), 0.0);
+            vec3 sky = skyBase(t) * 1.5 + uSunCol * cloudShade(vP.xz) * (pow(s0, 700.0) * 9.0 + pow(s0, 60.0) * 0.55 + pow(s0, 9.0) * 0.10);
+            vec3 r = reflect(v, -n);
+            r.y = min(r.y, -0.04);
+            float down = min(depth / -r.y, 90.0);
+            vec3 low = uFloor * tintAt(vP.xz + r.xz * down, 0.8) * (uUp + uSunCol * uSun.y) * exp(-depth * uAbsorb);
+            // the mirror: the floor below, dimmed by the water on the way there and back
+            vec3 k = uSight + uAbsorb * -r.y;
+            vec3 glass = low * exp(-down * uSight) + uDeepLit * 0.85 * uSight / k * (1.0 - exp(-k * down));
+            float a = mix(0.42, 1.0, f);
+            gl_FragColor = vec4(murk(mix(sky, glass, f), v, far) * a, a);
             return;
           }
           float face = max(dot(n, e), 0.0);
@@ -246,6 +261,8 @@ export default class Water {
     });
     this.tiles = new Tiles(patch(16, false), material, 420);
     this.tiles.fine = place.water.waves ? 2.2 : 1.2;
+    U.uOpen.value = water.open ?? 20;
+    U.uFlow.value.set(...water.flow ?? [0.02, 0.01]);
     this.mesh = this.tiles.mesh;
     this.mesh.renderOrder = 10;
     // the lowest land in every block of 16 m tells where there is water at all
@@ -298,8 +315,9 @@ export function seaHeight(x, z, depth) {
   if (k < 0.01) return 0;
   const t = U.uTime.value;
   const s = (a, b, v) => { const q = Math.min(1, Math.max(0, (v - a) / (b - a))); return q * q * (3 - 2 * q); };
-  const open = s(0, 2.6, depth) * s(20, 80, x);
+  const from = U.uOpen.value;
+  const open = s(0, 2.6, depth) * s(from, from + 60, x);
   const a = Math.sin(x * 0.20 + z * 0.03 + t * 1.05) * 0.30 + Math.sin(x * 0.31 - z * 0.07 + t * 1.5 + 1) * 0.16 + Math.sin(x * 0.11 + z * 0.13 + t * 0.8 + 2) * 0.18;
-  const wash = Math.sin(t * 0.55 + Math.sin(z * 0.05) * 1.6) * 0.10 * s(20, 50, x) * (1 - open);
+  const wash = Math.sin(t * 0.55 + Math.sin(z * 0.05) * 1.6) * 0.10 * s(from, from + 30, x) * (1 - open);
   return (a * open + wash) * k;
 }

@@ -1,9 +1,12 @@
 // The plants of the game. near and mid: triangles of the two bodies; anything over 4 m also becomes a flat picture far away.
+// solid: a coral, one hard body, pictured from the top, all round (dome) or the front; press: a lattice that becomes a picture on a card (see corals.mjs).
+// wood: the share of the triangles for bark, trunk and roots, where the usual quarter is not enough. In a list: only for the near body.
+// from: another model than its own name. deep: how far its prop roots go on below the ground (m). heap: so many copies of a thing without leaves, thrown together, each of this size.
 // stems: the share of the triangles kept for stems and blades (the rest are flat leaves).
 export const GARDEN = {
   bald_cypress: { near: 8600, mid: 1900 },
   slash_pine: { near: 8000, mid: 1700 },
-  cabbage_palm: { near: 5200, mid: 1300 },
+  cabbage_palm: { near: 5200, mid: 4400 },
   pond_apple: { near: 4200, mid: 1100 },
   coastal_plain_willow: { near: 3400, mid: 950 },
   strangler_fig: { near: 7600, mid: 1700 },
@@ -30,5 +33,44 @@ export const GARDEN = {
   beach_sunflower: { near: 1690, mid: 390, stems: 0.6 },
   prickly_pear: { near: 2470, mid: 546, stems: 0.6 },
   smooth_cordgrass: { near: 800, mid: 200 },
+  elkhorn_coral: { near: 1700, mid: 420, solid: 'top' },
+  staghorn_coral: { near: 2000, mid: 520, solid: 'top' },
+  pillar_coral: { near: 1000, mid: 260, solid: 'dome' },
+  boulder_brain_coral: { near: 800, mid: 200, solid: 'dome' },
+  common_sea_fan: { press: true },
+  giant_anemone: { near: 1500, mid: 380, solid: 'top' },
+  halimeda: { near: 700, mid: 180, solid: 'front' },
+  turtle_grass: { near: 1000, mid: 260, stems: 1 },
+  sargassum: { near: 1300, mid: 320 },
+  tape_grass: { near: 1500, mid: 300 },
+  cypress_log: { near: 1100, mid: 320 },
+  old_cypress: { near: 11000, mid: 2100, wood: 0.32 },
+  pond_cypress: { near: 3400, mid: 850 },
+  cypress_knees: { near: 1500, mid: 380, wood: 0.92 },
+  water_lettuce: { near: 800, mid: 200 },
+  fire_flag: { near: 1000, mid: 300, stems: 0.6 },
+  sawgrass: { near: 900, mid: 220, stems: 0.6 },
+  beautyberry: { near: 1500, mid: 340, stems: 0.6 },
+  cardinal_airplant: { near: 1000, mid: 200, stems: 0.6, bare: false },
+  ghost_orchid: { near: 900, mid: 180, stems: 0.6, bare: false },
+  sand_pine: { near: 7000, mid: 1500 },
+  florida_rosemary: { near: 2600, mid: 560 },
+  wiregrass: { near: 900, mid: 220, stems: 0.6 },
+  powderpuff_lichen: { near: 1100, mid: 240, stems: 1 }, // these two are no plants with stems: 1 keeps the shape that tools/sculpt/sand.py gave them
+  gopher_burrow: { near: 2800, mid: 620, stems: 1 },
+  longleaf_pine: { near: 8000, mid: 1700 },
+  cavity_pine: { near: 8000, mid: 3600, stems: 0.6 },
+  longleaf_seedling: { near: 590, mid: 200 },
+  titi: { near: 3400, mid: 900 },
+  yellow_pitcher_plant: { near: 2400, mid: 420 },
+  white_topped_pitcher_plant: { near: 2400, mid: 420 },
+  hatpins: { near: 900, mid: 240, stems: 0.6 },
+  meadow_beauty: { near: 1300, mid: 260, stems: 0.6 },
+  orange_milkwort: { near: 900, mid: 200, stems: 0.6 },
+  black_mangrove: { near: 5000, mid: 900 },
+  white_mangrove: { near: 4600, mid: 800 },
+  shore_mangrove: { from: 'red_mangrove', deep: 1.1, near: 3700, mid: 720, wood: [0.54] }, // a red mangrove with roots long enough for a sloping bank
+  mangrove_seedling: { near: 480, mid: 260, stems: 0.45 },
+  oyster_clump: { from: 'eastern_oyster', heap: 7, size: 0.075, near: 3000, mid: 500 },
 };
 export default GARDEN;

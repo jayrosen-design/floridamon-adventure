@@ -9,8 +9,8 @@ import { Shadow, U } from './light.js';
 import { openPicture, openSurvey } from './load.js';
 import Post from './post.js';
 import Sky from './sky.js';
-import { clamp } from './util.js';
-import Water from './water.js';
+import { clamp, lerp, smooth } from './util.js';
+import Water, { seaHeight } from './water.js';
 
 export const QUALITY = {
   high: { name: 'high', pixels: 2.6e6, ratio: 2, samples: 4, shadow: 2048, shadowReach: 34, mirror: 0.5, mirrorGrass: true, grass: { dense: 56, reach: [17, 46, 110] }, flora: 1.15, far: 14, ripples: true, shafts: true },
@@ -34,6 +34,7 @@ export default class View {
     this.scene.add(this.sky.mesh);
     this.shadow = new Shadow(quality.shadow);
     this.post = new Post(this.renderer, quality);
+    U.uRays.value = quality.name === 'low' ? 2 : 4;
     this.herd = new Herd();
     this.scene.add(this.herd.group);
     this.dark.add(this.herd.casters);
@@ -59,6 +60,12 @@ export default class View {
     U.uDeep.value.set(...place.water.deep);
     U.uAbsorb.value.set(...place.water.absorb);
     U.uSwell.value = place.water.waves;
+    // the ground under water: mud, or sand
+    const { bed, sand } = place.ground;
+    U.uFloor.value.set(...(bed?.sand ?? [0.10, 0.09, 0.05].map((v, i) => lerp(v, [0.25, 0.22, 0.18][i], bed ? 1 : sand))));
+    // sight under water: 4 of 100 parts are left at the distance "clear"; colours that the water swallows go sooner
+    const { absorb, clear = 3 } = place.water;
+    U.uSight.value.set(...absorb.map((k) => 3.2 / clear + k - Math.min(...absorb)));
     this.place = place;
     this.sky.settle(place);
     this.land = land;
@@ -108,8 +115,16 @@ export default class View {
     const eye = camera.position;
     const under = this.under ? 1 : 0;
     U.uUnder.value = under;
-    const lit = U.uDeepLit.value.copy(U.uUp.value).multiplyScalar(0.75).addScaledVector(U.uSunCol.value, Math.max(U.uSun.value.y, 0.05) * 0.55);
-    lit.multiply(U.uDeep.value).multiplyScalar(under ? 1.7 : 1);
+    const sun = U.uSun.value;
+    const lit = U.uDeepLit.value.copy(U.uUp.value).multiplyScalar(0.75).addScaledVector(U.uSunCol.value, Math.max(sun.y, 0.05) * 0.55);
+    lit.multiply(U.uDeep.value).multiplyScalar(under ? 1.9 : 1);
+    U.uSkin.value = under && this.place.water.waves ? seaHeight(eye.x, eye.z, -this.land.height(eye.x, eye.z)) : 0;
+    // light bends down as it enters the water. Nets and shafts need a sun that stands high enough, and no clouds before it
+    U.uBeam.value.set(sun.x / 1.33, Math.sqrt(1 - (1 - sun.y ** 2) / 1.77), sun.z / 1.33);
+    U.uNets.value = smooth(0.02, 0.3, U.uDisk.value.y) * (1 - smooth(0.3, 0.9, U.uCloud.value));
+    // cloudy water would hide the animal you play from an eye that hangs behind it
+    const near = under ? eye.distanceTo(this.focus) : 0;
+    U.uNear.value.set(near, Math.min(1, 0.35 / Math.max(0.01, near * Math.min(U.uSight.value.y, U.uSight.value.z))));
     this.sky.mesh.visible = true;
     // shadows reach further when the eye is high
     const reach = quality.shadowReach * clamp(0.75 + (eye.distanceTo(this.focus)) * 0.05, 0.8, 1.7);
@@ -133,6 +148,6 @@ export default class View {
     renderer.setRenderTarget(this.post.main);
     renderer.clear();
     renderer.render(scene, camera);
-    this.post.render(camera);
+    this.post.render(camera, dt);
   }
 }

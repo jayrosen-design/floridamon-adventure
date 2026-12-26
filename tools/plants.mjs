@@ -8,6 +8,7 @@ import { dequantize } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import sharp from 'sharp';
 import { Matrix4, Vector3 } from 'three';
+import coral from './corals.mjs';
 import GARDEN from './garden.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -39,10 +40,10 @@ function pieces({ p, index }) {
   return [...groups.values()];
 }
 
-function build(bark, leaf, tris, top, tall, stems) {
+function build(bark, leaf, tris, top, tall, stems, trunk) {
   const rnd = random(tris * 7919 + 13);
   const V = { p: [], n: [], uv: [], shade: [], leaf: [], i: [] };
-  const goal = Math.round(tris * (tall ? 0.27 : 0.2)) * 3;
+  const goal = Math.round(tris * trunk) * 3;
   let wood = bark.index;
   if (wood.length > goal) [wood] = MeshoptSimplifier.simplifyWithAttributes(wood, bark.p, 3, bark.uv, 2, [0.05, 0.05], null, goal, 1, ['Permissive', 'Prune']);
   if (wood.length > goal * 1.3) [wood] = MeshoptSimplifier.simplifySloppy(wood, bark.p, 3, null, goal, 1);
@@ -52,7 +53,8 @@ function build(bark, leaf, tris, top, tall, stems) {
     V.i.push(seen.get(v));
   });
   const room = tris - V.i.length / 3;
-  let groups = pieces(leaf);
+  const solid = stems === 1; // no plant with stems and leaves: keeps its shape and its own light
+  let groups = pieces(solid ? { p: leaf.p, index: leaf.index.subarray(0, leaf.index.length / 2) } : leaf); // the plant kit writes the back sides last
   const mid = [0, 1, 2].map((a) => { let s = 0; for (let i = a; i < leaf.p.length; i += 3) s += leaf.p[i]; return s / (leaf.p.length / 3); });
   let far = 0;
   for (let i = 0; i < leaf.p.length; i += 3) far = Math.max(far, Math.hypot(leaf.p[i] - mid[0], leaf.p[i + 1] - mid[1], leaf.p[i + 2] - mid[2]));
@@ -79,7 +81,7 @@ function build(bark, leaf, tris, top, tall, stems) {
     // stems that carry the plant always stay, and get thicker so that they can be seen
     const ys = g.map((v) => leaf.p[v * 3 + 1]);
     const [y0, y1] = [Math.min(...ys), Math.max(...ys)];
-    const stem = !tall && !card && y1 - y0 > top * 0.42;
+    const stem = !tall && !card && !solid && y1 - y0 > top * 0.42;
     const thin = card ? share[0] : few || stem ? 1 : share[1]; // eslint-disable-line no-nested-ternary
     if (rnd() > thin) return;
     const grow = Math.min(tall ? 2.0 : 1.9, thin ** -0.44);
@@ -88,7 +90,7 @@ function build(bark, leaf, tris, top, tall, stems) {
     verts.forEach((v) => { for (let a = 0; a < 3; a += 1) c[a] += leaf.p[v * 3 + a] / verts.length; });
     // blades and stalks that stand on the ground keep their length and only get wider
     const low = Math.min(...verts.map((v) => leaf.p[v * 3 + 1])) < top * 0.12 && !tall;
-    const [s, wide] = low ? [Math.min(grow, 1.12), Math.max(stems > 0.5 ? 2.2 : 1, Math.min(1.7, grow))] : [grow, 1];
+    const [s, wide] = low && !solid ? [Math.min(grow, 1.12), Math.max(stems > 0.5 ? 2.2 : 1, Math.min(1.7, grow))] : [grow, 1];
     const lucky = 0.88 + rnd() * 0.12;
     const map = new Map();
     const rows = Array.from({ length: 14 }, () => [0, 0, 0]);
@@ -103,9 +105,9 @@ function build(bark, leaf, tris, top, tall, stems) {
       const nx = leaf.n.subarray(v * 3, v * 3 + 3);
       const flip = d[0] * nx[0] + d[1] * nx[1] + d[2] * nx[2] < 0 ? -1 : 1;
       const n = new Vector3(d[0] * 1.2 + nx[0] * flip * 0.7, d[1] * 1.2 + nx[1] * flip * 0.7 + 0.45, d[2] * 1.2 + nx[2] * flip * 0.7).normalize();
-      V.n.push(n.x, n.y, n.z);
+      V.n.push(...(solid ? nx : [n.x, n.y, n.z]));
       V.uv.push(leaf.uv[v * 2], leaf.uv[v * 2 + 1]);
-      V.shade.push((0.42 + 0.58 * Math.min(1, Math.hypot(...d) * 1.35)) * (0.78 + 0.22 * Math.min(1, Math.max(0, d[1] + 0.6))) * lucky);
+      V.shade.push(solid ? lucky : (0.42 + 0.58 * Math.min(1, Math.hypot(...d) * 1.35)) * (0.78 + 0.22 * Math.min(1, Math.max(0, d[1] + 0.6))) * lucky);
       V.leaf.push(1);
     });
     g.forEach((v) => V.i.push(map.get(v)));
@@ -130,17 +132,46 @@ async function spread(image) {
   return [rgb, alpha];
 }
 
+/** Many copies of one small thing without leaves, thrown together: a clump of shells. */
+function heap(one, { heap: count, size }, tris) {
+  const rnd = random(4711);
+  const all = { p: [], n: [], uv: [], index: [] };
+  const goal = Math.round(tris / count) * 3;
+  let [slim] = MeshoptSimplifier.simplify(one.index, one.p, 3, goal, 1, ['Permissive', 'Prune']);
+  if (slim.length > goal * 1.3) [slim] = MeshoptSimplifier.simplifySloppy(slim, one.p, 3, null, goal, 1);
+  for (let k = 0; k < count; k += 1) {
+    const from = all.p.length / 3;
+    const far = size * 1.1 * Math.sqrt(k);
+    const s = size * (0.75 + rnd() * 0.5);
+    const m = new Matrix4().makeRotationY(rnd() * 6.28).multiply(new Matrix4().makeRotationX(0.9 - rnd() * 1.8)).scale(new Vector3(s, s, s)).setPosition(Math.cos(k * 2.4) * far, size * 0.45 - far * 0.12, Math.sin(k * 2.4) * far);
+    const v = new Vector3();
+    for (let i = 0; i < one.p.length; i += 3) { all.p.push(...v.fromArray(one.p, i).applyMatrix4(m).toArray()); all.n.push(...v.fromArray(one.n, i).transformDirection(m).toArray()); }
+    one.uv.forEach((u) => all.uv.push(u));
+    slim.forEach((i) => all.index.push(i + from));
+  }
+  return { p: Float32Array.from(all.p), n: Float32Array.from(all.n), uv: Float32Array.from(all.uv), index: Uint32Array.from(all.index) };
+}
+
 async function convert(id) {
   const cfg = GARDEN[id];
   const own = path.join(here, 'sculpt/out', `${id}.glb`); // made for this game
-  const doc = await io.read(existsSync(own) ? own : path.join(models, `${id}.glb`));
+  const doc = await io.read(existsSync(own) ? own : path.join(models, `${cfg.from ?? id}.glb`));
   await doc.transform(dequantize());
+  const raw = { raw: { width: TILE, height: TILE, channels: 3 } };
+  if (cfg.solid || cfg.press) {
+    const made = await coral(doc, cfg);
+    const [rgb, alpha] = await spread(await sharp(made.rgba, { raw: { width: TILE, height: TILE, channels: 4 } }).png().toBuffer());
+    if (cfg.solid) alpha.fill(255);
+    return pack(id, { ...made, solid: Boolean(cfg.solid), tall: false }, [{ input: rgb, ...raw, left: 0, top: 0 }, { input: alpha, ...raw, left: TILE, top: 0 }]);
+  }
   const parts = {};
   doc.getRoot().listNodes().filter((n) => n.getMesh()).forEach((node) => {
     const m = new Matrix4().fromArray(node.getWorldMatrix());
     node.getMesh().listPrimitives().forEach((prim) => { const material = prim.getMaterial(); parts[material.getAlphaMode() === 'MASK' ? 'leaf' : 'bark'] = { ...read(prim, m), material }; });
   });
-  const { leaf } = parts;
+  if (cfg.deep) for (let i = 1; i < parts.bark.p.length; i += 3) if (parts.bark.p[i] < 0.06) parts.bark.p[i] -= cfg.deep; // prop roots go on down, so that they reach the mud on a slope and under water
+  if (cfg.heap) { parts.leaf = parts.bark; delete parts.bark; }
+  const leaf = cfg.heap ? { ...heap(parts.leaf, cfg, cfg.near), material: parts.leaf.material } : parts.leaf;
   if (cfg.bare === false) delete parts.bark;
   const none = new Float32Array();
   const bark = parts.bark ?? { p: none, n: none, uv: none, index: new Uint32Array(), material: leaf.material };
@@ -148,7 +179,15 @@ async function convert(id) {
   let wide = 0;
   [bark, leaf].forEach(({ p }) => { for (let i = 0; i < p.length; i += 3) { top = Math.max(top, p[i + 1]); wide = Math.max(wide, Math.hypot(p[i], p[i + 2])); } });
   const tall = top > 3.5;
-  const bodies = [cfg.near, cfg.mid].map((t) => build(bark, leaf, t, top, tall, cfg.stems ?? 0.25));
+  const bodies = [cfg.near, cfg.mid].map((t, k) => build(bark, cfg.heap ? heap(parts.leaf, cfg, t) : leaf, t, top, tall, cfg.stems ?? 0.25, (Array.isArray(cfg.wood) ? cfg.wood[k] : cfg.wood) ?? (tall ? 0.27 : 0.2)));
+  const [rgb, alpha] = await spread(leaf.material.getBaseColorTexture().getImage());
+  const layers = [{ input: rgb, ...raw, left: 0, top: 0 }, { input: alpha, ...raw, left: TILE, top: 0 }];
+  if (parts.bark) layers.push({ input: await sharp(bark.material.getBaseColorTexture().getImage()).removeAlpha().resize(TILE, TILE, { fit: 'fill' }).raw().toBuffer(), ...raw, left: TILE * 2, top: 0 });
+  return pack(id, { bodies, top, wide, tall, bark: Boolean(parts.bark) }, layers);
+}
+
+/** Writes two bodies and the pictures they share. */
+async function pack(id, { bodies, top, wide, tall, bark = false, solid }, layers) {
   const reach = Math.max(top, wide) * 1.05;
   const uvs = bodies.flatMap((b) => b.uv).reduce((m, v) => Math.max(m, Math.abs(v)), 1);
   const q = { pos: [], nrm: [], uv: [], index: [] };
@@ -169,10 +208,6 @@ async function convert(id) {
     body.forEach((v) => q.index.push(v));
     return { v: [v0, unique], i: [i0, body.length] };
   });
-  const [rgb, alpha] = await spread(leaf.material.getBaseColorTexture().getImage());
-  const raw = { raw: { width: TILE, height: TILE, channels: 3 } };
-  const layers = [{ input: rgb, ...raw, left: 0, top: 0 }, { input: alpha, ...raw, left: TILE, top: 0 }];
-  if (parts.bark) layers.push({ input: await sharp(bark.material.getBaseColorTexture().getImage()).removeAlpha().resize(TILE, TILE, { fit: 'fill' }).raw().toBuffer(), ...raw, left: TILE * 2, top: 0 });
   await sharp({ create: { width: TILE * layers.length, height: TILE, channels: 3, background: '#000' } }).composite(layers).webp({ quality: 80 }).toFile(path.join(out, `${id}.webp`));
 
   const streams = [];
@@ -183,7 +218,7 @@ async function convert(id) {
   add('nrm', Int8Array.from(q.nrm), 4, 'ATTRIBUTES');
   add('uv', Int16Array.from(q.uv), 4, 'ATTRIBUTES');
   add('index', Uint32Array.from(q.index), 4, 'TRIANGLES');
-  const head = JSON.stringify({ id, top: Number(top.toFixed(3)), wide: Number(wide.toFixed(3)), reach: Number(reach.toFixed(5)), uvs, bark: Boolean(parts.bark), tall, lods, views });
+  const head = JSON.stringify({ id, top: Number(top.toFixed(3)), wide: Number(wide.toFixed(3)), reach: Number(reach.toFixed(5)), uvs, bark, solid, tall, lods, views });
   const text = Buffer.from(head + ' '.repeat((4 - (Buffer.byteLength(head) % 4)) % 4));
   const size = Buffer.alloc(4);
   size.writeUInt32LE(text.length);

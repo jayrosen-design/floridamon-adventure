@@ -1,6 +1,8 @@
 // The day of each animal: goals come in order, and only the right thing at the right time counts.
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { browse, patches } from '../game/js/heroes/graze.js';
+import Life from '../game/js/life.js';
 import Player from '../game/js/player.js';
 import Story from '../game/js/story.js';
 
@@ -145,4 +147,23 @@ test('a call from a treetop ends, so the heron can fly on or sleep there', () =>
   assert.equal(heron.state, 'free', 'stuck in its call');
   heron.act({ held: {}, took: (b) => b === 'second' });
   assert.ok(heron.air, 'cannot leave the tree');
+});
+
+test('a grazer finds leaves before its mouth, and a patch it ate is empty until it has grown again', () => {
+  const life = Object.assign(Object.create(Life.prototype), { time: 0, empty: new Map(), land: { height: () => 0.2 } });
+  life.full = (f) => !(life.empty.get(f.key) > life.time);
+  const meadow = (land, x) => (x > 0 ? 1 : 0);
+  assert.ok(patches(life, meadow, 0, 0, 6).every((f) => f.x > 0), 'leaves on bare ground');
+  const p = { x: 0, z: 0, yaw: Math.PI / 2, life, hero: { reach: 1.5, lunge: 0.5, cone: 1.2 } };
+  const sense = browse({ good: meadow, plant: 'muhly_grass', again: 60 });
+  sense(p);
+  const first = p.target;
+  assert.equal(first.s.id, 'muhly_grass');
+  life.eaten(first, p);
+  p.target = null; sense(p);
+  assert.notEqual(p.target?.key, first.key, 'the same leaves twice');
+  life.time = 61; p.target = null; p.sniff = 0; sense(p);
+  assert.equal(p.target.key, first.key, 'nothing grew again');
+  p.yaw = -Math.PI / 2; p.target = null; sense(p);
+  assert.equal(p.target, null, 'ate behind its back');
 });

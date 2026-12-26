@@ -44,6 +44,50 @@ function makeNoise(size = 256) {
   return t;
 }
 
+/** Light gathered by waves into bright lines, as on the floor of a pool: many small beams are bent by a wavy surface and counted where they land. r: a fine sharp net for the shallows, g: a wide soft one for the deep. Even light is 51 of 255. */
+function makeNet(size = 256) {
+  const rnd = random(21);
+  const data = new Uint8Array(size * size * 4);
+  const beams = size * 2;
+  [[18, 4, 9, 0.8, 1], [10, 2, 5, 0.7, 6]].forEach(([count, low, high, bend, blur], channel) => {
+    let lit = new Float32Array(size * size);
+    const [u, v] = [new Float32Array(beams * beams), new Float32Array(beams * beams)];
+    const far = (bend * size) / 6.2832 / Math.sqrt(count / 2);
+    for (let w = 0; w < count; w += 1) {
+      const turn = rnd() * 6.2832;
+      const f = low + rnd() * (high - low);
+      const [a, b, p] = [Math.round(Math.cos(turn) * f), Math.round(Math.sin(turn) * f), rnd() * 6.2832];
+      const k = far / Math.max(1, a * a + b * b);
+      const wave = (fn, n, start) => Float32Array.from({ length: beams }, (_, i) => fn((n * i * 6.2832) / beams + start));
+      const [cx, sx, cy, sy] = [wave(Math.cos, a, p), wave(Math.sin, a, p), wave(Math.cos, b, 0), wave(Math.sin, b, 0)];
+      for (let y = 0, i = 0; y < beams; y += 1) for (let x = 0; x < beams; x += 1, i += 1) { const c = (cx[x] * cy[y] - sx[x] * sy[y]) * k; u[i] += c * a; v[i] += c * b; }
+    }
+    const m = size - 1; // the size is a power of two, so this folds a place back into the tile
+    for (let y = 0, i = 0; y < beams; y += 1) {
+      for (let x = 0; x < beams; x += 1, i += 1) {
+        const [px, py] = [x / 2 + u[i] + size, y / 2 + v[i] + size];
+        const [x0, y0] = [Math.floor(px), Math.floor(py)];
+        const [s, t] = [px - x0, py - y0];
+        /* eslint-disable no-bitwise */
+        lit[(y0 & m) * size + (x0 & m)] += (1 - s) * (1 - t);
+        lit[(y0 & m) * size + ((x0 + 1) & m)] += s * (1 - t);
+        lit[((y0 + 1) & m) * size + (x0 & m)] += (1 - s) * t;
+        lit[((y0 + 1) & m) * size + ((x0 + 1) & m)] += s * t;
+      }
+    }
+    for (let n = 0; n < blur; n += 1) {
+      const old = lit;
+      lit = new Float32Array(size * size);
+      for (let y = 0, i = 0; y < size; y += 1) for (let x = 0; x < size; x += 1, i += 1) lit[i] = old[i] * 0.36 + (old[y * size + ((x + 1) & m)] + old[y * size + ((x - 1) & m)] + old[((y + 1) & m) * size + x] + old[((y - 1) & m) * size + x]) * 0.16;
+    }
+    /* eslint-enable no-bitwise */
+    for (let i = 0; i < lit.length; i += 1) data[i * 4 + channel] = Math.min(255, (lit[i] / 4) * 51);
+  });
+  const t = new THREE.DataTexture(data, size, size);
+  Object.assign(t, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true, needsUpdate: true });
+  return t;
+}
+
 export const U = {
   uTime: v(), uWet: v(), uFog: v(0.002), uMist: v(), uCloud: v(), uClip: v(-1000), uUnder: v(), uDay: v(1), uBow: v(), uFlash: v(), uSwell: v(), uGlowCity: v(), uCell: v(1), uRain: v(),
   uSun: c3(), uSunCol: c3(), uUp: c3(), uDown: c3(), uZenith: c3(), uHorizon: c3(), uGlow: c3(), uDeep: c3(), uAbsorb: c3(), uDeepLit: c3(), uDisk: c3(), uMoon: c3(),
@@ -51,21 +95,32 @@ export const U = {
   uCity: { value: new THREE.Vector2(1, 0) }, // where the nearest city glows at night
   uMap: { value: new THREE.Vector4(1 / SIZE, 0, 1e9, SIZE) },
   uLand: v(null), uCover: v(null), uAerial: v(null), // height, plants, and colours from the air
-  uNoise: v(null), uShadow: v(null),
+  uNoise: v(null), uNet: v(null), uShadow: v(null),
   uShadowMat: { value: new THREE.Matrix4() },
   uShadowTexel: v(1 / 2048),
   uPush: { value: Array.from({ length: PUSHERS }, () => new THREE.Vector4(0, -99, 0, 0)) },
   uGap: { value: new THREE.Vector4(0, 0, 0, 0) }, // the animal you play, and how wide the view of it is kept free of leaves
+  // under water: how fast sight fades with every metre, the sun as it stands after the light was bent, and how strong the nets and shafts of light are
+  uSight: c3(), uBeam: c3(), uNets: v(),
+  uNear: { value: new THREE.Vector2(0, 1) }, // how far the animal you play is from the eye, and how much of the water in between counts
+  uRays: v(4), // how many layers the shafts of light are made of
+  uSkin: v(), // height of the surface above the eye
+  uFlow: { value: new THREE.Vector2() }, // the current, metres a second
+  uOpen: v(20), // where the open sea begins (x)
+  uFloor: c3(), // colour of the ground under water, for its mirror picture and for sand that is stirred up
   uSpill: { value: new THREE.Vector4(0, 0, 1, 0) }, // an oil spill: where, how wide, how strong
 };
 U.uNoise.value = makeNoise();
+U.uNet.value = makeNet();
 
 export const COMMON = /* glsl */`
 precision highp sampler2DShadow;
-uniform float uTime, uWet, uFog, uMist, uCloud, uClip, uUnder, uDay, uSwell, uShadowTexel, uRain;
-uniform vec3 uSun, uSunCol, uUp, uDown, uZenith, uHorizon, uGlow, uDeep, uAbsorb, uDeepLit, uDisk;
+uniform float uTime, uWet, uFog, uMist, uCloud, uClip, uUnder, uDay, uSwell, uShadowTexel, uRain, uNets, uSkin, uOpen;
+uniform vec3 uSun, uSunCol, uUp, uDown, uZenith, uHorizon, uGlow, uDeep, uAbsorb, uDeepLit, uDisk, uSight, uBeam, uFloor;
+uniform int uRays;
+uniform vec2 uNear, uFlow;
 uniform vec4 uWind, uMap, uGap;
-uniform sampler2D uLand, uCover, uNoise, uAerial;
+uniform sampler2D uLand, uCover, uNoise, uAerial, uNet;
 uniform mat4 uShadowMat;
 vec2 mapAt(vec2 p) { p.x = min(p.x, uMap.z); return p * uMap.x + 0.5; }
 // 1 where a leaf stands between the eye and the animal you play
@@ -81,11 +136,13 @@ vec3 tintAt(vec2 p, float much) { return mix(vec3(1.0), textureLod(uAerial, mapA
 // the sea: long swells that shorten and break on the beach
 float seaAt(vec2 p, float depth) {
   if (uSwell < 0.01) return 0.0;
-  float open = smoothstep(0.0, 2.6, depth) * smoothstep(20.0, 80.0, p.x);
+  float open = smoothstep(0.0, 2.6, depth) * smoothstep(uOpen, uOpen + 60.0, p.x);
   float a = sin(p.x * 0.20 + p.y * 0.03 + uTime * 1.05) * 0.30 + sin(p.x * 0.31 - p.y * 0.07 + uTime * 1.5 + 1.0) * 0.16 + sin(p.x * 0.11 + p.y * 0.13 + uTime * 0.8 + 2.0) * 0.18;
-  float wash = sin(uTime * 0.55 + sin(p.y * 0.05) * 1.6) * 0.10 * smoothstep(20.0, 50.0, p.x) * (1.0 - open);
+  float wash = sin(uTime * 0.55 + sin(p.y * 0.05) * 1.6) * 0.10 * smoothstep(uOpen, uOpen + 30.0, p.x) * (1.0 - open);
   return (a * open + wash) * uSwell;
 }
+// metres of water that dim what we see. Those between the eye and the animal you play count less where the water is cloudy
+float waterBetween(float wet) { return min(wet, uNear.x) * uNear.y + max(wet - uNear.x, 0.0); }
 // the height of the water over a spot
 float topAt(vec2 p) { return uSwell < 0.01 ? 0.0 : seaAt(p, -landAt(p)); }
 `;
@@ -116,26 +173,32 @@ float cloudShade(vec2 p) {
   float n = texture(uNoise, p * 0.0021 + uWind.xy * uTime * 0.0016).r;
   return mix(1.0, smoothstep(0.62, 0.36, n + (uCloud - 0.5) * 0.35), smoothstep(0.05, 0.5, uCloud) * 0.72);
 }
-// light gathered into moving lines by the ripples above
-float caustic(vec3 p) {
-  vec2 q = p.xz * 0.30 + uSun.xz * p.y * 0.3;
-  float a = texture(uNoise, q + vec2(uTime * 0.021, uTime * 0.013)).b;
-  float b = texture(uNoise, q * 1.31 - vec2(uTime * 0.017, -uTime * 0.019)).b;
-  return min(a, b);
+// light gathered into moving nets by the waves above, sharp in the shallows and soft in the deep; 1 where it is even
+float netAt(vec3 p, float deep) {
+  vec2 q = (p.xz + uBeam.xz / uBeam.y * deep) * 0.29;
+  q += (texture(uNoise, q * 0.31 + uTime * 0.012).rg - 0.5) * 0.10;
+  vec2 a = texture(uNet, q + uTime * vec2(0.016, 0.009)).rg;
+  vec2 b = texture(uNet, mat2(0.8, 0.6, -0.6, 0.8) * q * 0.83 - uTime * vec2(0.011, -0.014)).rg;
+  vec2 c = min(a, b) * 3.0 + (a + b) * 1.6;
+  return mix(1.0, mix(c.x, c.y, smoothstep(1.5, 9.0, deep)), 0.95 * exp(-deep * 0.09));
 }
 vec3 shade(vec3 albedo, vec3 n, vec3 p, float rough, float shine, float ao, float thru, float bright) {
   vec3 e = normalize(cameraPosition - p);
   float nl = dot(n, uSun);
   vec3 sun = uSunCol * bright;
   float deep = topAt(p.xz) - p.y;
-  vec3 up = uUp;
+  vec3 up = uUp, low = uDown;
   if (deep > 0.0) {
     vec3 through = exp(-deep * uAbsorb);
-    float c = caustic(p) * smoothstep(26.0, 6.0, distance(p, cameraPosition));
-    sun *= through * (0.55 + 2.6 * c * c * smoothstep(0.0, 0.25, deep) * exp(-deep * 0.5));
-    up *= through;
+    // a low sun mostly glances off the surface. Cloudy water spreads the sunlight: less of it comes straight down, more from everywhere
+    float spread = 1.0 - exp(-deep * min(uSight.g, uSight.b) * 0.35);
+    float net = uNets * smoothstep(0.0, 0.2, deep) * (1.0 - spread);
+    up = (up + sun * uSun.y * spread * 0.4) * through;
+    low *= through;
+    sun *= through * mix(0.25, 0.82, smoothstep(0.05, 0.5, uSun.y)) * (1.0 - 0.7 * spread) * (net > 0.01 ? mix(1.0, netAt(p, deep), net) : 1.0);
+    shine *= 0.3; // wet things only glisten in the air
   }
-  vec3 light = mix(uDown, up, n.y * 0.5 + 0.5) * ao + sun * max(nl, 0.0);
+  vec3 light = mix(low, up, n.y * 0.5 + 0.5) * ao + sun * max(nl, 0.0);
   vec3 c = albedo * light;
   if (thru > 0.0) c += albedo * vec3(1.1, 1.15, 0.6) * thru * sun * (0.22 + pow(max(-dot(e, uSun), 0.0), 3.0) * 1.3) * clamp(0.55 - nl * 0.6, 0.0, 1.0);
   if (shine > 0.0) {
@@ -147,22 +210,47 @@ vec3 shade(vec3 albedo, vec3 n, vec3 p, float rough, float shine, float ao, floa
     c += sun * max(nl, 0.0) * min(a * a * f / (12.6 * d * d * max(0.08, max(nl, 0.2) * max(dot(n, e), 0.2))), 9.0) * shine;
     vec3 r = reflect(-e, n);
     float fr = 0.03 + 0.55 * pow(1.0 - max(dot(n, e), 0.0), 5.0);
-    c += skyBase(vec3(r.x, abs(r.y), r.z)) * fr * (1.0 - rough) * shine * ao;
+    c += (deep > 0.0 ? uDeepLit : skyBase(vec3(r.x, abs(r.y), r.z))) * fr * (1.0 - rough) * shine * ao;
   }
   return c;
+}
+// what is seen through water: the thing fades, and light that hangs in the water takes its place, brighter upwards and darker in the deep. d: the way we look, wet: metres of water
+vec3 murk(vec3 c, vec3 d, float wet) {
+  float eye = max(uSkin - cameraPosition.y, 0.0);
+  float w = waterBetween(wet);
+  vec3 k = max(uSight - uAbsorb * d.y, uSight * 0.3);
+  float sun = max(dot(d, uBeam), 0.0);
+  vec3 hang = uDeepLit * (0.82 + 0.5 * sun * sun) * exp(-eye * uAbsorb) * uSight / k * (1.0 - exp(-k * w));
+  if (uNets > 0.01) {
+    // shafts: the same net again, on sleeves round a line from the eye to the sun, so that every shaft runs straight towards it
+    vec2 side = uBeam.xz / uBeam.y;
+    vec2 from = cameraPosition.xz + side * eye, way = d.xz - side * d.y;
+    float slim = max(length(d - uBeam * dot(d, uBeam)), 0.12);
+    float reach = clamp(1.5 / min(uSight.g, uSight.b), 0.7, 12.0);
+    float all = 0.0;
+    for (int i = 0; i < uRays; i += 1) {
+      float far = reach * (0.13 + 1.16 / float(uRays) * float(i)) / slim;
+      float deep = eye - d.y * far;
+      float beam = textureLod(uNet, (from + way * far) * (0.36 - 0.06 * float(i)) + uTime * vec2(0.014, 0.009) + float(i) * 0.37, 1.6).r * 5.0 - 1.0;
+      all += beam * smoothstep(far * 0.6, far * 1.1, wet) * smoothstep(0.0, 0.4, deep) * exp(-max(deep, 0.0) * 0.16);
+    }
+    hang *= max(1.0 + all * 2.0 / sqrt(float(uRays)) * uNets * (0.09 + 0.28 * sun * sun * sun), 0.4);
+  }
+  return c * exp(-w * uSight) + hang;
 }
 // the colour of the water between the eye and a thing, then the haze of the air
 vec3 veil(vec3 c, vec3 p) {
   vec3 way = p - cameraPosition;
   float far = length(way);
   if (uUnder > 0.5) {
-    float wet = p.y > 0.0 ? far * clamp(-cameraPosition.y / max(p.y - cameraPosition.y, 0.001), 0.0, 1.0) : far;
-    vec3 t = exp(-wet * uAbsorb * 0.36);
-    return c * t + uDeepLit * (1.0 - t) * 1.25;
+    float eye = uSkin - cameraPosition.y;
+    float high = max(p.y - uSkin, 0.0); // what stands in the air is seen through less water, see seenAt
+    return murk(c, way / max(far, 0.001), mix(far, min(far, eye * 1.5), high / (high + max(eye, 0.01))));
   }
   float deep = topAt(p.xz) - p.y;
   if (deep > 0.0) {
-    vec3 t = exp(-deep / max(-way.y / far, 0.22) * uAbsorb);
+    float dip = way.y / max(far, 0.001);
+    vec3 t = exp(-deep / sqrt(1.0 - (1.0 - dip * dip) * 0.85) * uAbsorb); // light bends down at the surface, so even far off the way through the water stays short
     c = c * t + uDeepLit * (1.0 - t);
   }
   vec3 d = way / max(far, 0.001);
@@ -173,13 +261,40 @@ vec3 veil(vec3 c, vec3 p) {
 }
 `;
 
-/** Leaves and blades in the wind: how far a spot is pushed, for a stiffness of 0 (still) to 1. */
+/** What moves leaves and blades, for a stiffness of 0 (still) to 1: wind in the air, swell and current under water. And where a thing seems to stand when it is seen from under water. */
 export const WIND = /* glsl */`
 vec3 windAt(vec3 p, float free) {
-  float gust = texture(uNoise, p.xz * 0.012 - uWind.xy * uWind.w * 0.012).r;
-  float s = uWind.z * (0.35 + gust * 1.3);
-  float w = sin(uTime * 2.1 + p.x * 0.6 + p.z * 0.5) * 0.5 + sin(uTime * 4.7 + p.x * 1.9 - p.z * 1.4) * 0.22;
-  return vec3(uWind.x, -0.12, uWind.y) * s * (0.55 + w * 0.6) * free;
+  float wet = smoothstep(0.05, -0.15, p.y);
+  vec3 o = vec3(0.0);
+  if (wet < 1.0) {
+    float gust = texture(uNoise, p.xz * 0.012 - uWind.xy * uWind.w * 0.012).r;
+    float s = uWind.z * (0.35 + gust * 1.3);
+    float w = sin(uTime * 2.1 + p.x * 0.6 + p.z * 0.5) * 0.5 + sin(uTime * 4.7 + p.x * 1.9 - p.z * 1.4) * 0.22;
+    o = vec3(uWind.x, -0.12, uWind.y) * s * (0.55 + w * 0.6) * (1.0 - wet);
+  }
+  if (wet > 0.0) {
+    // the swell rolls to and fro and dies out in the deep; the current leans all one way and lets the tips wave
+    float swell = sin(p.x * 0.20 + p.z * 0.03 + uTime * 1.05) * 0.9 * min(uSwell, 1.4) * exp(p.y * 0.09);
+    vec2 v = uFlow * 3.4 + vec2(1.0, 0.25) * swell + vec2(sin(uTime * 0.9 + p.x * 0.8 + p.z * 0.5 - p.y * 3.0), cos(uTime * 0.7 + p.z * 0.9 - p.x * 0.4 - p.y * 2.6)) * (0.12 + length(uFlow) * 0.7);
+    float n = length(v);
+    v *= 1.5 / (1.0 + n);
+    o += vec3(v.x, -0.32 * n * n / (1.0 + n), v.y) * wet;
+  }
+  return o * free;
+}
+// from under water, all that stands high in the air is squeezed into a round window overhead
+vec4 seenAt(vec3 p) {
+  #if !defined(CAST) && !defined(BAKE)
+  float high = p.y - uSkin;
+  if (uUnder > 0.5 && high > 0.0) {
+    vec3 d = p - cameraPosition;
+    float far = length(d);
+    float s = length(d.xz) / far / 1.33;
+    vec3 bent = vec3(d.x / 1.33, sqrt(1.0 - s * s) * far, d.z / 1.33);
+    p = cameraPosition + mix(d, bent, high / (high + max(uSkin - cameraPosition.y, 0.01)));
+  }
+  #endif
+  return projectionMatrix * viewMatrix * vec4(p, 1.0);
 }
 `;
 

@@ -23,10 +23,26 @@ BIRDS = {
                        flight='#12181b', under='#f6f4ec', belly='#faf8f2', chest='#fbfaf6', thigh='#ffffff', beat=2.4, amp=30, eye='#2a1a12', black=True),
     'sandhill_crane': dict(span=1.85, trunk=.48, fat=.084, neck=.36, broad=.94, bill=(.115, .0110, 0, '#57544c'), legs=.36, leg='#25241f', head='#dcd9d1', cap='#b3202c', nape='#a7a59f', back='#9c9a93', top='#a3a19b',
                            flight='#5d5c5a', under='#8d8b86', belly='#a09e97', chest='#aaa8a1', thigh='#97958e', beat=2.6, amp=28, eye='#e8952c'),
+    # birds of the swamp forest. skull: size of the head, round: how long it is, fan: length of the tail, bars: colour of the bands across flight feathers and tail, crest: colour of a crest that points back
+    'barred_owl': dict(span=1.08, trunk=.25, fat=.074, neck='tucked', broad=1.14, bill=(.020, .0062, .012, '#dcae3a'), legs=0, leg='#b9a68a', skull=.056, round=1.05, fan=.19, head='#bba88c', cap='#7d674e', nape='#b3a084', back='#7a634a', top='#7f684e',
+                       flight='#6a543e', under='#d9cbb2', belly='#e6dac4', chest='#d8c9ae', thigh='#e6dac4', bars='#e2d3b8', beat=3.0, amp=30, eye='#1c120c', tail='#6a543e'),
+    'red_shouldered_hawk': dict(span=1.02, trunk=.26, fat=.060, neck=.030, broad=.98, bill=(.020, .0060, .010, '#2d2b2a'), legs=0, leg='#e0b53a', skull=.029, round=1.3, fan=.20, head='#8d6b50', cap='#7a5a42', nape='#9a7252', back='#5c4738', top='#66503f',
+                                flight='#2e2622', under='#dfa37c', belly='#dda27c', chest='#cd8459', thigh='#e0ac88', shoulder='#b4552f', bars='#efe9dd', beat=3.4, amp=30, eye='#3a2415', tail='#2a2320'),
+    'pileated_woodpecker': dict(span=.72, trunk=.22, fat=.042, neck=.070, broad=.98, bill=(.050, .0052, 0, '#6c6a66'), legs=0, leg='#55534f', skull=.021, round=1.3, fan=.15, head='#f1eee6', cap='#cf2a1c', nape='#1a1a1d', back='#17171a', top='#19191c',
+                                flight='#17171a', under='#f1eee4', belly='#1b1b1e', chest='#1a1a1d', thigh='#1b1b1e', crest='#d42a1b', black=True, beat=4.6, amp=34, eye='#e8c84a', tail='#141417'),
     'brown_pelican': dict(span=2.0, trunk=.52, fat=.102, neck='tucked', broad=.82, bill=(.290, .0190, .010, '#a3957c'), legs=0, leg='#3a3834', head='#f6ecc0', cap='#f3e2a0', nape='#5b2f1d', back='#7e7a72', top='#8d8a82',
                           flight='#2d2a28', under='#5f5b55', belly='#4a423b', chest='#4d2c1f', thigh='#4a423b', pouch='#5d5a48', beat=2.1, amp=26, eye='#d9e2ea'),
     'laughing_gull': dict(span=1.05, trunk=.23, fat=.046, neck=.03, broad=.66, bill=(.042, .0072, .004, '#a8262b'), legs=0, leg='#5b1c1e', head='#22262b', cap='#1c1f24', nape='#22262b', back='#6b727b', top='#6d747d',
                           flight='#5f666f', under='#eef0f0', belly='#ffffff', chest='#ffffff', thigh='#ffffff', tips='#101214', beat=3.4, amp=34, eye='#2a1610', tail='#ffffff'),
+    # land birds. skull: radius of the head. fan: length of the tail, open: how far it is spread (degrees), outer: colour of its edges. patch: white window in the hand. marks: dark front edge under the wing, belly band.
+    'florida_scrub_jay': dict(span=.35, trunk=.118, fat=.030, neck=.004, broad=1.12, bill=(.019, .0046, .002, '#211f1d'), legs=0, leg='#2a2826', head='#3f6da6', cap='#3a68a4', nape='#4272ab', back='#8d877b', top='#416da2',
+                              flight='#345d90', under='#97a0a8', belly='#c4c1ba', chest='#aeb2b6', thigh='#c4c1ba', beat=6.5, amp=40, eye='#1c1410', tail='#3a6596', skull=.0165, fan=.118, open=40),
+    'northern_mockingbird': dict(span=.34, trunk=.104, fat=.025, neck=.004, broad=.98, bill=(.016, .0036, .002, '#1f1d1b'), legs=0, leg='#3a3732', head='#8e9093', cap='#85878a', nape='#8b8d90', back='#85878a', top='#7b7d80',
+                                 flight='#3b3b3d', under='#8f9092', belly='#e9e7e1', chest='#d3d2cd', thigh='#e4e2dc', beat=6.8, amp=40, eye='#c9b44a', tail='#2b2b2d', skull=.0135, fan=.105, open=46, outer='#f3f1ec', patch='#f4f3ef'),
+    'red_tailed_hawk': dict(span=1.24, trunk=.25, fat=.068, neck=.012, broad=1.16, bill=(.026, .0125, .012, '#34322f'), legs=0, leg='#d0a53a', head='#5c4431', cap='#50392a', nape='#5e4634', back='#4d3a2c', top='#5b4536',
+                            flight='#4a382b', under='#d8ccb8', belly='#e6dccb', chest='#e2d5c0', thigh='#e0d3bf', beat=2.7, amp=28, eye='#5a3a20', tail='#9f4d2a', skull=.033, fan=.19, open=74, tips='#33281f', marks='#54402f'),
+    'green_heron': dict(span=.66, trunk=.18, fat=.040, neck='tucked', broad=1.0, bill=(.062, .0066, 0, '#3a372e'), legs=.10, leg='#d9912e', head='#7a3a24', cap='#1d2b27', nape='#7d3d27', back='#4d6360', top='#3f5a55',
+                        flight='#2a3634', under='#5e625e', belly='#7f7a72', chest='#8a4a30', thigh='#7f7a72', beat=3.0, amp=32, eye='#f2c33a'),  # the beat is an estimate
 }
 
 
@@ -75,6 +91,11 @@ def wing_skin(a, q, J, bones, depth, front, height, camber, paint, nu=30, nv=15)
     a._surf(f'skin{"L" if q > 0 else "R"}', [g], [1], lambda V, uu, vv: {bones[0]: 1 - w1, bones[1]: w1 * (1 - w2), bones[2]: w1 * w2}, paint, 1.0, None, 1.2)
 
 
+def bands(u, n):
+    """Pale bars across a feather, n from root to tip."""
+    return smoothstep(.35, .75, np.sin(2 * np.pi * n * u))
+
+
 def make(id):
     b = BIRDS[id]
     a = Animal(f'{id}_flying')
@@ -103,9 +124,9 @@ def make(id):
     else:
         s.add(Loft([[0, .08 * R, .42 * T, .62 * R, .60 * R], [0, .05 * R, .46 * T + b['neck'] * .28, n0 * .92, n0], [0, .10 * R, .46 * T + b['neck'] * .66, n0 * .72, n0 * .76], [*head_at, n0 * .74, n0 * .74]], n=110),
               bone=['body', 'neck', 'neck', 'head'], k=.3 * R, tag='neck')
-    hr = thick * 1.9 if id != 'laughing_gull' else thick * 3.2
+    hr = b.get('skull') or (thick * 1.9 if id != 'laughing_gull' else thick * 3.2)
     hc = head_at + [0, .02 * R, hr * 1.0]
-    s.add(Ellipsoid(hc, (hr * .92, hr, hr * 1.75)), bone='head', k=hr * .9, tag='head')
+    s.add(Ellipsoid(hc, (hr * .92, hr, hr * b.get('round', 1.75))), bone='head', k=hr * .9, tag='head')
 
     def coat(c):
         n1, st = noise(c.P, 9 / R * .08, 3), streaks(c.P, [0, -.1, -1], 260, 9)
@@ -132,6 +153,8 @@ def make(id):
         col = mix(col, b['cap'], cap)
         if 'face' in b:
             col = mix(col, b['face'], hd * smoothstep(.45, .85, (c.z - hc[2]) / hr))
+        if 'marks' in b:  # dark streaks across the belly
+            col = mix(col, b['marks'], smoothstep(.46, .60, noise(c.P * [1, 1, .4], 70, 2)) * np.exp(-((z + .06) / .14) ** 2) * smoothstep(.1, -.3, y) * .85)
         c.rgb = col * (1 + .10 * (st - .5) + .06 * (cid - .5) - .06 * edge)[:, None]
         c.height = h * .0010 * (1 - hd) + st * .0006
         c.rough[:] = .82
@@ -161,7 +184,14 @@ def make(id):
         c.rough[:] = .38
     m.paint = bill_paint
     for q, _ in both():
-        a.eye((q * hr * .78, hc[1] + hr * .22, hc[2] + hr * .62), hr * .24, (q, .05, .35), iris=b['eye'], pupil_size=.5)
+        if id == 'barred_owl':  # both eyes look ahead
+            a.eye((q * hr * .40, hc[1] + hr * .12, hc[2] + hr * .86), hr * .19, (q * .25, 0, 1), iris=b['eye'], pupil_size=.6)
+        else:
+            a.eye((q * hr * .78, hc[1] + hr * .22, hc[2] + hr * .62), hr * .24, (q, .05, .35), iris=b['eye'], pupil_size=.5)
+
+    if 'crest' in b:
+        m = a.solid('crest', lambda c: (setattr(c, 'rgb', mix(b['crest'], b['crest'], 0 * c.x) * (.8 + .4 * streaks(c.P, [0, .4, -1], 260, 9))[:, None]), c.rough.__setitem__(slice(None), .85)), tris=300, res=70)
+        m.add(Loft([[*(hc + [0, hr * .55, hr * .9]), hr * .30, hr * .22], [*(hc + [0, hr * .95, -hr * .2]), hr * .42, hr * .42], [*(hc + [0, hr * 1.25, -hr * 1.5]), hr * .24, hr * .34], [*(hc + [0, hr * 1.30, -hr * 2.6]), hr * .06, hr * .10]], n=60), bone='head', tag='crest')
 
     # ---- wings ----
     J = np.array([[.060, .030, .120], [.270, .062, .100], [.490, .060, .175], [.685, .040, .125]]) * [k, k, k]
@@ -180,6 +210,10 @@ def make(id):
             col = np.where((c.side > 0)[:, None], up, dn)
             if 'tips' in b and which == 'p':
                 col = mix(col, b['tips'], smoothstep(.62, .78, c.u) if id == 'white_ibis' else smoothstep(.30, .55, c.u))
+            if 'bars' in b:
+                col = mix(col, b['bars'], bands(c.u, 6 if which == 's' else 8) * smoothstep(.98, .86, c.u))
+            if 'patch' in b and which == 'p':
+                col = mix(col, b['patch'], smoothstep(.44, .36, c.u))
             if id == 'laughing_gull' and which == 's':
                 col = mix(col, '#ffffff', smoothstep(.84, .9, c.u))
             return col
@@ -195,7 +229,8 @@ def make(id):
             top = mix(top, b['shoulder'], smoothstep(.45, .12, cf) * smoothstep(.75, .35, c.u))
         if id == 'great_blue_heron':
             top = mix(top, '#e8e2d6', np.exp(-((c.u - .60) / .05) ** 2) * smoothstep(.35, .1, cf) * .8)  # pale 'headlights' at the bend of the wing
-        c.rgb = mix(mix(b['under'], b['under'], n), top, up) * (.93 + .14 * cid - .07 * e)[:, None]
+        low = mix(b['under'], b['marks'], smoothstep(.62, .80, cf) * smoothstep(.55, .45, c.u)) if 'marks' in b else mix(b['under'], b['under'], n)
+        c.rgb = mix(low, top, up) * (.93 + .14 * cid - .07 * e)[:, None]
         c.height = h * .0012
         c.rough[:] = .82
 
@@ -210,7 +245,15 @@ def make(id):
 
     # ---- tail and legs ----
     tail_col = b.get('tail', b['flight'] if b.get('black') else b['back'])
-    tail_fan(a, 'tail', (0, .10 * R, -.56 * T), .30 * T + .04, .050 * k + .012, 11, 34, vane(tail_col, edge=.08), round_=.10)
+    fan, vanes_ = b.get('fan') or .30 * T + .04, vane(lambda c: mix(tail_col, b['bars'], bands(c.u, 5)), edge=.08) if 'bars' in b else vane(tail_col, edge=.08)
+
+    def tail_paint(c):
+        vanes_(c)
+        if 'outer' in b:
+            c.rgb = mix(c.rgb, b['outer'], smoothstep(.27, .31, np.abs(c.x) / np.maximum(-c.z - .56 * T + .02, .02)) * .95)
+        if id == 'red_tailed_hawk':  # a thin dark line before the pale tip, and pale from below
+            c.rgb = mix(mix(c.rgb, '#2e211a', np.exp(-((c.u - .90) / .02) ** 2) * .9), '#d9a98c', (c.side < 0) * .55)
+    tail_fan(a, 'tail', (0, .10 * R, -.56 * T), fan, .050 * k + (.10 * fan if 'open' in b else .012), 11, b.get('open', 34), tail_paint, round_=.10)
 
     def shank(c):
         n = noise(c.P, 200, 2)

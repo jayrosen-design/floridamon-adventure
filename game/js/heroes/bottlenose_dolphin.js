@@ -57,7 +57,8 @@ function cruise(p, dt, way, push) {
   p.h = h;
   // how deep: up for air, level with the prey, or half way down
   const [top, floor] = [sea - 0.14, h + 0.42];
-  let y = sea - clamp((sea - h) * 0.55, 0.45, 1.3);
+  const { dive } = life.place; // where life is at the bottom it swims down there, else just below the surface
+  let y = sea - clamp((sea - h) * (dive ?? 0.55), 0.45, dive ? 9 : 1.3);
   const chased = p.state === 'attack' ? p.prey : p.target;
   if (chased?.alive) y = clamp(chased.y, floor, sea - 0.3);
   if (p.v < 0.3 && push < 0.05 && p.state !== 'attack') y = top; // left alone it floats up

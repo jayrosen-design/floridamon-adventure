@@ -32,20 +32,20 @@ const PLANT_VERTEX = /* glsl */`
     float tall = uTop * inst.w;
     // whole plant sways, leaves tremble
     float bend = uSoft * t * t * tall * 0.30;
-    p += windAt(root, bend) + leaf * windAt(root + p * 2.0, 0.045 * min(tall, 2.5)) * (0.3 + t);
-    if (tall < 3.0) p += pushAt(root, tall) * t * (1.0 - more.w);
+    p += windAt(root + vec3(0.0, p.y, 0.0), bend) + leaf * step(0.01, uSoft) * windAt(root + vec3(p.x * 2.0, p.y, p.z * 2.0), 0.045 * min(tall, 2.5)) * (0.3 + t);
+    if (tall < 3.0 && uSoft > 0.0) p += pushAt(root, tall) * t * (1.0 - more.w);
     if (more.w > 0.5) root.y += seaAt(root.xz, 1.0) + sin(uTime * 0.9 + root.x) * 0.006;
     #endif
     vP = root + p;
     vN = n;
     vUv3 = vec3(uv2 * uUvs, uLayer + (1.0 - leaf) * uBare);
     vX = vec4(pos4.w, leaf, more.y, more.z);
-    gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0);
+    gl_Position = uTop * inst.w > 3.0 ? seenAt(vP) : projectionMatrix * viewMatrix * vec4(vP, 1.0);
   }`;
 const PLANT_FRAGMENT = /* glsl */`
   precision highp sampler2DArray;
   uniform sampler2DArray tPlants;
-  uniform float uThin;
+  uniform float uThin, uBare, uMark; // uMark: where the highest water of the day leaves its line
   uniform vec3 uTint;
   varying vec3 vP, vN, vUv3;
   varying vec4 vX;
@@ -71,7 +71,11 @@ const PLANT_FRAGMENT = /* glsl */`
     gl_FragColor = vec4(1.0);
     #else
     vec3 c = t.rgb * mix(vec3(1.0), uTint, vX.y);
-    c *= mix(vec3(0.86, 0.90, 0.84), vec3(1.12, 1.08, 1.0), vX.z);
+    c *= mix(vec3(0.86, 0.90, 0.84), vec3(1.12, 1.08, 1.0), min(vX.z, 1.0));
+    if (vX.z > 1.5) { // a dead coral under a rough coat of algae: small pieces of the same picture, laid over it by place
+      float coat = dot(texture(tPlants, vec3(0.32 + 0.36 * abs(fract(vP.xz * 0.9 + vP.y * 0.7) * 2.0 - 1.0), vUv3.z)).rgb, vec3(1.0)) + dot(t.rgb, vec3(0.5));
+      c = mix(vec3(0.20, 0.155, 0.10), vec3(0.165, 0.165, 0.075), fract(vX.z * 7.0)) * (0.25 + coat * 0.95);
+    }
     // petals are photographed bright: held back, or the sun burns them out
     float most = max(c.r, max(c.g, c.b));
     c *= min(1.0, (0.36 + (most - 0.36) * 0.4) / max(most, 0.01));
@@ -83,7 +87,7 @@ const PLANT_FRAGMENT = /* glsl */`
     if (!gl_FrontFacing && vX.y < 0.5) n = -n;
     if (vX.y < 0.5) { float up = dot(t.rgb, vec3(0.4)); n = normalize(n + vec3(dFdx(up), 0.0, dFdy(up)) * 0.5); }
     // bark is darker and greener where the water has stood
-    if (vX.y < 0.5) c *= mix(vec3(0.42, 0.44, 0.32), vec3(1.0), smoothstep(0.02, 0.42, vP.y));
+    if (vX.y < 0.5 && uBare > 0.5) c *= mix(vec3(0.42, 0.44, 0.32), vec3(1.0), smoothstep(uMark - 0.40, uMark, vP.y));
     float bright = shadowAt(vP, n) * cloudShade(vP.xz);
     c = shade(c, n, vP, 0.55, vX.y * 0.22 + uWet * 0.5, vX.x, vX.y * uThin, bright);
     gl_FragColor = vec4(veil(c, vP), 1.0);
@@ -136,12 +140,12 @@ export default class Flora {
   kind({ id, head, read }, i, rule) {
     const [pos, nrm, uv, index] = [read('pos', Int16Array), read('nrm', Int8Array), read('uv', Int16Array), read('index', Uint32Array)];
     const { top, tall } = head;
-    const soft = tall ? 0.10 : 0.55;
+    const soft = rule?.stiff ? 0 : tall || rule?.far ? 0.10 : 0.55; // eslint-disable-line no-nested-ternary
     let high = 0; // the highest point of the full body, where a butterfly lands
     for (let v = 0; v < head.lods[0].v[1]; v += 1) if (pos[v * 4 + 1] > pos[high * 4 + 1]) high = v;
     const tip = [0, 1, 2].map((n) => (pos[high * 4 + n] / 32767) * head.reach);
     const uniforms = {
-      tPlants: { value: this.texture }, uReachP: { value: head.reach }, uUvs: { value: head.uvs }, uLayer: { value: i * 2 }, uTop: { value: top }, uBare: { value: 1 }, uSoft: { value: soft }, uThin: { value: tall ? 0.45 : 0.6 }, uTint: { value: new THREE.Vector3(1, 1, 1) },
+      tPlants: { value: this.texture }, uReachP: { value: head.reach }, uUvs: { value: head.uvs }, uLayer: { value: i * 2 }, uTop: { value: top }, uBare: { value: head.solid ? 0 : 1 }, uSoft: { value: soft }, uThin: { value: rule?.stiff ? 0 : tall ? 0.45 : 0.6 }, uTint: { value: new THREE.Vector3(...(rule?.tint ?? [1, 1, 1])) }, uMark: { value: this.place.water.mark ?? 0.42 },
     };
     const material = surface({ vertex: PLANT_VERTEX, fragment: PLANT_FRAGMENT, uniforms, side: THREE.DoubleSide });
     const bodies = head.lods.map(({ v: [v0, vn], i: [i0, n] }) => ({
@@ -163,12 +167,14 @@ export default class Flora {
       group.add(mesh);
       return { mesh, inst, more, most, n: 0 };
     };
-    const q = this.quality.flora;
-    const nearTo = (tall ? 12 : 3.2 + top * 2.6) * q;
-    const midTo = (tall ? 36 : 11 + top * 17) * q;
+    const q = this.quality.flora * (rule?.reach ?? 1); // reach: how much further a low plant is drawn than its height would allow
+    const far = tall || Boolean(rule?.far); // drawn as a flat picture in the distance
+    const real = rule?.far && rule.size ? top * (rule.size[0] + rule.size[1]) * 0.5 : top; // shrubs that stand in thousands are kept to their real height
+    const nearTo = (tall ? 12 : 3.2 + real * (far ? 1.2 : 2.6)) * q;
+    const midTo = (tall ? 36 : far ? 8 + real * 8 : 11 + real * 17) * q; // eslint-disable-line no-nested-ternary
     const small = (rule?.gap ?? 3) < 3;
     return {
-      id, head, uniforms, bodies, tall, top, tip, nearTo, midTo, wide: head.wide, float: rule?.float ?? false,
+      id, head, uniforms, bodies, tall, far, top, tip, nearTo, midTo, wide: head.wide, float: rule?.float ?? false,
       near: list(bodies[0], tall ? 60 : small ? 420 : 160, material, this.group), // eslint-disable-line no-nested-ternary
       mid: list(bodies[1], tall ? 260 : 1100, material, this.group),
       cast: list(bodies[1], tall ? 160 : 260, material.cast(), this.casters),
@@ -177,8 +183,9 @@ export default class Flora {
 
   /** Takes the flat pictures of every tree from eight sides. */
   bake(renderer) {
-    const trees = this.kinds.filter((k) => k.tall);
+    const trees = this.kinds.filter((k) => k.far);
     this.trees = trees;
+    if (!trees.length) return; // a place under water
     const target = new THREE.WebGLRenderTarget(SHOT * VIEWS, SHOT * trees.length, { count: 2, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, colorSpace: THREE.NoColorSpace });
     target.textures.forEach((t) => { t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 2; }); // eslint-disable-line no-param-reassign
     const camera = new THREE.OrthographicCamera(-1, 1, 1, 0, 0.1, 200);
@@ -228,11 +235,10 @@ export default class Flora {
     const rows = this.trees.length;
     const material = surface({
       side: THREE.DoubleSide,
-      uniforms: { tShot: { value: target.textures[0] }, tBend: { value: target.textures[1] }, uFrom: { value: 36 * this.quality.flora } },
+      uniforms: { tShot: { value: target.textures[0] }, tBend: { value: target.textures[1] }, uTide: { value: this.place.water.mark ?? -1 } },
       vertex: /* glsl */`
         attribute vec4 inst; // where, size of the square
-        attribute vec4 more; // turn, tone, row, unused
-        uniform float uFrom;
+        attribute vec4 more; // turn, tone, row, from which distance on
         varying vec3 vP;
         varying vec4 vS; // picture place, two views
         varying vec4 vM; // tone, blend, share, turn
@@ -247,13 +253,14 @@ export default class Flora {
           float a = (atan(to.x, to.y) - more.x) / 6.2831853 * ${VIEWS}.0;
           float v0 = floor(a);
           vS = vec4(position.x, position.y, mod(v0, ${VIEWS}.0), mod(v0 + 1.0, ${VIEWS}.0));
-          vM = vec4(more.y, a - v0, smoothstep(uFrom - 5.0, uFrom, d), more.x);
+          vM = vec4(more.y, a - v0, clamp((d - more.w) / 5.0 + 1.0, 0.0, 1.0), more.x);
           vRow = more.z;
-          gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0);
-          if (d < uFrom - 5.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+          gl_Position = seenAt(vP);
+          if (d < more.w - 5.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
         }`.replace('void main', 'varying float vRow;\n        void main'),
       fragment: /* glsl */`
         uniform sampler2D tShot, tBend;
+        uniform float uTide;
         varying vec3 vP;
         varying vec4 vS, vM;
         varying float vRow;
@@ -263,7 +270,7 @@ export default class Flora {
           gl_FragColor = vec4(1.0);
           #else
           if (vP.y < uClip || inWay(vP) > dither(gl_FragCoord.xy + 3.0)) discard;
-          float k = dither(gl_FragCoord.xy);
+          float k = 1.0 - dither(gl_FragCoord.xy); // just the dots that the solid plant leaves out
           if (k > vM.z) discard;
           // both nearest pictures, mixed
           vec2 cell = vec2(${VIEWS}.0, ${rows}.0);
@@ -280,6 +287,7 @@ export default class Flora {
           float c0 = cos(vM.w), s0 = sin(vM.w);
           n = vec3(c0 * n.x + s0 * n.z, n.y, -s0 * n.x + c0 * n.z);
           vec3 c = t.rgb * mix(vec3(0.86, 0.90, 0.84), vec3(1.12, 1.08, 1.0), vM.x);
+          c *= mix(vec3(0.42, 0.44, 0.32), vec3(1.0), smoothstep(uTide - 0.40, uTide, vP.y));
           c = shade(c, n, vP, 0.8, 0.1, b.a * 0.85, 0.25, cloudShade(vP.xz) * 0.72);
           gl_FragColor = vec4(veil(c, vP), 1.0);
           #endif
@@ -300,6 +308,7 @@ export default class Flora {
 
   /** Refills the far trees when the eye enters another chunk. */
   far(eye) {
+    if (!this.trees.length) return;
     const [cx, cz] = [Math.floor((eye.x + HALF) / CHUNK), Math.floor((eye.z + HALF) / CHUNK)];
     if (cx === this.at.x && cz === this.at.z) return;
     this.at = { x: cx, z: cz };
@@ -311,11 +320,12 @@ export default class Flora {
       for (let i = -r; i <= r; i += 1) {
         const c = i * i + j * j <= r * r ? this.land.chunkAt(cx + i, cz + j) : null;
         if (c) {
+          const close = Math.max(Math.abs(i), Math.abs(j)) <= r * 0.36; // shrubs are lost to the eye sooner than trees
           this.land.chunks[c.index].forEach((p) => {
             const t = row[p.kind];
-            if (t < 0 || n >= this.most) return;
+            if (t < 0 || n >= this.most || !(close || this.kinds[p.kind].tall)) return;
             a.set([p.x * c.fx + c.ox, p.y, p.z * c.fz + c.oz, this.frames[t] * p.s], n * 4);
-            b.set([p.turn, p.tone, t, 0], n * 4);
+            b.set([p.turn, p.tone, t, this.kinds[p.kind].midTo], n * 4);
             n += 1;
           });
         }
@@ -356,16 +366,16 @@ export default class Flora {
               const k = kinds[p.kind];
               const [x, z] = [p.x * c.fx + c.ox, p.z * c.fz + c.oz];
               const d = Math.hypot(x - eye.x, z - eye.z, k.tall ? 0 : eye.y - p.y);
-              const { turn } = p;
+              const turn = p.faces ? Math.atan2(Math.sin(p.turn) * c.fx, Math.cos(p.turn) * c.fz) : p.turn; // what sits on a trunk looks away from it, also in the mirrored land
               if (seen && d < k.midTo) {
                 let { s } = p;
                 let share = 1;
-                if (k.tall) share = Math.min(1, (k.midTo - d) / 5);
+                if (k.far) share = Math.min(1, (k.midTo - d) / 5);
                 else if (d > k.midTo * 0.75) s *= (k.midTo - d) / (k.midTo * 0.25); // small plants shrink away
                 const at = s === p.s ? p : { ...p, s };
                 put(d < k.nearTo ? k.near : k.mid, x, at, z, turn, share);
               }
-              if (shady && (k.tall || k.top > 0.7) && !k.float && Math.hypot(x - focus.x, z - focus.z) < shadowReach + k.top) put(k.cast, x, p, z, turn, 1);
+              if (shady && (k.tall || k.top > 0.7) && !k.float && (k.tall || !k.far || d < (seen ? k.midTo * 0.8 : 7)) && Math.hypot(x - focus.x, z - focus.z) < shadowReach + k.top) put(k.cast, x, p, z, turn, 1);
             }
           }
         }

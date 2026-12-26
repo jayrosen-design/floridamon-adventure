@@ -16,7 +16,7 @@ const sum = (list) => list.reduce((a, b) => a + b, 0);
 
 /** eats and eaten hold ids for each id, step the row of each. young holds the links "hunter>prey" that are only true for the young of the prey. */
 export default function foodWeb(place, guide) {
-  const rooted = place.plants.map((p) => p.id).filter((id) => guide[id]);
+  const rooted = [...new Set(place.plants.map((p) => p.plant ?? p.id))].filter((id) => guide[id]); // plant: the name in the guide, where a place has its own model of it
   const plants = rooted.filter((id) => !guide[id].eats);
   const animals = [...new Set([...Object.keys(place.fauna), ...place.animals, ...rooted.filter((id) => guide[id].eats)])]; // corals grow like plants, but they are animals
   const heard = [...new Set([...place.chorus.day, ...place.chorus.night])].filter((id) => guide[id] && !animals.includes(id));

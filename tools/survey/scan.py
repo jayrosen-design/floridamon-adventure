@@ -1,8 +1,8 @@
-# scan.py <id> <dataset> <folder> : laser points from the USGS -> name_pts.npz : x,y (web mercator -> UTM 17N), z, class, return no
+# scan.py <id> <dataset> <folder> : laser points from the USGS, or from the full address of a point store such as https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/entwine/geoid18/14653/ -> name_pts.npz : x,y (web mercator -> UTM 17N), z, class, return no
 import sys, json, io, math, urllib.request, concurrent.futures as cf, numpy as np, laspy
 from common import site
 S = site(sys.argv[1]); ds, here = sys.argv[2:4]; name = S.GRID; E0, N0, deg = S.MIDDLE; half = 370 if deg else 256
-B = f'https://s3-us-west-2.amazonaws.com/usgs-lidar-public/{ds}/'
+B = ds if ds.startswith('http') else f'https://s3-us-west-2.amazonaws.com/usgs-lidar-public/{ds}/'
 get = lambda p: urllib.request.urlopen(B + p, timeout=40).read()
 a, f = 6378137.0, 1 / 298.257223563
 e2 = f * (2 - f); n = f / (2 - f); k0 = .9996
@@ -18,6 +18,8 @@ for _ in range(20):
     e, m = utm(lat, lon); lat += (N0 - m) / 110800; lon += (E0 - e) / (111320 * math.cos(math.radians(lat)))
 cx, cy = merc(lat, lon); h = half / math.cos(math.radians(lat)) * 1.02
 ept = json.loads(get('ept.json')); b = ept['bounds']; size = b[3] - b[0]
+web = ept['srs'].get('horizontal') == '3857'  # the stores of NOAA are in UTM already
+if not web: cx, cy, h = E0, N0, half * 1.02
 print(name, 'lat', round(lat, 5), 'lon', round(lon, 5), 'span', ept['span'], 'size', round(size), 'pts', ept['points'], 'srs', ept['srs'].get('horizontal'), ept['srs'].get('vertical'))
 want = max(0, math.ceil(math.log2(size / ept['span'] / 0.55)))
 def inside(d, X, Y): s = size / 2 ** d; x0 = b[0] + X * s; y0 = b[1] + Y * s; return x0 < cx + h and x0 + s > cx - h and y0 < cy + h and y0 + s > cy - h
@@ -38,7 +40,7 @@ def load(k):
     las = laspy.read(io.BytesIO(get(f'ept-data/{k}.laz')))
     x, y = np.asarray(las.x), np.asarray(las.y); m = (abs(x - cx) < h) & (abs(y - cy) < h)
     if not m.any(): return None
-    la, lo = unmerc(x[m], y[m]); e, nn = utm(la, lo)
+    e, nn = utm(*unmerc(x[m], y[m])) if web else (x[m], y[m])
     return np.stack([e - E0, nn - N0, np.asarray(las.z)[m], np.asarray(las.classification)[m], np.asarray(las.return_number)[m]]).astype('f4')
 with cf.ThreadPoolExecutor(16) as ex: P = np.concatenate([r for r in ex.map(load, nodes) if r is not None], axis=1)
 np.savez(f'{here}/{name}_pts.npz', p=P); c, k = np.unique(P[3], return_counts=True)

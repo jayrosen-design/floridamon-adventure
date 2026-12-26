@@ -38,6 +38,17 @@ function gather(rig) {
   return V;
 }
 
+/** Leaves out what hangs on the root alone: the piece of trunk that a climbing bird was modelled on. */
+function bare(V, root) {
+  const keep = [];
+  for (let i = 0; i < V.p.length / 3; i += 1) if (![0, 1, 2, 3].some((k) => V.j[i * 4 + k] === root && V.w[i * 4 + k] > 0.9)) keep.push(i);
+  const to = new Map(keep.map((v, i) => [v, i]));
+  const pick = (list, n) => keep.flatMap((v) => list.slice(v * n, v * n + n));
+  const index = [];
+  for (let i = 0; i < V.index.length; i += 3) { const t = V.index.slice(i, i + 3).map((v) => to.get(v)); if (!t.includes(undefined)) index.push(...t); }
+  return { p: pick(V.p, 3), n: pick(V.n, 3), uv: pick(V.uv, 2), j: pick(V.j, 4), w: pick(V.w, 4), index };
+}
+
 /** The vertices in a pose, for a body whose resting pose hides a part: a bird with its wings folded away. */
 function posed(rig, V, pose) {
   const bones = rig.matrices(pose);
@@ -80,7 +91,7 @@ async function pictures(rig, id, { pic = 512, hero }) {
 async function pack(id) {
   const spec = CAST[id];
   const rig = await Rig.read(spec.made ? path.join(here, `sculpt/out/${id}.glb`) : path.join(floridamon, `public/models/${id}.glb`));
-  const V = gather(rig);
+  const V = spec.bare ? bare(gather(rig), rig.index.root) : gather(rig);
   const ys = V.p.filter((_, i) => i % 3 === 1);
   const [lowest, highest] = [ys.reduce((a, b) => Math.min(a, b)), ys.reduce((a, b) => Math.max(a, b))];
   rig.height = highest - lowest;

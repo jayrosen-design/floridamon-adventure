@@ -48,6 +48,29 @@ function otterBody(rig, p, t, power, dive = 0) {
   });
 }
 
+/** Where the feet of a climbing bird hold the bark, in metres. */
+const grip = (rig) => { const p = rig.pose(); return rig.at(p, 'footL').add(rig.at(p, 'footR')).multiplyScalar(0.5); };
+/** A clip of a bird that was modelled on a piece of trunk: head up, back towards +z, and its feet at the origin, so the game can hang it on any trunk. */
+const clings = (clip, from = 0, to = null, fps = 8) => ({
+  seconds: 8,
+  fps,
+  loop: true,
+  at(rig, t) {
+    const p = rig.sample(clip, from + ((to ?? rig.clips[clip].seconds) - from) * t);
+    p[0].r.copy(rig.rest[0].r);
+    p[0].t.sub(grip(rig));
+    return p;
+  },
+});
+/** Folded wings swung out and spread: out = degrees about the axis that points away from the back, span and chord = how much longer and wider they get. */
+function spread(rig, p, axis, up, span, chord) {
+  ['wingL', 'wingR'].forEach((name) => {
+    const q = Math.sign(rig.at(rig.pose(), name).x);
+    if (axis === 'cling') { rig.turn(p, name, 0, -q * up, 0); rig.turn(p, name, 0, 0, q * 82); } else { rig.turn(p, name, 0, 0, q * up); rig.turn(p, name, 0, -q * 82, 0); }
+    p[rig.index[name]].s.set(chord, axis === 'cling' ? span : 0.7, axis === 'cling' ? 0.7 : span);
+  });
+}
+
 const MOVES = {
   gatorSwim: { seconds: 1.5, fps: 20, loop: true, at(rig, t) { const p = rig.pose(); gatorBody(rig, p, t, 1); return p; } },
   gatorFloat: { seconds: 5, fps: 6, loop: true, at(rig, t) { const p = rig.pose(); gatorBody(rig, p, t, 0.32); [['L', 1], ['R', -1]].forEach(([s, q]) => { rig.turn(p, `fleg${s}`, -36, 0, q * 22); rig.turn(p, `hleg${s}`, -30, 0, q * 18); }); return p; } },
@@ -157,6 +180,35 @@ const MOVES = {
     fps: 90,
     loop: true,
     at(rig, t) { const p = rig.sample('eat', 1.37 + (t % 1) * 0.082); const { body } = rig.index; p[body].t.copy(rig.rest[body].t); rig.turn(p, 'body', 26, 0, 0); rig.turn(p, 'head', -20, 0, 0); return p; },
+  },
+  peckerIdle: { ...clings('idle', 0, null, 8) },
+  peckerEat: { ...clings('eat', 0, null, 14) },
+  /** A small climber in the air, belly down and head forward: a burst of beats. */
+  peckerFly: {
+    seconds: 0.11,
+    fps: 90,
+    loop: true,
+    at(rig, t) {
+      const p = rig.pose();
+      const turned = new Quaternion(0, 0, 1, 0).multiply(new Quaternion(Math.SQRT1_2, 0, 0, Math.SQRT1_2)); // lies down on its belly
+      p[0].r.premultiply(turned);
+      p[0].t.sub(grip(rig).applyQuaternion(turned));
+      spread(rig, p, 'cling', 14 + 44 * sin(TAU * t), 1.35, 2.5);
+      ['legL', 'legR'].forEach((n) => p[rig.index[n]].s.setScalar(0.4));
+      return p;
+    },
+  },
+  /** A quail bursting out of the grass on short round wings. */
+  quailFly: {
+    seconds: 0.08,
+    fps: 100,
+    loop: true,
+    at(rig, t) {
+      const p = rig.pose();
+      spread(rig, p, 'stand', 12 + 46 * sin(TAU * t), 1.25, 2.4);
+      ['legL', 'legR'].forEach((n) => p[rig.index[n]].s.setScalar(0.5));
+      return p;
+    },
   },
   /** A bounding gallop: hind legs push together, the back flexes, the front legs reach and catch. */
   run: {

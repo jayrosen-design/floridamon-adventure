@@ -1,6 +1,6 @@
 // The land: one square of 512 m surveyed at a real place, repeated mirrored so that the world has no edge.
 import * as THREE from 'three';
-import { TALL } from './places/trees.js';
+import { girth, STOUT, TALL } from './places/trees.js';
 import { clamp, noise, random } from './util.js';
 
 export const SIZE = 512;
@@ -74,7 +74,7 @@ export default class Land {
     const c = Math.floor((z + HALF) / CHUNK) * ACROSS + Math.floor((x + HALF) / CHUNK);
     const big = gap > 4;
     this.chunks[c].push({ kind, x, y: float ? 0.004 : this.height(x, z) - (big ? 0.12 : 0.03) * s, z, s, turn, tone, float });
-    if (big) this.solids[c].push([x, z, 0.32 * Math.min(s, 1.2)]);
+    if (big) this.solids[c].push([x, z, (STOUT[this.place.plants[kind].id] ?? 0.32) * Math.min(s, 1.2)]);
   }
 
   plant() {
@@ -100,15 +100,31 @@ export default class Land {
           const x = (i + 0.1 + rnd() * 0.8) * p.gap - HALF;
           const z = (j + 0.1 + rnd() * 0.8) * p.gap - HALF;
           const roll = rnd();
-          const [s, turn, tone] = [rnd.range(...p.size), rnd() * 6.2832, rnd()];
+          const [grown, any, t] = [rnd(), p.turn ? rnd.range(...p.turn) : rnd() * 6.2832, rnd()];
+          const turn = p.flow ? p.flow(x, z) + (any - 3.1416) * 0.12 : any; // leaves in a river lie with the current and end at the surface
+          const tone = p.dead?.(x, z) > t ? 2 + t : t; // over 2: a dead coral, overgrown
           if (Math.abs(x) < HALF - 1 && Math.abs(z) < HALF - 1) {
             const h = this.height(x, z);
             const cell = Math.floor(z + HALF) * SIZE + Math.floor(x + HALF);
+            const [lo, hi] = Array.isArray(p.size) ? p.size : p.size(h); // some grow taller on higher ground
+            const s = lo + (hi - lo) * grown;
             const bare = this.cover[cell * 4 + 2] > 200 && h < 0.9 && !p.float; // paths stay clear
-            if (!bare && roll < p.at(x, z, h, this.noise, this.veg[cell] / 10, this.mat[cell] / 255) && !(taken[cell] && !p.float)) { this.put(kind, x, z, s, turn, tone, Boolean(p.float), p.gap); taken[cell] = 1; }
+            if (!bare && roll < p.at(x, z, h, this.noise, this.veg[cell] / 10, this.mat[cell] / 255) && !(taken[cell] && !p.float)) { this.put(kind, x, z, p.flow ? Math.min(s, 0.12 - h * 1.1) : s, turn, tone, Boolean(p.float), p.gap); taken[cell] = 1; }
           }
         }
       }
+    });
+    // on: airplants and orchids that sit on trunks, { tree: how many on each }. high: between these heights. grip: where the model holds the bark (up, out).
+    place.plants.forEach((p, kind) => {
+      if (!p.on) return;
+      this.chunks.forEach((list) => list.filter((t) => p.on[place.plants[t.kind].id]).forEach((t) => {
+        const { id } = place.plants[t.kind];
+        for (let n = Math.floor(p.on[id] + rnd()); n > 0; n -= 1) {
+          const [a, s, y] = [rnd() * 6.2832, rnd.range(...p.size), rnd.range(...p.high)];
+          const out = girth(id, y / t.s) * t.s - p.grip[1] * s;
+          list.push({ kind, x: t.x + Math.sin(a) * out, y: t.y + y - p.grip[0] * s, z: t.z + Math.cos(a) * out, s, turn: a, tone: rnd(), float: false, faces: true });
+        }
+      }));
     });
   }
 
