@@ -14,8 +14,10 @@ const to = path.join(here, '../game/data');
 
 const all = Object.fromEntries(['animals', 'flora'].flatMap((f) => JSON.parse(readFileSync(path.join(from, `data/${f}.json`), 'utf8'))).map((a) => [a.id, a]));
 const HEARD = Object.values(PLACES).flatMap(({ chorus: { day, night } }) => [...day, ...night]); // some are heard but not seen
-const GROWN = Object.values(PLACES).flatMap((p) => p.plants.map((q) => q.id)).filter((id) => all[id]); // trees and grasses, at the foot of the food web. Those that Floridamon does not know have no entry.
-const ids = [...new Set([...Object.values(FAUNA).flatMap((f) => Object.keys(f)), ...Object.values(PLACES).flatMap((p) => p.animals), ...HEARD, ...FLOWERS, ...GROWN])].sort();
+const ids = [...new Set([...Object.values(FAUNA).flatMap((f) => Object.keys(f)), ...Object.values(PLACES).flatMap((p) => [...p.animals, p.lesson[2]].filter(Boolean)), ...HEARD, ...FLOWERS])].sort();
+const grown = Object.values(PLACES).flatMap((p) => p.plants.map((q) => q.id)); // trees and grasses, at the foot of the food web. Those that Floridamon does not know have no entry.
+ids.push(...new Set(grown.filter((id) => all[id] && !ids.includes(id))));
+ids.sort();
 const FOOD = /^(Eats|Feeds|Feasts|Grazes|Drinks|Browses|Nibbles|Chews|Takes both nectar|Bites off|Buries the acorns|Looks for its acorns)|(caterpillars|mostly|to|beds and) (eat|feeds?) (on )?(the|its)|get the seeds/; // sentences in Floridamon that tell of a meal, not of a nest or a hiding place
 const guide = {};
 let bytes = 0;
