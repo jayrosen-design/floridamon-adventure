@@ -21,10 +21,10 @@ def build(id):
     g = np.load(HERE / f'{S.GRID}_grid.npz'); D, top, A = g['D'], g['top'].copy(), g['A'].astype('f4')
     ndvi = (A[..., 3] - A[..., 0]) / (A[..., 3] + A[..., 0] + 1); lum = A[..., :3].mean(-1)
     H = D - level; low = nd.gaussian_filter(top, 1.0); keep = near(walks, 5)
-    made = {'mat': np.zeros((N, N), 'f4'), **S.shape(SimpleNamespace(D=D, A=A, H=H, top=top, low=low, ndvi=ndvi, lum=lum, keep=keep, level=level, here=HERE, grid=g))}
+    made = {'mat': np.zeros((N, N), 'f4'), 'roof': 1, **S.shape(SimpleNamespace(D=D, A=A, H=H, top=top, low=low, ndvi=ndvi, lum=lum, keep=keep, level=level, here=HERE, grid=g))}
     H, top, tall, short, bare, mat, keep = (made[k] for k in ('H', 'top', 'tall', 'short', 'bare', 'mat', 'keep'))
     top[keep] = 0
-    shade = smooth(2.2, 5.5, nd.gaussian_filter(top, 1.6))
+    shade = smooth(2.2, 5.5, nd.gaussian_filter(top, 1.6)) * made['roof']  # roof: how much light the crowns of a site keep out
     # the top of every tree and tall shrub
     T = nd.gaussian_filter(top, .55); peaks = []
     for r, lo, hi in ((2, 1.7, 4.5), (3, 4.5, 9), (5, 9, 60)):

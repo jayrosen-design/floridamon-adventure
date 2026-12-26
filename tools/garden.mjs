@@ -30,5 +30,15 @@ export const GARDEN = {
   beach_sunflower: { near: 1690, mid: 390, stems: 0.6 },
   prickly_pear: { near: 2470, mid: 546, stems: 0.6 },
   smooth_cordgrass: { near: 800, mid: 200 },
+  longleaf_pine: { near: 8000, mid: 1700 },
+  cavity_pine: { near: 8000, mid: 1700 },
+  longleaf_seedling: { near: 590, mid: 200 },
+  titi: { near: 3400, mid: 900 },
+  wiregrass: { near: 1300, mid: 300, stems: 0.6 },
+  yellow_pitcher_plant: { near: 2400, mid: 420 },
+  white_topped_pitcher_plant: { near: 2400, mid: 420 },
+  hatpins: { near: 900, mid: 240, stems: 0.6 },
+  meadow_beauty: { near: 1300, mid: 260, stems: 0.6 },
+  orange_milkwort: { near: 900, mid: 200, stems: 0.6 },
 };
 export default GARDEN;
