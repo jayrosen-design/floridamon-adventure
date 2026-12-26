@@ -142,6 +142,7 @@ function hang(p, dt, push, input) {
   const { life, perch: f } = p;
   const [cold, laying] = [p.warm < 1, p.state === 'lay'];
   p.shiver = Math.max(0, (p.shiver ?? 0) - dt);
+  p.grip = Math.max(0, (p.grip ?? 0) - dt);
   if (cold && input.held.main && p.state === 'free') p.shiver = 0.25;
   if (cold) p.warm = Math.min(1, p.warm + dt * (p.shiver > 0 ? 0.17 : 0.022)); // in the sun it would get there by itself, but late
   if (laying && p.t > LAY) { p.laid += 1; p.used.add(f.key); p.state = 'free'; p.host = null; p.on('laid', f); letGo(p); return; }
@@ -153,6 +154,7 @@ function hang(p, dt, push, input) {
   if (p.state === 'sleep' && p.clip !== 'perch') { p.clip = 'perch'; p.mix = 0; }
   life.play(p, p.shiver > 0 ? 'shiver' : 'perch');
   life.advance(p, dt / life.length(p, p.clip));
+  if (p.grip > 0) return; // the stick is still down from the flight here
   if ((push < 0.35 && !(laying && input.took('second'))) || (p.state !== 'free' && !laying)) return;
   if (cold) { p.on('cold'); return; }
   if (laying && p.t < 0.6) return; // the stick is still down from the way here
@@ -242,7 +244,7 @@ function hover(p, dt, way, push, input) {
 // ---- the buttons ----
 function press(p, input) {
   const { life } = p;
-  if (p.air && input.took('extra') && p.stem) { Object.assign(p, { perch: p.stem, air: false, state: 'free' }); p.on('settle'); }
+  if (p.air && input.took('extra') && p.stem) { Object.assign(p, { perch: p.stem, air: false, state: 'free', grip: 1.5 }); p.on('settle'); }
   if (input.took('second')) {
     if (p.warm < 1) p.on('cold');
     else if (p.rest < 0.08 || p.rain > 0.6) p.on(p.rain > 0.6 ? 'wet' : 'spent');

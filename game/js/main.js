@@ -241,7 +241,7 @@ function human(what, data) {
     if (data.bad) ui.hint(data.say, data); else if (!once.has(data.say)) { tell(data.say, data.say, data); if (data.good) sound.chime(2); }
   } else if (what === 'hear') sound.burst({ ...data, loud: data.loud * (1 - clamp(Math.hypot(data.x - player.x, data.z - player.z) / data.reach)) ** 1.5, pan: near(data).pan });
   else if (what === 'harm') { if (player.grace <= 0) player.lose(data); } else if (what === 'bubbles') for (let i = 0; i < 6; i += 1) effects.add('drop', data.x + Math.random() * 0.2, data.y + i * 0.07, data.z + Math.random() * 0.2, { size: 0.03 + Math.random() * 0.03, vy: 0.9, fall: 0, life: 2.4 });
-  else if (what === 'people') ui.hint(player.hero.flits ? 'Shots far off. The birds take flight.' : 'Shots far off. Hide or get away!', { bad: true, long: 6000 });
+  else if (what === 'people') ui.hint(player.hero.flits ? 'Shots far off. The birds take flight.' : player.hero.flies ? 'Shots! Fly away from the mark, or land and keep still.' : 'Shots! Stop and keep still until it is quiet.', { bad: true, long: 6000 }); // eslint-disable-line no-nested-ternary
   else if (what === 'boat') ui.hint('A motor boat! Keep swimming: under water you are safer.', { bad: true, long: 5000 });
   else if (what === 'motor') sound.burst({ type: 'lowpass', from: 210, to: 170, q: 1.4, long: 0.34, loud: 0.55 * (1 - clamp(data / 75)) ** 1.5, attack: 0.06 });
   else if (what === 'wake' && data.soft) ring(data.x, data.z, 0.7, -0.02); else if (what === 'wake') { ring(data.x, data.z, 1.1, -0.06); effects.splash(data.x, 0, data.z, 0.8, 4); }
@@ -501,7 +501,7 @@ function onScreen(at, high, edge = 46) {
 function buttons() {
   const { player: p, story } = g;
   const { hero } = p;
-  const wants = story.goal?.kind === 'mate' && Boolean(story.mate) && !story.mate.follow;
+  const wants = story.goal?.kind === 'mate' && Boolean(story.mate) && !story.mate.follow && Math.hypot(story.mate.x - p.x, story.mate.z - p.z) < (hero.mate.heard ?? 1e9);
   const set = { main: [...hero.main, { off: p.air || Boolean(p.perch) }], extra: ['call', 'Call', { want: wants, hidden: p.air }] };
   if (hero.low) set.second = p.swims ? [p.under ? 'rise' : 'dive', p.under ? 'Rise' : 'Dive'] : ['run', 'Run'];
   else if (hero.flies) set.second = ['fly', p.air ? 'Climb' : 'Fly'];

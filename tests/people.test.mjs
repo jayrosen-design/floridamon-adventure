@@ -83,3 +83,21 @@ test('a car is announced long before it comes, brakes in daylight, and wounds on
     else { assert.equal(count(w, 'harm'), 1); assert.ok(first(w, 'harm') - warned > 4, `only ${first(w, 'harm') - warned} s to leave the road`); }
   }
 });
+
+test('shots are rare, and whoever keeps still is not hit', async () => {
+  let [shots, all] = [0, 0];
+  for (let seed = 1; seed <= 12; seed += 1) {
+    const w = await day('everglades', 'marsh_rabbit', seed); // eslint-disable-line no-await-in-loop
+    const { people, p, life } = w;
+    for (let i = 0; i < 4; i += 1) { people.shots = null; people.disturb(p, life, 12); all += 1; if (people.shots) shots += 1; }
+  }
+  assert.equal(all, 48);
+  assert.ok(shots >= 8 && shots <= 16, `${shots} of ${all}`);
+  const w = await day('everglades', 'marsh_rabbit');
+  w.people.turn = 1;
+  w.people.disturb(w.p, w.life, 12);
+  w.life.all.length = 0;
+  w.life.stock = () => {};
+  stay(w, 40);
+  assert.equal(count(w, 'near'), 0);
+});

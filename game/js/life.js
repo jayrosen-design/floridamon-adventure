@@ -157,7 +157,7 @@ export default class Life {
     if (c.state === 'sleep') { c.state = 'idle'; c.t = rnd.range(0, 4); }
     c.food = Math.max(0, c.food - 0.0016);
     if (c.state === 'hunt') { this.chase(c, player); return; }
-    if (c.food < 0.62 && s.eats.size && !c.air) { const prey = this.seek(c, player); if (prey) { c.state = 'hunt'; c.prey = prey; c.t = rnd.range(7, 14); return; } }
+    if (c.food < 0.62 && s.eats.size && !c.air) { const prey = this.seek(c, player); if (prey) { c.state = 'hunt'; c.prey = prey; c.t = rnd.range(7, 14); c.aims = this.time + (prey.hurt ? 1.3 : 0); return; } }
     if (c.t > 0) return;
     this.choose(c);
   }
@@ -219,8 +219,8 @@ export default class Life {
     if (!prey?.alive || c.t <= 0 || (prey === player && player.seen < 0.22) || !this.canReach(c, prey)) { c.state = 'idle'; c.prey = null; c.t = 1 + this.rnd() * 2; return; }
     const reach = s.reach * c.size + (prey.reachable ?? prey.size * 0.12);
     const d = Math.hypot(prey.x - c.x, prey.z - c.z);
-    c.goal = { x: prey.x, z: prey.z };
-    if (d < reach && Math.abs(prey.y - c.y) < this.tall(c)) this.strike(c, prey);
+    c.goal = this.time < c.aims ? null : { x: prey.x, z: prey.z }; // first it fixes its eyes on the player: time to see it, and to move
+    if (c.goal && d < reach && Math.abs(prey.y - c.y) < this.tall(c)) this.strike(c, prey);
   }
 
   /** How far up a hunter can bite: a frog cannot pull a butterfly from the tree tops. */

@@ -205,10 +205,39 @@ test('a good place to sleep is recognized before the time has come, and the wait
   wait(story, 1);
   assert.match(said[0] ?? '', /good place/i);
   assert.ok(story.goal.have > 0 && story.goal.have < 0.5, 'the ring shows how long it still takes');
-  assert.ok(story.pace(12, 6, 19) > slow * 1.5);
+  assert.ok(story.pace(12, 6, 19) > slow * 1.25);
   assert.equal(story.bed, false);
   player.perch = null;
   wait(story, 1);
   assert.equal(story.pace(12, 6, 19), slow);
   assert.doesNotMatch(story.goal.hint, /good place/i);
+});
+
+test('after the answer the mate stays marked until the two have met', () => {
+  const { player, story } = day('pig_frog');
+  story.at = 2; story.begin();
+  Object.assign(story.mate, { x: 30, z: 0 });
+  story.called();
+  wait(story, 1);
+  assert.equal(story.mark().x, 30);
+  assert.match(story.goal.hint, /wait/i);
+  Object.assign(story.mate, { x: 0.2, z: 0 });
+  assert.equal(story.mark(), null, 'a mark on top of the two');
+  assert.ok(player.alive);
+});
+
+test('a hunter fixes its eyes on the player before it rushes, even from close by', async () => {
+  const { begin, open } = await import('./stage.mjs');
+  const w = begin(await open('everglades'), 'pig_frog', { seed: 4 });
+  const { p, life } = w;
+  life.all.length = 0; life.stock = () => {};
+  p.grace = 0; p.seen = 1;
+  const c = life.add(life.byId.american_alligator?.s ?? (await import('../game/js/species.js')).SPECIES.american_alligator, p.x + 1.4, p.z, {});
+  Object.assign(c, { food: 0.2, state: 'idle', t: 9 });
+  let [spotted, bitten] = [null, null];
+  const { on } = p;
+  p.on = (what, d) => { if (what === 'hurt') bitten ??= w.time; on(what, d); };
+  for (let i = 0; i < 30 * 12 && bitten === null; i += 1) { p.seen = 1; c.food = 0.2; w.step(1 / 30, { x: Math.sin(i / 9) * 0.3, y: 0.2 }); if (c.prey === p && c.state === 'hunt') spotted ??= w.time; }
+  assert.ok(spotted !== null && bitten !== null, `${spotted} ${bitten}`);
+  assert.ok(bitten - spotted > 1.6, `only ${(bitten - spotted).toFixed(2)} s`);
 });

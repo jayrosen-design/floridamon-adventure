@@ -16,5 +16,5 @@ export default {
     mate('Find your mate and call', 'Fly to the mark. Pairs greet each other near the nest.'),
     bed('Roost in a tree', 'When it gets dark, land on a tree top.'),
   ],
-  buttons: (p, { goal, spot }) => ({ second: ['fly', p.air ? 'Climb' : 'Fly', { want: goal?.kind === 'high' && (!p.air || p.y < (spot?.y ?? 0) + 0.5) }] }),
+  buttons: (p, { goal, spot, mate: m }) => ({ second: ['fly', p.air ? 'Climb' : 'Fly', { want: (goal?.kind === 'high' && (!p.air || p.y < (spot?.y ?? 0) + 0.5)) || (Boolean(m) && !m.follow && !p.air && Math.hypot(m.x - p.x, m.z - p.z) > 14) }] }),
 };

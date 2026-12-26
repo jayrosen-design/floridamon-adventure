@@ -56,6 +56,7 @@ export default class Story {
     mate.follow = player;
     mate.gap = hero.mate.gap;
     mate.answer = 2.2;
+    goal.hint = 'They heard you and are on the way. Wait for them, or go to the mark.';
   }
 
   /** Can the animal lie down here now? */
@@ -83,7 +84,7 @@ export default class Story {
     if (goal.kind === 'bed') this.wait(goal);
     // whoever gets no further is told again what to do
     this.idle += dt;
-    if (goal.have > this.sign || this.good || mate?.follow) Object.assign(this, { idle: 0, say: 25 });
+    if (goal.have > this.sign || this.good) Object.assign(this, { idle: 0, say: 25 });
     this.sign = goal.kind === 'bed' ? 1 : goal.have;
     if (this.idle > this.say) { this.say += 25; this.on('goal', goal); }
     if (mate) {
@@ -147,7 +148,7 @@ export default class Story {
     const { mate, player, hero, life } = this;
     const hungry = player.food < 0.2 && !(this.goal?.kind === 'bed' && within(hero.bed, life.hour)) && !(hero.sea && player.h > -0.4);
     const goal = hungry ? { kind: 'eat' } : this.goal;
-    if (mate && !hungry) return mate.follow ? null : { x: mate.x, y: mate.y + hero.look + 0.4, z: mate.z };
+    if (mate && !hungry) return mate.follow && Math.hypot(mate.x - player.x, mate.z - player.z) < mate.gap * 2 ? null : { x: mate.x, y: mate.y + hero.look + 0.4, z: mate.z };
     const own = hero.goals?.[goal?.kind]?.mark;
     if (own) return own(this);
     if (goal?.kind === 'eat') {
@@ -166,7 +167,7 @@ export default class Story {
   /** Game hours for each real second. Slow at dawn and dusk, quick once only the wait for bed is left. */
   pace(hour, rise, fall) {
     const edge = Math.min(Math.abs(hour - rise), Math.abs(hour - fall));
-    const wait = this.goal?.kind === 'bed' && !within(this.hero.bed, hour) ? (this.good ? 6 : 3.4) : 1; // eslint-disable-line no-nested-ternary
+    const wait = this.goal?.kind === 'bed' && !within(this.hero.bed, hour) ? (this.good ? 4.5 : 3.4) : 1; // eslint-disable-line no-nested-ternary
     return (1 / 27) * (0.55 + 0.45 * clamp(edge / 1.4)) * wait;
   }
 }

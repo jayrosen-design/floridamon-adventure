@@ -343,7 +343,7 @@ const icons = {
 function buttons(p) {
   let word = ['talons', 'Dive', { off: !p.air || p.y < 3.5 || p.state !== 'free', want: Boolean(p.target) && p.focus > 0.85 }];
   if (p.branch) word = ['twig', 'Grab', { want: true }]; else if (p.seat) word = ['perch', 'Land', { off: Boolean(p.down) }]; else if ((p.fish || p.stick) && p.air) word = ['open', 'Drop', { off: !p.thief || p.stick || p.state !== 'free' }]; else if (p.fish) word = p.perch?.nest && p.task !== 'eat' ? ['feed', 'Feed', { want: p.state === 'free' }] : ['bite', 'Eat', { want: p.state === 'free' }]; // eslint-disable-line no-nested-ternary
-  const second = { dive: ['rise', 'Pull up'], wet: ['fly', 'Beat'] }[p.state] ?? (p.air ? ['fly', p.push > 0.25 ? 'Climb' : 'Hover'] : ['fly', 'Fly', { want: !p.fish && p.task !== 'bed' }]);
+  const second = { dive: ['rise', 'Pull up'], wet: ['fly', 'Beat'] }[p.state] ?? (p.air ? ['fly', p.push > 0.25 ? 'Climb' : 'Hover', { want: Boolean(p.fish || p.stick) && near(p, p.home) < 45 && p.y < p.rim.y - 1 }] : ['fly', 'Fly', { want: !p.fish && p.task !== 'bed' }]);
   return { main: word, second, ready: p.air && p.state === 'free' ? clamp(p.focus ?? 0) : 0 };
 }
 
