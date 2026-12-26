@@ -44,7 +44,7 @@ export const CAST = {
   white_tailed_deer: { near: 3400, far: 700, clips: runner() },
   florida_panther: { near: 3400, far: 700, clips: runner() },
   raccoon: { near: 2800, far: 560, clips: runner() },
-  marsh_rabbit: { near: 2200, far: 420, pic: 256, clips: runner() },
+  marsh_rabbit: { hero: true, near: 2200, far: 420, pic: 256, clips: [...usual(6, 8), ['walk', 'walk', 0, null, 20], ['run', 'rabbitBound'], ['swim', 'rabbitSwim'], ['float', 'rabbitSunk'], ['listen', 'rabbitListen'], ['flat', 'rabbitFlat'], ['nibble', 'eat', 0.55, 1.75, 24], ['pluck', 'rabbitPluck']] },
   american_bison: { near: 3600, far: 760, clips: usual(6, 8) },
   florida_cracker_horse: { near: 3600, far: 760, clips: usual(6, 8) },
 
@@ -132,6 +132,7 @@ export const CAST = {
   gray_fox: { near: 2800, far: 560, clips: runner() },
   shermans_fox_squirrel: { near: 2200, far: 420, pic: 256, clips: usual(6, 8) },
   eastern_diamondback_rattlesnake: { near: 2400, far: 500, clips: usual(6, 8) },
+  burmese_python: { near: 3000, far: 700, clips: usual(4, 8) },
   american_crocodile: { near: 3800, far: 760, clips: [...usual(), ['swim', 'gatorSwim'], ['bite', 'gatorBite'], ['float', 'gatorFloat']] },
   smalltooth_sawfish: { near: 2800, far: 560, clips: fish },
   common_snook: { near: 1500, far: 280, pic: 256, clips: fish },

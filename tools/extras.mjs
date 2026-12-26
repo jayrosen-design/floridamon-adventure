@@ -17,6 +17,7 @@ const HEARD = Object.values(PLACES).flatMap(({ chorus: { day, night } }) => [...
 const ids = [...new Set([...Object.values(FAUNA).flatMap((f) => Object.keys(f)), ...Object.values(PLACES).flatMap((p) => [...p.animals, p.lesson[2]].filter(Boolean)), ...HEARD, ...FLOWERS])].sort();
 const grown = Object.values(PLACES).flatMap((p) => p.plants.map((q) => q.plant ?? q.id)); // trees and grasses, at the foot of the food web. Those that Floridamon does not know have no entry.
 ids.push(...new Set(grown.filter((id) => all[id] && !ids.includes(id))));
+ids.push('burmese_python'); // hunts the marsh rabbit you play in the Everglades, and stands in no place's own list
 ids.sort();
 const FOOD = /^(Eats|Feeds|Feasts|Grazes|Drinks|Browses|Nibbles|Chews|Takes both nectar|Bites off|Buries the acorns|Looks for its acorns)|(caterpillars|mostly|to|beds and) (eat|feeds?) (on )?(the|its)|get the seeds/; // sentences in Floridamon that tell of a meal, not of a nest or a hiding place
 const guide = {};

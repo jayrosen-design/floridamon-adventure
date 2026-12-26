@@ -61,7 +61,7 @@ export const SPECIES = {
   white_tailed_deer: beast({ zone: [-0.24, 9], like: [0.1, 1.4], group: 3, eats: [], grazes: true, run: 9, sight: 19, size: [0.75, 0.95] }),
   florida_panther: beast({ like: [0.2, 2], walk: 1.0, run: 9.5, sight: 26, eats: ['white_tailed_deer', 'raccoon', 'marsh_rabbit', 'american_alligator_young'], day: [17, 9], reach: 1.4, far: 110 }),
   raccoon: beast({ zone: [-0.14, 9], like: [0.0, 1.2], walk: 0.55, run: 4, eats: ['everglades_crayfish', 'eastern_lubber', 'atlantic_ghost_crab', 'sand_fiddler_crab', 'florida_apple_snail', ...FROGS], day: [16, 9], far: 60, sight: 11, feed: 0.7, reach: 0.6 }),
-  marsh_rabbit: beast({ zone: [-0.12, 3], like: [0.02, 0.8], walk: 0.5, run: 5, eats: [], grazes: true, far: 46, sight: 9, feed: 0.55 }),
+  marsh_rabbit: beast({ wet: true, zone: [-1.8, 3], like: [0.02, 0.8], walk: 0.5, run: 5, swim: 0.6, dart: 1.6, eats: [], grazes: true, far: 46, sight: 9, feed: 0.55 }),
   north_american_river_otter: beast({ wet: true, zone: [-3, 0.7], like: [-1.6, 0.1], walk: 0.8, run: 3.5, swim: 1.3, dart: 3.2, eats: ['bluegill', 'florida_bass', 'everglades_crayfish', 'striped_mullet', 'florida_softshell_turtle', ...FROGS], strike: 'bite', bite: [0.1, 0.4], group: 2, far: 60, sight: 10, feed: 0.7, reach: 0.6 }),
   american_bison: beast({ zone: [-0.1, 9], like: [0.15, 1.2], group: 6, walk: 0.55, run: 5, eats: [], grazes: true, sight: 12, far: 130, feed: 1, fearless: true }),
   florida_cracker_horse: beast({ zone: [-0.1, 9], like: [0.15, 1.2], group: 4, walk: 0.8, run: 7, eats: [], grazes: true, sight: 18, far: 130, feed: 1, fearless: true }),
@@ -144,6 +144,8 @@ export const SPECIES = {
   gray_fox: beast({ zone: [0.02, 9], like: [0.3, 9], walk: 0.8, run: 7.5, sight: 14, far: 80, eats: ['marsh_rabbit', 'northern_bobwhite', 'eastern_lubber'], day: [18, 8.5], reach: 0.6, bite: [0.1, 0.4], feed: 0.7 }),
   shermans_fox_squirrel: beast({ zone: [0.12, 9], like: [0.4, 9], walk: 0.6, run: 5, sight: 8, far: 50, feed: 0.45, eats: [], grazes: true, day: [6.5, 19.3] }),
   eastern_diamondback_rattlesnake: { kind: 'walk', zone: [0.1, 9], like: [0.3, 9], walk: 0.1, run: 0.9, sight: 5, far: 50, feed: 0.6, reach: 0.5, eats: ['marsh_rabbit', 'shermans_fox_squirrel'], fearless: true, day: [7, 21] },
+  // from Asia, let loose by people; the marsh rabbit you play in the Everglades brings it in (heroes/marsh_rabbit.js)
+  burmese_python: { kind: 'walk', wet: true, zone: [-1.2, 2], like: [-0.2, 0.4], walk: 0.1, run: 1.7, swim: 0.35, dart: 1.6, sight: 5, far: 44, feed: 1, reach: 0.7, eats: ['marsh_rabbit', 'raccoon', 'white_ibis', 'great_egret'], fearless: true, day: [17, 9] },
   // the Ten Thousand Islands
   american_crocodile: { kind: 'walk', wet: true, zone: [-9, 0.9], like: [-1.7, 0.3], walk: 0.4, run: 2.4, swim: 0.7, dart: 3.1, sight: 11, far: 90, feed: 1, reach: 1.5, eats: ['striped_mullet', 'common_snook', 'sheepshead', 'blue_crab', 'raccoon', 'north_american_river_otter', 'double_crested_cormorant', 'brown_pelican', 'green_heron', ...WADERS], strike: 'bite', size: [0.62, 0.95], fearless: true },
   smalltooth_sawfish: fish({ bed: true, zone: [-9, -0.5], like: [-1.3, -0.5], walk: 0.4, run: 3, sight: 3.5, far: 60, feed: 0.9, eats: ['eastern_mosquitofish', 'striped_mullet'], reach: 0.4, size: [0.3, 0.5] }), // young ones: the mangroves are their nursery
@@ -184,6 +186,7 @@ const ALSO = [
   ['north_american_river_otter', 'blue_crab', 'sheepshead'],
   ['osprey', 'sheepshead', 'common_snook'],
   ['bull_shark', 'common_snook', 'smalltooth_sawfish'],
+  ['barred_owl', 'marsh_rabbit'],
 ];
 /** Kinds named above that live by a way of their own as well. */
 SPECIES.gopher_tortoise.way = burrow;
