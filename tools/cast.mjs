@@ -57,7 +57,7 @@ export const CAST = {
   spotted_seatrout: { near: 1500, far: 280, pic: 256, clips: fish },
   bull_shark: { near: 2600, far: 520, clips: [...fish, ['bite', 'sharkBite']] },
   florida_manatee: { near: 2600, far: 520, clips: fish },
-  loggerhead_sea_turtle: { near: 2800, far: 560, clips: fish },
+  loggerhead_sea_turtle: { hero: true, near: 2800, far: 560, clips: [...fish, ['crush', 'turtleCrush'], ['stroke', 'turtleStroke'], ['glide', 'turtleGlide'], ['rest', 'turtleRest'], ['breath', 'turtleBreath'], ['crawl', 'turtleCrawl'], ['sweep', 'turtleSweep'], ['dig', 'turtleDig'], ['lay', 'turtleLay']] },
   green_sea_turtle: { near: 2800, far: 560, clips: usual(8, 8) },
   hawksbill_sea_turtle: { near: 2600, far: 520, clips: usual(8, 8) },
   nurse_shark: { near: 2400, far: 480, clips: fish },
