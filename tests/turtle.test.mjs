@@ -109,6 +109,10 @@ test('it scrubs its shell and sleeps only under a ledge', () => {
   w.press('main');
   w.run(1.5);
   assert.ok(w.told.includes('scrub'));
+  w.press('main');
+  w.run(0.2);
+  w.put(s.x + 12, s.z); // a current carried it out from under the rock
+  w.run(1);
 });
 
 test('by day the beach is closed to it, at night it can crawl up', () => {

@@ -71,7 +71,7 @@ function swim(p, dt, way, push) {
     if (y === top) { p.x -= Math.sin(s.yaw) * 2.6 * dt; p.z -= Math.cos(s.yaw) * 2.6 * dt; } // out from under it first
     y = Math.min(y, s.y - 0.24);
   } else if (s) y = Math.max(y, s.y + 0.7);
-  if (p.state === 'scrub') y = s.y - 0.2;
+  if (p.state === 'scrub' && s) y = s.y - 0.2;
   if (caught) y = clamp(p.y, floor, sea - 0.6);
   const quick = p.beat > 0 ? 1.7 : 1;
   p.vy = damp(p.vy, clamp((y - p.y) * 2, -1.05 * quick, 1.35 * quick), 3, dt);
