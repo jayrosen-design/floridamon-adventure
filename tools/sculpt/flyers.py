@@ -26,6 +26,8 @@ BIRDS = {
     # birds of the swamp forest. skull: size of the head, round: how long it is, fan: length of the tail, bars: colour of the bands across flight feathers and tail, crest: colour of a crest that points back
     'barred_owl': dict(span=1.08, trunk=.25, fat=.074, neck='tucked', broad=1.14, bill=(.020, .0062, .012, '#dcae3a'), legs=0, leg='#b9a68a', skull=.056, round=1.05, fan=.19, head='#bba88c', cap='#7d674e', nape='#b3a084', back='#7a634a', top='#7f684e',
                        flight='#6a543e', under='#d9cbb2', belly='#e6dac4', chest='#d8c9ae', thigh='#e6dac4', bars='#e2d3b8', beat=3.0, amp=30, eye='#1c120c', tail='#6a543e'),
+    'great_horned_owl': dict(span=1.24, trunk=.29, fat=.088, neck='tucked', broad=1.14, bill=(.024, .0074, .014, '#2f2d2b'), legs=0, leg='#cdb99a', skull=.064, round=1.05, fan=.21, head='#a2744c', cap='#5a4634', nape='#6e5844', back='#574534', top='#625040',
+                             flight='#54412f', under='#cbb795', belly='#cdb894', chest='#b89b75', thigh='#d6c5a8', bars='#a68e6f', beat=2.9, amp=30, eye='#f0bf2c', tail='#5b4735', ears='#3f3024'),
     'red_shouldered_hawk': dict(span=1.02, trunk=.26, fat=.060, neck=.030, broad=.98, bill=(.020, .0060, .010, '#2d2b2a'), legs=0, leg='#e0b53a', skull=.029, round=1.3, fan=.20, head='#8d6b50', cap='#7a5a42', nape='#9a7252', back='#5c4738', top='#66503f',
                                 flight='#2e2622', under='#dfa37c', belly='#dda27c', chest='#cd8459', thigh='#e0ac88', shoulder='#b4552f', bars='#efe9dd', beat=3.4, amp=30, eye='#3a2415', tail='#2a2320'),
     'pileated_woodpecker': dict(span=.72, trunk=.22, fat=.042, neck=.070, broad=.98, bill=(.050, .0052, 0, '#6c6a66'), legs=0, leg='#55534f', skull=.021, round=1.3, fan=.15, head='#f1eee6', cap='#cf2a1c', nape='#1a1a1d', back='#17171a', top='#19191c',
@@ -184,11 +186,15 @@ def make(id):
         c.rough[:] = .38
     m.paint = bill_paint
     for q, _ in both():
-        if id == 'barred_owl':  # both eyes look ahead
+        if id in ('barred_owl', 'great_horned_owl'):  # both eyes look ahead
             a.eye((q * hr * .40, hc[1] + hr * .12, hc[2] + hr * .86), hr * .19, (q * .25, 0, 1), iris=b['eye'], pupil_size=.6)
         else:
             a.eye((q * hr * .78, hc[1] + hr * .22, hc[2] + hr * .62), hr * .24, (q, .05, .35), iris=b['eye'], pupil_size=.5)
 
+    if 'ears' in b:
+        for q, _ in both():
+            m = a.solid(f'ear{q}', lambda c: (setattr(c, 'rgb', mix(b['ears'], b['ears'], 0 * c.x)), c.rough.__setitem__(slice(None), .85)), tris=120, res=50)
+            m.add(Loft([[*(hc + [q * hr * .45, hr * .62, hr * .25]), hr * .20, hr * .15], [*(hc + [q * hr * .62, hr * 1.05, -hr * .15]), hr * .15, hr * .11], [*(hc + [q * hr * .72, hr * 1.42, -hr * .62]), hr * .04, hr * .03]], n=40), bone='head')
     if 'crest' in b:
         m = a.solid('crest', lambda c: (setattr(c, 'rgb', mix(b['crest'], b['crest'], 0 * c.x) * (.8 + .4 * streaks(c.P, [0, .4, -1], 260, 9))[:, None]), c.rough.__setitem__(slice(None), .85)), tris=300, res=70)
         m.add(Loft([[*(hc + [0, hr * .55, hr * .9]), hr * .30, hr * .22], [*(hc + [0, hr * .95, -hr * .2]), hr * .42, hr * .42], [*(hc + [0, hr * 1.25, -hr * 1.5]), hr * .24, hr * .34], [*(hc + [0, hr * 1.30, -hr * 2.6]), hr * .06, hr * .10]], n=60), bone='head', tag='crest')
