@@ -306,7 +306,7 @@ const goals = {
 };
 
 const plan = (n) => [
-  ...(n > 3 ? [eat(n - 2, `Catch ${n - 2} snacks`, 'Raccoons and rabbits are only a bite, but they are quick to catch.')] : []),
+  ...(n > 3 ? [eat(n - 2, `Catch ${n - 2} snacks`, 'Raccoons and rabbits are only a bite, and they run early. Hold Crouch, creep close, then let go to leap.')] : []),
   n === 4
     ? { kind: 'cache', need: FULL * 2, text: 'Go back to your deer', hint: 'It still lies under the leaves. Eat, then cover the rest again.', nice: 'Hidden again' }
     : { kind: 'deer', need: 1, text: 'Stalk a deer', hint: 'Hold Crouch and stay in the grass. When the deer looks up, freeze. Let go to leap.', nice: 'Caught' },
@@ -380,7 +380,7 @@ export default {
     const near = p.kill && flat(p.kill, p) < 2;
     const done = near && p.kill.meals >= FULL;
     const main = !near || (done && p.kill.rakes >= FULL) ? ['bite', 'Pounce'] : done ? ['leaf', 'Cover', { want: true }] : ['bite', 'Eat', { want: true }]; // eslint-disable-line no-nested-ternary
-    return { main, second: p.low && p.target ? ['leap', 'Leap', { want: p.target.glow === 1 }] : ['creep', 'Crouch', { want: story.goal?.kind === 'deer' && !p.low && p.life.all.some((c) => c.s.id === 'white_tailed_deer' && c.alive && !c.keep && flat(c, p) < 27) }], extra: ['call', 'Call', { want: story.goal?.kind === 'family' && !p.led && flat(p, p.den) < 12 }], ready: 0 };
+    return { main, second: p.low && p.target ? ['leap', 'Leap', { want: p.target.glow === 1 }] : ['creep', 'Crouch', { want: !p.low && ((story.goal?.kind === 'deer' && p.life.all.some((c) => c.s.id === 'white_tailed_deer' && c.alive && !c.keep && flat(c, p) < 27)) || (story.goal?.kind === 'eat' && p.life.all.some((c) => c.alive && !c.keep && p.can(c) && flat(c, p) < 14))) }], extra: ['call', 'Call', { want: story.goal?.kind === 'family' && !p.led && flat(p, p.den) < 12 }], ready: 0 };
   },
   rests: ({ player: p }) => p.still > 1 && p.cover > 0.5,
   ends: {

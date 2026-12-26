@@ -274,3 +274,12 @@ test('a starving jay eats what it catches, also while it feeds the young', () =>
   const hungry = eats(0.1); assert.ok(!hungry.load || hungry.load.own !== 0, 'it carries its own meal away'); assert.ok(hungry.food > 0.2, `food ${hungry.food.toFixed(2)}`);
   const full = eats(0.8); assert.ok(full.load, 'otherwise the young get it');
 });
+
+test('while it digs, no button calls for a tap that would cost the acorn', () => {
+  const w = day(); const { p } = w; skip(w, 'feed');
+  const [c] = caches(p, -90, 40, 30); p.known.push(c);
+  Object.assign(p, { x: c.x - 0.2, z: c.z, y: c.y, yaw: Math.PI / 2, food: 0.1, perch: null, air: false, state: 'free' });
+  run(w, 0.1); tap(w, 'main'); assert.equal(p.state, 'dig');
+  for (let i = 0; i < 30 * 5 && p.state !== 'free'; i += 1) { w.step(1 / 30); if (p.state !== 'free') assert.ok(!p.hero.buttons(p, w.story).second[2].want, `Fly pulses at ${p.t.toFixed(1)} s of ${p.state}`); }
+  assert.ok(p.food > 0.2, 'eaten');
+});

@@ -358,7 +358,7 @@ function buttons(p, story) {
   const gives = Boolean(perch?.nest && p.load);
   const main = gives ? ['give', 'Feed', { want: true }] : perch ? ['down', target && !target.sand ? 'Pounce' : 'Down', { want: Boolean(target) && kind !== 'guard' }] : p.air ? ['down', 'Land'] : target?.sand ? ['dig', 'Dig', { want: true }] : ['peck', 'Peck', { off: !target }]; // eslint-disable-line no-nested-ternary
   const flee = danger(p) && !perch?.deep;
-  const up = { bed: !perch?.bed, eat: !target && (perch ? perch.told || perch.deep : !p.known.some(p.life.full)), feed: p.load && !perch?.nest, guard: !perch && !p.guard }[kind] || (perch && !target && !p.guard && typeof p.dir === 'number'); // from the ground the way there leads through the air, and on a twig the stick alone does nothing
+  const up = { bed: !perch?.bed, eat: !target && (perch ? perch.told || perch.deep : !p.known.some(p.life.full)), feed: p.state === 'free' && p.load && !perch?.nest, guard: !perch && !p.guard }[kind] || (perch && !target && !p.guard && typeof p.dir === 'number'); // from the ground the way there leads through the air, and on a twig the stick alone does nothing
   const { foe } = p.duty ?? {};
   return { main, second: flee ? ['cover', 'Cover', { want: true }] : ['fly', 'Fly', { want: Boolean(up) }], extra: ['call', kind === 'guard' && p.guard ? 'Warn' : 'Call', { want: Boolean(p.guard && foe && close(p, foe) && sees(p, foe)), hidden: p.air }] };
 }

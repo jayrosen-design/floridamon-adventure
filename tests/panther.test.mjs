@@ -150,3 +150,10 @@ test('on the second night the deer still lies under its leaves', () => {
   assert.equal(w.p.kill.rakes, 3);
   assert.ok(flat(w.p, w.p.kill) > 20 && w.p.kill.h > 0);
 });
+
+test('small prey calls for creeping too, and the words say so', () => {
+  const { p, w } = meet(9, 3, {}, 'marsh_rabbit'); w.hold('second', false); p.low = false;
+  const snacks = p.hero.plan(5).find((g) => g.kind === 'eat');
+  assert.match(snacks.hint, /Crouch/);
+  assert.ok(p.hero.buttons(p, { goal: snacks }).second[2].want);
+});
