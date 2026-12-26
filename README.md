@@ -1,6 +1,6 @@
 # Floridamon Adventures
 
-Live a day as a wild animal in the real Florida: thirteen animals, from a dragonfly to a manatee, in nine real places from the Panhandle to the Keys. Eat, hide, find a mate or feed your young, and sleep, while weather, day and night and a whole food chain go on around you.
+Live a day as a wild animal in the real Florida: fourteen animals, from a dragonfly to a manatee, in nine real places from the Panhandle to the Keys. Eat, hide, find a mate or feed your young, and sleep, while weather, day and night and a whole food chain go on around you.
 
 By **jayrosen-design**. It runs in the browser, on phones and computers.
 
@@ -41,6 +41,7 @@ Open the address it prints (Node 22 or newer). `npm install` is only needed for 
 | Common green darner | Everglades, Paynes Prairie, Silver Springs, Corkscrew Swamp, Florida Scrub, Longleaf Pines | Hunts flies in the air, holds a shore, hangs on a stem at night |
 | Caribbean reef octopus | Coral Reef | Creeps over the reef at night, throws its web over corals, and vanishes by changing its skin |
 | Marsh rabbit | Everglades, Paynes Prairie, Corkscrew Swamp, Longleaf Pines | Nibbles at night, vanishes in the water, lines its nest with fur |
+| Osprey | Cape Canaveral, Silver Springs, Ten Thousand Islands | Soars, hovers, dives for fish and feeds its young |
 
 ## The places
 
@@ -84,7 +85,7 @@ Each world is a square of 512 by 512 m at 1 m detail.
 
 - A day passes in minutes, and hunters come more often than in a real day.
 - Beyond the mapped square the land repeats as a mirror image.
-- Hints that people cannot see: fresh flowers sparkle for the butterfly, fish light up when a dolphin finds them by echo, and buried acorns sparkle for the jay.
+- Hints that people cannot see: fresh flowers sparkle for the butterfly, fish light up when a dolphin finds them by echo, buried acorns sparkle for the jay, and fish look larger to the osprey than they would from that height.
 - Dolphin, turtle and manatee need air about once a minute or two. In truth they can stay down longer.
 - Young are born, plants grow back and lost arms return within a day or less.
 - At the Cape, alligators, frogs and pond fish use the lagoon shore. In truth that water is salty, and they live in the fresh marshes near it.
@@ -163,6 +164,7 @@ Any static host can serve the `game` folder. On Vercel, set the root directory t
   - Gray fox: [David Jacobo](https://www.inaturalist.org/observations/89141205), CC BY 4.0
   - Great blue heron: [Aimee Lusty](https://www.inaturalist.org/observations/92046509), CC BY 4.0
   - Great egret: [Theo Summer](https://www.inaturalist.org/observations/112705565), CC0 1.0
+  - Great horned owl: [Jacob Malcom](https://www.inaturalist.org/observations/194621309), CC BY-SA 4.0
   - Green heron: [David Weisenbeck](https://www.inaturalist.org/observations/380696575), CC BY 4.0
   - Green sea turtle: [Gabriel Jorgewich-Cohen and co-authors](https://doi.org/10.1002/ece3.70410), CC BY 4.0
   - Laughing gull: [William Sutton](https://www.inaturalist.org/observations/253329775), CC BY 4.0
