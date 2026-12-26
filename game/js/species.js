@@ -28,7 +28,6 @@ export const FLOWERS = [
   'beach_sunflower',
   'duck_potato',
   'railroad_vine',
-  'white_water_lily',
   'water_hyacinth',
 ];
 /** Fish of the coral reef. hover: how far above the bottom, hang: how far below the surface, apart: how loose the school is (metres). grazes: picks at corals, sponges or seagrass. */
