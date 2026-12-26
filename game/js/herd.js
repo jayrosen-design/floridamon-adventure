@@ -191,8 +191,11 @@ export default class Herd {
 
   begin() {
     this.used = 0;
-    Object.values(this.kinds).forEach((k) => { [...k.lods, ...k.glass, k.cast].forEach((l) => { l.n = 0; }); }); // eslint-disable-line no-param-reassign
+    Object.values(this.kinds).forEach((k) => { [...k.lods, ...k.glass, k.cast].forEach((l) => { l.n = 0; l.dry = false; }); }); // eslint-disable-line no-param-reassign
   }
+
+  /** Lists with nobody above the water. The mirror does not show them. */
+  sunk() { return Object.values(this.kinds).flatMap((k) => [...k.lods, ...k.glass].filter((l) => l.n && !l.dry).map((l) => l.mesh)); }
 
   /** Where a bone stands in the picture. */
   spot(n) { return (Math.floor(n / ACROSS) * ACROSS * 3 + (n % ACROSS) * 3) * 4; }
@@ -226,8 +229,10 @@ export default class Herd {
 
   /** Adds an animal to this frame. level: 0 full (played), 1 near, 2 far; cast: does it throw a shadow in view? blur: more moments of the same beat, for wings too quick to see. */
   add(k, first, { x, y, z, size, q, bend = 0, tone = 1, glow = 0, level, seen, cast, blur = [] }) {
+    const dry = y + Math.max(...k.head.size) * size > 0;
     const put = (l, from = first, last = glow) => {
       if (l.n >= l.most) return;
+      if (dry) l.dry = true; // eslint-disable-line no-param-reassign
       const o = l.n * 4;
       const [i, t, r] = l.lists;
       i.array[o] = x; i.array[o + 1] = y; i.array[o + 2] = z; i.array[o + 3] = size;

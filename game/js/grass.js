@@ -4,7 +4,7 @@ import { LIGHT, PUSH, surface, U } from './light.js';
 import { random } from './util.js';
 
 const CELL = 8;
-const LEVELS = [[1, 3], [0.25, 2], [0.0625, 1]]; // share of the blades, bends in a blade
+const LEVELS = [[1, 3, 40], [0.78, 2, 40], [0.25, 2, 220], [0.0625, 1, 900]]; // share of the blades, bends in a blade, most squares
 
 export default class Grass {
   constructor(place, land, quality) {
@@ -12,6 +12,8 @@ export default class Grass {
     this.reach = quality.grass.reach;
     const { grass } = place;
     const [d0, d1, d2] = this.reach;
+    // from here on a square is drawn at the next level. The shader has dropped just as many blades by then, so nothing changes to the eye
+    this.from = [0, quality.name === 'high' ? d0 * 0.65 : d0, d0, d1];
     (U.uGrassFar ??= { value: 0 }).value = d2;
     const count = Math.round((CELL * CELL * quality.grass.dense * (grass.thick ?? 1)) / 16) * 16;
     this.material = surface({
@@ -39,7 +41,7 @@ export default class Grass {
           vec4 cover = textureLod(uCover, mapAt(root), 0.0);
           float ground = landAt(root);
           float d = distance(vec3(root.x, ground, root.y), cameraPosition);
-          float keep = d < uReach.x ? mix(1.0, 0.25, smoothstep(uReach.x * 0.45, uReach.x, d)) : d < uReach.y ? mix(0.25, 0.0625, smoothstep(uReach.x, uReach.y, d)) : 0.0625;
+          float keep = uClip > -1.0 ? 0.0625 : d < uReach.x ? mix(1.0, 0.25, smoothstep(uReach.x * 0.45, uReach.x, d)) : d < uReach.y ? mix(0.25, 0.0625, smoothstep(uReach.x, uReach.y, d)) : 0.0625;
           float on = smoothstep(keep, keep * 0.8, rank) * smoothstep(uReach.z, uReach.z * 0.8, d);
           float isTall = step(id, cover.r * 1.05 - 0.04);
           float isShort = (1.0 - isTall) * step(id2, cover.g * 1.1 - 0.05);
@@ -82,7 +84,7 @@ export default class Grass {
       fragment: 'centroid varying vec3 vC; varying vec3 vRoot; void main() { if (vRoot.y < uClip) discard; gl_FragColor = vec4(vC, 1.0); }',
     });
     this.group = new THREE.Group();
-    this.levels = LEVELS.map(([share, bends], level) => {
+    this.levels = LEVELS.map(([share, bends, most]) => {
       const n = Math.max(1, Math.round(count * share));
       const rnd = random(77);
       const per = bends * 2 + 1;
@@ -101,21 +103,28 @@ export default class Grass {
         for (let r = 0; r < bends - 1; r += 1) index.push(o + r * 2, o + r * 2 + 1, o + r * 2 + 2, o + r * 2 + 1, o + r * 2 + 3, o + r * 2 + 2);
         index.push(o + per - 3, o + per - 2, o + per - 1);
       }
-      const g = new THREE.InstancedBufferGeometry();
+      const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
       g.setAttribute('blade', new THREE.BufferAttribute(blade, 4));
       g.setIndex(index);
-      const most = [40, 220, 900][level];
-      const cells = new THREE.InstancedBufferAttribute(new Float32Array(most * 2), 2).setUsage(THREE.DynamicDrawUsage);
-      g.setAttribute('cell', cells);
-      const mesh = new THREE.Mesh(g, this.material);
-      mesh.frustumCulled = false;
-      this.group.add(mesh);
-      return { mesh, cells, most, n: 0 };
+      return this.squares(g, most);
     });
+    this.mirror = quality.mirrorGrass ? this.squares(this.levels.at(-1).mesh.geometry, 1200) : null; // a few wide blades are enough for all grass in the water
     this.box = new THREE.Box3();
     this.grow = place.grass.tall;
     this.known = new Map();
+  }
+
+  /** A list of squares that hold the blades of a shape. */
+  squares(shape, most) {
+    const g = new THREE.InstancedBufferGeometry().setIndex(shape.index);
+    ['position', 'blade'].forEach((k) => g.setAttribute(k, shape.attributes[k]));
+    const cells = new THREE.InstancedBufferAttribute(new Float32Array(most * 2), 2).setUsage(THREE.DynamicDrawUsage);
+    g.setAttribute('cell', cells);
+    const mesh = new THREE.Mesh(g, this.material);
+    mesh.frustumCulled = false;
+    this.group.add(mesh);
+    return { mesh, cells, most, n: 0 };
   }
 
   /** Does any grass grow in this square? */
@@ -133,9 +142,13 @@ export default class Grass {
     return v;
   }
 
-  fill(eye, frustum) {
-    const [d0, d1, d2] = this.reach;
-    this.levels.forEach((l) => { l.n = 0; }); // eslint-disable-line no-param-reassign
+  /** wet: from which distance on the water mirrors grass. */
+  fill(eye, frustum, wet) {
+    const d2 = this.reach[2];
+    const { levels, from, mirror } = this;
+    const lists = mirror ? [...levels, mirror] : levels;
+    lists.forEach((l) => { l.n = 0; }); // eslint-disable-line no-param-reassign
+    const add = (l, x, z) => { if (l.n < l.most) { l.cells.array[l.n * 2] = x; l.cells.array[l.n * 2 + 1] = z; l.n += 1; } }; // eslint-disable-line no-param-reassign
     const r = Math.ceil(d2 / CELL);
     const [cx, cz] = [Math.floor(eye.x / CELL), Math.floor(eye.z / CELL)];
     for (let j = -r; j <= r; j += 1) {
@@ -152,13 +165,18 @@ export default class Grass {
             if (frustum.intersectsBox(this.box)) {
               const up = Math.max(0, eye.y - h - 1);
               const d = Math.sqrt(flat + up * up);
-              const l = this.levels[d < d0 ? 0 : d < d1 ? 1 : 2]; // eslint-disable-line no-nested-ternary
-              if (l.n < l.most && d < d2) { l.cells.array[l.n * 2] = x; l.cells.array[l.n * 2 + 1] = z; l.n += 1; }
+              let level = 3;
+              while (d < from[level]) level -= 1;
+              if (d < d2) { add(levels[level], x, z); if (mirror && Math.sqrt(flat) + CELL * 1.5 > wet) add(mirror, x, z); }
             }
           }
         }
       }
     }
-    this.levels.forEach(({ mesh, cells, n }) => { mesh.geometry.instanceCount = n; mesh.visible = n > 0; cells.clearUpdateRanges(); cells.addUpdateRange(0, n * 2); cells.needsUpdate = true; }); // eslint-disable-line no-param-reassign
+    lists.forEach(({ mesh, cells, n }) => { mesh.geometry.instanceCount = n; mesh.visible = n > 0; cells.clearUpdateRanges(); cells.addUpdateRange(0, n * 2); cells.needsUpdate = true; }); // eslint-disable-line no-param-reassign
+    this.reflect(false);
   }
+
+  /** Shows what belongs into the mirror of the water (on), or what stands in the world. */
+  reflect(on) { this.levels.forEach((l) => { l.mesh.visible = !on && l.n > 0; }); if (this.mirror) this.mirror.mesh.visible = on && this.mirror.n > 0; } // eslint-disable-line no-param-reassign
 }

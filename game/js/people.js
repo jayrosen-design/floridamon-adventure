@@ -36,6 +36,10 @@ function motorboat() {
   return b.done();
 }
 
+const ahead = new THREE.Vector3();
+/** Which way a camera looks, as an angle; it never looks straight down. */
+const heading = (camera) => { camera.getWorldDirection(ahead); return Math.atan2(ahead.x, ahead.z); };
+
 export default class People {
   constructor(view, place, day, seed) {
     Object.assign(this, { view, place, day, land: view.land });
@@ -82,7 +86,7 @@ export default class People {
     const b = new Build();
     const { land } = this;
     land.rails = []; // the tops of the posts, where owls and hawks like to sit
-    this.bits = []; // each stretch of the walks: its first and last corner, and where it is
+    this.bits = []; // each stretch of the walks: its first and last corner, where it is, and whether it is a piece of a path
     this.lines.forEach(({ list }) => {
       for (let i = 1; i < list.length; i += 1) {
         const [p, q] = [list[i - 1], list[i]];
@@ -103,7 +107,7 @@ export default class People {
             land.rails.push({ x: p.x + Math.cos(turn) * s, y: p.y + 1.03, z: p.z - Math.sin(turn) * s, rail: true });
           });
         }
-        this.bits.push([this.bits.at(-1)?.[1] ?? 0, b.p.length / 3, mx, mz]);
+        this.bits.push([this.bits.at(-1)?.[1] ?? 0, b.p.length / 3, mx, mz, true]);
       }
     });
     land.decks.forEach(([x, z, w, d]) => {
@@ -135,17 +139,33 @@ export default class People {
     [material, material.cast()].forEach((m, i) => { const mesh = new THREE.Mesh(this.walk[i], m); mesh.frustumCulled = false; (i ? this.casters : this.group).add(mesh); });
   }
 
-  /** Two kilometres of railings are too much to draw: only what stands within 130 m, with shadows within 70 m. */
+  /** Two kilometres of railings are too much to draw: only what stands within 130 m and not behind the back, with shadows within 70 m. */
   nearby(player) {
     const { index } = this.walk[0];
+    const { camera } = this.view;
+    const from = camera?.position ?? player;
+    const way = camera ? heading(camera) : null; // null: all round
+    const half = camera ? Math.atan(Math.tan((camera.fov * Math.PI) / 360) * camera.aspect) + 0.5 : 0;
     let n = 0;
-    const add = (from, to) => this.bits.forEach(([a, b, x, z]) => { const d = Math.hypot(x - player.x, z - player.z); if (d >= from && d < to) for (let i = a; i < b; i += 1) { index.array[n] = i; n += 1; } });
+    const add = (near, far) => this.bits.forEach(([a, b, x, z, long]) => {
+      const d = Math.hypot(x - from.x, z - from.z);
+      if (d < near || d >= far || (way !== null && d > 30 && Math.cos(Math.atan2(x - from.x, z - from.z) - way) < Math.cos(Math.min(half, Math.PI)))) return;
+      for (let i = a; i < b; i += 1) {
+        // of every box of 36 corners only the sides that can be seen: no ends where boards meet, no tops and feet of posts, and far off no narrow sides of the lower rail
+        const [box, side] = [Math.floor((i - a) / 36), Math.floor(((i - a) % 36) / 6)];
+        const post = box > 0 && box % 3 === 0;
+        const flat = side === 2 || side === 3;
+        if (!long || !(post ? flat : side > 3 || (flat && d > 30 && box % 3 === 2))) { index.array[n] = i; n += 1; }
+      }
+    });
     add(0, 70);
     this.walk[1].setDrawRange(0, n);
     add(70, 130);
     this.walk[0].setDrawRange(0, n);
+    index.clearUpdateRanges();
+    index.addUpdateRange(0, n);
     index.needsUpdate = true;
-    this.seenFrom = { x: player.x, z: player.z };
+    this.seenFrom = { x: player.x, z: player.z, way };
   }
 
   /** Smoke and fire of a rocket, far beyond the haze. */
@@ -238,7 +258,8 @@ export default class People {
 
   update(dt, time, hour, player, life) {
     const day = hour > 7.5 && hour < 19.2;
-    if (!this.seenFrom || Math.hypot(player.x - this.seenFrom.x, player.z - this.seenFrom.z) > 12) this.nearby(player);
+    const { seenFrom, view } = this;
+    if (!seenFrom || Math.hypot(player.x - seenFrom.x, player.z - seenFrom.z) > 12 || (view.camera && Math.cos(heading(view.camera) - seenFrom.way) < 0.95)) this.nearby(player);
     this.tidy = (this.tidy ?? 0) - dt;
     if (this.tidy <= 0) { this.tidy = 2; this.spread(player); }
     this.walkers.forEach((w) => {

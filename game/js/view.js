@@ -130,19 +130,21 @@ export default class View {
     const reach = quality.shadowReach * clamp(0.75 + (eye.distanceTo(this.focus)) * 0.05, 0.8, 1.7);
     const ahead = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion).setY(0).normalize().multiplyScalar(reach * 0.55).add(this.focus);
     ground.fill(eye, frustum);
-    water.fill(eye, frustum);
-    grass.fill(eye, frustum);
-    flora.fill(eye, frustum, ahead, reach);
+    const wet = under ? 1e9 : water.fill(eye, frustum) * 0.8; // a little less, because waves bend the mirror
+    grass.fill(eye, frustum, wet);
+    flora.fill(eye, frustum, ahead, reach, wet);
     shadow.aim(ahead, U.uSun.value, reach);
     renderer.setRenderTarget(shadow.target);
     renderer.clear();
     renderer.render(this.dark, shadow.camera);
     water.step(renderer, dt, this.focus);
     if (!under && water.mesh.visible) {
-      const hide = [water.mesh, ...this.extras, ...(quality.mirrorGrass ? [grass.levels[0].mesh] : [grass.group]), ...flora.kinds.filter((k) => k.top < 1.4 || quality.name === 'low').flatMap((k) => [k.near.mesh, k.mid.mesh])];
+      const parts = [grass, flora];
       const gap = U.uGap.value.w;
       U.uGap.value.w = 0;
-      water.mirror(renderer, scene, camera, this.pw, this.ph, hide);
+      parts.forEach((p) => p.reflect(true));
+      water.mirror(renderer, scene, camera, this.pw, this.ph, [water.mesh, ...this.extras, ...this.herd.sunk()]);
+      parts.forEach((p) => p.reflect(false));
       U.uGap.value.w = gap;
     }
     renderer.setRenderTarget(this.post.main);

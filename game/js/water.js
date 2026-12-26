@@ -272,7 +272,8 @@ export default class Water {
     this.wet = (x, z, size) => size > 16 || this.low[Math.min(n - 1, Math.floor(land.fold(z + 8) / 16)) * n + Math.min(n - 1, Math.floor(land.fold(x + 8, true) / 16))] < 0.3;
   }
 
-  fill(eye, frustum) { this.tiles.fill(eye, frustum, { low: -0.5, high: 0.8, wanted: this.wet }); }
+  /** Returns how far off the nearest water in view is. A mirror only shows what stands behind it. */
+  fill(eye, frustum) { this.tiles.fill(eye, frustum, { low: -0.5, high: 0.8, wanted: this.wet }); return this.tiles.nearest; }
 
   drop(x, z, r, power) { this.ripples?.drop(x, z, r, power); }
 

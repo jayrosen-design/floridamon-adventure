@@ -8,6 +8,17 @@ const TILE = 512;
 const VIEWS = 8;
 const SHOT = 256; // pixels of one flat picture
 const HALF = SIZE / 2;
+const MIRROR = 0.5; // in the mirror trees change to flat pictures this much closer
+const FADE = 4; // metres in which a tree changes to its flat picture: first the picture comes, then the body goes, so that nobody looks through the tree
+
+/** Does a plant stand left or right of the picture, and its shadow too? The mirror turns up into down, so only the size of a height counts. sx, sz: where the shadow of its top falls. */
+function aside(planes, x, z, high, wide, sx = 0, sz = 0) {
+  for (let i = 0; i < 2; i += 1) {
+    const { normal: n, constant } = planes[i];
+    if (n.x * x + n.z * z + constant + Math.max(0, n.x * sx + n.z * sz) + Math.abs(n.y) * high < -wide) return true;
+  }
+  return false;
+}
 
 const DITHER = 'float dither(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }';
 const PLANT_VERTEX = /* glsl */`
@@ -187,6 +198,7 @@ export default class Flora {
       id, head, uniforms, bodies, tall, far, top, tip, nearTo, midTo, wide: head.wide, float: rule?.float ?? false,
       near: list(bodies[0], tall ? 60 : small ? 420 : 160, material, this.group), // eslint-disable-line no-nested-ternary
       mid: list(bodies[1], tall ? 260 : 1100, material, this.group),
+      mirror: top > 1.4 && this.quality.name !== 'low' ? list(bodies[1], tall ? 160 : 260, material, this.group) : null, // in the water light bodies will do
       cast: list(bodies[1], tall ? 160 : 260, material.cast(), this.casters),
     };
   }
@@ -245,10 +257,11 @@ export default class Flora {
     const rows = this.trees.length;
     const material = surface({
       side: THREE.DoubleSide,
-      uniforms: { tShot: { value: target.textures[0] }, tBend: { value: target.textures[1] }, uTide: { value: this.place.water.mark ?? -1 } },
+      uniforms: { tShot: { value: target.textures[0] }, tBend: { value: target.textures[1] }, uTide: { value: this.place.water.mark ?? -1 }, uNearer: { value: 1 } },
       vertex: /* glsl */`
         attribute vec4 inst; // where, size of the square
         attribute vec4 more; // turn, tone, row, from which distance on
+        uniform float uNearer;
         varying vec3 vP;
         varying vec4 vS; // picture place, two views
         varying vec4 vM; // tone, blend, share, turn
@@ -263,10 +276,11 @@ export default class Flora {
           float a = (atan(to.x, to.y) - more.x) / 6.2831853 * ${VIEWS}.0;
           float v0 = floor(a);
           vS = vec4(position.x, position.y, mod(v0, ${VIEWS}.0), mod(v0 + 1.0, ${VIEWS}.0));
-          vM = vec4(more.y, a - v0, clamp((d - more.w) / 5.0 + 1.0, 0.0, 1.0), more.x);
+          float from = more.w * uNearer - ${FADE * 2}.0;
+          vM = vec4(more.y, a - v0, clamp((d - from) / ${FADE}.0, 0.0, 1.0), more.x);
           vRow = more.z;
           gl_Position = seenAt(vP);
-          if (d < more.w - 5.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+          if (d < from) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
         }`.replace('void main', 'varying float vRow;\n        void main'),
       fragment: /* glsl */`
         uniform sampler2D tShot, tBend;
@@ -280,8 +294,7 @@ export default class Flora {
           gl_FragColor = vec4(1.0);
           #else
           if (vP.y < uClip || inWay(vP) > dither(gl_FragCoord.xy + 3.0)) discard;
-          float k = 1.0 - dither(gl_FragCoord.xy); // just the dots that the solid plant leaves out
-          if (k > vM.z) discard;
+          if (vM.z < 0.995 && dither(gl_FragCoord.xy) > vM.z) discard;
           // both nearest pictures, mixed
           vec2 cell = vec2(${VIEWS}.0, ${rows}.0);
           vec2 in1 = clamp(vS.xy, 0.004, 0.996);
@@ -345,18 +358,22 @@ export default class Flora {
     [this.flatInst, this.flatMore].forEach((t) => { t.clearUpdateRanges(); t.addUpdateRange(0, n * 4); t.needsUpdate = true; }); // eslint-disable-line no-param-reassign
   }
 
-  /** Lists the plants near the eye, and those whose shadows can fall into view. */
-  fill(eye, frustum, focus, shadowReach) {
+  /** Lists the plants near the eye, those that the water mirrors (from the distance wet on, or none), and those whose shadows can fall into view. */
+  fill(eye, frustum, focus, shadowReach, wet) {
     this.far(eye);
     const { kinds, box } = this;
-    kinds.forEach((k) => { k.near.n = 0; k.mid.n = 0; k.cast.n = 0; }); // eslint-disable-line no-param-reassign
+    kinds.forEach((k) => { k.near.n = 0; k.mid.n = 0; k.cast.n = 0; if (k.mirror) k.mirror.n = 0; }); // eslint-disable-line no-param-reassign
     const r = 3;
     const [cx, cz] = [Math.floor((eye.x + HALF) / CHUNK), Math.floor((eye.z + HALF) / CHUNK)];
-    const put = (list, x, p, z, turn, share) => {
+    const { planes } = frustum;
+    const sun = U.uSun.value;
+    const [sx, sz] = [-sun.x / Math.max(sun.y, 0.02), -sun.z / Math.max(sun.y, 0.02)]; // where the shadow of something one metre high ends
+    const under = U.uUnder.value > 0.5;
+    const put = (list, x, p, z, s, turn, share) => {
       if (list.n >= list.most) return;
       const o = list.n * 4;
       const [a, b] = [list.inst.array, list.more.array];
-      a[o] = x; a[o + 1] = p.y; a[o + 2] = z; a[o + 3] = p.s;
+      a[o] = x; a[o + 1] = p.y; a[o + 2] = z; a[o + 3] = s;
       b[o] = turn; b[o + 1] = p.tone; b[o + 2] = share; b[o + 3] = p.float ? 1 : 0;
       list.n += 1; // eslint-disable-line no-param-reassign
     };
@@ -375,27 +392,38 @@ export default class Flora {
               const p = list[q];
               const k = kinds[p.kind];
               const [x, z] = [p.x * c.fx + c.ox, p.z * c.fz + c.oz];
-              const d = Math.hypot(x - eye.x, z - eye.z, k.tall ? 0 : eye.y - p.y);
+              const d = Math.hypot(x - eye.x, z - eye.z, k.far ? 0 : eye.y - p.y);
               const turn = p.faces ? Math.atan2(Math.sin(p.turn) * c.fx, Math.cos(p.turn) * c.fz) : p.turn; // what sits on a trunk looks away from it, also in the mirrored land
-              if (seen && d < k.midTo) {
+              const [high, wide] = [Math.max(Math.abs(p.y), Math.abs(p.y + k.top * p.s)), k.wide * p.s + (k.tall ? 1 : 0.3)];
+              // from under water, what stands in the air is seen in another direction than it stands
+              if (seen && d < k.midTo && ((under && p.y + k.top * p.s > 0) || !aside(planes, x, z, high, wide))) {
                 let { s } = p;
-                let share = 1;
-                if (k.far) share = Math.min(1, (k.midTo - d) / 5);
-                else if (d > k.midTo * 0.75) s *= (k.midTo - d) / (k.midTo * 0.25); // small plants shrink away
-                const at = s === p.s ? p : { ...p, s };
-                put(d < k.nearTo ? k.near : k.mid, x, at, z, turn, share);
+                if (!k.far && d > k.midTo * 0.75) s *= (k.midTo - d) / (k.midTo * 0.25); // small plants shrink away
+                put(d < k.nearTo ? k.near : k.mid, x, p, z, s, turn, k.far ? Math.min(1, (k.midTo - d) / FADE) : 1);
+                const last = k.far ? k.midTo * MIRROR : k.midTo;
+                if (k.mirror && d < last && d + wide > wet && p.y + k.top * p.s > 0) put(k.mirror, x, p, z, s, turn, k.far ? Math.min(1, (last - d) / FADE) : 1);
               }
-              if (shady && (k.tall || k.top > 0.7) && !k.float && (k.tall || !k.far || d < (seen ? k.midTo * 0.8 : 7)) && Math.hypot(x - focus.x, z - focus.z) < shadowReach + k.top) put(k.cast, x, p, z, turn, 1);
+              if (shady && (k.tall || k.top > 0.7) && !k.float && (k.tall || !k.far || d < (seen ? k.midTo * 0.8 : 7)) && Math.hypot(x - focus.x, z - focus.z) < shadowReach + k.top) {
+                const falls = Math.max(0, p.y + k.top * p.s) + 2; // the ground may lie lower there
+                if (!aside(planes, x, z, high, wide, sx * falls, sz * falls)) put(k.cast, x, p, z, p.s, turn, 1);
+              }
             }
           }
         }
       }
     }
-    kinds.forEach((k) => [k.near, k.mid, k.cast].forEach((l) => {
+    kinds.forEach((k) => [k.near, k.mid, k.mirror, k.cast].forEach((l) => {
+      if (!l) return;
       l.mesh.geometry.instanceCount = l.n; // eslint-disable-line no-param-reassign
       l.mesh.visible = l.n > 0; // eslint-disable-line no-param-reassign
       if (l.n) [l.inst, l.more].forEach((t) => { t.clearUpdateRanges(); t.addUpdateRange(0, l.n * 4); t.needsUpdate = true; }); // eslint-disable-line no-param-reassign
     }));
+  }
+
+  /** Shows what belongs into the mirror of the water (on), or what stands in the world. */
+  reflect(on) {
+    this.kinds.forEach(({ near, mid, mirror }) => { near.mesh.visible = !on && near.n > 0; mid.mesh.visible = !on && mid.n > 0; if (mirror) mirror.mesh.visible = on && mirror.n > 0; }); // eslint-disable-line no-param-reassign
+    if (this.flats) this.flats.material.uniforms.uNearer.value = on ? MIRROR : 1;
   }
 
   /** Trees near a spot, for birds to perch and roost in: [x, y, z]. */
