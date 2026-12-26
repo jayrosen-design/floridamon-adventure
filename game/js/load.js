@@ -5,15 +5,21 @@ import { MeshoptDecoder } from '../vendor/libs/meshopt_decoder.module.js';
 const SIX_BITS = new Uint8Array(256);
 [...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'].forEach((c, i) => { SIX_BITS[c.charCodeAt(0)] = i; });
 
-async function get(url, tries = 3) {
+let line = new AbortController();
+
+/** Lets go of all that is still on its way, because somebody chose another place. */
+export function drop() { line.abort(); line = new AbortController(); }
+
+/** Fetches a file as 'json', 'blob' or 'arrayBuffer', and tries again if the line breaks on the way. */
+export async function get(url, as, { signal } = line, tries = 3) {
   try {
-    const r = await fetch(url);
+    const r = await fetch(url, { signal });
     if (!r.ok) throw new Error(`${url}: ${r.status}`);
-    return r;
+    return await r[as]();
   } catch (e) {
-    if (tries <= 1) throw e;
-    await new Promise((done) => { setTimeout(done, 500); });
-    return get(url, tries - 1);
+    if (tries <= 1 || signal.aborted) throw e;
+    await new Promise((done) => { setTimeout(done, 1000 / (tries - 1)); });
+    return get(url, as, { signal }, tries - 1);
   }
 }
 
@@ -36,11 +42,11 @@ export async function readSurvey(text) {
   const size = new DataView(all.buffer).getUint32(0, true);
   return { head: JSON.parse(new TextDecoder().decode(all.subarray(4, 4 + size))), bytes: all.subarray(4 + size) };
 }
-export const openSurvey = async (url) => readSurvey(new Uint8Array(await (await get(url)).arrayBuffer()));
+export const openSurvey = async (url) => readSurvey(new Uint8Array(await get(url, 'arrayBuffer')));
 
 /** Opens a packed file: a JSON head, then meshopt-compressed streams, all written as base64 text. */
 export async function openPack(url) {
-  const [text] = await Promise.all([get(url).then((r) => r.arrayBuffer()).then((b) => new Uint8Array(b)), MeshoptDecoder.ready]);
+  const [text] = await Promise.all([get(url, 'arrayBuffer').then((b) => new Uint8Array(b)), MeshoptDecoder.ready]);
   const bytes = bytesOf(text);
   const size = new DataView(bytes.buffer).getUint32(0, true);
   const head = JSON.parse(new TextDecoder().decode(bytes.subarray(4, 4 + size)));
@@ -54,8 +60,7 @@ export async function openPack(url) {
 }
 
 export async function openPicture(url, { colour = true, repeat = false } = {}) {
-  const blob = await get(url).then((r) => r.blob());
-  const bitmap = await createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+  const bitmap = await createImageBitmap(await get(url, 'blob'), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
   const t = new THREE.Texture(bitmap);
   t.flipY = false;
   if (colour) t.colorSpace = THREE.SRGBColorSpace;
@@ -66,8 +71,7 @@ export async function openPicture(url, { colour = true, repeat = false } = {}) {
 }
 
 export async function openPixels(url) {
-  const blob = await get(url).then((r) => r.blob());
-  const bitmap = await createImageBitmap(blob, { colorSpaceConversion: 'none' });
+  const bitmap = await createImageBitmap(await get(url, 'blob'), { colorSpaceConversion: 'none' });
   const canvas = document.createElement('canvas');
   canvas.width = bitmap.width;
   canvas.height = bitmap.height;

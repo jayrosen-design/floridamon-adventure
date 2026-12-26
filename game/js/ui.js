@@ -32,7 +32,7 @@ export default class Ui {
   constructor(guide) {
     Object.assign(this, { guide, text: {}, faces: {}, left: {} });
     ['copyDay', 'copyLost'].forEach((id) => copies($(id), () => dayText(this.diary, guide)));
-    new ResizeObserver(() => { this.zoom = Number(window.getComputedStyle(document.documentElement).getPropertyValue('--zoom')) || 1; }).observe(document.documentElement);
+    new ResizeObserver(() => { this.zoom = Number(window.getComputedStyle(document.documentElement).getPropertyValue('--zoom')) || 1; this.boxes = null; }).observe(document.documentElement);
   }
 
   /** Shows one screen. Whoever comes back finds the focus where it was, whoever comes for the first time at the heading. */
@@ -74,8 +74,7 @@ export default class Ui {
   }
 
   // ---- map and choice ----
-  async map(act) {
-    const coast = await (await fetch('data/map.json')).json();
+  map(coast, act) {
     const all = Object.values(PLACES);
     const chart = new Chart($('chart'), coast, all, act);
     const light = (id) => { chart.light(id); $('places').querySelectorAll('.place').forEach((e) => e.classList.toggle('on', e.dataset.place === id)); };
@@ -91,6 +90,7 @@ export default class Ui {
   }
 
   choose(ids, act) {
+    $('animals').style.setProperty('--row', ids.length > 5 ? Math.ceil(ids.length / 2) : ids.length);
     const [legend] = $('animals').children;
     $('animals').replaceChildren(legend, ...ids.map((id) => {
       const input = make('input', { type: 'radio', name: 'animal', value: id });
@@ -114,6 +114,9 @@ export default class Ui {
     $('selectFears').textContent = HEROES[id].fears;
   }
 
+  /** Where heading and card leave room for the animal: from and to as shares of the height, and the right edge of the card as a share of the width. */
+  room() { const card = $('card').getBoundingClientRect(); const { innerWidth: w, innerHeight: h } = window; return [$('card').previousElementSibling.getBoundingClientRect().bottom / h, card.top / h, card.right / w]; }
+
   // ---- while playing ----
   begin(id) {
     $('face').src = face(id);
@@ -135,6 +138,7 @@ export default class Ui {
     b.lastElementChild.textContent = label;
     b.classList.toggle('off', off);
     b.classList.toggle('want', want);
+    this.boxes = null;
   }
 
   ready(share) { const v = `${Math.round(share * 100)}%`; if (v !== this.now.ready) { this.now.ready = v; $('second').style.setProperty('--ready', v); } }
@@ -177,13 +181,20 @@ export default class Ui {
     if (night !== this.now.night) { this.now.night = night; $('clock').classList.toggle('night', night); }
   }
 
-  /** A pin over a place in the world, kept inside the edges of the screen. */
+  /** Buttons and words that lie over the picture, the lowest first. */
+  covers() { return ['main', 'second', 'extra', 'hint', 'find'].map($).filter((e) => !e.hidden && (e.type === 'button' || e.classList.contains('show'))).map((e) => e.getBoundingClientRect()).sort((a, b) => b.bottom - a.bottom); }
+
+  /** A pin over a place in the world, kept inside the edges of the screen and above whatever would hide it. */
   mark(id, spot, label) {
     const e = $(id);
     const on = Boolean(spot);
     if (e.hidden === on) e.hidden = !on;
     if (!on) return;
-    e.style.transform = `translate(${spot.x / this.zoom}px, ${spot.y / this.zoom}px)`;
+    this.boxes ??= this.covers();
+    const [r, low] = [20 * this.zoom, (label ? 40 : 20) * this.zoom];
+    let { y } = spot;
+    this.boxes.forEach((b) => { if (spot.x + r > b.left && spot.x - r < b.right && y + low > b.top && y - r < b.bottom) y = b.top - low; });
+    e.style.transform = `translate(${spot.x / this.zoom}px, ${y / this.zoom}px)`;
     if (label !== undefined) { const b = e.lastElementChild; if (b.textContent !== label) b.textContent = label; }
   }
 
@@ -192,8 +203,9 @@ export default class Ui {
     $('findName').textContent = this.guide[id].name;
     $('findLine').textContent = line;
     $('find').classList.add('show');
+    this.boxes = null;
     clearTimeout(this.findOff);
-    this.findOff = setTimeout(() => $('find').classList.remove('show'), 3200);
+    this.findOff = setTimeout(() => { $('find').classList.remove('show'); this.boxes = null; }, 3200);
   }
 
   cheer(text) {
@@ -207,8 +219,9 @@ export default class Ui {
   hint(text, { bad = false, long = 5200 } = {}) {
     const h = $('hint');
     clearTimeout(this.hintOff);
-    if (text) { h.textContent = text; h.classList.toggle('bad', bad); this.hintOff = setTimeout(() => h.classList.remove('show'), long); }
+    if (text) { h.textContent = text; h.classList.toggle('bad', bad); this.hintOff = setTimeout(() => { h.classList.remove('show'); this.boxes = null; }, long); }
     h.classList.toggle('show', Boolean(text));
+    this.boxes = null;
   }
 
   sound(on) { $('sound').textContent = on ? 'Sound on' : 'Sound off'; $('sound').setAttribute('aria-pressed', String(on)); }

@@ -57,7 +57,7 @@ export function settle(p) {
   // grasshoppers are what jays bring to their young most of all, and only this animal needs them here
   const HOPPER = 'american_bird_grasshopper';
   const come = () => { if (life.byId[HOPPER]) return; const q = { id: HOPPER, count: 6, plenty: 1 }; life.fauna.push(q); life.byId[HOPPER] = q; };
-  if (life.herd.open) life.herd.open([HOPPER, `${JAY}_nest`, `${JAY}_young`, 'acorn', 'peanut']).then(come); else come();
+  if (life.herd.open) life.herd.open([HOPPER, `${JAY}_nest`, `${JAY}_young`, 'acorn', 'peanut']).then(come, () => {}); else come();
   return nest;
 }
 
