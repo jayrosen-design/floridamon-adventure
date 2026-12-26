@@ -10,6 +10,7 @@ export default {
   at: [28.690, -80.658],
   animals: ['american_alligator', 'great_blue_heron', 'pig_frog', 'palamedes_swallowtail', 'north_american_river_otter', 'bottlenose_dolphin', 'loggerhead_sea_turtle', 'florida_manatee', 'osprey'],
   start: { american_alligator: [-127, 163], great_blue_heron: [64, 20], pig_frog: [-127, 161], palamedes_swallowtail: [46, -40], north_american_river_otter: [-127, 158], bottlenose_dolphin: [170, 20], loggerhead_sea_turtle: [154, -30], florida_manatee: [-205, -60], osprey: [-80, -12] },
+  night: 'Moonlight on the surf, frogs in the marsh',
   notes: 'NOAA measured the sea floor here. Alligators, frogs and pond fish use the lagoon shore in the game. In truth that water is salty, and they live in the fresh marshes near it.', // what is special about the model of this place, for the page "How real is it?"
   seed: 37,
   yaw: 2.6, // which way an animal looks at first
@@ -47,9 +48,9 @@ export default {
     { id: 'manatee_grass', gap: 1.1, reach: 1.7, size: [0.75, 1.25], at: (x, z, h, n) => (h < -0.75 && x < 0 ? smooth(-0.14, 0.12, n(x * 0.035 + 70, z * 0.035, 3)) * 0.85 : 0) }, // the seagrass of Mosquito Lagoon, which came back sooner than in the lagoons next to it
   ],
   /** How many of each live round the player. */
-  fauna: { striped_mullet: 12, spotted_seatrout: 8, eastern_mosquitofish: 14, bluegill: 5, spotted_eagle_ray: 1, bull_shark: 1, bottlenose_dolphin: 3, florida_manatee: 2, loggerhead_sea_turtle: 1, blue_crab: 5, moon_jelly: 4, atlantic_ghost_crab: 6, sand_fiddler_crab: 12, common_green_darner: 9, palamedes_swallowtail: 4, gulf_fritillary: 6, eastern_lubber: 7, green_anole: 4, big_dipper_firefly: 10, southern_leopard_frog: 6, pig_frog: 3, american_alligator: 3, great_blue_heron: 2, great_egret: 3, roseate_spoonbill: 3, brown_pelican: 5, laughing_gull: 6, sanderling: 6, eastern_kingbird: 2, osprey: 2, turkey_vulture: 2, gopher_tortoise: 2, raccoon: 2, north_american_river_otter: 2, marsh_rabbit: 3 },
+  fauna: { striped_mullet: 12, spotted_seatrout: 8, eastern_mosquitofish: 14, bluegill: 5, spotted_eagle_ray: 1, bull_shark: 1, bottlenose_dolphin: 3, florida_manatee: 2, loggerhead_sea_turtle: 1, blue_crab: 5, moon_jelly: 4, atlantic_ghost_crab: 6, sand_fiddler_crab: 12, common_green_darner: 9, palamedes_swallowtail: 4, gulf_fritillary: 6, eastern_lubber: 2, green_anole: 4, big_dipper_firefly: 10, southern_leopard_frog: 6, pig_frog: 3, american_alligator: 3, great_blue_heron: 2, great_egret: 3, roseate_spoonbill: 3, brown_pelican: 5, laughing_gull: 6, sanderling: 6, eastern_kingbird: 2, osprey: 2, turkey_vulture: 2, gopher_tortoise: 2, raccoon: 2, north_american_river_otter: 2, marsh_rabbit: 3 },
   /** Who is heard by day and by night, near or far. */
-  chorus: { day: ['laughing_gull', 'osprey', 'sanderling', 'laughing_gull', 'great_egret'], night: ['southern_leopard_frog', 'limpkin', 'southern_cricket_frog'] },
+  chorus: { day: ['laughing_gull', 'osprey', 'sanderling', 'laughing_gull', 'great_egret'], night: ['southern_leopard_frog', 'chuck_wills_widow', 'southern_cricket_frog'] },
   /** What the place teaches at the end of a day: title, text, animal in the guide whose source is shown. */
   lesson: ['Wild because it was left alone', 'The shore next to the launch pads stayed free of hotels, so sea turtles still find a dark beach. Bright lights on other beaches lead hatchlings away from the sea.', null],
 };

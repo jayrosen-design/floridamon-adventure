@@ -299,7 +299,7 @@ function heard(what, data, p, game) {
       p.plunge = { x: p.x, z: p.z, big: 0.7 + 0.6 * k };
     },
     catch() { sound.chime(2); buzz([30, 40, 30]); ui.find(data.s.id, 'Caught! Beat your wings to rise.'); game.meet(data.s.id); },
-    miss() { ui.hint(data.slow && data.deep ? 'Too low. A dive from higher up reaches deeper.' : data.deep ? 'It was too deep. Feet reach about one meter down.' : data.fled ? 'It saw you coming. A longer, faster fall gives it less time.' : data.aim ? 'Just missed. Hover longer over the fish before you drop.' : 'Nothing there. Look for dark shapes and rings on the water.', { long: 4200 }); }, // eslint-disable-line no-nested-ternary
+    miss() { ui.hint(data.slow && data.deep ? 'Too low. A dive from higher up reaches deeper.' : data.deep ? 'It was too deep. Your feet reach only about three feet down.' : data.fled ? 'It saw you coming. A longer, faster fall gives it less time.' : data.aim ? 'Just missed. Hover longer over the fish before you drop.' : 'Nothing there. Look for dark shapes and rings on the water.', { long: 4200 }); }, // eslint-disable-line no-nested-ternary
     big() { ui.hint(`That ${inText(guide[data.s.id].name)} is too heavy to lift. It pulls free.`, { long: 4200 }); },
     thrash() { sound.flap(0.8); sound.splash(0.5); effects.splash(p.x, 0, p.z, 0.8, 9); ring(p.x, p.z, 0.6, -0.05); },
     lift() { sound.flap(1); sound.splash(0.35); effects.splash(p.x, 0, p.z, 0.7, 10); ring(p.x, p.z, 0.8, -0.06); },
@@ -311,7 +311,7 @@ function heard(what, data, p, game) {
     meal() { sound.burst({ from: 1900, to: 300, long: 0.1, loud: 0.3 }); },
     tear() { sound.burst({ from: 900, to: 260, long: 0.12, loud: 0.26 }); },
     eat() { sound.eat(); effects.signs('spark', p.x, p.y + 0.5, p.z, 0.05, 4); fed(data); },
-    fed() { sound.voice('osprey', 0.25, 0, { most: 2.4, rate: 1.3 }); effects.signs('heart', p.home.x, p.home.y + 0.6, p.home.z, 0.06, 4); ui.find(data.s.id, 'Shared with your young'); if (p.brought > 1) tell('ddt', 'In the 1960s a poison called DDT made osprey eggs break. It was banned in 1972, and the ospreys came back.', { long: 7000 }); else tell(`home${g.place.id}`, HOME[g.place.id], { long: 6500 }); },
+    fed() { sound.voice('osprey', 0.25, 0, { most: 2.4, rate: 1.3 }); effects.signs('heart', p.home.x, p.home.y + 0.6, p.home.z, 0.06, 4); ui.find(data.s.id, 'Shared with your young'); if (p.brought > 1) tell('ddt', 'In the 1950s and 1960s a poison called DDT made osprey eggs break. Other states lost many ospreys, but Florida was spared the worst. DDT was banned in 1972, and the ospreys came back.', { long: 7000 }); else tell(`home${g.place.id}`, HOME[g.place.id], { long: 6500 }); },
     beg() { const [far, pan] = side(data); sound.voice('osprey', clamp(far + 0.25), pan, { most: 1.3, rate: 1.36 }); },
     greet() { const [far, pan] = side(data); sound.voice('osprey', far, pan, { most: 2.6, rate: 0.96 }); },
     twig() { [0, 0.05].forEach((wait) => sound.burst({ from: 1500, to: 500, q: 2, long: 0.06, loud: 0.5, wait })); effects.puff(p.x, p.y - 0.2, p.z, 0.4, 5); ui.hint('Snapped off in flight. Carry it to the nest.', { long: 3500 }); },
@@ -323,7 +323,7 @@ function heard(what, data, p, game) {
     gaveup() { ui.hint('The eagle gives up. The fish is yours.', { long: 3000 }); },
     let() { sound.flap(0.4); },
     full() { const where = p.task === 'eat' ? 'Land on a tree top or at the nest and eat.' : 'Take the fish home to the nest.'; ui.hint(`Your feet are full. ${p.stick ? 'Take the stick to the nest.' : where}`, { long: 2800 }); },
-    low() { ui.hint('Too low to dive. Climb to ten meters or more.', { long: 2600 }); },
+    low() { ui.hint('Too low to dive. Climb to 35 feet or more.', { long: 2600 }); },
     shallow() { sound.flap(1); ui.hint('Too shallow there. You pull up just in time.', { long: 2800 }); },
     hoot() { sound.voice('great_horned_owl', 0.35, 0.4, { most: 5 }); ui.hint('A great horned owl hoots. It hunts ospreys in the dark. Get to your nest and sleep.', { bad: true, long: 6500 }); },
   }[what];
@@ -370,7 +370,7 @@ export default {
     bed: { step(story) { story.player.task = 'bed'; }, mark({ player: p }) { return p.perch && near(p, p.home) < 90 ? null : spotOf(p.rim); } },
   },
   rests: ({ player: p }) => Boolean(p.perch) && near(p, p.home) < 90,
-  ends: { eaten: (by) => (by?.s.id === 'great_horned_owl' ? ['A great horned owl took you', 'Owls see in the dark, and an osprey does not. Even grown ospreys are killed at their nests at night.'] : ['You were caught', 'Nothing is wasted in the food web.']), people: () => ['You were shot', 'Ospreys are protected by law, and some are shot all the same. People who see it can report it to wildlife officers.'], hunger: () => ['You ran out of food', 'About half of all dives miss. In murky water, in wind and in rain, fish are hard to see, and some days an osprey goes hungry.'] },
+  ends: { eaten: (by) => (by?.s.id === 'great_horned_owl' ? ['A great horned owl took you', 'Owls see well in the dark, and an osprey does not. They take young ospreys from the nest, and now and then a grown one.'] : ['You were caught', 'Nothing is wasted in the food web.']), people: () => ['You were shot', 'Ospreys are protected by law, and some are shot all the same. People who see it can report it to wildlife officers.'], hunger: () => ['You ran out of food', 'Many dives miss, for some ospreys three out of four. In murky water, in wind and in rain, fish are hard to see, and some days an osprey goes hungry.'] },
   /** The day starts on the nest. */
   born(p) {
     const { life } = p;

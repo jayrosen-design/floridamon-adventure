@@ -28,13 +28,13 @@ export const FLOWERS = [
   'beach_sunflower',
   'duck_potato',
   'railroad_vine',
-  'white_water_lily',
   'water_hyacinth',
 ];
 /** Fish of the coral reef. hover: how far above the bottom, hang: how far below the surface, apart: how loose the school is (metres). grazes: picks at corals, sponges or seagrass. */
 const reef = (o) => fish({ way: REEF, zone: [-9, -0.9], hover: [0.4, 1.6], day: [6, 19.6], ...o });
 const SMALL_FISH = ['eastern_mosquitofish', 'bluegill', 'striped_mullet'];
-const BUGS = ['eastern_lubber', 'blue_dasher', 'common_green_darner', 'palamedes_swallowtail', 'zebra_longwing', 'monarch', 'gulf_fritillary', 'big_dipper_firefly'];
+const BUGS = ['blue_dasher', 'common_green_darner', 'palamedes_swallowtail', 'zebra_longwing', 'monarch', 'gulf_fritillary', 'big_dipper_firefly'];
+// The eastern lubber is nobody's prey: it is poisonous, and birds and lizards learn to leave it alone.
 const FROGS = ['pig_frog', 'southern_leopard_frog'];
 const WADERS = ['great_blue_heron', 'great_egret', 'white_ibis', 'roseate_spoonbill', 'wood_stork'];
 
@@ -43,15 +43,15 @@ export const SPECIES = {
   great_blue_heron: wader({ wings: 'great_blue_heron_flying', eats: [...SMALL_FISH, 'florida_bass', 'florida_gar', 'everglades_crayfish', 'florida_cottonmouth', 'marsh_rabbit', ...FROGS, 'american_alligator_young'], strike: 'strike', bite: [0, 0.2], reach: 0.95 }),
   pig_frog: { kind: 'walk', wet: true, zone: [-1.1, 0.4], like: [-0.35, 0.15], walk: 0.3, run: 1.4, swim: 0.35, dart: 1.3, sight: 2.4, far: 24, feed: 0.34, reach: 0.3, eats: [...BUGS, 'eastern_mosquitofish', 'everglades_crayfish'], strike: 'tongue', bite: [0, 0.25], day: [16, 9.5], size: [0.8, 1.05] },
   southern_leopard_frog: { kind: 'walk', wet: true, zone: [-1.0, 0.8], like: [-0.3, 0.3], walk: 0.24, run: 1.5, swim: 0.3, dart: 1.3, sight: 2.4, far: 22, feed: 0.3, reach: 0.25, eats: BUGS, bite: [0.2, 0.4], day: [16, 9.5] },
-  great_egret: wader({ wings: 'great_egret_flying', eats: [...SMALL_FISH, 'everglades_crayfish', 'eastern_lubber', 'green_anole', ...FROGS] }),
-  white_ibis: wader({ wings: 'white_ibis_flying', group: 5, eats: ['everglades_crayfish', 'eastern_lubber', 'sand_fiddler_crab'], reach: 0.5 }),
+  great_egret: wader({ wings: 'great_egret_flying', eats: [...SMALL_FISH, 'everglades_crayfish', 'green_anole', ...FROGS] }),
+  white_ibis: wader({ wings: 'white_ibis_flying', group: 5, eats: ['everglades_crayfish', 'sand_fiddler_crab'], reach: 0.5 }),
   roseate_spoonbill: wader({ wings: 'roseate_spoonbill_flying', group: 3, eats: ['eastern_mosquitofish', 'everglades_crayfish'], reach: 0.6 }),
   wood_stork: wader({ wings: 'wood_stork_flying', group: 2, eats: [...SMALL_FISH, 'everglades_crayfish'] }),
-  sandhill_crane: wader({ wings: 'sandhill_crane_flying', group: 2, zone: [-0.2, 1.4], like: [0.05, 0.9], eats: ['eastern_lubber', 'southern_leopard_frog', 'green_anole'], sight: 13 }),
+  sandhill_crane: wader({ wings: 'sandhill_crane_flying', group: 2, zone: [-0.2, 1.4], like: [0.05, 0.9], eats: ['southern_leopard_frog', 'green_anole'], sight: 13 }),
   brown_pelican: wader({ wings: 'brown_pelican_flying', group: 4, zone: [-0.15, 1.2], like: [0.1, 0.8], eats: ['striped_mullet'], sight: 12, flyer: 0.65 }),
-  laughing_gull: wader({ wings: 'laughing_gull_flying', group: 5, zone: [-0.1, 1.6], like: [0.05, 0.9], eats: ['atlantic_ghost_crab', 'sand_fiddler_crab', 'eastern_mosquitofish', 'eastern_lubber'], sight: 6, flyer: 0.45, reach: 0.3 }),
+  laughing_gull: wader({ wings: 'laughing_gull_flying', group: 5, zone: [-0.1, 1.6], like: [0.05, 0.9], eats: ['atlantic_ghost_crab', 'sand_fiddler_crab', 'eastern_mosquitofish'], sight: 6, flyer: 0.45, reach: 0.3 }),
   anhinga: { kind: 'walk', wet: true, zone: [-1.8, 0.5], like: [-0.3, 0.3], walk: 0.3, run: 0.9, swim: 0.6, dart: 2.2, sight: 8, far: 50, feed: 0.5, reach: 0.6, eats: ['bluegill', 'eastern_mosquitofish'], bite: [0.3, 0.5], day: [6, 19.7] },
-  purple_gallinule: { kind: 'walk', wet: true, afloat: true, zone: [-1.5, 0.4], like: [-0.4, 0.05], walk: 0.3, run: 1.6, swim: 0.35, dart: 1.6, sight: 7, far: 45, feed: 0.4, reach: 0.4, eats: ['eastern_lubber', 'florida_apple_snail'], grazes: true, day: [6, 19.7] },
+  purple_gallinule: { kind: 'walk', wet: true, afloat: true, zone: [-1.5, 0.4], like: [-0.4, 0.05], walk: 0.3, run: 1.6, swim: 0.35, dart: 1.6, sight: 7, far: 45, feed: 0.4, reach: 0.4, eats: ['florida_apple_snail'], grazes: true, day: [6, 19.7] },
   sanderling: { kind: 'walk', group: 6, zone: [-0.06, 0.5], like: [0.0, 0.18], walk: 1.0, run: 3.4, sight: 5, far: 50, feed: 0.25, reach: 0.2, eats: [], grazes: true, day: [5.8, 20.2] },
   bald_eagle: soarer({ eats: ['florida_bass', 'bluegill', 'striped_mullet', 'marsh_rabbit', 'purple_gallinule'] }),
   osprey: soarer({ wings: 'osprey_flying', eats: ['florida_bass', 'bluegill', 'striped_mullet', 'florida_gar'], alt: [11, 24] }),
@@ -61,7 +61,7 @@ export const SPECIES = {
   eastern_kingbird: { kind: 'hawk', zone: [-9, 9], walk: 4.5, run: 5.5, sight: 13, far: 46, feed: 0.4, eats: ['palamedes_swallowtail', 'blue_dasher', 'common_green_darner'], day: [6.2, 19.6] },
   white_tailed_deer: beast({ zone: [-0.24, 9], like: [0.1, 1.4], group: 3, eats: [], grazes: true, run: 9, sight: 19, size: [0.75, 0.95] }),
   florida_panther: beast({ like: [0.2, 2], walk: 1.0, run: 9.5, sight: 26, eats: ['white_tailed_deer', 'raccoon', 'marsh_rabbit', 'american_alligator_young'], day: [17, 9], reach: 1.4, far: 110 }),
-  raccoon: beast({ zone: [-0.14, 9], like: [0.0, 1.2], walk: 0.55, run: 4, eats: ['everglades_crayfish', 'eastern_lubber', 'atlantic_ghost_crab', 'sand_fiddler_crab', 'florida_apple_snail', ...FROGS], day: [16, 9], far: 60, sight: 11, feed: 0.7, reach: 0.6 }),
+  raccoon: beast({ zone: [-0.14, 9], like: [0.0, 1.2], walk: 0.55, run: 4, eats: ['everglades_crayfish', 'atlantic_ghost_crab', 'sand_fiddler_crab', 'florida_apple_snail', ...FROGS], day: [16, 9], far: 60, sight: 11, feed: 0.7, reach: 0.6 }),
   marsh_rabbit: beast({ wet: true, zone: [-1.8, 3], like: [0.02, 0.8], walk: 0.5, run: 5, swim: 0.6, dart: 1.6, eats: [], grazes: true, far: 46, sight: 9, feed: 0.55 }),
   north_american_river_otter: beast({ wet: true, zone: [-3, 0.7], like: [-1.6, 0.1], walk: 0.8, run: 3.5, swim: 1.3, dart: 3.2, eats: ['bluegill', 'florida_bass', 'everglades_crayfish', 'striped_mullet', 'florida_softshell_turtle', ...FROGS], strike: 'bite', bite: [0.1, 0.4], group: 2, far: 60, sight: 10, feed: 0.7, reach: 0.6 }),
   american_bison: beast({ zone: [-0.1, 9], like: [0.15, 1.2], group: 6, walk: 0.55, run: 5, eats: [], grazes: true, sight: 12, far: 130, feed: 1, fearless: true }),
@@ -125,7 +125,7 @@ export const SPECIES = {
   pileated_woodpecker: { kind: 'bird', way: climber, wings: 'pileated_woodpecker_flying', zone: [-9, 9], climb: [1.2, 8], drums: true, walk: 0.5, fly: 7.5, sight: 7, far: 70, feed: 0.4, eats: [], day: [6.2, 19.6] },
   american_green_treefrog: { kind: 'walk', way: climber, flat: true, zone: [-9, 9], like: [-0.7, 0.3], climb: [0.25, 1.9], walk: 0.12, run: 1, sight: 1.2, far: 20, feed: 0.22, reach: 0.35, eats: BUGS, day: [18.5, 7.5], size: [0.9, 1.2] },
   florida_black_bear: beast({ zone: [-0.4, 9], like: [0.02, 9], walk: 0.8, run: 8, sight: 14, eats: [], grazes: true, day: [5, 21.5], far: 110, feed: 1 }),
-  florida_box_turtle: { kind: 'walk', zone: [0.02, 9], like: [0.08, 9], walk: 0.05, run: 0.12, sight: 3, far: 36, feed: 0.4, reach: 0.15, eats: ['eastern_lubber'], grazes: true, day: [7, 19] },
+  florida_box_turtle: { kind: 'walk', zone: [0.02, 9], like: [0.08, 9], walk: 0.05, run: 0.12, sight: 3, far: 36, feed: 0.4, reach: 0.15, eats: [], grazes: true, day: [7, 19] },
   six_spotted_fishing_spider: { kind: 'walk', wet: true, afloat: true, zone: [-1.4, 0.12], like: [-0.7, -0.03], walk: 0.05, run: 0.9, swim: 0.05, dart: 1.1, sight: 1, far: 14, feed: 0.12, reach: 0.09, eats: ['eastern_mosquitofish', 'blue_dasher'], bite: [0.1, 0.3] },
   american_bird_grasshopper: { kind: 'walk', zone: [0.05, 9], like: [0.3, 9], walk: 0.12, run: 1.9, sight: 0.8, far: 24, feed: 0.2, eats: [], grazes: true, day: [6, 20] },
   florida_scrub_jay: { kind: 'bird', way: lookout, wings: 'florida_scrub_jay_flying', group: 6, zone: [0.1, 9], like: [0.6, 9], walk: 0.4, run: 1.3, sight: 15, far: 50, feed: 0.4, reach: 0.25, eats: ['florida_scrub_lizard', 'green_anole'], grazes: true, bite: [0.1, 0.25], day: [6, 20] },
@@ -143,7 +143,7 @@ export const SPECIES = {
   red_headed_woodpecker: { kind: 'bird', way: pecker, zone: [-9, 9], like: [0.3, 9], group: 2, sight: 6, far: 60, feed: 0.35, trunks: ['longleaf_pine', 'slash_pine'], eats: [], day: [6.2, 19.9] },
   pine_warbler: { kind: 'bird', way: pecker, zone: [-9, 9], like: [0.2, 9], sight: 4, far: 40, feed: 0.2, trunks: ['longleaf_pine', 'slash_pine'], eats: [], day: [6, 19.8] },
   northern_bobwhite: { kind: 'walk', way: covey, zone: [0.1, 9], like: [0.2, 9], group: 2, walk: 0.35, run: 2.2, sight: 7, far: 44, feed: 0.4, eats: [], grazes: true, day: [5.8, 19.8] },
-  gray_fox: beast({ zone: [0.02, 9], like: [0.3, 9], walk: 0.8, run: 7.5, sight: 14, far: 80, eats: ['marsh_rabbit', 'northern_bobwhite', 'eastern_lubber'], day: [18, 8.5], reach: 0.6, bite: [0.1, 0.4], feed: 0.7 }),
+  gray_fox: beast({ zone: [0.02, 9], like: [0.3, 9], walk: 0.8, run: 7.5, sight: 14, far: 80, eats: ['marsh_rabbit', 'northern_bobwhite'], day: [18, 8.5], reach: 0.6, bite: [0.1, 0.4], feed: 0.7 }),
   shermans_fox_squirrel: beast({ zone: [0.12, 9], like: [0.4, 9], walk: 0.6, run: 5, sight: 8, far: 50, feed: 0.45, eats: [], grazes: true, day: [6.5, 19.3] }),
   eastern_diamondback_rattlesnake: { kind: 'walk', zone: [0.1, 9], like: [0.3, 9], walk: 0.1, run: 0.9, sight: 5, far: 50, feed: 0.6, reach: 0.5, eats: ['marsh_rabbit', 'shermans_fox_squirrel'], fearless: true, day: [7, 21] },
   // from Asia, let loose by people; the marsh rabbit you play in the Everglades brings it in (heroes/marsh_rabbit.js)

@@ -34,7 +34,7 @@ Open the address it prints (Node 22 or newer). `npm install` is only needed for 
 | Palamedes swallowtail | Everglades, Paynes Prairie, Cape Canaveral, Silver Springs, Corkscrew Swamp, Florida Scrub, Longleaf Pines | Drinks from flowers and shakes off kingbirds with sharp turns |
 | North American river otter | Everglades, Paynes Prairie, Cape Canaveral, Silver Springs, Corkscrew Swamp, Ten Thousand Islands | Chases fish under water and slides down the bank |
 | Common bottlenose dolphin | Cape Canaveral, Coral Reef, Ten Thousand Islands | Finds fish by echo, comes up to breathe and leaps |
-| Florida scrub-jay | Florida Scrub | Digs up acorns, feeds the young, keeps watch and sleeps with its family |
+| Florida scrub-jay | Florida Scrub | Digs up acorns, feeds the young, keeps watch and defends the family land |
 | Florida panther | Everglades, Corkscrew Swamp | Stalks deer at night, hides its food under leaves, raises spotted kittens |
 | Loggerhead sea turtle | Cape Canaveral, Coral Reef | Crushes conchs and crabs, breathes air, digs its nest on a dark beach |
 | Florida manatee | Cape Canaveral, Silver Springs, Ten Thousand Islands | Grazes for hours, rises like a cork for air and keeps its calf close |
@@ -69,13 +69,13 @@ Each world is a square of 512 by 512 m at 1 m detail.
 - The sea floor at the Cape, on the reef (2019) and in the Ten Thousand Islands (2024): NOAA. In the islands the laser reached 77 percent of the bottom.
 - Where sand, seagrass and reef lie: read from NOAA's aerial photograph of 2019 and the roughness of the measured floor. A rule sorts them. Nobody has checked it by diving.
 - Tide heights and sea level: NOAA.
-- Sun and moon: their paths for each site on 21 May, with a full moon.
+- Sun and moon: their paths for each site on 21 May, with a full moon. Plants look as they do on that day: no pink muhly grass, no ripe berries, and the ghost orchid shows only its roots.
 
 **Estimated**
 
 - The depth of ponds, lagoons and lakes, and the water level. The depth of Silver Springs comes from a published map of 2004.
 - The middle of the deepest channels in the Ten Thousand Islands, from the NOAA chart, and the flow of the Silver River.
-- The kinds of trees. They are chosen by height and ground from what grows at each site.
+- The kinds of trees. They are chosen by height and ground from what grows at each site. In the scrub, southern magnolias stand in for bay trees.
 - Where each single coral, flower and blade of grass stands. The zones of the reef follow a study of Grecian Rocks from 1980.
 - How many corals are dead: most of the elkhorn and over half of the staghorn, outside the planted plot.
 - The numbers of animals. There are more of them close together than on a real walk.
@@ -92,9 +92,12 @@ Each world is a square of 512 by 512 m at 1 m detail.
 - In the scrub, red-tailed hawks stand in for the smaller hawks that hunt jays. On the reef and at the Cape, bull sharks stand in for tiger sharks.
 - The tide in the Ten Thousand Islands stays low. The dark line on the roots shows high water.
 - Fish and turtles can pass through corals.
+- Raccoons and marsh rabbits are now rare in the Everglades. The game shows more of them.
+- Most fish in Silver Springs, by weight, are now blue tilapia from abroad. The game shows only native fish.
+- One kind of firefly, the big dipper firefly, stands for all of them. In Florida it lives mostly in the north.
 - The octopus closes its den with stones. That is known from other octopuses, and we found no source for this one.
 
-Who eats whom follows the records in Floridamon. Each entry in the field guide names its source.
+Who eats whom follows the foods named in Floridamon. Those names are often broad, such as "fish", so the single steps are our choice. Each entry in the field guide names its source.
 
 ## People
 
