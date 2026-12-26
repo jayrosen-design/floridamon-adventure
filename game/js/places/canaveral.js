@@ -8,8 +8,8 @@ export default {
   site: 'Playalinda Beach, Canaveral National Seashore',
   line: 'Wild shore beside the rockets',
   at: [28.690, -80.658],
-  animals: ['american_alligator', 'great_blue_heron', 'pig_frog', 'palamedes_swallowtail', 'north_american_river_otter', 'bottlenose_dolphin'],
-  start: { american_alligator: [-127, 163], great_blue_heron: [64, 20], pig_frog: [-127, 161], palamedes_swallowtail: [46, -40], north_american_river_otter: [-127, 158], bottlenose_dolphin: [170, 20] },
+  animals: ['american_alligator', 'great_blue_heron', 'pig_frog', 'palamedes_swallowtail', 'north_american_river_otter', 'bottlenose_dolphin', 'florida_manatee'],
+  start: { american_alligator: [-127, 163], great_blue_heron: [64, 20], pig_frog: [-127, 161], palamedes_swallowtail: [46, -40], north_american_river_otter: [-127, 158], bottlenose_dolphin: [170, 20], florida_manatee: [-205, -60] },
   notes: 'NOAA measured the sea floor here. Alligators, frogs and pond fish use the lagoon shore in the game. In truth that water is salty, and they live in the fresh marshes near it.', // what is special about the model of this place, for the page "How real is it?"
   seed: 37,
   yaw: 2.6, // which way an animal looks at first
@@ -38,6 +38,7 @@ export default {
     { id: 'beach_sunflower', gap: 2.4, size: [0.8, 1.3], at: (x, z, h, n) => (h > 0.9 && x > 4 && x < 60 ? smooth(-0.1, 0.35, n(x * 0.06 + 19, z * 0.06, 2)) * 0.6 : 0) },
     { id: 'prickly_pear', gap: 3.4, size: [0.9, 1.4], at: (x, z, h) => (h > 0.8 && x > -20 && x < 55 ? 0.2 : 0) },
     { id: 'smooth_cordgrass', gap: 1.2, size: [0.7, 1.1], at: (x, z, h) => (h > -0.34 && h < 0.10 && x < 0 ? 0.55 : 0) },
+    { id: 'manatee_grass', gap: 1.1, reach: 1.7, size: [0.75, 1.25], at: (x, z, h, n) => (h < -0.75 && x < 0 ? smooth(-0.14, 0.12, n(x * 0.035 + 70, z * 0.035, 3)) * 0.85 : 0) }, // the seagrass of Mosquito Lagoon, which came back sooner than in the lagoons next to it
   ],
   /** How many of each live round the player. */
   fauna: { striped_mullet: 12, spotted_seatrout: 8, eastern_mosquitofish: 14, bluegill: 5, spotted_eagle_ray: 1, bull_shark: 1, bottlenose_dolphin: 3, florida_manatee: 2, loggerhead_sea_turtle: 1, atlantic_ghost_crab: 6, sand_fiddler_crab: 12, common_green_darner: 9, palamedes_swallowtail: 4, gulf_fritillary: 6, eastern_lubber: 7, green_anole: 4, big_dipper_firefly: 10, southern_leopard_frog: 6, pig_frog: 3, american_alligator: 3, great_blue_heron: 2, great_egret: 3, roseate_spoonbill: 3, brown_pelican: 5, laughing_gull: 6, sanderling: 6, eastern_kingbird: 2, osprey: 2, turkey_vulture: 2, gopher_tortoise: 2, raccoon: 2, north_american_river_otter: 2, marsh_rabbit: 3 },

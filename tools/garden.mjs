@@ -71,6 +71,7 @@ export const GARDEN = {
   white_mangrove: { near: 4600, mid: 800 },
   shore_mangrove: { from: 'red_mangrove', deep: 1.1, near: 3700, mid: 720, wood: [0.54] }, // a red mangrove with roots long enough for a sloping bank
   mangrove_seedling: { near: 480, mid: 260, stems: 0.45 },
+  manatee_grass: { near: 1000, mid: 250, stems: 1 },
   oyster_clump: { from: 'eastern_oyster', heap: 7, size: 0.075, near: 3000, mid: 500 },
 };
 export default GARDEN;
