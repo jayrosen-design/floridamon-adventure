@@ -158,7 +158,7 @@ export default class Ground {
           float ash = burntAt(q);
           float soot = smoothstep(0.0, 1.5, ash) * (1.0 - wet);
           float fresh = smoothstep(40.0, 120.0, ash + (mid.g - 0.5) * 60.0);
-          c = mix(c, mix(mix(vec3(0.020, 0.018, 0.016), vec3(0.150, 0.145, 0.135), smoothstep(0.55, 0.72, grain.g + (mid.r - 0.5) * 0.5) * 0.6) * (0.6 + lum), vec3(0.085, 0.150, 0.030) * (0.4 + lum * 1.6), fresh * 0.6), soot * 0.94);
+          c = mix(c, mix(mix(vec3(0.020, 0.018, 0.016), vec3(0.150, 0.145, 0.135), smoothstep(0.55, 0.80, grain.g + (mid.r - 0.5) * 0.7) * 0.4) * (0.6 + lum), vec3(0.085, 0.150, 0.030) * (0.4 + lum * 1.6), fresh * 0.6), soot * 0.94);
           float puddle = uWet * smoothstep(0.52, 0.66, mid.r + 0.1) * (1.0 - uSand);
           c *= 1.0 - 0.35 * uWet * (1.0 - wet);
           // small lumps from the light and dark of the pictures
@@ -177,7 +177,7 @@ export default class Ground {
           vec3 dull = c;
           c = shade(c, n, vP, mix(0.8, 0.28, shiny), 0.25 + shiny, under, 0.0, bright);
           // flames light the ground in front of them, embers glow behind
-          if (ash > -4.0 && ash < 14.0) c += (dull * vec3(5.0, 1.7, 0.35) * smoothstep(-3.0, 0.0, ash) * smoothstep(4.0, 1.0, ash) + vec3(0.75, 0.15, 0.02) * smoothstep(0.62, 0.76, texture(uNoise, q * 1.7).g + 0.05 * sin(uTime * 3.0 + q.x * 5.0)) * smoothstep(9.0, 2.0, ash) * step(0.0, ash)) * (1.0 - wet);
+          if (ash > -4.0 && ash < 14.0) c += (min(dull, vec3(0.2)) * vec3(5.0, 1.7, 0.35) * smoothstep(-3.0, 0.0, ash) * smoothstep(4.0, 1.0, ash) + vec3(0.75, 0.15, 0.02) * smoothstep(0.62, 0.76, texture(uNoise, q * 1.7).g + 0.05 * sin(uTime * 3.0 + q.x * 5.0)) * smoothstep(9.0, 2.0, ash) * step(0.0, ash)) * (1.0 - wet);
           gl_FragColor = vec4(veil(c, vP), 1.0);
           #endif
         }`,

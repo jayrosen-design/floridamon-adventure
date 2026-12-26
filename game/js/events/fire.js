@@ -60,7 +60,7 @@ const FLAME = `
   float up = texture(uNoise, vec2(p.x * 0.10 + vL.x, p.y * 0.16 - uTime * 0.55 + vL.x * 3.0)).g + 0.6 * texture(uNoise, vec2(p.x * 0.27 - vL.x * 2.0, p.y * 0.30 - uTime * 0.95)).g - 0.8;
   float shape = 1.0 - abs(p.x) * (0.8 + p.y * 1.5) - p.y * 0.95 + up * (0.9 + 1.5 * p.y);
   shape *= smoothstep(1.0, 0.86, max(abs(p.x), p.y));
-  float a = smoothstep(0.10, 0.42, shape) * vL.y;
+  float a = smoothstep(0.10, 0.42, shape) * smoothstep(0.0, 0.16, p.y + abs(p.x) * 0.06 + up * 0.08) * vL.y;
   if (a < 0.01) discard;
   vec3 c = mix(vec3(1.15, 0.20, 0.018), vec3(1.9, 0.95, 0.20), smoothstep(0.25, 0.85, shape + (0.35 - p.y) * 0.5)) * mix(0.6, 1.0, smoothstep(3.0, 14.0, vFar));
   gl_FragColor = vec4(c * a, a * 0.55);`;
@@ -88,8 +88,8 @@ export default class Fire {
     this.now = null; // seconds since the first flame, null when nothing burns
   }
 
-  /** Dry ground with grass or brush. Wet ground, bare paths and water stop a fire. */
-  burns(x, z) { const { land } = this.people; return land.height(x, z) > 0.05 && land.coverAt(x, z, 2) < 0.75 && !this.path.has(spot(x, z)); }
+  /** Dry ground with grass or brush. Wet ground, open sand, paths and water stop a fire. */
+  burns(x, z) { const { land } = this.people; return land.height(x, z) > 0.05 && land.coverAt(x, z, 2) < 0.75 && land.coverAt(x, z, 0) + land.coverAt(x, z, 1) + land.vegAt(x, z) > 0.3 && !this.path.has(spot(x, z)); }
 
   start(player, life, hour) {
     if (this.now !== null || hour < 9 || hour > 17 || U.uWet.value > 0.35 || U.uRain.value > 0.05) return false;
@@ -104,7 +104,7 @@ export default class Fire {
       const [ox, oz] = [player.x - at.x + wx * 34, player.z - at.z + wz * 34]; // from the line of the first flames to the player
       const gap = Math.hypot(Math.max(0, Math.abs(ox * -wz + oz * wx) - 24), ox * wx + oz * wz);
       const score = share * 2 - far / 160 - 0.3 * Math.max(0, Math.cos(a - player.yaw));
-      if (share > 0.5 && gap > 24 && score > (best?.score ?? -9)) best = { ...at, score, far };
+      if (share > 0.35 && gap > 24 && score > (best?.score ?? -9)) best = { ...at, score, far };
     }
     if (!best) return false;
     this.light(best, wx, wz);
@@ -185,7 +185,7 @@ export default class Fire {
     for (let k = this.from; k < to; k += step) {
       const c = this.cells[Math.floor(k)];
       const age = (now - c.t) / BURNS;
-      flames.put(c.x, c.y - 0.04, c.z, 0.62 * Math.sqrt(step), c.seed, smooth(0, 0.12, age) * smooth(1, 0.55, age), c.tall * 1.9 * (0.45 + 0.55 * smooth(0, 0.25, age) * smooth(1, 0.4, age)));
+      flames.put(c.x, c.y - 0.08, c.z, 0.62 * Math.sqrt(step), c.seed, smooth(0, 0.12, age) * smooth(1, 0.55, age), c.tall * 1.9 * (0.45 + 0.55 * smooth(0, 0.25, age) * smooth(1, 0.4, age)));
       const d = Math.hypot(c.x - player.x, c.z - player.z);
       if (d < far) { far = d; close = c; }
     }
