@@ -413,11 +413,15 @@ function show(dt, p, { g, effects, tell }) {
   const { post } = p.life.place;
   const on = p.ground === 'coral' && p.still > 0.5 && p.heads.find((c) => c.id !== 'den' && Math.hypot(c.x - p.x, c.z - p.z) < c.r);
   if (on?.dead) tell('dead', 'This coral is dead. In the summer of 2023 the sea grew too hot for corals. Its rock still hides crabs.', { long: 6000 });
-  else if (on && g.day > 1) tell('fins', 'A touch can hurt a living coral. Divers who keep their fins and hands off help this reef.', { long: 6000 });
+  else if (on && g.day > 1) {
+    if (g.day % 2) tell('kept', 'Nobody may take corals or butterflyfish home from this park. So hiding places and food stay here for you.', { long: 6000 });
+    else tell('fins', 'A touch can hurt a living coral. Divers who keep their fins and hands off help this reef.', { long: 6000 });
+  }
   if (Math.hypot(p.x - post[0], p.z - post[1]) < 9) tell('planted', 'People grew these elkhorn corals in a nursery and planted them here, piece by piece.', { long: 6000 });
-  if (p.puffs) { // ink hangs in the water where the octopus was
-    for (let i = 0; i < 16; i += 1) { const [a, r] = [Math.random() * TAU, Math.random() * 0.2]; effects.add('silt', p.x + Math.sin(a) * r, p.y + 0.05 + Math.random() * 0.25, p.z + Math.cos(a) * r, { size: 0.12, vx: Math.sin(a) * 0.25, vy: 0.05 + Math.random() * 0.12, vz: Math.cos(a) * 0.25, fall: 0.03, grow: 0.16, life: 4 + Math.random() * 2, turn: a, tone: 1 }); }
-    p.puffs = 0;
+  if (p.puffs > 0) { // the ink comes out with the jet: a cloud where the octopus was, and a trail behind it
+    const n = p.puffs === 1 ? 12 : 60 * dt;
+    for (let i = 0; i < n; i += 1) { const [a, r] = [Math.random() * TAU, Math.random() * (p.puffs === 1 ? 0.2 : 0.07)]; effects.add('silt', p.x + Math.sin(a) * r, p.y + 0.05 + Math.random() * 0.2, p.z + Math.cos(a) * r, { size: 0.09, vx: Math.sin(a) * 0.2, vy: 0.03 + Math.random() * 0.1, vz: Math.cos(a) * 0.2, fall: 0.03, grow: 0.15, life: 3.5 + Math.random() * 2, turn: a, tone: 1 }); }
+    p.puffs -= dt * 2.6;
   }
   // tiny living lights flash wherever something stirs the dark water
   p.nooks.forEach((n) => {
