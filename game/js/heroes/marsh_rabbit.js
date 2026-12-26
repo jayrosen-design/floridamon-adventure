@@ -94,7 +94,7 @@ function lose({ life, seen, foe }) {
   if (foe.s.kind === 'soar') Object.assign(foe, { state: 'up', prey: null, food: 0.8 }); else Object.assign(foe, { state: 'fly', prey: null, food: 0.7, t: 14 });
 }
 
-/** It is the one that everybody eats, so sooner or later somebody comes by. Who comes was far off before, and walks through without knowing where the rabbit is. */
+/** It is the one that everybody eats, so sooner or later somebody comes by. Who comes was far off before, and walks through without knowing where the rabbit is. keen: one that hunts on foot comes from behind and straight here. */
 function prowl(p, dt, keen) {
   const { life } = p;
   const { rnd } = life;
@@ -102,12 +102,13 @@ function prowl(p, dt, keen) {
   if (p.calm > 0 || p.grace > 0 || p.foe || p.state === 'sleep') return;
   p.calm = keen ? 9 : rnd.range(17, 28);
   const fits = (c) => (h) => h >= c.s.zone[0] && h <= c.s.zone[1];
-  const list = life.all.filter((c) => c.s.eats.has(p.id) && c.s.kind !== 'soar' && !c.air && !c.keep && ['idle', 'go'].includes(c.state) && awake(c.s, life.hour) && life.canReach(c, p));
+  const list = life.all.filter((c) => c.s.eats.has(p.id) && c.s.kind !== 'soar' && !c.air && !c.keep && (keen ? !c.s.wet && !c.spot && c.state !== 'sleep' : ['idle', 'go'].includes(c.state)) && awake(c.s, life.hour) && life.canReach(c, p));
   if (!list.length) return;
   const c = rnd.pick(list);
-  if (!c.spot && flat(c, p) > 34) { const at = life.land.find(rnd, p.x, p.z, 24, 32, fits(c), 40); if (at) Object.assign(c, at, { y: at.h }); }
+  const [near, far] = keen ? [15, 22] : [24, 32];
+  if (!c.spot && flat(c, p) > far + 2) { const at = life.land.find(rnd, p.x, p.z, near, far, (h, x, z) => fits(c)(h) && (x - p.x) * Math.sin(p.yaw) + (z - p.z) * Math.cos(p.yaw) < 0, 60); if (at) Object.assign(c, at, { y: at.h }); }
   const goal = life.land.find(rnd, p.x, p.z, keen ? 0.3 : 1.5, keen ? 2 : c.s.sight * 0.35, fits(c), 40);
-  if (goal) Object.assign(c, { goal, food: 0.3, lead: null, state: 'go', t: 30, hurry: 1 });
+  if (goal) Object.assign(c, { goal, food: 0.3, lead: null, prey: null, state: 'go', t: 30, hurry: 1 });
 }
 
 /** While there is light an eagle may come down on a rabbit in the open. */
