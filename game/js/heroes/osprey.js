@@ -45,7 +45,7 @@ function drop(p) {
   const off = c ? (1 - p.focus) * (1.2 + p.y * 0.09) * rnd() : 0; // a hasty aim needs luck
   const a = rnd() * TAU;
   const at = c ?? { x: p.x + Math.sin(p.yaw) * ahead, z: p.z + Math.cos(p.yaw) * ahead };
-  Object.assign(p, { state: 'dive', t: 0, prey: c, from: p.y, aimAt: { x: at.x + Math.sin(a) * off, z: at.z + Math.cos(a) * off }, vy: Math.min(p.vy, -1), wary: rnd(), keen: p.focus, landing: null });
+  Object.assign(p, { state: 'dive', t: 0, prey: c, from: p.y, aimAt: { x: at.x + Math.sin(a) * off, z: at.z + Math.cos(a) * off }, vy: Math.min(p.vy, -1), wary: rnd(), keen: p.focus, landing: null, down: null });
   p.on('stoop');
 }
 
@@ -131,11 +131,11 @@ function roost(p, way) {
     if (gap > (s.nest ? 30 : 13) || s.y - p.y > 5 || p.y - s.y > (s.nest ? 3.5 + gap * 0.9 : 1.6 + gap * 0.45)) return false;
     return way === null ? p.landing === s && gap < 12 : Math.abs(around(way, Math.atan2(s.x - p.x, s.z - p.z))) < (gap < 3 ? 1.5 : s.nest ? 0.6 : 0.35); // eslint-disable-line no-nested-ternary
   };
-  return [p.rim, p.stick || (p.fish && p.task !== 'eat') ? null : p.tree].find((s) => s && fits(s)) ?? null;
+  return p.down ?? [p.rim, p.stick || (p.fish && p.task !== 'eat') ? null : p.tree].find((s) => s && fits(s)) ?? null;
 }
 
 function land(p, spot) {
-  Object.assign(p, { air: false, perch: spot, landing: null, clip: 'idle', mix: 0, phase: 0, v: 0, vy: 0, focus: 0, steady: 0, rising: 0, shaking: 0 });
+  Object.assign(p, { air: false, perch: spot, landing: null, down: null, clip: 'idle', mix: 0, phase: 0, v: 0, vy: 0, focus: 0, steady: 0, rising: 0, shaking: 0 });
   if (spot.nest && p.stick) { p.stick = false; p.built = (p.built ?? 0) + 1; p.on('built'); } else p.on('perch', spot);
 }
 
@@ -148,6 +148,7 @@ function fly(p, dt, way, push, input) {
   const beat = input.held.second || p.up > 0;
   p.scan = (p.scan ?? 0) - dt;
   if (p.scan <= 0) { p.scan = 0.35; p.lift = warm(p); p.tree = life.flora.perch(() => 0.5, p.x, p.z, 15); }
+  if (beat || (p.down && near(p.down, p) > 22)) p.down = null;
   p.landing = beat ? null : roost(p, way);
   const spot = p.landing;
   const hover = input.held.second && push < 0.25 && p.up <= 0 && p.y - Math.max(p.h, sea) > 2.5;
@@ -229,6 +230,7 @@ function sit(p, dt, way, push) {
   p.x += (perch.x - p.x) * k; p.y += (perch.y - p.y) * k; p.z += (perch.z - p.z) * k;
   Object.assign(p, { v: 0, vy: 0, pitch: damp(p.pitch, 0, 6, dt), roll: damp(p.roll, 0, 6, dt), focus: 0, steady: 0, swerve: 0, push: 0 });
   if (way !== null && push > 0.25 && p.state === 'free') p.yaw = turnTo(p.yaw, way, 2.6 * dt);
+  if (!p.fish && (p.state === 'eat' || p.state === 'feed')) p.state = 'free'; // the eagle took it from under its feet
   if (p.fish && (p.state === 'eat' || p.state === 'feed')) meal(p); else if (p.fish) Object.assign(p.fish.c, { x: p.x + Math.sin(p.yaw) * 0.06, y: p.y + 0.02, z: p.z + Math.cos(p.yaw) * 0.06, yaw: p.yaw + 1.2, pitch: 0, roll: 0.9 }); // it stands on its catch
   const clip = { sleep: 'doze', call: 'call', eat: 'eat' }[p.state] ?? 'idle';
   life.play(p, clip, null, clip === 'call');
@@ -244,10 +246,13 @@ function steer(p, dt, way, push, input) {
   // a branch within reach of the feet
   const top = p.perch && !p.perch.nest ? p.perch : p.tree;
   p.branch = p.task === 'stick' && !p.stick && !p.fish && top && Math.hypot(top.x - p.x, top.y - p.y, top.z - p.z) < 6 ? top : null;
+  // with no fish below, the main button brings it down on the tree top beneath it
+  p.seat = p.air && p.state === 'free' && !p.target && !p.stick && (!p.fish || p.task === 'eat') && !p.thief ? p.tree : null;
 }
 
 function main(p) {
   if (p.branch) { p.stick = true; p.branch = null; p.on('twig'); return; }
+  if (p.seat) { p.down = p.seat; return; }
   if (p.air) {
     if (p.stick || (p.fish && !p.thief)) { p.on('full'); return; } // a second tap must not cost the catch
     if (p.fish) { const c = release(p); if (p.thief.alive) p.thief.loot = c; p.on('let', c); return; }
@@ -331,12 +336,13 @@ const icons = {
   talons: '<path d="M12 3v7M12 10c-1 4-3.500 6-7 7.500 1.500-3.500 2-6 3.500-8M12 10c1 4 3.500 6 7 7.500-1.500-3.500-2-6-3.500-8M12 10c-.8 4-.8 7.500 0 11 .8-3.500.8-7 0-11"/>',
   feed: '<path d="M3 13c2 5 5 7 9 7s7-2 9-7zM8 13c0-4 3-6 7-9 .5 4 .5 6-1 9"/>',
   open: '<path d="M4 5c4 0 6 2 8 5 2-3 4-5 8-5M12 13v7M8.500 16.500L12 20l3.500-3.500"/>',
+  perch: '<path d="M12 3v10M7.500 9L12 13.500 16.500 9M3 19c5-1.500 12-1.500 18-.5M17 18.500l2-3"/>',
   twig: '<path d="M3 19L19 5M9 13.800L8 8M13 10.300l6 1.200"/>',
 };
 
 function buttons(p) {
   let word = ['talons', 'Dive', { off: !p.air || p.y < 3.5 || p.state !== 'free', want: Boolean(p.target) && p.focus > 0.85 }];
-  if (p.branch) word = ['twig', 'Grab', { want: true }]; else if ((p.fish || p.stick) && p.air) word = ['open', 'Drop', { off: !p.thief || p.stick || p.state !== 'free' }]; else if (p.fish) word = p.perch?.nest && p.task !== 'eat' ? ['feed', 'Feed', { want: p.state === 'free' }] : ['bite', 'Eat', { want: p.state === 'free' }]; // eslint-disable-line no-nested-ternary
+  if (p.branch) word = ['twig', 'Grab', { want: true }]; else if (p.seat) word = ['perch', 'Land', { off: Boolean(p.down) }]; else if ((p.fish || p.stick) && p.air) word = ['open', 'Drop', { off: !p.thief || p.stick || p.state !== 'free' }]; else if (p.fish) word = p.perch?.nest && p.task !== 'eat' ? ['feed', 'Feed', { want: p.state === 'free' }] : ['bite', 'Eat', { want: p.state === 'free' }]; // eslint-disable-line no-nested-ternary
   const second = { dive: ['rise', 'Pull up'], wet: ['fly', 'Beat'] }[p.state] ?? (p.air ? ['fly', p.push > 0.25 ? 'Climb' : 'Hover'] : ['fly', 'Fly', { want: !p.fish && p.task !== 'bed' }]);
   return { main: word, second, ready: p.air && p.state === 'free' ? clamp(p.focus ?? 0) : 0 };
 }

@@ -86,6 +86,28 @@ test('in every place its family waits at the nest, and home can be reached from 
   }
 });
 
+test('from high over the trees the main button brings it down on a tree top, also in rising air', async () => {
+  for (const id of PLACES) {
+    const w = begin(await view(id), 'osprey', { seed: 4 }); // eslint-disable-line no-await-in-loop
+    const { p, life } = w;
+    const tree = life.flora.perch(() => 0.5, p.home.x, p.home.z, 200);
+    Object.assign(p, { perch: null, air: true, x: tree.x + 5, z: tree.z, y: tree.y + 18, v: 11, clip: 'glide', grace: 60 });
+    life.hour = 12;
+    for (let i = 0; i < 20 * 30 && !p.perch; i += 1) { if (p.seat && !p.down) p.hero.press(p, { took: (k) => k === 'main' }); w.step(1 / 30, { x: 0, y: 0 }); }
+    assert.ok(p.perch, id);
+  }
+});
+
+test('a meal ends when an eagle takes the fish away', async () => {
+  const { w, p } = await dive({ deep: 0.3, high: 16 });
+  const tree = p.life.flora.perch(() => 0.5, p.x, p.z, 200);
+  Object.assign(p, { state: 'eat', t: 0, bites: 0, air: false, perch: tree, x: tree.x, y: tree.y, z: tree.z });
+  w.step(1 / 30);
+  p.fish = null;
+  w.step(1 / 30);
+  assert.equal(p.state, 'free');
+});
+
 test('an eagle takes the fish of a bird that flies straight on, and a sharp turn shakes it off', async () => {
   const flee = async (turns) => {
     const { w, p } = await dive({ deep: 0.3, high: 16 });

@@ -16,6 +16,8 @@ export default (w) => {
   }
   const { thief } = p;
   const { shots } = w.people;
+  if (shots && p.seat && !p.down) { w.hold('second', false); w.press('main'); return STILL; }
+  if (p.down) return STILL;
   if (shots && !p.fish) return land(p.tree && w.away(p.tree) < w.away(p.rim) ? p.tree : p.rim); // people with guns: down, and keep still
   if (thief?.state === 'hunt' && w.away(thief) < 11 && p.fish) { w.hold('second', false); w.side ??= life.rnd() < 0.5 ? 1 : -1; return w.to(p.x + Math.cos(p.yaw) * 9 * w.side, p.z - Math.sin(p.yaw) * 9 * w.side); } // a sharp turn
   w.side = null;
