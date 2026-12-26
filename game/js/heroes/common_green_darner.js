@@ -4,7 +4,7 @@ import { SPECIES } from '../species.js';
 import { around, clamp, damp, lerp, smooth, turnTo } from '../util.js';
 import { bed, eat } from './goals.js';
 
-const TAIL = 0.076; // how far behind his body hers begins when he holds her
+const TAIL = 0.068; // how far behind his body hers begins when he holds her
 const WET = ['pickerelweed', 'duck_potato', 'southern_cattail', 'swamp_milkweed', 'fire_flag']; // stand in the water and are soft enough for eggs
 const LAY = 4.2; // seconds that one plant takes
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
@@ -46,20 +46,22 @@ const HER = { ...SPECIES.common_green_darner,
   way: {
     ...mind,
     step(life, c, dt, p) {
-      const [s, k] = [Math.sin(p.yaw), Math.cos(p.yaw)];
       if (p.mate !== c) {
         const t = life.time * 0.7 + c.seed;
         if (c.away) { dart(life, c, dt, { x: c.x + 5, y: 4, z: c.z + 5 }, 3); if (gap(c, p) > 18) drop(life, c); } else dart(life, c, dt, { x: c.at.x + Math.sin(t) * 0.9, y: 0.55 + 0.08 * Math.sin(t * 1.9), z: c.at.z + Math.cos(t) * 0.9 }, 1.1);
         return;
       }
-      // held by the head she flies along behind him; on a stem she hangs below him, her tail in the water
-      const down = Boolean(p.perch);
-      Object.assign(c, { x: p.x - (down ? 0 : s * TAIL * Math.cos(p.pitch)), z: p.z - (down ? 0 : k * TAIL * Math.cos(p.pitch)), y: p.y + (down ? -0.068 : Math.sin(p.pitch) * TAIL), yaw: p.yaw, pitch: down ? 0 : p.pitch, roll: p.roll * 0.7, v: p.v, h: p.h });
-      life.play(c, down ? 'lay' : 'move');
-      life.advance(c, down ? dt / 1.6 : dt * 30);
+      life.play(c, p.perch ? 'lay' : 'move');
+      life.advance(c, p.perch ? dt / 1.6 : dt * 30);
     },
   } };
-/** A bass that has seen a shadow at the surface: three rings on the water, then it jumps. */
+/** Held by the head she flies along behind him; on a stem she hangs below him, her tail in the water. */
+function tow(p) {
+  const down = Boolean(p.perch);
+  const back = down ? 0 : TAIL * Math.cos(p.pitch);
+  Object.assign(p.mate, { x: p.x - Math.sin(p.yaw) * back, z: p.z - Math.cos(p.yaw) * back, y: p.y + (down ? -0.068 : Math.sin(p.pitch) * TAIL), yaw: p.yaw, pitch: down ? 0 : p.pitch, roll: p.roll * 0.7, v: p.v, h: p.h });
+}
+/** A bass that has seen a shadow at the surface: rings on the water, then it jumps. */
 const BASS = SPECIES.florida_bass && { ...SPECIES.florida_bass,
   way: {
     ...mind,
@@ -106,15 +108,16 @@ function lookOut(p) {
   p.hot = false;
   if (p.perch || p.warm < 1 || p.close || p.rain > 0.6) { p.last = null; return; }
   let best = 1e9;
+  const [s, c] = [Math.sin(p.yaw), Math.cos(p.yaw)];
   const weigh = (f, far, more = 0) => {
     const d = gap(p, f);
     if (d > far) return;
-    const off = Math.abs(around(p.yaw, Math.atan2(f.x - p.x, f.z - p.z)));
-    const k = d + off * 0.45 - (f === p.last ? 0.4 : 0) + more;
-    if (off < 1.5 && k < best) { best = k; p.target = f; }
+    const off = Math.acos(clamp(((f.x - p.x) * s + (f.z - p.z) * c) / Math.max(d, 0.01), -1, 1)); // up and down count too: what it cannot see it does not mark
+    const k = d + off * 0.6 - (f === p.last ? 0.4 : 0) + more;
+    if (off < 1.15 && k < best) { best = k; p.target = f; }
   };
   swarms?.all.forEach((w) => { if (w.age > 0.4 && Math.hypot(w.x - p.x, w.z - p.z) < 4.6) w.flies.forEach((f) => { if (f.alive) weigh(f, 3.4); }); });
-  life.all.forEach((c) => { if (c.s.kind === 'flit' && p.can(c)) weigh(c, 1.7, 0.5); }); // a big one is a chance, not the daily bread
+  life.all.forEach((o) => { if (o.s.kind === 'flit' && p.can(o)) weigh(o, 1.7, 0.5); }); // a big one is a chance, not the daily bread
   const f = p.target;
   p.last = f;
   p.hot = Boolean(f) && gap(p, f) < hero.reach && !(p.chew > 0.3); // first swallow
@@ -267,6 +270,7 @@ function press(p, input) {
 /** Hunters that need a dragonfly in the open: a kite out of the sky, a bass from below. And strength comes back while it only hovers. */
 function dangers(p, dt) {
   const { life, life: { rnd } } = p;
+  if (p.mate) tow(p); // here, after his own step, or she would lag behind
   if (p.air && p.dash <= 0 && !p.raced) p.rest = Math.min(1, p.rest + dt * 0.012);
   if (life.byId.swallow_tailed_kite) {
     p.kiteIn = (p.kiteIn ?? rnd.range(60, 100)) - (p.air ? dt : 0);
@@ -284,7 +288,7 @@ function dangers(p, dt) {
     const over = p.y < 1 && p.v < 1.3 && life.hour > 6.5 && life.hour < 20;
     p.lure = clamp((p.lure ?? 0) + (over ? dt : -dt * 0.5), -30, 99);
     const at = p.lure > 7 && p.grace <= 0 && (p.h < -0.45 ? p : life.land.find(rnd, p.x, p.z, 0.1, 0.8, (h) => h < -0.45, 6));
-    if (at) { p.lure = -26; p.fish = life.add(BASS, at.x, at.z, { keep: true, size: 0.62, wait: 1.25 }); p.fish.y = -0.4; p.warn(p.fish); }
+    if (at) { p.lure = -26; p.fish = life.add(BASS, at.x, at.z, { keep: true, size: 0.62, wait: 1.5, state: 'hunt', prey: p }); p.fish.y = -0.4; p.warn(p.fish); }
   }
 }
 
@@ -336,13 +340,13 @@ function heard(what, data, p, { sound, effects, ring, tell, ui, fed, buzz, guide
   else if (what === 'wet') tell('wet', 'Rain weighs down your wings. Hang on a stem until it stops.');
   else if (what === 'settle') { sound.flap(0.1); tell('hang', 'Darners hang, they do not stand. Push to let go.'); } else if (what === 'flap') sound.flap(0.15);
   else if (what === 'beaten') { sound.burst({ type: 'highpass', from: 1200, to: 3000, long: 0.2, loud: 0.3 }); buzz(30); ui.hint('He gives way. This shore is yours, and a female has seen it.', { long: 4200 }); } else if (what === 'joined') { sound.chime(2); effects.signs('heart', p.x, p.y + 0.06, p.z, 0.02, 2); } else if (what === 'lay') tell('lay', 'She lowers her tail into the water and slides her eggs into the stem. Hold still.');
-  else if (what === 'laid') { sound.chime(1); ring(p.x, p.z, 0.05, -0.02); effects.signs('spark', p.x, p.y + 0.04, p.z, 0.011, 4); } else if (what === 'ripple') { ring(data.x, data.z, 0.16, -0.05); sound.burst({ type: 'lowpass', from: 420, to: 180, long: 0.16, loud: 0.4 }); } else if (what === 'dodge') { sound.flap(0.5); ui.hint(`Too quick for the ${guide[data.s.id].name.toLowerCase()}!`, { long: 2200 }); } else return what === 'call';
+  else if (what === 'laid') { sound.chime(1); ring(p.x, p.z, 0.05, -0.02); effects.signs('spark', p.x, p.y + 0.04, p.z, 0.011, 4); } else if (what === 'ripple') { ring(data.x, data.z, 0.16, -0.05); effects.splash(data.x, 0, data.z, 0.1, 4); sound.burst({ type: 'lowpass', from: 420, to: 180, long: 0.16, loud: 0.4 }); } else if (what === 'dodge') { sound.flap(0.5); ui.hint(`Too quick for the ${guide[data.s.id].name.toLowerCase()}!`, { long: 2200 }); } else return what === 'call';
   return true;
 }
 
-/** Every frame: the view swings round after a dash, the goal says what comes next, and people make themselves felt from far off. */
+/** Every frame: the view swings round after a dash and leans towards the marked fly, the goal says what comes next, and people make themselves felt from far off. */
 function show(dt, p, { g, follow, ui, tell, sound }) {
-  if (p.turned > 0) { p.turned -= dt; follow.view += around(follow.view, p.yaw) * (1 - Math.exp(-dt * 5.5)); }
+  if (p.turned > 0) { p.turned -= dt; follow.view += around(follow.view, p.yaw) * (1 - Math.exp(-dt * 5.5)); } else if (p.last && follow.free > 0.6) follow.view += around(follow.view, Math.atan2(p.last.x - p.x, p.last.z - p.z)) * (1 - Math.exp(-dt * 2.2 * clamp(gap(p, p.last) / 0.7)));
   const goal = g.story?.goal;
   if (goal?.kind === 'eggs' && goal.phase !== goal.told) {
     goal.told = goal.phase;
@@ -353,16 +357,17 @@ function show(dt, p, { g, follow, ui, tell, sound }) {
   }
   if (p.rain > 0.5) tell('rain', 'Rain! Small wings cannot carry you far now. Hang on a stem until it is over.');
   const { swarms } = p.life;
-  if (g.day > 1 && g.hour > 17.2 && swarms.share === 1) {
+  const lamps = g.day % 2; // from the second day on: spray one evening, lamps the next
+  if (g.day > 1 && g.hour > (lamps ? 18.9 : 17.2) && swarms.share === 1) {
     swarms.share = 0.55;
-    sound.burst({ type: 'lowpass', from: 150, to: 120, q: 1.4, long: 4, loud: 0.3, attack: 1.2 });
-    ui.hint('Far off a truck sprays against mosquitoes. The spray can kill dragonflies too, and it leaves less to eat.', { long: 6500 });
+    if (!lamps) sound.burst({ type: 'lowpass', from: 150, to: 120, q: 1.4, long: 4, loud: 0.3, attack: 1.2 });
+    ui.hint(lamps ? 'Lamps go on at the houses. They draw the flies away and keep insects circling in the light. A dark shore helps them.' : 'Far off a truck sprays against mosquitoes. The spray can kill dragonflies too, and it leaves less to eat.', { long: 6500 });
   }
 }
 
 export default {
   name: 'Common green darner', lives: 'Hunts flies in the air, holds a shore, hangs on a stem at night.',
-  size: 1, main: ['catch', 'Catch'], back: 0.34, up: 0.1, look: 0.01, gap: 0.06, hold: 4, flits: true,
+  size: 1, main: ['catch', 'Catch'], back: 0.34, up: 0.1, look: 0.01, gap: 0.06, hold: 6, flits: true,
   land: 3.3, water: 3.3, turn: 6.5, reach: 1.15, lunge: 0, cone: 1.5, width: 0.05,
   clip: 'catch', also: 'common_green_darner_female', hit: 0, over: 0.4, meal: 1, hunger: 1 / 230, near: { all: 0.55, soar: 0.7 },
   front: 0.035, thick: 0.05, wide: 0.05, push: 0, wake: 0, mouth: () => [0.036, -0.012, 2.4], home: 'plants',
@@ -380,7 +385,7 @@ export default {
     { kind: 'warm', need: 1, text: 'Shiver yourself warm', hint: 'A cold dragonfly cannot fly. Hold Shiver while the sun comes up.', nice: 'Warm and awake' },
     eat(n + 7, `Catch ${n + 7} flies in the air`, 'Midges dance over the water. Fly towards them until a ring closes round one, then catch it.'),
     { kind: 'eggs', need: 3, text: PHASES[0][0], hint: PHASES[0][1], nice: 'Hundreds of eggs are safe' },
-    bed('Hang on a stem for the night', 'When the sun is low, fly to a tall stem and hold on.'),
+    bed('Hang on a stem for the night', 'Your young will hunt under water for months before they fly. When the sun is low, find a tall stem and hold on.'),
   ],
   goals: {
     warm: { step(story) { const { goal, player: p } = story; goal.have = p.warm; if (p.warm >= 1) story.done(); } },

@@ -101,9 +101,9 @@ export class Cloud {
         uniform float uDot;
         varying vec2 vUv; varying vec4 vL; varying vec3 vP; varying float vS;
         void main() {
-          vUv = position.xy * (look.y > 0.0 ? 3.4 : 1.0); vL = vec4(look.xy, spot.w, look.w);
+          vUv = position.xy * (look.y > 0.0 ? 3.0 : 1.0); vL = vec4(look.xy, spot.w, look.w);
           vec4 p = viewMatrix * vec4(spot.xyz, 1.0);
-          float size = 0.0085, most = max(size, -p.z * uDot * 1.7);
+          float size = 0.012, most = max(size, -p.z * uDot * 2.2);
           vS = size / most; // far ones are not smaller than the eye can see, but paler
           float s = sin(look.z), c = cos(look.z);
           p.xy += mat2(c, s, -s, c) * vUv * most;
@@ -117,15 +117,15 @@ export class Cloud {
           vec2 p = vUv; float x = abs(p.x);
           float body = max(max(blob(p - vec2(0.0, 0.22), vec2(0.17, 0.22)), blob(p - vec2(0.0, -0.28), vec2(0.10, 0.44))), blob(p - vec2(0.0, 0.50), vec2(0.11, 0.10)));
           float legs = smoothstep(0.05, 0.02, abs(length(vec2(x - 0.02, p.y + 0.12)) - 0.5)) * step(p.y, -0.1) * step(x, 0.5) * 0.7;
-          float wing = blob(mat2(0.94, 0.34, -0.34, 0.94) * vec2(x - 0.44, p.y - 0.18 - 0.16 * vL.z), vec2(0.42, 0.13 + 0.10 * abs(vL.z))) * 0.38;
+          float wing = blob(mat2(0.94, 0.34, -0.34, 0.94) * vec2(x - 0.44, p.y - 0.18 - 0.16 * vL.z), vec2(0.42, 0.13 + 0.10 * abs(vL.z))) * 0.55;
           vec3 sky = uUp * 1.2 + uSunCol * 0.2;
           float solid = max(body, legs);
           vec3 c = mix(sky * vec3(0.95, 0.97, 1.0), sky * mix(vec3(0.16, 0.13, 0.09), vec3(0.22, 0.24, 0.12), vL.w), solid / max(solid + wing * 0.6, 0.001));
           float a = max(solid, wing) * mix(0.55, 1.0, vS);
           // the eye of a dragonfly holds on to the one it wants: a fine ring
           float r = length(p);
-          float ring = vL.y * smoothstep(0.42, 0.0, abs(r - mix(3.0, 1.9, smoothstep(0.4, 1.0, vL.y))) / max(vS, 0.2) * 1.2);
-          c = mix(veil(c, vP), vec3(1.5, 1.15, 0.4) * (0.35 + uDay), ring);
+          float ring = vL.y * smoothstep(0.62, 0.0, abs(r - mix(2.6, 1.7, smoothstep(0.4, 1.0, vL.y))) / max(vS, 0.2) * 1.2);
+          c = mix(veil(c, vP), vec3(1.35, 0.78, 0.06) * (0.35 + uDay), ring);
           a = max(a, ring * 0.9) * vL.x;
           if (a < 0.02) discard;
           gl_FragColor = vec4(c, a);
