@@ -1,0 +1,42 @@
+// Red mangrove islands on a tidal channel in the Ten Thousand Islands, at low tide.
+import { smooth } from '../util.js';
+import { choose } from './trees.js';
+
+export default {
+  id: 'mangrove',
+  name: 'Ten Thousand Islands',
+  site: 'Chokoloskee Bay, Everglades National Park',
+  line: 'A forest that walks into the sea',
+  at: [25.807, -81.389],
+  animals: ['great_blue_heron', 'north_american_river_otter', 'bottlenose_dolphin'],
+  start: { great_blue_heron: [-8, -52], north_american_river_otter: [88, 36], bottlenose_dolphin: [110, 60] },
+  seed: 53,
+  yaw: 2.2,
+  events: ['skiff', 'helper'], // flats boats pole and motor through here, crab traps line the channel, and biologists net and tag young sawfish
+  lane: [[-250, -238], [-190, -214], [-120, -200], [-60, -190], [-4, -164], [24, -146], [48, -125], [66, -106], [84, -82], [96, -50], [110, -22], [122, 30], [128, 90], [126, 150], [126, 205], [128, 250]], // the middle of the channel
+  post: [18, -52], // on the oyster bar
+  north: 0,
+  city: [0.97, -0.24], // Miami, beyond the whole width of the Everglades
+  glow: 0.12,
+  // The tide is out. High water comes 0.86 m higher and leaves its dark line on roots and trunks.
+  water: { deep: [0.060, 0.062, 0.036], absorb: [1.05, 0.88, 1.35], waves: 0, scum: 0, clear: 2.5, mark: 0.86 },
+  ground: { dry: [0.50, 0.50, 0.48], mud: [0.76, 0.80, 0.98], sand: 0, shell: 1.25, moss: [0.36, 0.38, 0.20] },
+  grass: { tall: 0.2, short: 0.1, low: [0.070, 0.060, 0.042], high: [0.150, 0.130, 0.100], turf: [0.100, 0.092, 0.062] }, // not grass but the breathing roots of the black mangroves
+  weather: { clear: 5, cloudy: 3, mist: 1, rain: 2, storm: 3 },
+  /** Red mangroves stand where every tide comes in, black ones behind them, white ones on the highest ground. */
+  tree(h, t, x, z, r) {
+    if (h < 0.55) return 'shore_mangrove';
+    return choose(r, h > 0.82 ? [['black_mangrove', 0.44], ['white_mangrove', 0.28], ['shore_mangrove', 0.28]] : [['shore_mangrove', 0.72], ['black_mangrove', 0.2], ['white_mangrove', 0.08]]);
+  },
+  plants: [
+    // the wall along the water: low crowns whose leaves end where the highest tide reaches, taller ones behind them
+    { id: 'shore_mangrove', gap: 2.75, size: (h) => (h < 0.6 ? [0.42, 0.74] : [0.7, 1.2]), at: (x, z, h, n, veg) => (veg > 1.2 && h > -0.5 && h < 0.6 ? 0.8 : veg > 2.5 && h >= 0.6 ? 0.21 : 0) }, // eslint-disable-line no-nested-ternary
+    ...['black_mangrove', 'white_mangrove'].map((id) => ({ id })),
+    { id: 'mangrove_seedling', gap: 1.5, size: [0.7, 1.25], at: (x, z, h, n) => (h > 0.12 && h < 0.95 ? smooth(-0.15, 0.35, n(x * 0.05 + 9, z * 0.05, 2)) * 0.5 : 0) },
+    { id: 'oyster_clump', gap: 0.85, size: [0.7, 1.5], stiff: true, at: (x, z, h, n, veg) => (h > -0.32 && h < 0.3 && veg < 1.2 ? 0.16 + smooth(-0.1, 0.3, n(x * 0.07, z * 0.07, 2)) * 0.6 : 0) },
+  ],
+  /** How many of each live round the player. */
+  fauna: { striped_mullet: 18, eastern_mosquitofish: 14, spotted_seatrout: 5, common_snook: 5, sheepshead: 6, smalltooth_sawfish: 3, blue_crab: 5, mangrove_tree_crab: 9, sand_fiddler_crab: 12, upside_down_jelly: 8, american_crocodile: 2, bull_shark: 1, spotted_eagle_ray: 1, bottlenose_dolphin: 3, florida_manatee: 2, loggerhead_sea_turtle: 1, great_blue_heron: 2, great_egret: 3, white_ibis: 6, roseate_spoonbill: 3, green_heron: 3, brown_pelican: 5, double_crested_cormorant: 2, laughing_gull: 4, osprey: 2, magnificent_frigatebird: 1, turkey_vulture: 1, raccoon: 2, north_american_river_otter: 2 },
+  chorus: { day: ['osprey', 'great_egret', 'white_ibis', 'laughing_gull', 'green_heron'], night: ['green_heron', 'southern_cricket_frog'] },
+  lesson: ['Roots that guard and feed the sea', 'Mangroves break the waves of storms, and their fallen leaves feed crabs and small fish. Young snook, mullet and sawfish hide between the roots. The smalltooth sawfish almost vanished, and most of those that are left grow up along this coast.', 'smalltooth_sawfish'],
+};

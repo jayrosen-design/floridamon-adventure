@@ -27,6 +27,10 @@ BIRDS = {
                           flight='#2d2a28', under='#5f5b55', belly='#4a423b', chest='#4d2c1f', thigh='#4a423b', pouch='#5d5a48', beat=2.1, amp=26, eye='#d9e2ea'),
     'laughing_gull': dict(span=1.05, trunk=.23, fat=.046, neck=.03, broad=.66, bill=(.042, .0072, .004, '#a8262b'), legs=0, leg='#5b1c1e', head='#22262b', cap='#1c1f24', nape='#22262b', back='#6b727b', top='#6d747d',
                           flight='#5f666f', under='#eef0f0', belly='#ffffff', chest='#ffffff', thigh='#ffffff', tips='#101214', beat=3.4, amp=34, eye='#2a1610', tail='#ffffff'),
+    'double_crested_cormorant': dict(span=1.18, trunk=.36, fat=.066, neck=.17, broad=.80, bill=(.060, .0078, .006, '#5a5040'), legs=0, leg='#1b1c1b', head='#191b1b', cap='#16211f', nape='#17191a', back='#23231f', top='#3a342b',
+                                     flight='#1a1b1b', under='#26282a', belly='#151718', chest='#17191a', thigh='#151718', face='#dd8a2e', beat=4.6, amp=28, eye='#3fb8a8', tail='#141515'),  # the beat is an estimate
+    'green_heron': dict(span=.66, trunk=.18, fat=.040, neck='tucked', broad=1.0, bill=(.062, .0066, 0, '#3a372e'), legs=.10, leg='#d9912e', head='#7a3a24', cap='#1d2b27', nape='#7d3d27', back='#4d6360', top='#3f5a55',
+                        flight='#2a3634', under='#5e625e', belly='#7f7a72', chest='#8a4a30', thigh='#7f7a72', beat=3.0, amp=32, eye='#f2c33a'),  # the beat is an estimate
 }
 
 

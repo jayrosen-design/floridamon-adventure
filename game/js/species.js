@@ -1,6 +1,9 @@
 // Who lives here and how: where each animal goes, how fast, what it eats and when it wakes.
 // way: a way of living of its own, from ways/: { think(life, c, player), step(life, c, dt, player) }. think returns true when it has decided; step moves the animal and replaces the usual walk, swim or flight.
+// bed: a fish that keeps close to the bottom.
 // zone: lowest and highest land it stands on or swims over (metres, water at 0). far: how far from the player it is kept. feed: how much of a meal it is.
+import treeCrab from './ways/tree_crab.js';
+
 const fish = (o) => ({ kind: 'fish', zone: [-9, -0.22], walk: 0.35, run: 2.4, sight: 2.2, far: 26, feed: 0.2, ...o });
 const wader = (o) => ({ kind: 'bird', zone: [-0.42, 0.7], like: [-0.36, 0.02], walk: 0.4, run: 1.1, sight: 11, far: 62, feed: 0.5, reach: 0.75, bite: [0.28, 0.45], day: [6, 19.7], ...o });
 const beast = (o) => ({ kind: 'walk', zone: [0.05, 9], walk: 0.9, run: 5.5, sight: 15, far: 80, feed: 0.9, reach: 0.9, day: [5.5, 20.5], ...o });
@@ -78,9 +81,26 @@ export const SPECIES = {
   monarch: bug({ over: 'flowers', walk: 1.0 }),
   gulf_fritillary: bug({ over: 'flowers', walk: 1.0 }),
   big_dipper_firefly: bug({ over: 'grass', walk: 0.35, run: 0.9, high: [0.15, 1.4], day: [19.4, 5.2], feed: 0.08, glows: true, far: 24 }),
+  // the Ten Thousand Islands
+  american_crocodile: { kind: 'walk', wet: true, zone: [-9, 0.9], like: [-1.7, 0.3], walk: 0.4, run: 2.4, swim: 0.7, dart: 3.1, sight: 11, far: 90, feed: 1, reach: 1.5, eats: ['striped_mullet', 'common_snook', 'sheepshead', 'blue_crab', 'raccoon', 'north_american_river_otter', 'double_crested_cormorant', 'brown_pelican', 'green_heron', ...WADERS], strike: 'bite', size: [0.62, 0.95], fearless: true },
+  smalltooth_sawfish: fish({ bed: true, zone: [-9, -0.5], like: [-1.3, -0.5], walk: 0.4, run: 3, sight: 3.5, far: 60, feed: 0.9, eats: ['eastern_mosquitofish', 'striped_mullet'], reach: 0.4, size: [0.3, 0.5] }), // young ones: the mangroves are their nursery
+  common_snook: fish({ group: 2, zone: [-9, -0.45], like: [-1.7, -0.45], walk: 0.4, run: 3.8, sight: 2.8, far: 38, feed: 0.5, eats: ['eastern_mosquitofish'], reach: 0.25, size: [0.55, 0.95] }),
+  sheepshead: fish({ group: 3, zone: [-9, -0.4], like: [-1.6, -0.4], walk: 0.3, run: 2.8, far: 30, feed: 0.4, eats: ['blue_crab'], reach: 0.12, size: [0.65, 1] }),
+  blue_crab: { kind: 'walk', zone: [-2.6, -0.06], like: [-0.9, -0.1], walk: 0.12, run: 1.3, sight: 1.6, far: 28, feed: 0.3, reach: 0.12, eats: [], grazes: true, size: [0.85, 1.1] },
+  mangrove_tree_crab: { kind: 'walk', way: treeCrab, zone: [-0.5, 1.2], like: [-0.35, 0.7], walk: 0.05, run: 0.5, sight: 2.2, far: 20, feed: 0.1, eats: [], size: [0.9, 1.15] },
+  upside_down_jelly: { kind: 'walk', group: 5, zone: [-1.5, -0.3], like: [-1.1, -0.4], walk: 0.004, run: 0.006, sight: 0.1, far: 26, feed: 0.1, eats: [], fearless: true, size: [0.8, 1.35] },
+  magnificent_frigatebird: soarer({ eats: [], walk: 8, alt: [30, 55] }),
+  green_heron: wader({ wings: 'green_heron_flying', zone: [-0.24, 0.8], like: [-0.18, 0.3], walk: 0.25, run: 0.9, sight: 8, far: 44, feed: 0.35, reach: 0.4, eats: ['eastern_mosquitofish', 'sand_fiddler_crab', 'mangrove_tree_crab'] }),
+  double_crested_cormorant: wader({ wings: 'double_crested_cormorant_flying', group: 2, zone: [-0.2, 0.9], like: [0.02, 0.5], walk: 0.25, run: 0.8, eats: ['eastern_mosquitofish'], sight: 10, flyer: 0.6, reach: 0.4 }),
 };
 /** New prey for hunters named above: [hunter, prey, …]. One line for each addition. */
 const ALSO = [
+  ['raccoon', 'blue_crab', 'mangrove_tree_crab'],
+  ['white_ibis', 'mangrove_tree_crab'],
+  ['great_blue_heron', 'blue_crab', 'mangrove_tree_crab', 'sheepshead'],
+  ['north_american_river_otter', 'blue_crab', 'sheepshead'],
+  ['osprey', 'sheepshead', 'common_snook'],
+  ['bull_shark', 'common_snook', 'smalltooth_sawfish'],
 ];
 ALSO.forEach(([id, ...prey]) => { SPECIES[id].eats = [...(SPECIES[id].eats ?? []), ...prey]; });
 Object.entries(SPECIES).forEach(([id, s]) => { Object.assign(s, { id, eats: new Set(s.eats ?? []), size: s.size ?? [0.88, 1.06], like: s.like ?? s.zone, bite: s.bite ?? [0, 0.3], group: s.group ?? 1 }); });

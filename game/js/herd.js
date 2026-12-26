@@ -126,7 +126,7 @@ export default class Herd {
     const skin = await openPicture(`data/animals/${id}.webp`);
     const [pos, nrm, uv, joint, weight, index, poses] = [read('pos', Int16Array), read('nrm', Int8Array), read('uv', Uint16Array), read('joint', Uint8Array), read('weight', Uint8Array), read('index', Uint32Array), read('poses', Int16Array)];
     const defines = head.cut ? { CUT: 1 } : {};
-    const swims = /gar|bass|gill|mosquito|mullet|ray|dolphin|manatee|loggerhead|frog|alligator|softshell|cottonmouth|otter|trout|shark/.test(id);
+    const swims = /gar|bass|gill|mosquito|mullet|ray|dolphin|manatee|loggerhead|frog|alligator|softshell|cottonmouth|otter|trout|shark|crocodile|sawfish|snook|sheepshead|blue_crab|jelly/.test(id);
     const uniforms = { tBones: { value: this.bones }, uReachA: { value: head.reach }, tSkin: { value: skin }, uGloss: { value: new THREE.Vector2(Math.max(0.32, head.rough), swims ? 0.9 : 0.35) }, uNight: { value: 0 } };
     const side = head.cut ? THREE.DoubleSide : THREE.FrontSide;
     const material = surface({ vertex: VERTEX, fragment: FRAGMENT, uniforms, defines, side });

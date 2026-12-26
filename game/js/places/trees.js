@@ -15,6 +15,9 @@ export const TALL = {
   strangler_fig: 12.7,
   southern_magnolia: 14.8,
   red_maple: 16.1,
+  shore_mangrove: 5.7,
+  black_mangrove: 6.8,
+  white_mangrove: 6.0,
 };
 /** Picks a kind by its share: r from 0 to 1, list of [kind, share]. */
 export const choose = (r, list) => { let k = r; return (list.find(([, share]) => { k -= share; return k <= 0; }) ?? list[0])[0]; };

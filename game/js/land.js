@@ -100,10 +100,12 @@ export default class Land {
           const x = (i + 0.1 + rnd() * 0.8) * p.gap - HALF;
           const z = (j + 0.1 + rnd() * 0.8) * p.gap - HALF;
           const roll = rnd();
-          const [s, turn, tone] = [rnd.range(...p.size), rnd() * 6.2832, rnd()];
+          const [grown, turn, tone] = [rnd(), rnd() * 6.2832, rnd()];
           if (Math.abs(x) < HALF - 1 && Math.abs(z) < HALF - 1) {
             const h = this.height(x, z);
             const cell = Math.floor(z + HALF) * SIZE + Math.floor(x + HALF);
+            const [lo, hi] = Array.isArray(p.size) ? p.size : p.size(h); // some grow taller on higher ground
+            const s = lo + (hi - lo) * grown;
             const bare = this.cover[cell * 4 + 2] > 200 && h < 0.9 && !p.float; // paths stay clear
             if (!bare && roll < p.at(x, z, h, this.noise, this.veg[cell] / 10, this.mat[cell] / 255) && !(taken[cell] && !p.float)) { this.put(kind, x, z, s, turn, tone, Boolean(p.float), p.gap); taken[cell] = 1; }
           }

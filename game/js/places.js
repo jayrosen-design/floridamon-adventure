@@ -2,12 +2,14 @@
 // x runs east, z runs south, the water lies at height 0.
 import canaveral from './places/canaveral.js';
 import everglades from './places/everglades.js';
+import mangrove from './places/mangrove.js';
 import paynes from './places/paynes.js';
 
 export const PLACES = {
   everglades,
   paynes,
   canaveral,
+  mangrove,
 };
 export const FAUNA = Object.fromEntries(Object.values(PLACES).map((p) => [p.id, p.fauna]));
 export default PLACES;

@@ -74,5 +74,18 @@ export const CAST = {
   monarch: { near: 1000, far: 220, pic: 256, clips: usual(8, 8) },
   gulf_fritillary: { near: 1000, far: 220, pic: 256, clips: usual(8, 8) },
   big_dipper_firefly: { near: 900, far: 180, pic: 256, clips: usual(8, 8, 40) },
+
+  american_crocodile: { near: 3800, far: 760, clips: [...usual(), ['swim', 'gatorSwim'], ['bite', 'gatorBite'], ['float', 'gatorFloat']] },
+  smalltooth_sawfish: { near: 2800, far: 560, clips: fish },
+  common_snook: { near: 1500, far: 280, pic: 256, clips: fish },
+  sheepshead: { near: 1500, far: 280, pic: 256, clips: fish },
+  blue_crab: { near: 2200, far: 380, pic: 256, clips: usual(6, 8) },
+  mangrove_tree_crab: { near: 1500, far: 260, pic: 256, clips: usual(6, 8) },
+  upside_down_jelly: { near: 2000, far: 360, pic: 256, clips: [['idle', 'idle', 0, null, 4], ['move', 'move', 0, null, 8]] },
+  magnificent_frigatebird: { near: 2200, far: 460, clips: soarer },
+  green_heron: { near: 2600, far: 500, clips: usual() },
+  green_heron_flying: { made: true, near: 2000, far: 420, clips: flyer },
+  double_crested_cormorant: { near: 2600, far: 520, clips: usual() },
+  double_crested_cormorant_flying: { made: true, near: 2000, far: 420, clips: flyer },
 };
 export default CAST;

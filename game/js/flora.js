@@ -46,6 +46,7 @@ const PLANT_FRAGMENT = /* glsl */`
   precision highp sampler2DArray;
   uniform sampler2DArray tPlants;
   uniform float uThin;
+  uniform float uMark; // where the highest water of the day leaves its line
   uniform vec3 uTint;
   varying vec3 vP, vN, vUv3;
   varying vec4 vX;
@@ -83,7 +84,7 @@ const PLANT_FRAGMENT = /* glsl */`
     if (!gl_FrontFacing && vX.y < 0.5) n = -n;
     if (vX.y < 0.5) { float up = dot(t.rgb, vec3(0.4)); n = normalize(n + vec3(dFdx(up), 0.0, dFdy(up)) * 0.5); }
     // bark is darker and greener where the water has stood
-    if (vX.y < 0.5) c *= mix(vec3(0.42, 0.44, 0.32), vec3(1.0), smoothstep(0.02, 0.42, vP.y));
+    if (vX.y < 0.5) c *= mix(vec3(0.42, 0.44, 0.32), vec3(1.0), smoothstep(uMark - 0.40, uMark, vP.y));
     float bright = shadowAt(vP, n) * cloudShade(vP.xz);
     c = shade(c, n, vP, 0.55, vX.y * 0.22 + uWet * 0.5, vX.x, vX.y * uThin, bright);
     gl_FragColor = vec4(veil(c, vP), 1.0);
@@ -142,6 +143,7 @@ export default class Flora {
     const tip = [0, 1, 2].map((n) => (pos[high * 4 + n] / 32767) * head.reach);
     const uniforms = {
       tPlants: { value: this.texture }, uReachP: { value: head.reach }, uUvs: { value: head.uvs }, uLayer: { value: i * 2 }, uTop: { value: top }, uBare: { value: 1 }, uSoft: { value: soft }, uThin: { value: tall ? 0.45 : 0.6 }, uTint: { value: new THREE.Vector3(1, 1, 1) },
+      uMark: { value: this.place.water.mark ?? 0.42 },
     };
     const material = surface({ vertex: PLANT_VERTEX, fragment: PLANT_FRAGMENT, uniforms, side: THREE.DoubleSide });
     const bodies = head.lods.map(({ v: [v0, vn], i: [i0, n] }) => ({
@@ -228,7 +230,7 @@ export default class Flora {
     const rows = this.trees.length;
     const material = surface({
       side: THREE.DoubleSide,
-      uniforms: { tShot: { value: target.textures[0] }, tBend: { value: target.textures[1] }, uFrom: { value: 36 * this.quality.flora } },
+      uniforms: { tShot: { value: target.textures[0] }, tBend: { value: target.textures[1] }, uTide: { value: this.place.water.mark ?? -1 }, uFrom: { value: 36 * this.quality.flora } },
       vertex: /* glsl */`
         attribute vec4 inst; // where, size of the square
         attribute vec4 more; // turn, tone, row, unused
@@ -254,6 +256,7 @@ export default class Flora {
         }`.replace('void main', 'varying float vRow;\n        void main'),
       fragment: /* glsl */`
         uniform sampler2D tShot, tBend;
+        uniform float uTide;
         varying vec3 vP;
         varying vec4 vS, vM;
         varying float vRow;
@@ -280,6 +283,7 @@ export default class Flora {
           float c0 = cos(vM.w), s0 = sin(vM.w);
           n = vec3(c0 * n.x + s0 * n.z, n.y, -s0 * n.x + c0 * n.z);
           vec3 c = t.rgb * mix(vec3(0.86, 0.90, 0.84), vec3(1.12, 1.08, 1.0), vM.x);
+          c *= mix(vec3(0.42, 0.44, 0.32), vec3(1.0), smoothstep(uTide - 0.40, uTide, vP.y));
           c = shade(c, n, vP, 0.8, 0.1, b.a * 0.85, 0.25, cloudShade(vP.xz) * 0.72);
           gl_FragColor = vec4(veil(c, vP), 1.0);
           #endif

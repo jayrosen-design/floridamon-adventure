@@ -97,7 +97,8 @@ export default class Story {
       const at = life.land.find(this.rnd, x, z, 0, far, (h, px, pz) => h > -0.35 && h < 0.6 && life.land.coverAt(px, pz, 0) > 0.5, 60);
       if (at) return { x: at.x, y: Math.max(0, at.h), z: at.z };
     }
-    return null;
+    const at = life.land.find(this.rnd, x, z, 0, 100, (h, px, pz) => h > -0.35 && life.land.vegAt(px, pz) > 2, 200); // no reeds here: under a tree
+    return at ? { x: at.x, y: Math.max(0, at.h), z: at.z } : null;
   }
 
   /** For a slide: the nearest bank to climb, and from there the nearest water. */
