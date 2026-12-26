@@ -104,3 +104,10 @@ test('a tap on Hold on works with the stick still down', () => {
   for (let i = 0; i < 60; i += 1) w.step(1 / 30, { x: 0.3, y: 1 });
   assert.ok(p.air, 'it can not leave');
 });
+
+test('Dash calls for a tap while the rival is close, and not when he is far', () => {
+  const { p } = awake(3);
+  Object.assign(p, { air: true, perch: null, rest: 1, rival: { x: p.x + 1, y: p.y, z: p.z } });
+  const want = () => Boolean(p.hero.buttons(p, { goal: { kind: 'eggs', phase: 0 } }).second[2].want);
+  assert.ok(want(), 'close'); p.rival.x += 9; assert.ok(!want(), 'far');
+});

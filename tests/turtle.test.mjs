@@ -191,3 +191,11 @@ test('a turtle that bites on and on still comes up for air by itself', () => {
   assert.ok(!w.told.some((s) => /^hurt|^die/.test(s)) && p.hearts === 3, w.told.join(' ').slice(-200));
   assert.ok(w.told.includes('blow'));
 });
+
+test('after a scare the words and the mark lead back into the water', () => {
+  const w = ashore();
+  w.run(0.5); w.p.shy = true; w.run(0.5);
+  assert.match(w.story.goal.hint, /back into the water/);
+  const m = w.story.mark();
+  assert.ok(m && w.land.height(m.x, m.z) < -0.3, `mark at ${m && w.land.height(m.x, m.z).toFixed(2)} m`);
+});

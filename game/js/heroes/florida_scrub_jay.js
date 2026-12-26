@@ -244,7 +244,7 @@ function fly(p, dt, dir, push) {
 
 function steer(p, dt, dir, push, input) {
   p.dir = push > 0.2 ? dir : null;
-  if ((p.state === 'dig' || p.state === 'hammer') && (push > 0.6 || input.held.second)) { p.state = 'free'; drop(p); } // danger comes first
+  if ((p.state === 'dig' || p.state === 'hammer') && ((push > 0.6 && danger(p)) || input.held.second)) { p.state = 'free'; drop(p); } // danger comes first, but a stick that is still held is no reason
   if (['attack', 'dig', 'hammer', 'give'].includes(p.state)) busy(p, dt);
   else if (p.state === 'call' && !p.perch) p.life.advance(p, dt / p.life.length(p, p.clip));
   if (p.air) fly(p, dt, dir, push); else if (p.perch) sit(p, dt, dir, push); else hop(p, dt, dir, push);
@@ -358,7 +358,7 @@ function buttons(p, story) {
   const gives = Boolean(perch?.nest && p.load);
   const main = gives ? ['give', 'Feed', { want: true }] : perch ? ['down', target && !target.sand ? 'Pounce' : 'Down', { want: Boolean(target) && kind !== 'guard' }] : p.air ? ['down', 'Land'] : target?.sand ? ['dig', 'Dig', { want: true }] : ['peck', 'Peck', { off: !target }]; // eslint-disable-line no-nested-ternary
   const flee = danger(p) && !perch?.deep;
-  const up = { bed: !perch?.bed, eat: !perch && !target && !p.known.some(p.life.full), feed: !perch && p.load, guard: !perch && !p.guard }[kind]; // from the ground the way there leads through the air
+  const up = { bed: !perch?.bed, eat: !target && (perch ? perch.told || perch.deep : !p.known.some(p.life.full)), feed: !perch && p.load, guard: !perch && !p.guard }[kind]; // from the ground the way there leads through the air
   const { foe } = p.duty ?? {};
   return { main, second: flee ? ['cover', 'Cover', { want: true }] : ['fly', 'Fly', { want: Boolean(up) }], extra: ['call', kind === 'guard' && p.guard ? 'Warn' : 'Call', { want: Boolean(p.guard && foe && close(p, foe) && sees(p, foe)), hidden: p.air }] };
 }

@@ -91,7 +91,7 @@ export default class Story {
       if (mate.answer > 0) { mate.answer -= dt; if (mate.answer <= 0) this.on('answer', mate); }
       let d = Math.hypot(mate.x - player.x, mate.z - player.z);
       // a mate that found no way round comes from another side
-      if (mate.follow && d > mate.gap * 2) { mate.lost = (mate.lost ?? 0) + dt; if (mate.lost > 28) { mate.lost = 0; const at = life.land.find(this.rnd, player.x, player.z, mate.gap * 1.6, mate.gap * 3, (h) => h >= mate.s.zone[0] && h <= mate.s.zone[1], 80) ?? { x: player.x + mate.gap, z: player.z }; mate.x = at.x; mate.z = at.z; d = Math.hypot(at.x - player.x, at.z - player.z); } }
+      if (mate.follow && d > mate.gap * 1.5) { mate.lost = (mate.lost ?? 0) + dt; if (mate.lost > 28) { mate.lost = 0; const at = life.land.find(this.rnd, player.x, player.z, mate.gap * 1.6, mate.gap * 3, (h) => h >= mate.s.zone[0] && h <= mate.s.zone[1], 80) ?? { x: player.x + mate.gap, z: player.z }; mate.x = at.x; mate.z = at.z; d = Math.hypot(at.x - player.x, at.z - player.z); } }
       if (mate.follow && d < mate.gap * 1.5) { mate.near = (mate.near ?? 0) + dt; if (mate.near > 3.2) { mate.keep = false; mate.mate = false; mate.follow = null; life.stats.pairs = (life.stats.pairs ?? 0) + 1; this.on('pair', mate); this.mate = null; this.done(); } }
     }
   }
@@ -148,7 +148,7 @@ export default class Story {
     const { mate, player, hero, life } = this;
     const hungry = player.food < 0.2 && !(this.goal?.kind === 'bed' && within(hero.bed, life.hour)) && !(hero.sea && player.h > -0.4);
     const goal = hungry ? { kind: 'eat' } : this.goal;
-    if (mate && !hungry) return mate.follow && Math.hypot(mate.x - player.x, mate.z - player.z) < mate.gap * 2 ? null : { x: mate.x, y: mate.y + hero.look + 0.4, z: mate.z };
+    if (mate && !hungry) return mate.follow && Math.hypot(mate.x - player.x, mate.z - player.z) < mate.gap * 1.5 ? null : { x: mate.x, y: mate.y + hero.look + 0.4, z: mate.z };
     const own = hero.goals?.[goal?.kind]?.mark;
     if (own) return own(this);
     if (goal?.kind === 'eat') {

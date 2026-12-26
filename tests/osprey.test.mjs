@@ -144,3 +144,10 @@ test('while it looks for a stick, the button brings it down on a tree and not in
   for (let i = 0; i < 60; i += 1) { w.step(1 / 30, { x: 0.4, y: 0.4 }); if (p.seat?.nest) nest += 1; }
   assert.equal(nest, 0);
 });
+
+test('low over the water without a fish, the button says climb, because a dive from there fails', async () => {
+  const { p, story } = begin(await view('mangrove'), 'osprey', { seed: 2 });
+  Object.assign(p, { air: true, perch: null, state: 'free', fish: null, stick: null, task: 'eat', y: 3, push: 1 });
+  const want = () => Boolean(p.hero.buttons(p, story).second[2]?.want);
+  assert.ok(want(), 'low'); p.y = 14; assert.ok(!want(), 'high enough');
+});

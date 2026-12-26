@@ -536,7 +536,7 @@ function live(dt, stick, night) {
       if (d < 26 && Math.random() < 0.02) sound.speak(c, view.camera.position, follow.view);
     }
   }
-  const hunter = p.alive && p.grace <= 0 ? life.all.find((c) => c.prey === p && (c.state === 'hunt' || c.state === 'dive')) : null;
+  const hunter = p.alive && p.grace <= 0 ? life.all.find((c) => c.prey === p && ['hunt', 'dive', 'strike'].includes(c.state)) : null;
   const threat = hunter ?? (p.alive ? people.threat : null);
   ui.mark('danger', threat ? onScreen(threat, 0.5) : null);
   if (hunter) tell(`hunt${hunter.s.id}`, `The ${inText(guide[hunter.s.id].name)} has seen you. ${p.hero.flight}`, { bad: true });

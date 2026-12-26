@@ -411,7 +411,7 @@ export default {
     const bedtime = story.goal?.kind === 'bed';
     let main = ['catch', 'Catch', { off: !p.hot }];
     if (cold) main = ['shiver', 'Shiver', { want: true }]; else if (p.mate) main = ['eggs', 'Lay eggs', { off: !p.host || p.state === 'lay', want: Boolean(p.host) && p.state !== 'lay' }]; else if (p.close) main = ['clasp', 'Clasp', { want: true }];
-    return { main, second: p.perch ? ['fly', 'Fly', { off: cold }] : ['dash', 'Dash', { off: p.rest < 0.08 }], extra: ['hang', 'Hold on', { hidden: !p.air || !p.stem || Boolean(p.mate), want: bedtime || p.rain > 0.5 }] };
+    return { main, second: p.perch ? ['fly', 'Fly', { off: cold }] : ['dash', 'Dash', { off: p.rest < 0.08, want: story.goal?.kind === 'eggs' && story.goal.phase === 0 && Boolean(p.rival) && gap(p.rival, p) < 1.6 }], extra: ['hang', 'Hold on', { hidden: !p.air || !p.stem || Boolean(p.mate), want: bedtime || p.rain > 0.5 }] };
   },
   heard,
   show,

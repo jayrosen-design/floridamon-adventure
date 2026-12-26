@@ -170,7 +170,7 @@ export const goals = {
       p.ready = now;
       p.goes = true;
       goal.first ??= goal.hint;
-      goal.hint = !now ? goal.first : p.h > 0 ? 'Crawl up the beach to dry sand, away from the lights, until the Dig button glows.' : 'It is dark. Swim to the mark and crawl ashore.'; // eslint-disable-line no-nested-ternary
+      goal.hint = !now ? goal.first : p.shy ? 'The light scared you. Crawl back into the water, then try another place.' : p.h > 0 ? 'Crawl up the beach to dry sand, away from the lights, until the Dig button glows.' : 'It is dark. Swim to the mark and crawl ashore.'; // eslint-disable-line no-nested-ternary
       p.walks ??= Math.min(3, story.day);
       const n = p.nest;
       goal.have = n ? { pit: 0.1 * n.share, dig: 0.1 + 0.25 * n.share, lay: 0.35 + 0.45 * n.share, cover: 0.8 + 0.2 * n.share, done: 1 }[n.step] : 0;
@@ -179,10 +179,11 @@ export const goals = {
     // up on the sand it looks for a place by itself first; help comes when that takes long
     mark({ player: p, life, idle }) {
       if (!p.ready || p.nest || !dark(life.hour)) return null;
+      if (p.shy) return { x: Math.max(p.x + 6, 92), y: 0.6, z: p.z };
       if (p.h < -0.1) return { x: 72, y: 0.8, z: Math.min(p.z, 40) };
       if (idle < 15 || !against(p)) return null;
       for (let r = 1; r < 40; r += 1) { // the nearest dry and dark spot
-        for (let a = 0; a < 6.28; a += 0.5) { const [x, z] = [p.x + Math.sin(a) * r, p.z + Math.cos(a) * r]; const h = p.land.height(x, z); if (!against({ ...p, x, z, h, shy: 0 })) return { x, y: h + 0.4, z }; }
+        for (let a = 0; a < 6.28; a += 0.5) { const [x, z] = [p.x + Math.sin(a) * r, p.z + Math.cos(a) * r]; const h = p.land.height(x, z); if (!against({ ...p, x, z, h })) return { x, y: h + 0.4, z }; }
       }
       return null;
     },
@@ -196,7 +197,7 @@ export const goals = {
       if (p.h < -1) story.done();
     },
     // the eye should find the way first; help comes when that takes long, or when it leads up into the dunes
-    mark: ({ player: p }) => (p.away > 28 || p.x < p.nest.x - 5 ? { x: Math.max(p.x + 6, 82), y: 0.6, z: p.z } : null),
+    mark: ({ player: p }) => (p.away > 28 || p.x < p.nest.x - 5 ? { x: Math.max(p.x + 6, 92), y: 0.6, z: p.z } : null),
   },
 };
 

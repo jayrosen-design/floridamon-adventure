@@ -252,3 +252,14 @@ test('a hunter fixes its eyes on the player before it rushes, even from close by
   assert.ok(spotted !== null && bitten !== null, `${spotted} ${bitten}`);
   assert.ok(bitten - spotted > 1.6, `only ${(bitten - spotted).toFixed(2)} s`);
 });
+
+test('a mate that stops just short of the player stays marked, and comes in the end', () => {
+  const { player, story } = day('bottlenose_dolphin');
+  while (story.goal.kind !== 'mate') story.did(story.goal.kind);
+  story.called(); const { mate } = story; Object.assign(mate, { follow: player, x: mate.gap * 1.75, z: 0 });
+  story.life.land.find = () => null;
+  const mark = story.mark();
+  wait(story, 40); // it swims no nearer by itself
+  assert.notEqual(story.goal.kind, 'mate', 'never met');
+  assert.ok(mark, 'the words say go to the mark, so there is one');
+});

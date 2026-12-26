@@ -71,6 +71,23 @@ test('acorns lie only in open sand, and a dug up one is gone', () => {
   assert.ok(p.food > 0.7 && !p.load && !caches(p, -90, 40, 30).some((q) => q.key === c.key));
 });
 
+test('a held stick does not stop the digging, only danger or a wing beat does', () => {
+  const start = () => {
+    const w = day(); const { p, life } = w;
+    const [c] = caches(p, -90, 40, 30);
+    p.known.push(c);
+    Object.assign(p, { x: c.x - 0.2, z: c.z, y: c.y, yaw: Math.PI / 2, food: 0.5, perch: null, air: false, state: 'free' });
+    run(w, 0.1); tap(w, 'main'); assert.equal(p.state, 'dig');
+    return { w, p, life, c };
+  };
+  const a = start(); run(a.w, 4.5, { x: 0, y: 1 });
+  assert.ok(!a.life.full(a.c), 'eaten with the stick held');
+  const b = start(); b.p.shy = b.life.time + 5; b.w.step(1 / 30, { x: 0, y: 1 });
+  assert.equal(b.p.state, 'free', 'away at once when there is danger');
+  const c = start(); c.w.hold('second', true); c.w.step(1 / 30); c.w.hold('second', false);
+  assert.notEqual(c.p.state, 'dig', 'Fly always breaks it off');
+});
+
 test('insects go to the young, and the young get fed by turns', () => {
   const w = day();
   const { p, life } = w;
