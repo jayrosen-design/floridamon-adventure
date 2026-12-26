@@ -236,6 +236,7 @@ export default class Flora {
       }
       scene.remove(mesh);
       mat.dispose();
+      g.dispose();
       return side;
     });
     renderer.setRenderTarget(old[0]);

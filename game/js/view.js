@@ -82,11 +82,8 @@ export default class View {
   close() {
     if (!this.land) return;
     [this.ground.mesh, this.grass.group, this.flora.group, this.water.mesh, this.flora.casters].forEach((o) => { o.removeFromParent(); o.traverse((m) => m.geometry?.dispose()); });
-    this.flora.texture.dispose();
-    this.water.target.dispose();
-    this.land.map.dispose();
-    this.land.coverMap.dispose();
-    U.uAerial.value.dispose();
+    // the materials stay, because their programs serve the next place
+    [this.flora.texture, this.flora.target, this.water.target, ...(this.water.ripples?.targets ?? []), this.land.map, this.land.coverMap, U.uAerial.value].forEach((t) => t?.dispose());
     this.land = null;
   }
 
