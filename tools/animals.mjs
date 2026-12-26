@@ -1,5 +1,6 @@
 // node tools/animals.mjs [id ...]   Turns Floridamon's animals into what the game loads: game/data/animals/<id>.txt (body, bones and every pose) and <id>.webp.
 // The text is base64: some page hosts give text and pictures to every visitor, but not unknown file types.
+// Parts of a model that let light through, such as the wings of a dragonfly, become bodies of their own (glass), so that the game can draw them clear and let them beat.
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -19,7 +20,7 @@ const round = (v, n = 5) => Number(v.toFixed(n));
 
 /** All parts of the body as one list of vertices in metres. */
 function gather(rig) {
-  const V = { p: [], n: [], uv: [], j: [], w: [], index: [] };
+  const V = { p: [], n: [], uv: [], j: [], w: [], index: [], glass: [] };
   const turn = new Matrix3().getNormalMatrix(rig.metres);
   const v = new Vector3();
   const e = [];
@@ -33,7 +34,8 @@ function gather(rig) {
       V.j.push(...jo.getElement(i, e).slice(0, 4));
       V.w.push(...we.getElement(i, e).slice(0, 4));
     }
-    part.getIndices().getArray().forEach((k) => V.index.push(base + k));
+    const clear = part.getMaterial().getAlphaMode() === 'BLEND';
+    part.getIndices().getArray().forEach((k) => (clear ? V.glass : V.index).push(base + k));
   });
   return V;
 }
@@ -66,7 +68,7 @@ function simplify(V, target, shape = V.p) {
   return small;
 }
 
-async function pictures(rig, id, { pic = 512, hero }) {
+async function pictures(rig, id, { pic = 512, hero, dye }) {
   const material = rig.mesh()[0].getMaterial();
   const colour = material.getBaseColorTexture().getImage();
   const orm = (material.getOcclusionTexture() ?? material.getMetallicRoughnessTexture())?.getImage();
@@ -76,6 +78,7 @@ async function pictures(rig, id, { pic = 512, hero }) {
       const ao = await sharp(orm).removeAlpha().resize(size, size).raw().toBuffer();
       for (let i = 0, k = 0; i < data.length; i += 4, k += 3) { const s = 1 - shade * (1 - ao[k] / 255); for (let c = 0; c < 3; c += 1) data[i + c] *= s; }
     }
+    if (dye) for (let i = 0; i < data.length; i += 4) dye(data, i);
     await sharp(data, { raw: info }).webp({ quality, alphaQuality: 90 }).toFile(path.join(out, `${name}.webp`));
   };
   await make(pic, 82, id, 0.6);
@@ -90,7 +93,7 @@ async function pictures(rig, id, { pic = 512, hero }) {
 
 async function pack(id) {
   const spec = CAST[id];
-  const rig = await Rig.read(spec.made ? path.join(here, `sculpt/out/${id}.glb`) : path.join(floridamon, `public/models/${id}.glb`));
+  const rig = await Rig.read(spec.made ? path.join(here, `sculpt/out/${id}.glb`) : path.join(floridamon, `public/models/${spec.of ?? id}.glb`));
   const V = spec.bare ? bare(gather(rig), rig.index.root) : gather(rig);
   const ys = V.p.filter((_, i) => i % 3 === 1);
   const [lowest, highest] = [ys.reduce((a, b) => Math.min(a, b)), ys.reduce((a, b) => Math.max(a, b))];
@@ -98,7 +101,9 @@ async function pack(id) {
 
   // ---- bodies: near, far, and for the ones you play the whole model first ----
   const shape = spec.open && posed(rig, V, rig.sample(...spec.open));
-  const bodies = [...(spec.hero ? [Uint32Array.from(V.index)] : []), simplify(V, spec.near, shape), simplify(V, spec.far, shape)];
+  if (!spec.glass) V.index.push(...V.glass);
+  const sizes = (list, near, far) => { const W = { ...V, index: list }; return [...(spec.hero ? [Uint32Array.from(list)] : []), simplify(W, near, shape), simplify(W, far, shape)]; };
+  const bodies = [...sizes(V.index, spec.near, spec.far), ...(spec.glass ? sizes(V.glass, ...spec.glass) : [])];
   const reach = V.p.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
   const pos = [];
   const nrm = [];
@@ -106,7 +111,7 @@ async function pack(id) {
   const joint = [];
   const weight = [];
   const index = [];
-  const lods = bodies.map((body) => {
+  const packed = bodies.map((body) => {
     const map = new Map();
     const v0 = pos.length / 4;
     const i0 = index.length;
@@ -131,6 +136,7 @@ async function pack(id) {
     flat.forEach((v) => index.push(map.get(v)));
     return { v: [v0, back.length], i: [i0, flat.length] };
   });
+  const lods = packed.slice(0, spec.hero ? 3 : 2);
 
   // ---- poses ----
   const bones = rig.names.length;
@@ -142,6 +148,7 @@ async function pack(id) {
     const n = Math.max(2, Math.round(seconds * (made?.fps ?? fps)));
     clips[name] = { at: frames.length, n, seconds: round(seconds, 3) };
     const speed = made?.speed ? made.speed * (reach * 2) : rig.clips[source]?.speed;
+    if (made?.beats) clips[name].beats = made.beats;
     if (speed) clips[name].speed = round(speed, 3);
     if (rig.clips[source]?.heading) clips[name].heading = round(rig.clips[source].heading, 3);
     for (let k = 0; k <= n; k += 1) frames.push(rig.matrices(made ? made.at(rig, k / n) : rig.sample(source, from + (seconds * k) / n)));
@@ -174,7 +181,7 @@ async function pack(id) {
   const views = {};
   streams.forEach(([name, packed, count, stride]) => { views[name] = [offset, packed.length, count, stride]; offset += packed.length; });
   const head = JSON.stringify({
-    id, reach: round(reach), far: round(far), ...(wide > 2 ? { wide } : {}), low: round(lowest), high: round(highest), size: rig.metres && [0, 1, 2].map((k) => { let a = 1e9; let b = -1e9; for (let i = k; i < V.p.length; i += 3) { a = Math.min(a, V.p[i]); b = Math.max(b, V.p[i]); } return round(b - a, 4); }), front: round(V.p.reduce((m, v, i) => (i % 3 === 2 ? Math.max(m, v) : m), 0), 4), ...looks, hero: Boolean(spec.hero), lods, bones: rig.names, parents: rig.parents, joints: rig.names.map((n) => rig.at(rest, n).toArray().map((x) => round(x))), clips, frames: frames.length, views,
+    id, reach: round(reach), far: round(far), ...(wide > 2 ? { wide } : {}), low: round(lowest), high: round(highest), size: rig.metres && [0, 1, 2].map((k) => { let a = 1e9; let b = -1e9; for (let i = k; i < V.p.length; i += 3) { a = Math.min(a, V.p[i]); b = Math.max(b, V.p[i]); } return round(b - a, 4); }), front: round(V.p.reduce((m, v, i) => (i % 3 === 2 ? Math.max(m, v) : m), 0), 4), ...looks, hero: Boolean(spec.hero), lods, ...(spec.glass ? { glass: packed.slice(lods.length) } : {}), bones: rig.names, parents: rig.parents, joints: rig.names.map((n) => rig.at(rest, n).toArray().map((x) => round(x))), clips, frames: frames.length, views,
   });
   const pad = (4 - (Buffer.byteLength(head) % 4)) % 4;
   const text = Buffer.from(head + ' '.repeat(pad));

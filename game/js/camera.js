@@ -33,8 +33,9 @@ export default class Follow {
     this.sunk = damp(this.sunk ?? 0, p.under ? 1 : 0, 3, dt);
     const far = lerp(hero.back, hero.far ?? hero.back, this.air) * wide * lerp(1, 0.86, this.sunk);
     const high = lerp(hero.up, hero.high ?? hero.up, this.air) + far * Math.sin(this.tilt);
-    const rate = this.new ? 1e4 : 14;
-    at.set(damp(at.x, p.x, rate, dt), damp(at.y, p.y + hero.look * lerp(1, 0.6, this.air), this.new ? 1e4 : p.state === 'leap' ? 5 : 9, dt), damp(at.z, p.z, rate, dt)); // eslint-disable-line no-nested-ternary
+    const { hold = 1 } = hero; // how closely it keeps up
+    const rate = this.new ? 1e4 : 14 * hold;
+    at.set(damp(at.x, p.x, rate, dt), damp(at.y, p.y + hero.look * lerp(1, 0.6, this.air), this.new ? 1e4 : p.state === 'leap' ? 5 : 9 * hold, dt), damp(at.z, p.z, rate, dt)); // eslint-disable-line no-nested-ternary
     const level = far * Math.cos(this.tilt);
     let k = 1;
     // closer when a trunk is in the way
@@ -56,10 +57,10 @@ export default class Follow {
     if (this.below) eye.y = clamp(eye.y - 0.35 * this.sunk, ground + Math.min(0.12, (sea - ground) * 0.4), sea - 0.12);
     else eye.y = Math.max(eye.y, ground + gap, sea + Math.max(gap * 0.75, 0.12));
     if (this.new) { camera.position.copy(eye); this.new = false; } else {
-      camera.position.x = damp(camera.position.x, eye.x, 11, dt);
-      camera.position.z = damp(camera.position.z, eye.z, 11, dt);
+      camera.position.x = damp(camera.position.x, eye.x, 11 * hold, dt);
+      camera.position.z = damp(camera.position.z, eye.z, 11 * hold, dt);
       const crosses = this.below === camera.position.y > sea;
-      camera.position.y = damp(camera.position.y, eye.y, crosses ? 15 : 6, dt);
+      camera.position.y = damp(camera.position.y, eye.y, (crosses ? 15 : 6) * hold, dt);
       const g = land.height(camera.position.x, camera.position.z) + gap * 0.6;
       if (camera.position.y < g) camera.position.y = g;
       // the eye steps through the skin of the water, where half the picture would be cut

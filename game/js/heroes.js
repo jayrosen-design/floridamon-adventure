@@ -4,6 +4,7 @@
 // lives: its way of life in a few words, for the choice of an animal. fears, flight: what to watch out for, and what to do when it comes. changed: what is not as in nature, for the page "How real is it?" (optional).
 // lives: one line for its card. begin: the hour its day starts, begins: { place: hour } where that differs. plan(n, place): the goals of its day, n grows from day to day.
 // flits: a butterfly, always in the air or on a plant. sea: free in deep water. home: where its bed is.
+// flits: an insect, always in the air or on a plant. hold: how closely the camera keeps up, 1 for most. also: another body its day needs. fed: the words above what it ate. sea: free in deep water. home: where its bed is.
 //
 // What the shared code in player.js, story.js and main.js does for all can be changed by functions in the same file. All are optional.
 // born(p): at the start of a day. sense(p): finds p.target. press(p, input): what the buttons do; return true to leave out the bite. steer(p, dt, way, push, input): every movement.
@@ -16,6 +17,7 @@ import bottlenose_dolphin from './heroes/bottlenose_dolphin.js';
 import florida_scrub_jay from './heroes/florida_scrub_jay.js';
 import florida_panther from './heroes/florida_panther.js';
 import florida_manatee from './heroes/florida_manatee.js';
+import common_green_darner from './heroes/common_green_darner.js';
 import great_blue_heron from './heroes/great_blue_heron.js';
 import loggerhead_sea_turtle from './heroes/loggerhead_sea_turtle.js';
 import north_american_river_otter from './heroes/north_american_river_otter.js';
@@ -33,5 +35,6 @@ export const HEROES = {
   florida_panther,
   loggerhead_sea_turtle,
   florida_manatee,
+  common_green_darner,
 };
 export default HEROES;

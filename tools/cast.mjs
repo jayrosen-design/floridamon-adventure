@@ -6,6 +6,7 @@ const runner = (...more) => [...usual(6, 8), ['run', 'run'], ...more];
 const flyer = [['idle', 'idle', 0, null, 8], ['move', 'move', 0, null, 40]];
 const soarer = [['idle', 'idle', 0, 6, 6], ['eat', 'eat', 0, null, 8], ['move', 'move', 0, null, 20]];
 const climber = [['idle', 'peckerIdle'], ['eat', 'peckerEat'], ['fly', 'peckerFly']];
+const darner = [['idle', 'darnerHover'], ['move', 'darnerFly'], ['perch', 'darnerHang']];
 const fish = [['idle', 'idle', 0, 4, 8], ['move', 'move', 0, null, 20]];
 
 export const CAST = {
@@ -90,7 +91,9 @@ export const CAST = {
   sand_fiddler_crab: { near: 1600, far: 280, pic: 256, clips: usual(8, 8) },
   eastern_lubber: { near: 1700, far: 300, pic: 256, clips: usual(6, 8) },
   blue_dasher: { near: 1300, far: 240, pic: 256, clips: usual(6, 6, 48) },
-  common_green_darner: { near: 1300, far: 240, pic: 256, clips: usual(6, 6, 48) },
+  common_green_darner: { hero: true, near: 1000, far: 200, glass: [240, 64], pic: 256, clips: [...darner, ['dash', 'darnerDash'], ['catch', 'darnerCatch'], ['chew', 'darnerEat'], ['shiver', 'darnerShiver']] },
+  // she is green in front and brown behind, where he is blue
+  common_green_darner_female: { of: 'common_green_darner', near: 1000, far: 200, glass: [240, 64], pic: 256, dye: (c, i) => { if (c[i + 2] > c[i] * 1.35 && c[i + 2] > c[i + 1] * 1.08) { const k = (c[i] + c[i + 1] + c[i + 2]) / 340; [150, 104, 62].forEach((v, n) => { c[i + n] = v * k; }); } }, clips: [...darner, ['lay', 'darnerLay']] },
   zebra_longwing: { near: 900, far: 200, pic: 256, clips: usual(8, 8) },
   monarch: { near: 1000, far: 220, pic: 256, clips: usual(8, 8) },
   gulf_fritillary: { near: 1000, far: 220, pic: 256, clips: usual(8, 8) },

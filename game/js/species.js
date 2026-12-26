@@ -189,6 +189,8 @@ const ALSO = [
   ['bull_shark', 'common_snook', 'smalltooth_sawfish'],
   ['loggerhead_sea_turtle', 'queen_conch', 'caribbean_spiny_lobster', 'long_spined_urchin', 'moon_jelly', 'blue_crab'],
   ['bull_shark', 'loggerhead_sea_turtle'],
+  ['common_green_darner', 'blue_dasher', 'gulf_fritillary'],
+  ['six_spotted_fishing_spider', 'common_green_darner'],
 ];
 /** Kinds named above that live by a way of their own as well. */
 SPECIES.gopher_tortoise.way = burrow;

@@ -1,6 +1,6 @@
 // The food web of a place: who eats whom, step by step from the plants up to the top hunters. Everything here follows from the place, SPECIES and the guide.
-import { HEROES } from './heroes.js';
 import { FLOWERS, SPECIES } from './species.js';
+import { dance, DRAGONFLIES, SMALL } from './swarms.js';
 
 /** The steps of the web, from the bottom up: name, and what they have in common. */
 export const STEPS = [
@@ -18,15 +18,16 @@ const sum = (list) => list.reduce((a, b) => a + b, 0);
 export default function foodWeb(place, guide) {
   const rooted = [...new Set(place.plants.map((p) => p.plant ?? p.id))].filter((id) => guide[id]); // plant: the name in the guide, where a place has its own model of it
   const plants = rooted.filter((id) => !guide[id].eats);
-  const animals = [...new Set([...Object.keys(place.fauna), ...place.animals, ...rooted.filter((id) => guide[id].eats)])]; // corals grow like plants, but they are animals
+  const flies = dance(place) ? Object.keys(SMALL) : [];
+  const animals = [...new Set([...Object.keys(place.fauna), ...place.animals, ...flies, ...rooted.filter((id) => guide[id].eats)])]; // corals grow like plants, but they are animals
   const heard = [...new Set([...place.chorus.day, ...place.chorus.night])].filter((id) => guide[id] && !animals.includes(id));
   const eats = Object.fromEntries(plants.map((id) => [id, []]));
   const young = new Set();
   animals.forEach((id) => {
     const s = SPECIES[id];
-    const prey = [...(s?.eats ?? [])].filter((p) => animals.includes(grown(p)));
+    const prey = [...(s?.eats ?? []), ...(DRAGONFLIES.includes(id) ? flies : [])].filter((p) => animals.includes(grown(p)));
     prey.filter((p) => p !== grown(p) && !prey.includes(grown(p))).forEach((p) => young.add(`${id}>${grown(p)}`));
-    const sips = s?.over === 'flowers' || HEROES[id]?.flits;
+    const sips = s?.over === 'flowers';
     eats[id] = [...new Set([...prey.map(grown), ...plants.filter((p) => guide[p].feeds?.[id] || (sips && FLOWERS.includes(p)))])];
   });
   const eaten = Object.fromEntries([...animals, ...plants].map((id) => [id, animals.filter((a) => eats[a].includes(id))]));
@@ -54,7 +55,7 @@ export function hardship(id, place, web) {
   const hunters = web.hunters(id).filter((h) => place.fauna[h]);
   const prey = web.eats[id].filter((p) => place.fauna[p]);
   const many = (list) => sum(list.map((a) => place.fauna[a]));
-  const rare = Boolean(prey.length) && many(prey) < 10;
+  const rare = Boolean(prey.length) && many(prey) < 10 && !web.eats[id].some((p) => SMALL[p]); // flies come in hundreds
   const level = Math.min(3, 1 + (hunters.length ? 1 : 0) + (many(hunters) > 6 ? 1 : 0) + (rare ? 1 : 0));
   const n = hunters.length;
   return { level, word: ['Easy', 'Medium', 'Hard'][level - 1], why: `${n ? `${n} kind${n > 1 ? 's' : ''} of animal${n > 1 ? 's' : ''} hunt${n > 1 ? '' : 's'} it here` : 'Nobody here hunts it'}${rare ? ', and prey is rare' : ''}.` };

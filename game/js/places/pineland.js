@@ -8,8 +8,8 @@ export default {
   site: 'Wet savannas near Post Office Bay, Apalachicola National Forest',
   line: 'Tall pines, waves of grass and plants that eat insects',
   at: [30.115, -85.024],
-  animals: ['palamedes_swallowtail', 'pig_frog', 'great_blue_heron'],
-  start: { palamedes_swallowtail: [-172, 60], pig_frog: [60, 150], great_blue_heron: [64, 146] },
+  animals: ['palamedes_swallowtail', 'pig_frog', 'great_blue_heron', 'common_green_darner'],
+  start: { palamedes_swallowtail: [-172, 60], pig_frog: [60, 150], great_blue_heron: [64, 146], common_green_darner: [100, 180] },
   seed: 61,
   north: -0.035,
   city: [0.89, -0.45], // towards Tallahassee, 80 km away

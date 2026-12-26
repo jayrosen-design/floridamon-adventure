@@ -6,6 +6,7 @@ import sharp from 'sharp';
 import { toMap } from '../game/js/chart.js';
 import { FAUNA, PLACES } from '../game/js/places.js';
 import { FLOWERS } from '../game/js/species.js';
+import FLIES from './flies.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const from = path.join(process.env.FLORIDAMON ?? path.join(here, '../../floridamon'), 'public');
@@ -13,9 +14,10 @@ const to = path.join(here, '../game/data');
 ['sounds', 'pictures', 'music', 'fonts'].forEach((d) => mkdirSync(path.join(to, d), { recursive: true }));
 
 const all = Object.fromEntries([...['animals', 'flora'].map((f) => path.join(from, `data/${f}.json`)), path.join(here, 'own.json')].flatMap((f) => JSON.parse(readFileSync(f, 'utf8'))).map((a) => [a.id, a])); // own.json: kinds that Floridamon does not have, with their pictures in sculpt/out
+Object.assign(all, FLIES);
 const HEARD = Object.values(PLACES).flatMap(({ chorus: { day, night } }) => [...day, ...night]); // some are heard but not seen
 const FOUND = ['american_bird_grasshopper']; // eaten by the jay you play, and no part of a place's list of animals
-const ids = [...new Set([...Object.values(FAUNA).flatMap((f) => Object.keys(f)), ...Object.values(PLACES).flatMap((p) => [...p.animals, p.lesson[2]].filter(Boolean)), ...HEARD, ...FLOWERS, ...FOUND])].sort();
+const ids = [...new Set([...Object.values(FAUNA).flatMap((f) => Object.keys(f)), ...Object.values(PLACES).flatMap((p) => [...p.animals, p.lesson[2]].filter(Boolean)), ...HEARD, ...FLOWERS, ...FOUND, ...Object.keys(FLIES)])].sort();
 const grown = Object.values(PLACES).flatMap((p) => p.plants.map((q) => q.plant ?? q.id)); // trees and grasses, at the foot of the food web. Those that Floridamon does not know have no entry.
 ids.push(...new Set(grown.filter((id) => all[id] && !ids.includes(id))));
 ids.sort();
