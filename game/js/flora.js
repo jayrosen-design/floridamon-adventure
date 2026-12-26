@@ -33,7 +33,7 @@ const PLANT_VERTEX = /* glsl */`
     // whole plant sways, leaves tremble
     float bend = uSoft * t * t * tall * 0.30;
     p += windAt(root, bend) + leaf * windAt(root + p * 2.0, 0.045 * min(tall, 2.5)) * (0.3 + t);
-    if (tall < 3.0) p += pushAt(root, tall) * t * (1.0 - more.w);
+    if (tall < 3.0 && uSoft > 0.0) p += pushAt(root, tall) * t * (1.0 - more.w);
     if (more.w > 0.5) root.y += seaAt(root.xz, 1.0) + sin(uTime * 0.9 + root.x) * 0.006;
     #endif
     vP = root + p;
@@ -45,7 +45,7 @@ const PLANT_VERTEX = /* glsl */`
 const PLANT_FRAGMENT = /* glsl */`
   precision highp sampler2DArray;
   uniform sampler2DArray tPlants;
-  uniform float uThin;
+  uniform float uThin, uBare;
   uniform vec3 uTint;
   varying vec3 vP, vN, vUv3;
   varying vec4 vX;
@@ -71,7 +71,11 @@ const PLANT_FRAGMENT = /* glsl */`
     gl_FragColor = vec4(1.0);
     #else
     vec3 c = t.rgb * mix(vec3(1.0), uTint, vX.y);
-    c *= mix(vec3(0.86, 0.90, 0.84), vec3(1.12, 1.08, 1.0), vX.z);
+    c *= mix(vec3(0.86, 0.90, 0.84), vec3(1.12, 1.08, 1.0), min(vX.z, 1.0));
+    if (vX.z > 1.5) { // a dead coral under a rough coat of algae: small pieces of the same picture, laid over it by place
+      float coat = dot(texture(tPlants, vec3(0.32 + 0.36 * abs(fract(vP.xz * 0.9 + vP.y * 0.7) * 2.0 - 1.0), vUv3.z)).rgb, vec3(1.0)) + dot(t.rgb, vec3(0.5));
+      c = mix(vec3(0.20, 0.155, 0.10), vec3(0.165, 0.165, 0.075), fract(vX.z * 7.0)) * (0.25 + coat * 0.95);
+    }
     // petals are photographed bright: held back, or the sun burns them out
     float most = max(c.r, max(c.g, c.b));
     c *= min(1.0, (0.36 + (most - 0.36) * 0.4) / max(most, 0.01));
@@ -83,7 +87,7 @@ const PLANT_FRAGMENT = /* glsl */`
     if (!gl_FrontFacing && vX.y < 0.5) n = -n;
     if (vX.y < 0.5) { float up = dot(t.rgb, vec3(0.4)); n = normalize(n + vec3(dFdx(up), 0.0, dFdy(up)) * 0.5); }
     // bark is darker and greener where the water has stood
-    if (vX.y < 0.5) c *= mix(vec3(0.42, 0.44, 0.32), vec3(1.0), smoothstep(0.02, 0.42, vP.y));
+    if (vX.y < 0.5 && uBare > 0.5) c *= mix(vec3(0.42, 0.44, 0.32), vec3(1.0), smoothstep(0.02, 0.42, vP.y));
     float bright = shadowAt(vP, n) * cloudShade(vP.xz);
     c = shade(c, n, vP, 0.55, vX.y * 0.22 + uWet * 0.5, vX.x, vX.y * uThin, bright);
     gl_FragColor = vec4(veil(c, vP), 1.0);
@@ -136,12 +140,12 @@ export default class Flora {
   kind({ id, head, read }, i, rule) {
     const [pos, nrm, uv, index] = [read('pos', Int16Array), read('nrm', Int8Array), read('uv', Int16Array), read('index', Uint32Array)];
     const { top, tall } = head;
-    const soft = tall ? 0.10 : 0.55;
+    const soft = rule?.stiff ? 0 : tall ? 0.10 : 0.55; // eslint-disable-line no-nested-ternary
     let high = 0; // the highest point of the full body, where a butterfly lands
     for (let v = 0; v < head.lods[0].v[1]; v += 1) if (pos[v * 4 + 1] > pos[high * 4 + 1]) high = v;
     const tip = [0, 1, 2].map((n) => (pos[high * 4 + n] / 32767) * head.reach);
     const uniforms = {
-      tPlants: { value: this.texture }, uReachP: { value: head.reach }, uUvs: { value: head.uvs }, uLayer: { value: i * 2 }, uTop: { value: top }, uBare: { value: 1 }, uSoft: { value: soft }, uThin: { value: tall ? 0.45 : 0.6 }, uTint: { value: new THREE.Vector3(1, 1, 1) },
+      tPlants: { value: this.texture }, uReachP: { value: head.reach }, uUvs: { value: head.uvs }, uLayer: { value: i * 2 }, uTop: { value: top }, uBare: { value: head.solid ? 0 : 1 }, uSoft: { value: soft }, uThin: { value: tall ? 0.45 : 0.6 }, uTint: { value: new THREE.Vector3(...(rule?.tint ?? [1, 1, 1])) },
     };
     const material = surface({ vertex: PLANT_VERTEX, fragment: PLANT_FRAGMENT, uniforms, side: THREE.DoubleSide });
     const bodies = head.lods.map(({ v: [v0, vn], i: [i0, n] }) => ({
@@ -163,7 +167,7 @@ export default class Flora {
       group.add(mesh);
       return { mesh, inst, more, most, n: 0 };
     };
-    const q = this.quality.flora;
+    const q = this.quality.flora * (rule?.reach ?? 1);
     const nearTo = (tall ? 12 : 3.2 + top * 2.6) * q;
     const midTo = (tall ? 36 : 11 + top * 17) * q;
     const small = (rule?.gap ?? 3) < 3;
@@ -179,6 +183,7 @@ export default class Flora {
   bake(renderer) {
     const trees = this.kinds.filter((k) => k.tall);
     this.trees = trees;
+    if (!trees.length) return; // a place under water
     const target = new THREE.WebGLRenderTarget(SHOT * VIEWS, SHOT * trees.length, { count: 2, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, colorSpace: THREE.NoColorSpace });
     target.textures.forEach((t) => { t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 2; }); // eslint-disable-line no-param-reassign
     const camera = new THREE.OrthographicCamera(-1, 1, 1, 0, 0.1, 200);
@@ -300,6 +305,7 @@ export default class Flora {
 
   /** Refills the far trees when the eye enters another chunk. */
   far(eye) {
+    if (!this.trees.length) return;
     const [cx, cz] = [Math.floor((eye.x + HALF) / CHUNK), Math.floor((eye.z + HALF) / CHUNK)];
     if (cx === this.at.x && cz === this.at.z) return;
     this.at = { x: cx, z: cz };

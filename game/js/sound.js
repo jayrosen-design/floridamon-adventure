@@ -68,6 +68,18 @@ export default class Sound {
     return this.clips[id];
   }
 
+  /** A recording that goes on and on: what a place sounds like under water. */
+  async hear(id) {
+    const g = this.ctx.createGain();
+    g.gain.value = 0;
+    this.hum = g.gain;
+    const buffer = await this.clip(id);
+    if (!buffer) return;
+    const s = Object.assign(this.ctx.createBufferSource(), { buffer, loop: true });
+    s.connect(g).connect(this.out);
+    s.start();
+  }
+
   /** An animal's voice. far 0 (here) to 1 (hardly heard), pan -1 to 1. */
   async voice(id, far = 0.3, pan = 0, { most = 4.5, rate = 1, loud = 1 } = {}) {
     if (!this.ctx || !this.on) return;
@@ -165,9 +177,11 @@ export default class Sound {
     set(this.wind.tone, 260 + weather.wind * 260 + Math.sin(t * 0.7) * 60);
     set(this.rain.gain, weather.rain * 0.13);
     set(this.surf.gain, coast * (0.12 + 0.09 * Math.sin(t * 0.55)));
-    const dark = night * (1 - weather.rain * 0.8);
+    const dark = place.open ? 0 : night * (1 - weather.rain * 0.8); // no insects out at sea
     this.bugs.gain.setTargetAtTime(dark * (0.03 + 0.03 * Math.max(0, Math.sin(t * 26))) * (0.6 + 0.4 * Math.sin(t * 0.4)), t, 0.012);
-    this.bugs2.gain.setTargetAtTime((0.018 + dark * 0.03) * smooth(-0.2, 0.6, Math.sin(t * 0.9)) * Math.max(0, Math.sin(t * 17)), t, 0.015);
+    this.bugs2.gain.setTargetAtTime((0.018 + dark * 0.03) * smooth(-0.2, 0.6, Math.sin(t * 0.9)) * Math.max(0, Math.sin(t * 17)) * (place.open ? 0 : 1), t, 0.015);
+    if (place.hum && !this.hum) this.hear(place.hum);
+    if (this.hum) set(this.hum, under && place.hum ? 0.3 : 0);
     this.wait -= dt;
     if (this.wait <= 0 && !under && !still) {
       this.wait = 4 + Math.random() * 9;

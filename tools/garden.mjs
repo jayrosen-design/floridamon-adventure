@@ -1,4 +1,5 @@
 // The plants of the game. near and mid: triangles of the two bodies; anything over 4 m also becomes a flat picture far away.
+// solid: a coral, one hard body, pictured from the top, all round (dome) or the front; press: a lattice that becomes a picture on a card (see corals.mjs).
 // stems: the share of the triangles kept for stems and blades (the rest are flat leaves).
 export const GARDEN = {
   bald_cypress: { near: 8600, mid: 1900 },
@@ -30,5 +31,14 @@ export const GARDEN = {
   beach_sunflower: { near: 1690, mid: 390, stems: 0.6 },
   prickly_pear: { near: 2470, mid: 546, stems: 0.6 },
   smooth_cordgrass: { near: 800, mid: 200 },
+  elkhorn_coral: { near: 1700, mid: 420, solid: 'top' },
+  staghorn_coral: { near: 2000, mid: 520, solid: 'top' },
+  pillar_coral: { near: 1000, mid: 260, solid: 'dome' },
+  boulder_brain_coral: { near: 800, mid: 200, solid: 'dome' },
+  common_sea_fan: { press: true },
+  giant_anemone: { near: 1500, mid: 380, solid: 'top' },
+  halimeda: { near: 700, mid: 180, solid: 'front' },
+  turtle_grass: { near: 1000, mid: 260, stems: 1 },
+  sargassum: { near: 1300, mid: 320 },
 };
 export default GARDEN;
