@@ -59,7 +59,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round
 .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 
 /* ---- while playing ---- */
-.hud { position: fixed; inset: 0; container: hud / size; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .3s, visibility .3s; user-select: none; -webkit-user-select: none; color: #fff; --shadow: 0 1px 2px rgb(4 20 20 / .95), 0 0 10px rgb(4 20 20 / .7); }
+.hud { position: fixed; inset: 0; container: hud / size; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .3s, visibility .3s; user-select: none; -webkit-user-select: none; color: #fff; --shadow: 0 0 2px rgb(4 20 20 / .95), 0 0 3px rgb(4 20 20 / .9), 0 0 4px rgb(4 20 20 / .7), 0 0 12px rgb(4 20 20 / .7); }
 [data-view=play] .hud { opacity: 1; visibility: visible; }
 .hud button { pointer-events: auto; color: var(--ink); }
 /* one column, so that larger letters push the goal down */
