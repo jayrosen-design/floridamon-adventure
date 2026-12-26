@@ -1,6 +1,8 @@
 // Who lives here and how: where each animal goes, how fast, what it eats and when it wakes.
 // way: a way of living of its own, from ways/: { think(life, c, player), step(life, c, dt, player) }. think returns true when it has decided; step moves the animal and replaces the usual walk, swim or flight.
 // zone: lowest and highest land it stands on or swims over (metres, water at 0). far: how far from the player it is kept. feed: how much of a meal it is.
+import bask from './ways/bask.js';
+
 const fish = (o) => ({ kind: 'fish', zone: [-9, -0.22], walk: 0.35, run: 2.4, sight: 2.2, far: 26, feed: 0.2, ...o });
 const wader = (o) => ({ kind: 'bird', zone: [-0.42, 0.7], like: [-0.36, 0.02], walk: 0.4, run: 1.1, sight: 11, far: 62, feed: 0.5, reach: 0.75, bite: [0.28, 0.45], day: [6, 19.7], ...o });
 const beast = (o) => ({ kind: 'walk', zone: [0.05, 9], walk: 0.9, run: 5.5, sight: 15, far: 80, feed: 0.9, reach: 0.9, day: [5.5, 20.5], ...o });
@@ -78,9 +80,24 @@ export const SPECIES = {
   monarch: bug({ over: 'flowers', walk: 1.0 }),
   gulf_fritillary: bug({ over: 'flowers', walk: 1.0 }),
   big_dipper_firefly: bug({ over: 'grass', walk: 0.35, run: 0.9, high: [0.15, 1.4], day: [19.4, 5.2], feed: 0.08, glows: true, far: 24 }),
+  peninsula_cooter: { kind: 'walk', way: bask, wet: true, zone: [-5, 0.4], like: [-2.2, -0.3], walk: 0.1, run: 0.5, swim: 0.32, dart: 1.6, sight: 6, far: 50, feed: 0.65, reach: 0.3, eats: [], grazes: true, day: [6.5, 20], size: [0.75, 1.05] },
+  florida_red_bellied_cooter: { kind: 'walk', way: bask, wet: true, zone: [-5, 0.4], like: [-2.2, -0.3], walk: 0.1, run: 0.5, swim: 0.32, dart: 1.6, sight: 6, far: 50, feed: 0.65, reach: 0.3, eats: [], grazes: true, day: [6.5, 20], size: [0.75, 1.05] },
+  loggerhead_musk_turtle: { kind: 'walk', deep: true, zone: [-3, -0.1], like: [-1.6, -0.3], walk: 0.05, run: 0.5, sight: 2.5, far: 30, feed: 0.35, reach: 0.15, eats: ['florida_apple_snail', 'everglades_crayfish'], day: [5, 23] },
+  redear_sunfish: fish({ group: 3, zone: [-9, -0.4], feed: 0.32, eats: ['florida_apple_snail'], reach: 0.12 }),
+  double_crested_cormorant: { kind: 'walk', way: bask, wet: true, zone: [-6, 0.5], like: [-3, -0.4], walk: 0.25, run: 0.9, swim: 0.6, dart: 2.4, sight: 8, far: 60, feed: 0.5, reach: 0.6, eats: ['bluegill', 'redear_sunfish', 'striped_mullet'], bite: [0.3, 0.5], day: [6, 19.7] },
+  wood_duck: { kind: 'walk', wet: true, afloat: true, group: 3, zone: [-3, 0.6], like: [-1, 0.1], walk: 0.3, run: 1.4, swim: 0.4, dart: 1.9, sight: 9, far: 55, feed: 0.45, reach: 0.3, eats: [], grazes: true, day: [5.8, 20.2] },
+  limpkin: wader({ eats: ['florida_apple_snail'], run: 1.6, sight: 7, far: 50, day: [5, 21.5] }),
 };
 /** New prey for hunters named above: [hunter, prey, …]. One line for each addition. */
 const ALSO = [
+  ['american_alligator', 'peninsula_cooter', 'florida_red_bellied_cooter', 'loggerhead_musk_turtle', 'redear_sunfish', 'double_crested_cormorant', 'wood_duck', 'limpkin'],
+  ['north_american_river_otter', 'redear_sunfish', 'loggerhead_musk_turtle'],
+  ['great_blue_heron', 'redear_sunfish'],
+  ['great_egret', 'redear_sunfish'],
+  ['florida_bass', 'redear_sunfish'],
+  ['florida_gar', 'redear_sunfish'],
+  ['anhinga', 'redear_sunfish'],
+  ['osprey', 'redear_sunfish'],
 ];
 ALSO.forEach(([id, ...prey]) => { SPECIES[id].eats = [...(SPECIES[id].eats ?? []), ...prey]; });
 Object.entries(SPECIES).forEach(([id, s]) => { Object.assign(s, { id, eats: new Set(s.eats ?? []), size: s.size ?? [0.88, 1.06], like: s.like ?? s.zone, bite: s.bite ?? [0, 0.3], group: s.group ?? 1 }); });

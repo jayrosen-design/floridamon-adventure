@@ -69,7 +69,7 @@ export default class Ground {
     const material = surface({
       uniforms: {
         tTurf: { value: pictures.grass }, tSoil: { value: pictures.soil }, tGravel: { value: pictures.gravel },
-        uDry: { value: new THREE.Vector3(...ground.dry) }, uSand: { value: ground.sand }, uMossy: { value: new THREE.Vector3(...ground.moss) },
+        uDry: { value: new THREE.Vector3(...ground.dry) }, uSand: { value: ground.sand }, uBed: { value: ground.bed ?? 0 }, uMossy: { value: new THREE.Vector3(...ground.moss) },
         uTurf: { value: new THREE.Vector3(...grass.turf) }, uLowG: { value: new THREE.Vector3(...grass.low) }, uHighG: { value: new THREE.Vector3(...grass.high) }, uTallG: { value: grass.tall }, uGrassFar: U.uGrassFar ??= { value: 100 },
       },
       vertex: /* glsl */`
@@ -93,7 +93,7 @@ export default class Ground {
         varying float vTop;
         uniform sampler2D tTurf, tSoil, tGravel;
         uniform vec3 uDry, uMossy, uTurf, uLowG, uHighG;
-        uniform float uSand;
+        uniform float uSand, uBed;
         float lum0(vec3 c) { return dot(c, vec3(0.3, 0.6, 0.1)); }
         void main() {
           #ifdef CAST
@@ -126,7 +126,16 @@ export default class Ground {
           float sea = uSwell * smoothstep(20.0, 50.0, vP.x);
           float line = 0.10 + (mid.r - 0.5) * 0.16;
           float wet = 1.0 - smoothstep(line - 0.10, line + 0.16, vP.y);
-          c = mix(c, mix(mud, sand * 0.62, max(sea, uSand * 0.75)), wet);
+          vec3 bottom = mix(mud, sand * 0.62, max(sea, uSand * 0.75));
+          if (uBed > 0.0) { // a spring: brown silt and green leaves far off, white sand and pale limestone where the current sweeps
+            float swept = clamp(cover.b * 1.5 - 0.25 + (mid.g - 0.5) * 0.9 + (big.g - 0.5) * 0.5, 0.0, 1.0);
+            vec3 leaves = mix(vec3(0.050, 0.070, 0.022), vec3(0.120, 0.150, 0.050), mid.g) * (0.7 + grain.g * 0.6);
+            vec3 wall = texture(uNoise, vec2((q.x - q.y) * 0.09, vP.y * 0.31)).rgb;
+            vec3 rock = vec3(0.36, 0.34, 0.27) * (0.25 + 1.1 * wall.r) * (0.7 + 0.5 * wall.g) * (0.8 + 0.3 * grain.g);
+            swept = max(swept, smoothstep(0.86, 0.70, n.y) * smoothstep(-2.0, -3.2, vP.y));
+            bottom = mix(mix(mud * 1.2, leaves, smoothstep(6.0, 24.0, far) * smoothstep(-0.3, -0.8, vP.y) * smoothstep(-5.6, -4.2, vP.y)), mix(sand * 1.05, rock, smoothstep(0.90, 0.72, n.y)), swept) * mix(1.0, 0.22, smoothstep(-8.0, -9.4, vP.y));
+          }
+          c = mix(c, bottom, wet);
           float puddle = uWet * smoothstep(0.52, 0.66, mid.r + 0.1) * (1.0 - uSand);
           c *= 1.0 - 0.35 * uWet * (1.0 - wet);
           // small lumps from the light and dark of the pictures
@@ -148,5 +157,5 @@ export default class Ground {
     this.mesh = this.tiles.mesh;
   }
 
-  fill(eye, frustum) { return this.tiles.fill(eye, frustum); }
+  fill(eye, frustum) { return this.tiles.fill(eye, frustum, { low: -10 }); }
 }

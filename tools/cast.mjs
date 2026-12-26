@@ -74,5 +74,13 @@ export const CAST = {
   monarch: { near: 1000, far: 220, pic: 256, clips: usual(8, 8) },
   gulf_fritillary: { near: 1000, far: 220, pic: 256, clips: usual(8, 8) },
   big_dipper_firefly: { near: 900, far: 180, pic: 256, clips: usual(8, 8, 40) },
+
+  peninsula_cooter: { near: 2200, far: 420, pic: 256, clips: usual(6, 8) },
+  florida_red_bellied_cooter: { near: 2200, far: 420, pic: 256, clips: usual(6, 8) },
+  loggerhead_musk_turtle: { near: 1700, far: 320, pic: 256, clips: usual(6, 8) },
+  redear_sunfish: { near: 1300, far: 240, pic: 256, clips: fish },
+  double_crested_cormorant: { near: 2600, far: 520, clips: usual() },
+  wood_duck: { near: 2200, far: 420, pic: 256, clips: usual() },
+  limpkin: { near: 2600, far: 520, clips: usual() },
 };
 export default CAST;
