@@ -343,9 +343,12 @@ function show(dt, p, { effects, follow }) {
   p.next = p.air ? p.goal : twig(p, p.dir ?? p.view);
   const n = p.next;
   if (n && n.y !== undefined) effects.add('spark', n.x + (Math.random() - 0.5) * 0.12, n.y + 0.1 + Math.random() * 0.08, n.z + (Math.random() - 0.5) * 0.12, { size: 0.045, vy: 0.12, fall: 0, life: 0.5, spin: 1 });
-  const list = p.known.filter((c) => life.full(c) && far(c, p) < 16);
+  const list = p.known.filter((c) => life.full(c) && far(c, p) < 16 && (far(c, p) < 1.5 || Math.abs(around(follow.view, way(p, c))) < 0.7)); // where the player looks
   const c = list[Math.floor(Math.random() * list.length)];
-  if (c) effects.add('spark', c.x + (Math.random() - 0.5) * 0.12, c.y + 0.03 + Math.random() * 0.06, c.z + (Math.random() - 0.5) * 0.12, { size: 0.05, vy: 0.06, fall: 0, life: 0.9, spin: 1.2 });
+  if (!c) return;
+  const [x, z, size] = [c.x + (Math.random() - 0.5) * 0.1, c.z + (Math.random() - 0.5) * 0.1, 0.06 + far(c, p) * 0.013];
+  effects.add('spark', x, c.y + size * 0.6, z, { size, fall: 0, life: 1.1, spin: 1.2 });
+  effects.add('dust', x, c.y + size * 0.6, z, { size: size * 0.8, fall: 0, life: 1.1, tone: -0.7, strong: 2.4 }); // a dark spot behind it, or nobody would see it on white sand
 }
 
 function buttons(p, story) {
