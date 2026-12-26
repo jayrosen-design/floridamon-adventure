@@ -51,7 +51,7 @@ test('in every place each playable animal finds food, and the frog, the butterfl
     PLACES[place].animals.forEach((hero) => {
       const [x] = PLACES[place].start[hero];
       const here = Object.keys(fauna).filter((id) => dune === undefined || x < dune || !marsh.includes(id));
-      const food = HEROES[hero].flits ? PLACES[place].plants.some((p) => FLOWERS.includes(p.id)) : here.some((id) => SPECIES[hero].eats.has(id));
+      const food = HEROES[hero].flits ? PLACES[place].plants.some((p) => FLOWERS.includes(p.id)) : here.some((id) => SPECIES[hero].eats.has(id)) || PLACES[place].plants.some((p) => guide[p.plant ?? p.id]?.feeds?.[hero]);
       assert.ok(food, `${hero} starves in ${place}`);
       if (['pig_frog', 'palamedes_swallowtail', 'bottlenose_dolphin'].includes(hero)) assert.ok(here.some((id) => SPECIES[id].eats.has(hero)), `nothing hunts ${hero} in ${place}`);
     });

@@ -207,7 +207,8 @@ export default class People {
     this.turn += 1;
     if (this.turn % 2 && this.events.some((e) => e.start?.(player, life, hour))) return;
     if (this.boat && player.hero?.sea && (this.turn % 2 || this.place.open) && hour > 7 && hour < 20) { // it comes from the side and passes close by
-      const a = player.yaw + (this.rnd() < 0.5 ? 1 : -1) * this.rnd.range(1.2, 1.9);
+      let a = player.yaw + (this.rnd() < 0.5 ? 1 : -1) * this.rnd.range(1.2, 1.9);
+      if (this.land.height(player.x - Math.sin(a) * 85, player.z - Math.cos(a) * 85) > -0.9) a += Math.PI; // not across the land
       this.trip = { x: player.x - Math.sin(a) * 85, z: Math.cos(a) * -85 + player.z, a, t: 0, sound: 0 };
       this.on('boat');
       return;
@@ -306,7 +307,8 @@ export default class People {
   pass(dt, time, player) {
     const { trip: b, land, boat } = this;
     b.t += dt;
-    if (land.height(b.x + Math.sin(b.a) * 14, b.z + Math.cos(b.a) * 14) > -1.1) b.a = turnTo(b.a, Math.PI / 2, 0.7 * dt);
+    const lagoon = b.x < this.place.dune; // behind the dune it turns west before the bank, on the open side east
+    if (land.height(b.x + Math.sin(b.a) * 14, b.z + Math.cos(b.a) * 14) > (lagoon ? -0.9 : -1.1)) b.a = turnTo(b.a, lagoon ? -Math.PI / 2 : Math.PI / 2, 0.7 * dt);
     b.x += Math.sin(b.a) * 8.5 * dt;
     b.z += Math.cos(b.a) * 8.5 * dt;
     const sea = seaHeight(b.x, b.z, -land.height(b.x, b.z));

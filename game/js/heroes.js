@@ -15,6 +15,7 @@ import american_alligator from './heroes/american_alligator.js';
 import bottlenose_dolphin from './heroes/bottlenose_dolphin.js';
 import florida_scrub_jay from './heroes/florida_scrub_jay.js';
 import florida_panther from './heroes/florida_panther.js';
+import florida_manatee from './heroes/florida_manatee.js';
 import great_blue_heron from './heroes/great_blue_heron.js';
 import loggerhead_sea_turtle from './heroes/loggerhead_sea_turtle.js';
 import north_american_river_otter from './heroes/north_american_river_otter.js';
@@ -31,5 +32,6 @@ export const HEROES = {
   florida_scrub_jay,
   florida_panther,
   loggerhead_sea_turtle,
+  florida_manatee,
 };
 export default HEROES;

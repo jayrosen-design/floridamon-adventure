@@ -8,8 +8,8 @@ export default {
   site: 'Chokoloskee Bay, Everglades National Park',
   line: 'A forest that walks into the sea',
   at: [25.807, -81.389],
-  animals: ['great_blue_heron', 'north_american_river_otter', 'bottlenose_dolphin'],
-  start: { great_blue_heron: [-8, -52], north_american_river_otter: [88, 36], bottlenose_dolphin: [110, 60] },
+  animals: ['great_blue_heron', 'north_american_river_otter', 'bottlenose_dolphin', 'florida_manatee'],
+  start: { great_blue_heron: [-8, -52], north_american_river_otter: [88, 36], bottlenose_dolphin: [110, 60], florida_manatee: [118, 84] },
   seed: 53,
   yaw: 2.2,
   events: ['skiff', 'helper'], // flats boats fish along the roots, and biologists count and tag young sawfish. Traps left alone on a line are not allowed in this park
@@ -35,6 +35,7 @@ export default {
     ...['black_mangrove', 'white_mangrove'].map((id) => ({ id })),
     { id: 'mangrove_seedling', gap: 1.5, size: [0.7, 1.25], at: (x, z, h, n) => (h > 0.12 && h < 0.95 ? smooth(-0.15, 0.35, n(x * 0.05 + 9, z * 0.05, 2)) * 0.5 : 0) },
     { id: 'oyster_clump', gap: 0.85, size: [0.7, 1.5], stiff: true, at: (x, z, h, n, veg) => (h > -0.32 && h < 0.3 && veg < 1.2 ? 0.16 + smooth(-0.1, 0.3, n(x * 0.07, z * 0.07, 2)) * 0.6 : 0) },
+    { id: 'turtle_grass', reach: 1.6, gap: 1.15, size: [0.75, 1.15], at: (x, z, h, n, veg) => (h < -0.75 && h > -2.0 && veg < 1 ? smooth(0.1, 0.24, n(x * 0.05 + 31, z * 0.05 + 8, 3)) * 0.7 : 0) }, // thin and in patches: the water is too dark for more
   ],
   /** How many of each live round the player. */
   fauna: { striped_mullet: 18, eastern_mosquitofish: 14, spotted_seatrout: 5, common_snook: 5, sheepshead: 6, smalltooth_sawfish: 3, blue_crab: 5, mangrove_tree_crab: 9, sand_fiddler_crab: 12, upside_down_jelly: 8, american_crocodile: 2, bull_shark: 1, spotted_eagle_ray: 1, bottlenose_dolphin: 3, florida_manatee: 2, loggerhead_sea_turtle: 1, great_blue_heron: 2, great_egret: 3, white_ibis: 6, roseate_spoonbill: 3, green_heron: 3, brown_pelican: 5, double_crested_cormorant: 2, laughing_gull: 4, osprey: 2, magnificent_frigatebird: 1, turkey_vulture: 1, raccoon: 2, north_american_river_otter: 2 },

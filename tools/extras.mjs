@@ -12,7 +12,7 @@ const from = path.join(process.env.FLORIDAMON ?? path.join(here, '../../floridam
 const to = path.join(here, '../game/data');
 ['sounds', 'pictures', 'music', 'fonts'].forEach((d) => mkdirSync(path.join(to, d), { recursive: true }));
 
-const all = Object.fromEntries(['animals', 'flora'].flatMap((f) => JSON.parse(readFileSync(path.join(from, `data/${f}.json`), 'utf8'))).map((a) => [a.id, a]));
+const all = Object.fromEntries([...['animals', 'flora'].map((f) => path.join(from, `data/${f}.json`)), path.join(here, 'own.json')].flatMap((f) => JSON.parse(readFileSync(f, 'utf8'))).map((a) => [a.id, a])); // own.json: kinds that Floridamon does not have, with their pictures in sculpt/out
 const HEARD = Object.values(PLACES).flatMap(({ chorus: { day, night } }) => [...day, ...night]); // some are heard but not seen
 const FOUND = ['american_bird_grasshopper']; // eaten by the jay you play, and no part of a place's list of animals
 const ids = [...new Set([...Object.values(FAUNA).flatMap((f) => Object.keys(f)), ...Object.values(PLACES).flatMap((p) => [...p.animals, p.lesson[2]].filter(Boolean)), ...HEARD, ...FLOWERS, ...FOUND])].sort();
@@ -32,9 +32,9 @@ await Promise.all(ids.map(async (id) => {
   const heard = existsSync(voice);
   guide[id] = { name, sci, group, size, eats, about, status, risk, help, source, sourceName, feeds: using(true), hosts: using(false), ...(heard ? { sound: { what: sound.what, by: sound.by, license: sound.license, source: sound.source } } : {}) };
   if (heard) { copyFileSync(voice, path.join(to, 'sounds', `${id}.mp3`)); bytes += statSync(voice).size; }
-  const picture = path.join(from, 'pictures', `${id}.webp`);
+  const picture = [path.join(from, 'pictures', `${id}.webp`), path.join(here, 'sculpt/out', `${id}.webp`)].find(existsSync);
   const copy = path.join(to, 'pictures', `${id}.webp`);
-  if (!existsSync(picture)) { console.log('no picture', id); return; }
+  if (!picture) { console.log('no picture', id); return; }
   if (eats || FLOWERS.includes(id)) copyFileSync(picture, copy); else await sharp(picture).resize(300).webp({ quality: 74 }).toFile(copy); // a tree is only shown small
   bytes += statSync(copy).size;
 }));

@@ -7,6 +7,7 @@ import bask from './ways/bask.js';
 import { climber, sitter } from './ways/trees.js';
 import burrow from './ways/burrow.js';
 import lookout from './ways/lookout.js';
+import { greets } from './ways/manatee.js';
 import sandswim from './ways/sandswim.js';
 import treetop from './ways/treetop.js';
 import covey from './ways/covey.js';
@@ -74,7 +75,7 @@ export const SPECIES = {
   bull_shark: fish({ zone: [-9, -1.15], walk: 1.4, run: 5.6, rush: 6, far: 110, sight: 15, feed: 1, eats: ['striped_mullet', 'spotted_seatrout', 'spotted_eagle_ray', 'bottlenose_dolphin'], strike: 'bite', bite: [0.1, 0.45], reach: 1.05, fearless: true, size: [0.8, 0.95] }),
   spotted_eagle_ray: fish({ zone: [-9, -1.6], walk: 0.9, run: 4, far: 80, sight: 5, feed: 1, size: [0.7, 0.9] }),
   bottlenose_dolphin: fish({ group: 3, zone: [-9, -1.9], walk: 1.8, run: 6, far: 130, sight: 6, feed: 1, eats: ['striped_mullet', 'spotted_seatrout'], strike: 'bite', reach: 0.8, breathes: true, fearless: true }),
-  florida_manatee: fish({ group: 2, zone: [-9, -1.1], walk: 0.4, run: 1.6, far: 80, sight: 3, feed: 1, breathes: true, fearless: true, size: [0.8, 1] }),
+  florida_manatee: fish({ way: greets, group: 2, zone: [-9, -0.98], walk: 0.4, run: 1.6, far: 80, sight: 3, feed: 1, breathes: true, fearless: true, size: [0.8, 1] }),
   loggerhead_sea_turtle: fish({ zone: [-9, -1.3], walk: 0.5, run: 2, far: 90, sight: 4, feed: 1, breathes: true, size: [0.62, 0.72] }),
   green_sea_turtle: reef({ zone: [-9, -1.2], hover: [0.5, 2.4], walk: 0.6, run: 2.2, far: 80, sight: 4.5, feed: 1, roam: 16, grazes: true, breathes: true, size: [0.5, 0.75] }),
   hawksbill_sea_turtle: reef({ zone: [-9, -1.2], hover: [0.5, 2], walk: 0.5, run: 2, far: 70, sight: 4.5, feed: 1, roam: 14, grazes: true, breathes: true, size: [0.45, 0.6] }),

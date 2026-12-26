@@ -1,0 +1,21 @@
+[
+ {
+  "id": "manatee_grass",
+  "name": "Manatee grass",
+  "sci": "Syringodium filiforme",
+  "group": "Seagrasses and seaweeds",
+  "size": "Leaves up to 20 in long, round like spaghetti",
+  "about": "All other seagrasses in Florida have flat leaves. Manatee grass has round ones, two to four on each shoot, and it often grows in one meadow with shoal grass.",
+  "status": "Not listed",
+  "risk": "The Indian River Lagoon lost more than half of its seagrass after 2011. Clouds of algae fed by pollution kept the light away from the leaves.",
+  "help": "Use less fertilizer, and on a boat keep the propeller out of shallow grass beds.",
+  "source": "https://www.floridamuseum.ufl.edu/southflorida/habitats/seagrasses/species/",
+  "sourceName": "Florida Museum",
+  "animals": [
+   {
+    "id": "florida_manatee",
+    "how": "Grazes on it for hours."
+   }
+  ]
+ }
+]
