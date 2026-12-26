@@ -9,7 +9,7 @@ export default {
   line: 'A slow river of grass',
   at: [25.383, -80.607],
   animals: ['american_alligator', 'great_blue_heron', 'pig_frog', 'palamedes_swallowtail', 'north_american_river_otter', 'marsh_rabbit'],
-  start: { american_alligator: [-55, 111], great_blue_heron: [-41, 13], pig_frog: [-39, 33], palamedes_swallowtail: [-48, 14], north_american_river_otter: [-49, 100], marsh_rabbit: [70, 120] },
+  start: { american_alligator: [-55, 111], great_blue_heron: [-41, 13], pig_frog: [-39, 33], palamedes_swallowtail: [-48, 14], north_american_river_otter: [-49, 100], marsh_rabbit: [-60, 100] },
   seed: 11,
   north: 0,
   city: [0.72, -0.69], // towards Homestead and Miami

@@ -41,7 +41,7 @@ function seek({ land }, { x, z }, near, far, fits) {
   }
   return null;
 }
-const water = (p, far = 60) => seek(p.life, p, 0.5, far, ({ x, z, h }) => h < DEEP && h > -1.6 && !p.land.clearOf({ x, z }, 0.3));
+const water = (p, far = 60) => seek(p.life, p, 0.5, far, ({ x, z, h }) => h < DEEP - 0.04 && h > -1.6 && !p.land.clearOf({ x, z }, 0.3));
 /** She never sleeps beside her young: her smell would lead a hunter to them. */
 const apart = ({ nest, x, z }) => !nest || flat(nest, { x, z }) > NEAR;
 const thicket = (life, from, near, far, fits = () => true) => seek(life, from, near, far, ({ x, z, h }) => fits({ x, z }) && h > 0.09 && h < 1.4 && life.land.coverAt(x, z, 0) > 0.45 && cover(life, x, z) > 0.6 && !life.land.clearOf({ x, z }, 0.3));
@@ -173,7 +173,8 @@ function steer(p, dt, way, push) {
   land.clearOf(p, hero.width);
   p.h = land.height(p.x, p.z);
   const { sunk } = p;
-  p.sunk = damp(p.sunk, p.swims && p.v < 0.12 && want < 0.05 ? 1 : 0, want > 0.05 ? 7 : 2.6, dt);
+  p.sunk = damp(p.sunk, p.swims && p.v < 0.12 && want < 0.05 ? clamp((-0.18 - p.h) * 10) : 0, // too shallow, and its back stays dry
+    want > 0.05 ? 7 : 2.6, dt);
   if (sunk < 0.7 && p.sunk >= 0.7) p.on('sink');
   if (p.swims && !wet) p.on(p.v > 1 ? 'plunge' : 'wade');
   if (p.swims && !p.bathed) { p.bathed = true; p.on('swim'); }
@@ -243,7 +244,7 @@ const goals = {
   },
   sink: {
     step(story, dt) { const { player: p, goal } = story; if (p.sunk > 0.7) { goal.have = Math.min(goal.need, goal.have + dt); if (goal.have >= goal.need) story.done(); } },
-    mark({ player: p }) { if (p.h < DEEP + 0.06) return null; const at = keep(p, 'water', () => water(p)); return at && above(at, 0.25); },
+    mark({ player: p }) { if (p.h < DEEP) return null; const at = keep(p, 'water', () => water(p)); return at && above(at, 0.25); },
   },
   nest: {
     step(story) {
@@ -359,8 +360,9 @@ function hears(dt, p, { sound, effects, follow }) {
 function show(dt, p, game) {
   const { g, tell, ring } = game;
   const night = 1 - U.uDay.value;
-  // eyes that need little light
-  [U.uUp, U.uDown].forEach((u) => u.value.multiplyScalar(1 + 1.4 * night));
+  // eyes that need little light: for them it never gets darker than early dusk
+  const wide = Math.max(1, 0.34 / U.uUp.value.y);
+  [U.uUp, U.uDown].forEach((u) => u.value.multiplyScalar(wide));
   if (night > 0.9) tell('night', 'It is night, your time to feed. Owls fly without a sound: watch for a shadow.');
   shine(dt, p, game);
   hears(dt, p, game);
