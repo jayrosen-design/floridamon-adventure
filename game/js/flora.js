@@ -248,7 +248,7 @@ export default class Flora {
           float a = (atan(to.x, to.y) - more.x) / 6.2831853 * ${VIEWS}.0;
           float v0 = floor(a);
           vS = vec4(position.x, position.y, mod(v0, ${VIEWS}.0), mod(v0 + 1.0, ${VIEWS}.0));
-          vM = vec4(more.y, a - v0, smoothstep(more.w - 5.0, more.w, d), more.x);
+          vM = vec4(more.y, a - v0, clamp((d - more.w) / 5.0 + 1.0, 0.0, 1.0), more.x);
           vRow = more.z;
           gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0);
           if (d < more.w - 5.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
@@ -264,7 +264,7 @@ export default class Flora {
           gl_FragColor = vec4(1.0);
           #else
           if (vP.y < uClip || inWay(vP) > dither(gl_FragCoord.xy + 3.0)) discard;
-          float k = dither(gl_FragCoord.xy);
+          float k = 1.0 - dither(gl_FragCoord.xy); // just the dots that the solid plant leaves out
           if (k > vM.z) discard;
           // both nearest pictures, mixed
           vec2 cell = vec2(${VIEWS}.0, ${rows}.0);
