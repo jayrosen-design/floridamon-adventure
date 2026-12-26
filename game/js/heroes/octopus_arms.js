@@ -14,9 +14,9 @@ const unit = (a) => { const l = hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, 
 const square = (u, t) => { const k = dot(u, t); return unit([u[0] - t[0] * k, u[1] - t[1] * k, u[2] - t[2] * k]); };
 
 export default class Arms {
-  /** joints: where the bones of the model rest. floor(x, z): the height of whatever lies there, corals too. */
-  constructor(joints, size, floor) {
-    Object.assign(this, { size, floor, time: 0, rnd: random(77), mode: 'crawl', rise: 0, squeeze: 0, flat: 0, fold: 0, scent: null, ring: null });
+  /** joints: where the bones of the model rest. floor(x, z): the height of whatever lies there, corals too. ground(x, z): without the corals. */
+  constructor(joints, size, floor, ground) {
+    Object.assign(this, { size, floor, ground, time: 0, rnd: random(77), mode: 'crawl', rise: 0, squeeze: 0, flat: 0, fold: 0, scent: null, ring: null });
     this.joints = joints;
     this.arms = Array.from({ length: ARMS }, (_, n) => {
       const at = Array.from({ length: 8 }, (__, j) => joints[4 + n * 8 + j]);
@@ -175,7 +175,7 @@ export default class Arms {
       }
     }
     // nothing passes through the ground; what is far below the top of a coral reaches in between its branches
-    for (let j = 1; j <= TIP; j += 1) { const i = j * 3; const low = floor(p[i], p[i + 2]) + (0.012 - 0.0009 * j) * size; if (p[i + 1] < low && p[i + 1] > low - 0.12) { p[i + 1] += Math.min(low - p[i + 1], 0.02); o[i + 1] = p[i + 1]; o[i] = lerp(o[i], p[i], 0.4); o[i + 2] = lerp(o[i + 2], p[i + 2], 0.4); } }
+    for (let j = 1; j <= TIP; j += 1) { const i = j * 3; let low = floor(p[i], p[i + 2]) + (0.012 - 0.0009 * j) * size; if (p[i + 1] < low - 0.12) low = this.ground(p[i], p[i + 2]) + 0.005; if (p[i + 1] < low) { p[i + 1] += Math.min(low - p[i + 1], 0.02); o[i + 1] = p[i + 1]; o[i] = lerp(o[i], p[i], 0.4); o[i + 2] = lerp(o[i + 2], p[i + 2], 0.4); } }
   }
 
   /** Writes the bones for the picture: every joint turned from where it rests to where it is now, as seen from the animal (at, yaw). */

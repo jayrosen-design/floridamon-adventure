@@ -1,7 +1,7 @@
 // The Caribbean reef octopus creeps over the reef at night, feels for prey under the corals, throws its web over it, and vanishes by holding still.
 import { CHUNK, HALF } from '../land.js';
 import { SPECIES } from '../species.js';
-import { around, clamp, damp, lerp, smooth, TAU, turnTo } from '../util.js';
+import { around, clamp, damp, inText, lerp, smooth, TAU, turnTo } from '../util.js';
 import { bed, eat } from './goals.js';
 import Arms from './octopus_arms.js';
 import Den from './octopus_den.js';
@@ -316,13 +316,13 @@ function needs(p, dt) {
   p.blend = Math.min(1, p.blend + dt / 0.45);
   const still = p.v < 0.06 && !p.web && p.jet <= 0;
   const sand = ground === 'sand';
-  const fits = p.arms.mode !== 'crawl' || p.web ? 0.1 : still ? 1 : sand ? 0.15 : 0.5; // eslint-disable-line no-nested-ternary
-  p.camo = damp(p.camo, fits, sand && still ? 1.1 : 4, dt);
+  const fits = p.arms.mode !== 'crawl' || p.web ? 0.1 : still ? 1 : sand ? 0.15 : 0.66 - 0.32 * p.v; // eslint-disable-line no-nested-ternary
+  p.camo = damp(p.camo, p.shown ? clamp(0.5 + Math.sin(p.t * 0.8)) : fits, sand && still ? 1.1 : 4, dt); // in the menu it shows what it can do
   p.seen = clamp(1.02 - 0.93 * p.camo + 0.35 * clamp(p.v / 2), 0.09, 1.3);
   if (hunters(p, 1).length) p.seen = Math.max(p.seen, 0.3); // so close it is not fooled any more: now only ink helps
   p.ink = Math.min(1, p.ink + dt / 24);
   visit(p, dt);
-  p.shine = dark(p.life.hour) * Math.max(p.web ? 1 : 0, sand && !still ? 1 : 0, p.jet > 0 ? 0.5 : 0);
+  p.shine = p.shown ? 0.9 : dark(p.life.hour) * Math.max(p.web ? 1 : 0, sand && !still ? 1 : 0, p.jet > 0 ? 0.5 : 0);
   if (p.jet <= 0 && p.arms.mode === 'crawl') p.rest = Math.min(1, p.rest + dt * (still ? 0.05 : 0.018));
 }
 
@@ -389,7 +389,7 @@ function heard(what, data, p, game) {
     sound.hurt();
     follow.shake = 1.2;
     buzz(120);
-    ui.hint(`The ${guide[data.by.s.id].name.toLowerCase()} tore off an arm. It will grow back. Now hide!`, { bad: true, long: 5200 });
+    ui.hint(`The ${inText(guide[data.by.s.id].name)} tore off an arm. It will grow back. Now hide!`, { bad: true, long: 5200 });
   } else if (what === 'near') {
     sound.burst({ type: 'lowpass', from: 90, to: 55, long: 0.7, loud: 0.6 });
     buzz([30, 90, 30]);
@@ -453,7 +453,7 @@ export default {
     p.den = new Den(p.land, (x, z) => free(p, x, z), p.life.place.start[p.id], p.life.rnd);
     near(p);
     p.y = seat(p, p.x, p.z);
-    p.arms = new Arms(p.life.herd.kinds[p.id].head.joints, p.size, (x, z) => top(p, x, z));
+    p.arms = new Arms(p.life.herd.kinds[p.id].head.joints, p.size, (x, z) => top(p, x, z), (x, z) => p.land.height(x, z));
     p.arms.settle(p.x, p.y, p.z, p.yaw);
   },
   floor: top, // the eye stays above the corals too

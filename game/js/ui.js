@@ -208,7 +208,7 @@ export default class Ui {
     const ate = Object.entries(eaten);
     $('dayAte').replaceChildren(...(ate.length ? ate.map(([id, n]) => make('span', {}, make('img', { src: face(id), alt: '' }), `${this.guide[id].name}${times(n)}`)) : ['Nothing today.']));
     const top = Object.entries(meals).sort((a, b) => b[1] - a[1]).slice(0, 6);
-    $('dayWeb').replaceChildren(...(top.length ? top.map(([k, n]) => { const [a, b] = k.split('>'); return make('li', {}, make('img', { src: face(a), alt: '' }), make('span', { textContent: `${this.guide[a].name} ate ${inText(this.guide[b].name)}${times(n)}` }), make('img', { src: face(b), alt: '' })); }) : [make('li', { textContent: 'A quiet day: nobody near you was eaten.' })]));
+    $('dayWeb').replaceChildren(...(top.length ? top.map(([k, n]) => { const [a, b] = k.split('>'); return make('li', {}, make('img', { src: face(a), alt: '' }), make('span', { textContent: `${this.guide[a].name} ate ${inText(this.guide[b].name)}${times(n)}` }), make('img', { src: face(b), alt: '' })); }) : [make('li', { textContent: 'All quiet: nobody near you was eaten.' })]));
     this.fact(['factTitle', 'factText', 'factSource'], fact);
     this.open('day');
   }

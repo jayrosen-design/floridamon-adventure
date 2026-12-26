@@ -140,7 +140,7 @@ export default class Den {
     heap.position.set(this.x, this.y - 0.02, this.z);
     heap.rotation.y = this.yaw;
     const lump = new Heap(8);
-    lump.rock([0, 0, 0], [0.085, 0.066, 0.075], 1.35);
+    lump.rock([0, 0, 0], [0.105, 0.085, 0.09], 1.35);
     const stone = lump.done();
     this.pictures = this.stones.map(() => new THREE.Mesh(stone, material()));
     group.add(heap, ...this.pictures);

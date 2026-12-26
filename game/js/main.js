@@ -297,6 +297,7 @@ function report() {
   input.on = false;
   sound.music('home', 0.2);
   const n = life.stats.eaten;
+  $('nextDay').textContent = `Next ${turn(player.id).toLowerCase()}`;
   ui.day({ title: day === 1 ? `You lived through the ${turn(player.id).toLowerCase()}` : `${turn(player.id)} ${day} is done`, line: `Near you, ${n === 1 ? 'one animal was' : `${n || 'no'} animals were`} eaten by others${life.stats.pairs ? ', and one new pair was formed' : ''}.`, fed: player.hero.flits ? 'You drank from' : 'You ate', eaten: story.eaten, meals: life.meals, fact: facts[(day - 1) % facts.length] });
 }
 
@@ -466,6 +467,7 @@ function step(dt) {
   const look = input.read(dt);
   life.update(dt, g.time, g.hour, playing ? p : { ...p, alive: false, seen: 0, id: '' });
   p.rain = weather.rain;
+  p.shown = !playing; // in the menu
   p.update(dt, playing ? look : { x: 0, y: 0 }, input, follow.view, night);
   if (people) people.update(dt, g.time, g.hour, playing ? p : { ...p, alive: false }, life);
   if (g.dance > 0) { g.dance -= dt; if (view.frame % 2 === 0) ring(p.x + (Math.random() - 0.5) * 1.3, p.z + (Math.random() - 0.5) * 1.6, 0.06, 0.03); if (view.frame % 5 === 0) effects.splash(p.x + (Math.random() - 0.5) * 0.7, 0.05, p.z + (Math.random() - 0.5) * 1.4, 0.05, 3); }
