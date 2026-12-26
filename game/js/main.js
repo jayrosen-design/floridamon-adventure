@@ -537,14 +537,14 @@ function live(dt, stick, night) {
   if (p.food < 0.2 && p.alive) tell(`food${g.day}`, 'You are very hungry. Eat soon, or you lose a heart. The mark shows food.', { bad: true, long: 6500 });
   if (p.breath < 0.25 && p.alive) tell(`air${g.day}`, 'You need air. Leap, or let go to float up.', { bad: true });
   const m = story.mark();
-  ui.mark('mark', m ? onScreen(m, 0) : null, m ? `${Math.round(Math.hypot(m.x - p.x, m.z - p.z))} m` : '');
+  ui.mark('mark', m ? onScreen(m, 0) : null, m ? `${Math.round(Math.hypot(m.x - p.x, m.z - p.z) * 3.28)} ft` : '');
   buttons();
   ui.state(p);
   const { rise, fall } = view.sky;
   const dark = g.hour < rise || g.hour > fall;
   const share = dark ? ((g.hour - fall + 24) % 24) / (24 - fall + rise) : (g.hour - rise) / (fall - rise);
   ui.clock(g.hour, g.weather.name, share, dark);
-  if (stick && night > 0.9 && !threat) tell('night', `It is night. ${g.place.night ?? (p.hero.breath ? 'The water turns black' : 'Moonlight, fireflies and frogs')}: many animals hunt now.`);
+  if (stick && night > 0.9 && !threat) tell('night', `It is night. ${!g.place.open && view.land.height(p.x, p.z) < -1.5 ? 'Dark water' : g.place.night ?? 'Moonlight, fireflies and frogs'}: many animals hunt now.`);
 }
 
 function frame(now) {

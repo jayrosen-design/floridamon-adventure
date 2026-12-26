@@ -116,7 +116,7 @@ People press on wild Florida, and people help. Each place lists its events in `p
 | `game/js/weather.js`, `sky.js` | Weather, sun and moon |
 | `game/js/people.js`, `events` | Human traces, and one file for each thing people do |
 | `game/js/land.js`, `ground.js`, `water.js`, `grass.js`, `flora.js`, `herd.js` | The surveyed land and everything drawn on it |
-| `game/js/light.js`, `view.js`, `post.js` | Light, the order of drawing, and the finish |
+| `game/js/light.js`, `view.js`, `post.js`, `sharp.js` | Light, the order of drawing, the finish, and the sharpness that adapts to the machine |
 | `tools/survey` | Turns public survey data into a place, with one file per site |
 | `tools/animals.mjs`, `plants.mjs`, `extras.mjs` | Pack models, facts, voices and pictures from a copy of Floridamon next to this folder |
 | `tests` | `npm test` checks the food web, the land and the goals. `npm run days` lives whole days as every animal in every place, without a screen |
