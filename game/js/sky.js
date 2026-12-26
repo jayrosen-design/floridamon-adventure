@@ -1,6 +1,6 @@
 // Day and night: where the sun and moon stand, the colours they give, and the dome with clouds, stars and a rainbow.
 import * as THREE from 'three';
-import { COMMON, SKY, U } from './light.js';
+import { COMMON, LIGHT, U } from './light.js';
 import { clamp, lerp, smooth } from './util.js';
 
 // sun height -> zenith, horizon, glow round the sun, sunlight, light from above, light from below
@@ -18,7 +18,7 @@ const MOON = -0.36; // a full moon in May stays low in the south
 
 const DOME = /* glsl */`
 ${COMMON}
-${SKY}
+${LIGHT}
 uniform vec3 uMoon;
 uniform float uBow, uFlash, uGlowCity;
 uniform vec2 uCity;
@@ -26,6 +26,12 @@ varying vec3 vDir;
 float hash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 void main() {
   vec3 d = normalize(vDir);
+  vec3 way = d;
+  if (uUnder > 0.5) {
+    if (d.y < 0.64) { gl_FragColor = vec4(murk(vec3(0.0), d, 400.0), 1.0); return; } // the distance is water
+    d = refract(d, vec3(0.0, -1.0, 0.0), 1.33); // the sky through the round window
+    if (d.y <= 0.0) d = normalize(vec3(way.x, 0.01, way.z));
+  }
   vec3 c = skyBase(d);
   float h = d.y;
   float s = dot(d, uDisk);
@@ -83,7 +89,7 @@ void main() {
   }
   // far city lights on the horizon at night
   c += vec3(0.30, 0.17, 0.07) * uGlowCity * night * exp(-max(h, 0.0) * 9.0) * smoothstep(0.35, 1.0, dot(normalize(d.xz + 0.0001), uCity));
-  if (uUnder > 0.5) c = mix(uDeepLit * 1.25, c, smoothstep(0.02, 0.12, h)); // under water the distance is water
+  if (uUnder > 0.5) c = murk(c * 1.4, way, max(uSkin - cameraPosition.y, 0.0) / way.y);
   gl_FragColor = vec4(min(c, vec3(40.0)), 1.0);
 }`;
 

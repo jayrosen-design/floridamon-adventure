@@ -49,18 +49,21 @@ export default class Follow {
     const { gap } = hero;
     const ground = land.height(eye.x, eye.z);
     const sea = life.view.place.water.waves ? seaHeight(eye.x, eye.z, -ground) : 0;
-    if (p.under && this.sunk > 0.45 && ground < -0.16) eye.y = clamp(eye.y - 0.35 * this.sunk, ground + Math.min(0.12, (sea - ground) * 0.4), sea - 0.07);
-    else eye.y = Math.max(eye.y, ground + gap, sea + gap * 0.75);
+    // above or below the surface: it changes once and for good, not to and fro with every wave
+    this.stay = Math.max(0, (this.stay ?? 0) - dt);
+    const down = this.sunk > 0.45 && p.under && ground < -0.16;
+    if (this.new || (down !== this.below && (this.stay <= 0 || ground >= -0.16))) { this.below = down; this.stay = 0.7; }
+    if (this.below) eye.y = clamp(eye.y - 0.35 * this.sunk, ground + Math.min(0.12, (sea - ground) * 0.4), sea - 0.12);
+    else eye.y = Math.max(eye.y, ground + gap, sea + Math.max(gap * 0.75, 0.12));
     if (this.new) { camera.position.copy(eye); this.new = false; } else {
       camera.position.x = damp(camera.position.x, eye.x, 11, dt);
       camera.position.z = damp(camera.position.z, eye.z, 11, dt);
-      camera.position.y = damp(camera.position.y, eye.y, 6, dt);
+      const crosses = this.below === camera.position.y > sea;
+      camera.position.y = damp(camera.position.y, eye.y, crosses ? 15 : 6, dt);
       const g = land.height(camera.position.x, camera.position.z) + gap * 0.6;
-      const under = p.under && this.sunk > 0.45;
       if (camera.position.y < g) camera.position.y = g;
-      // the eye never rests in the skin of the water, where half the picture would be cut
-      const off = camera.position.y - sea;
-      if (Math.abs(off) < 0.05) camera.position.y = sea + (under ? -0.05 : 0.05);
+      // the eye steps through the skin of the water, where half the picture would be cut
+      if (this.below ? camera.position.y > sea - 0.09 && camera.position.y < sea + 0.12 : camera.position.y < sea + 0.09 && camera.position.y > sea - 0.12) camera.position.y = sea + (this.below ? -0.09 : 0.09);
     }
     if (this.shake > 0) { this.shake = Math.max(0, this.shake - dt * 2.5); const s = this.shake ** 2 * 0.05 * hero.back; camera.position.x += Math.sin(life.time * 71) * s; camera.position.y += Math.sin(life.time * 57) * s * 0.6; }
     const ahead = hero.back * (p.air ? 0.65 : 0.24);

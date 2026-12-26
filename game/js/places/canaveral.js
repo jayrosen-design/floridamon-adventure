@@ -20,7 +20,7 @@ export default {
   dune: 20, // the marsh and lagoon lie west of this line, the ocean beach east of it
   marsh: ['eastern_mosquitofish', 'bluegill', 'southern_leopard_frog', 'pig_frog', 'american_alligator', 'north_american_river_otter', 'roseate_spoonbill', 'sand_fiddler_crab'],
   beach: ['atlantic_ghost_crab', 'sanderling', 'loggerhead_sea_turtle', 'spotted_eagle_ray', 'spotted_seatrout', 'bull_shark'],
-  water: { deep: [0.020, 0.075, 0.075], absorb: [0.52, 0.20, 0.17], waves: 1, scum: 0 },
+  water: { deep: [0.020, 0.075, 0.075], absorb: [0.52, 0.20, 0.17], clear: 6, waves: 1, scum: 0 },
   ground: { dry: [1.0, 0.93, 0.76], sand: 1, moss: [0.40, 0.44, 0.22] },
   grass: { tall: 0.80, short: 0.30, low: [0.070, 0.085, 0.030], high: [0.290, 0.280, 0.130], turf: [0.130, 0.155, 0.065] },
   weather: { clear: 6, cloudy: 3, mist: 1, rain: 2, storm: 2 },

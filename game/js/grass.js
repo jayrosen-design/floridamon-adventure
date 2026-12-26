@@ -57,7 +57,7 @@ export default class Grass {
           vec3 p = vec3(root.x, ground - 0.02, root.y);
           p.xz += side * position.x * wide * (1.0 - t * t * 0.92) + lean * t * t * tall;
           p.y += t * tall * (1.0 - 0.16 * dot(lean, lean) * t);
-          p += windAt(vec3(root.x, ground, root.y), t * t * tall * 0.62);
+          p += windAt(vec3(root.x, ground + t * tall, root.y), t * t * tall * 0.62);
           p += pushAt(vec3(root.x, ground, root.y), tall) * t;
           p.y = max(p.y, ground + 0.004 * t);
           vec3 n = normalize(vec3(lean.x * 0.7 - side.y * position.x * 0.5, 1.0, lean.y * 0.7 + side.x * position.x * 0.5));

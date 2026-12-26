@@ -1,6 +1,7 @@
 // The last step: glow round bright things, shafts of sun, colours like film, and the wobble under water.
 import * as THREE from 'three';
 import { U } from './light.js';
+import { clamp } from './util.js';
 
 const flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 const vertexShader = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
@@ -19,6 +20,7 @@ export default class Post {
   constructor(renderer, quality) {
     this.renderer = renderer;
     this.quality = quality;
+    this.open = 1; // how far the eye is opened
     const small = () => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
     this.main = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: quality.samples });
     this.down = Array.from({ length: LEVELS }, small);
@@ -35,11 +37,13 @@ export default class Post {
       void main() { vec2 way = (sun - vUv) / 20.0; vec2 uv = vUv + way * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); vec3 lit = vec3(0.0); float keep = 1.0;
         for (int i = 0; i < 20; i += 1) { vec3 c = texture2D(tMap, uv).rgb; float o = length(uv - sun); lit += min(c, vec3(4.0)) * keep * exp(-o * o * 6.0); keep *= 0.94; uv += way; }
         gl_FragColor = vec4(lit / 12.0, 1.0); }`, { tMap: v(null), sun: v(new THREE.Vector2()) });
-    this.finish = pass(`uniform sampler2D tMap, tBloom, tShafts; uniform float bloom, beam, uTime, uUnder, hurt, blink, sleepy; uniform vec2 aspect; uniform vec3 tint; varying vec2 vUv;
+    this.finish = pass(`uniform sampler2D tMap, tBloom, tShafts; uniform float bloom, beam, uTime, uUnder, hurt, blink, sleepy, wash; uniform sampler2D uNoise; uniform vec2 aspect; uniform vec3 tint; varying vec2 vUv;
       vec3 film(vec3 x) { x *= 0.80; return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
       void main() {
         vec2 uv = vUv;
         if (uUnder > 0.5) uv += vec2(sin(uv.y * 14.0 + uTime * 1.7), cos(uv.x * 11.0 + uTime * 1.3)) * 0.0028;
+        // water runs off the eye as it comes up, or closes over it
+        if (wash > 0.01) uv = clamp(uv + (texture2D(uNoise, vUv * vec2(1.1, 0.22) + vec2(0.0, uTime * (uUnder > 0.5 ? -0.5 : 0.5))).gr - 0.5) * vec2(0.03, 0.06) * wash, 0.0, 1.0);
         vec2 o = uv - 0.5;
         float edge = dot(o, o);
         vec3 c = texture2D(tMap, uv).rgb;
@@ -57,7 +61,7 @@ export default class Post {
         c *= 1.0 - lid * step(0.001, blink);
         c += (fract(sin(dot(gl_FragCoord.xy + fract(uTime) * 61.7, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.022;
         gl_FragColor = vec4(c, 1.0);
-      }`, { tMap: v(this.main.texture), tBloom: v(this.up[0].texture), tShafts: v(this.shafts.texture), bloom: v(0.5), beam: v(0), uTime: U.uTime, uUnder: U.uUnder, hurt: v(0), blink: v(0), sleepy: v(0), aspect: v(new THREE.Vector2()), tint: v(new THREE.Vector3(1, 1, 1)) });
+      }`, { tMap: v(this.main.texture), tBloom: v(this.up[0].texture), tShafts: v(this.shafts.texture), bloom: v(0.5), beam: v(0), uTime: U.uTime, uUnder: U.uUnder, uNoise: U.uNoise, wash: v(0), hurt: v(0), blink: v(0), sleepy: v(0), aspect: v(new THREE.Vector2()), tint: v(new THREE.Vector3(1, 1, 1)) });
     this.sun = new THREE.Vector3();
   }
 
@@ -73,17 +77,33 @@ export default class Post {
 
   run(p, target) { this.renderer.setRenderTarget(target); this.renderer.render(p.scene, flat); }
 
-  render(camera) {
+  /** What the eye gets used to: under water it opens for the dark, not at once, and makes up for some of the red light that is missing. */
+  adapt(camera, dt) {
+    const { uUnder, uSkin, uAbsorb, uDeepLit } = U;
+    const { tint } = this.finish.u;
+    const under = uUnder.value > 0.5;
+    const lit = uDeepLit.value;
+    this.open += ((under ? clamp((0.32 / Math.max(lit.x, lit.y, lit.z, 0.001)) ** 0.45, 1, 2.4) : 1) - this.open) * Math.min(1, dt * 2.5);
+    const deep = under ? Math.max(0, uSkin.value - camera.position.y) : 0;
+    tint.value.set(...uAbsorb.value.toArray().map((v) => Math.min(1.9, Math.exp(v * deep * 0.25)) * this.open));
+  }
+
+  render(camera, dt) {
+    const { wash } = this.finish.u;
+    if (this.was !== U.uUnder.value) { wash.value = this.was === undefined ? 0 : 1; this.was = U.uUnder.value; }
+    wash.value = Math.max(0, wash.value - dt * 2.4);
+    this.adapt(camera, dt);
     const { bright, widen, rays, finish, down, up } = this;
     let from = this.main;
     down.forEach((t, i) => { bright.u.tMap.value = from.texture; bright.u.texel.value.set(0.5 / from.width * (i ? 1 : 2), 0.5 / from.height * (i ? 1 : 2)); bright.u.floor1.value = i ? 0 : 0.95; this.run(bright, t); from = t; });
     let last = down[LEVELS - 1];
     for (let i = LEVELS - 2; i >= 0; i -= 1) { widen.u.tMap.value = last.texture; widen.u.tBase.value = down[i].texture; widen.u.texel.value.set(0.6 / last.width, 0.6 / last.height); this.run(widen, up[i]); last = up[i]; }
-    const s = this.sun.copy(U.uDisk.value);
+    const under = U.uUnder.value;
+    const s = this.sun.copy(under ? U.uBeam.value : U.uDisk.value);
     const ahead = s.dot(new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion));
     s.multiplyScalar(1000).add(camera.position).project(camera);
     const near = Math.max(0, 1 - Math.max(Math.abs(s.x), Math.abs(s.y)) * 0.55);
-    const beam = ahead > 0.1 && U.uDisk.value.y > -0.03 && this.quality.shafts ? near * 0.42 * (1 - U.uCloud.value * 0.8) * (1 - U.uUnder.value) : 0;
+    const beam = ahead > 0.1 && U.uDisk.value.y > -0.03 && this.quality.shafts ? near * (under ? 0.5 * U.uNets.value : 0.42 * (1 - U.uCloud.value * 0.8)) : 0;
     finish.u.beam.value = beam;
     if (beam > 0.01) { rays.u.tMap.value = down[0].texture; rays.u.sun.value.set(s.x * 0.5 + 0.5, s.y * 0.5 + 0.5); this.run(rays, this.shafts); }
     this.run(finish, null);

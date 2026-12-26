@@ -483,6 +483,7 @@ function step(dt) {
   }
   if (playing) live(dt, look, night);
   if (night > 0.35) fireflies(dt);
+  effects.below(dt, camera.position, life, p);
   effects.update(dt, view.land, (x, z, size) => ring(x, z, Math.max(0.03, size * 1.4), -0.012));
   push();
   const { herd } = view;

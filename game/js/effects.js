@@ -1,9 +1,10 @@
-// Small things in the air: drops, dust, feathers, signs above heads, and falling rain.
+// Small things in the air and in the water: drops, dust, feathers, signs above heads, falling rain, bubbles, stirred up sand, and what drifts in the current.
 import * as THREE from 'three';
 import { COMMON, U } from './light.js';
+import { seaHeight } from './water.js';
 
 const MOST = 320;
-export const SHAPES = { drop: 0, dust: 1, feather: 2, spark: 3, heart: 4, note: 5, sleep: 6, glow: 7 };
+export const SHAPES = { drop: 0, dust: 1, feather: 2, spark: 3, heart: 4, note: 5, sleep: 6, glow: 7, bubble: 8, silt: 9 };
 
 export default class Effects {
   constructor(quality) {
@@ -17,24 +18,28 @@ export default class Effects {
       depthWrite: false,
       vertexShader: `${COMMON}
         attribute vec4 spot, look; // place and size; shape, strength, turn, tone
-        varying vec2 vUv; varying vec4 vL;
-        void main() { vUv = position.xy; vL = look; vec4 p = viewMatrix * vec4(spot.xyz, 1.0); float s = sin(look.z), c = cos(look.z); p.xy += mat2(c, s, -s, c) * position.xy * spot.w * vec2(look.x > 1.5 && look.x < 2.5 ? 0.32 : 1.0, 1.0); gl_Position = projectionMatrix * p; }`,
+        varying vec2 vUv; varying vec4 vL; varying vec3 vDim;
+        void main() { vUv = position.xy; vL = look; if (uUnder > 0.5 && (look.x < 0.5 || (look.x < 1.5 && spot.y > 0.0))) vL.y = 0.0; // drops and spray fly in the air
+          vDim = spot.y < 0.0 ? exp(spot.y * uAbsorb - waterBetween(uUnder > 0.5 ? distance(spot.xyz, cameraPosition) : 0.0) * uSight) : vec3(1.0);
+          vec4 p = viewMatrix * vec4(spot.xyz, 1.0); if (look.x > 7.5) vL.y *= smoothstep(0.2, 1.1, -p.z); float s = sin(look.z), c = cos(look.z); p.xy += mat2(c, s, -s, c) * position.xy * spot.w * vec2(look.x > 1.5 && look.x < 2.5 ? 0.32 : 1.0, 1.0); gl_Position = projectionMatrix * p; }`,
       fragmentShader: `${COMMON}
-        varying vec2 vUv; varying vec4 vL;
+        varying vec2 vUv; varying vec4 vL; varying vec3 vDim;
         float box(vec2 p, vec2 b) { vec2 d = abs(p) - b; return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0); }
         void main() {
           float r = length(vUv); float a; vec3 c; vec3 day = uUp * 1.3 + uSunCol * 0.22;
           if (vL.x < 0.5) { a = smoothstep(1.0, 0.35, r) * 0.75; c = day * 1.15 + vec3(0.04); }
-          else if (vL.x < 1.5) { a = smoothstep(1.0, 0.0, r) * 0.34; c = day * mix(vec3(0.62, 0.53, 0.40), vec3(1.0), vL.w); }
+          else if (vL.x < 1.5) { a = smoothstep(1.0, 0.0, r + (texture2D(uNoise, vUv * 0.14 + vL.z).g - 0.5) * 1.1 * vL.w) * mix(0.34, 0.24, vL.w); c = day * mix(vec3(0.62, 0.53, 0.40), vec3(1.0), vL.w); }
           else if (vL.x < 2.5) { a = smoothstep(1.0, 0.86, r); c = day * mix(vec3(0.95), vec3(0.45, 0.55, 0.65), vL.w); }
           else if (vL.x < 3.5) { a = smoothstep(0.5, 0.0, abs(vUv.x * vUv.y) * 9.0 + r * 0.45); c = vec3(1.7, 1.25, 0.45); }
           else if (vL.x < 4.5) { vec2 p = vUv * 1.25; p.y += 0.15; p.x = abs(p.x); float d = length(p - vec2(0.42, 0.33)) - 0.47; d = min(d, box(mat2(0.707, 0.707, -0.707, 0.707) * (p - vec2(0.0, 0.03)), vec2(0.0)) - 0.0); float h = pow(p.x * p.x + p.y * p.y - 0.62, 3.0) - p.x * p.x * p.y * p.y * p.y; a = smoothstep(0.03, -0.02, h); c = vec3(0.95, 0.16, 0.20) * (0.5 + 0.7 * uDay); }
           else if (vL.x < 5.5) { float d = min(length((vUv - vec2(-0.25, -0.55)) * vec2(0.8, 1.0)) - 0.27, min(box(vUv - vec2(0.02, 0.05), vec2(0.055, 0.62)), box(vUv - vec2(0.22, 0.52), vec2(0.22, 0.10)))); a = smoothstep(0.04, -0.02, d); c = vec3(1.0, 0.92, 0.55) * (0.45 + 0.75 * uDay); }
+          else if (vL.x > 8.5) { a = smoothstep(1.0, 0.0, r + (texture2D(uNoise, vUv * 0.12 + vL.z).g - 0.5) * 0.9) * 0.42; c = (uUp + uSunCol * uSun.y * 0.6) * uFloor * 0.85; }
+          else if (vL.x > 7.5) { float ring = smoothstep(0.55, 0.92, r) * smoothstep(1.0, 0.94, r); a = ring * 0.5 + smoothstep(1.0, 0.9, r) * 0.08 + 0.8 * smoothstep(0.22, 0.08, length(vUv - vec2(-0.32, 0.42))); c = day * (0.75 + 0.5 * vUv.y); }
           else if (vL.x > 6.5) { a = exp(-r * r * 5.0) * smoothstep(1.0, 0.7, r); c = vec3(3.4, 3.1, 0.55); }
           else { float d = min(min(box(vUv - vec2(0.0, 0.6), vec2(0.5, 0.09)), box(vUv - vec2(0.0, -0.6), vec2(0.5, 0.09))), box(mat2(0.70, -0.71, 0.71, 0.70) * vUv, vec2(0.68, 0.09))); a = smoothstep(0.05, -0.02, d); c = vec3(0.8, 0.9, 1.1) * 0.8; }
           a *= vL.y;
           if (a < 0.01) discard;
-          gl_FragColor = vec4(c, a);
+          gl_FragColor = vec4(c * vDim, a * max(vDim.g, vDim.b));
         }`,
     }));
     this.mesh.frustumCulled = false;
@@ -74,8 +79,48 @@ export default class Effects {
     }));
     this.rain.frustumCulled = false;
     this.rain.renderOrder = 21;
+
+    // what drifts in the water: a box round the eye that is carried by the current and rocked by the swell
+    const m = { high: 900, mid: 600, low: 350 }[quality.name];
+    const motes = new THREE.InstancedBufferGeometry();
+    motes.setAttribute('position', g.getAttribute('position'));
+    motes.setIndex(g.index);
+    motes.setAttribute('seed', new THREE.InstancedBufferAttribute(Float32Array.from({ length: m * 4 }, () => Math.random()), 4));
+    motes.instanceCount = m;
+    this.motes = new THREE.Mesh(motes, new THREE.ShaderMaterial({
+      uniforms: U,
+      transparent: true,
+      depthWrite: false,
+      vertexShader: `${COMMON}
+        attribute vec4 seed; varying vec2 vUv; varying vec4 vC;
+        void main() {
+          vUv = position.xy;
+          float dim = min(uSight.g, uSight.b);
+          vec3 box = vec3(1.0, 0.6, 1.0) * clamp(1.8 / dim, 3.0, 9.0);
+          float swell = sin(cameraPosition.x * 0.20 + uTime * 1.05) * 0.30 * uSwell * exp(cameraPosition.y * 0.09);
+          vec3 p = seed.xyz * box + vec3(uFlow.x, -0.008 - 0.02 * seed.w, uFlow.y) * uTime + vec3(swell, 0.0, swell * 0.25);
+          p += sin(uTime * (0.25 + seed.yzx * 0.4) + seed.zxy * 40.0) * 0.07;
+          vec3 low = cameraPosition - box * 0.5;
+          p = low + mod(p - low, box);
+          float d = length(p - cameraPosition);
+          float deep = uSkin - p.y;
+          float size = 0.0010 + 0.0024 * pow(seed.w, 6.0);
+          float wide = max(size, d * 0.0011); // never finer than a pixel, but fainter
+          vec3 side = abs(p - cameraPosition) / box * 2.0;
+          vec2 q = (p.xz + uBeam.xz / uBeam.y * deep) * 0.29 + uTime * vec2(0.016, 0.009);
+          float beam = mix(1.0, textureLod(uNet, q, 1.0).r * 5.0, uNets * 0.8);
+          vC.rgb = (uUp + uSunCol * uSun.y * beam) * vec3(0.62, 0.60, 0.52) * exp(-max(deep, 0.0) * uAbsorb - waterBetween(d) * uSight);
+          vC.a = (size * size) / (wide * wide) * smoothstep(0.12, 0.5, d) * smoothstep(1.0, 0.8, max(side.x, max(side.y, side.z))) * step(0.03, deep) * step(landAt(p.xz), p.y) * 0.5;
+          vec4 v = viewMatrix * vec4(p, 1.0);
+          v.xy += position.xy * wide;
+          gl_Position = projectionMatrix * v;
+        }`,
+      fragmentShader: 'varying vec2 vUv; varying vec4 vC; void main() { gl_FragColor = vec4(vC.rgb, vC.a * smoothstep(1.0, 0.2, length(vUv))); }',
+    }));
+    this.motes.frustumCulled = false;
+    this.motes.renderOrder = 19;
     this.group = new THREE.Group();
-    this.group.add(this.mesh, this.rain);
+    this.group.add(this.mesh, this.rain, this.motes);
   }
 
   add(shape, x, y, z, { size = 0.02, vx = 0, vy = 0, vz = 0, fall = 9.8, life = 0.8, grow = 0, turn = 0, spin = 0, tone = 0, strong = 1 } = {}) {
@@ -91,6 +136,32 @@ export default class Effects {
       const v = Math.sqrt(size) * (0.8 + k * 1.9);
       this.add('drop', x + Math.cos(a) * size * 0.3, y, z + Math.sin(a) * size * 0.3, { size: Math.min(0.05, size * (0.025 + 0.05 * Math.random())), vx: Math.cos(a) * v * 0.5, vy: v * (0.9 + Math.random()), vz: Math.sin(a) * v * 0.5, life: 1.2 });
     }
+    if (y === 0 && size > 0.25) this.bubbles(x, -size * 0.2, z, size * 0.6, Math.ceil(n * 0.6));
+  }
+
+  /** Air under water, on its way up. */
+  bubbles(x, y, z, size, n = 5) { for (let i = 0; i < n; i += 1) { const a = Math.random() * 6.28; const k = Math.random(); this.add('bubble', x + Math.cos(a) * size * k, y - size * Math.random() * 0.8, z + Math.sin(a) * size * k, { size: 0.004 + 0.016 * Math.random() ** 3, vx: Math.cos(a) * 0.06, vy: 0.1, vz: Math.sin(a) * 0.06, fall: -0.9, life: 5, turn: Math.random() * 6 }); } }
+
+  /** Sand or mud stirred up from the ground under water. */
+  silt(x, y, z, size, n = 3) { for (let i = 0; i < n; i += 1) { const a = Math.random() * 6.28; this.add('silt', x + Math.cos(a) * size * 0.4, y + size * 0.15, z + Math.sin(a) * size * 0.4, { size: size * 0.4, vx: Math.cos(a) * size * 0.25, vy: size * 0.16, vz: Math.sin(a) * size * 0.25, fall: 0.02, grow: size * 0.4, life: 1.8 + Math.random(), turn: a, strong: 0.8 }); } }
+
+  /** Breath and stirred up sand of the animals under water near the eye. */
+  below(dt, eye, life, player) {
+    const { land } = life;
+    const each = (c, long, mine) => {
+      const h = land.height(c.x, c.z);
+      if (h > -0.4 || c.y > -0.25 || c.air || Math.hypot(c.x - eye.x, c.z - eye.z) > 14) return;
+      const [fx, fz] = [Math.sin(c.yaw) * long * 0.45, Math.cos(c.yaw) * long * 0.45];
+      if (c.s.breathes || c.s.wet) {
+        // a breath let go now and then, and air that is pressed out of the fur while diving
+        c.puff = (c.puff ?? 2 + Math.random() * 6) - dt; // eslint-disable-line no-param-reassign
+        if (c.puff <= 0) { c.puff = 5 + Math.random() * 6; this.bubbles(c.x + fx, c.y + long * 0.03, c.z + fz, 0.03 + long * 0.03, 4 + Math.round(Math.random() * 5)); } // eslint-disable-line no-param-reassign
+        if (mine && player.hero.low && c.v > 0.5 && Math.random() < dt * 7) this.bubbles(c.x - fx * Math.random(), c.y, c.z - fz * Math.random(), 0.06, 1);
+      }
+      if (c.y - h < 0.25 + long * 0.12 && c.v > (mine ? 0.9 : 0.8) && Math.random() < dt * 4) this.silt(c.x - fx * 0.6, h, c.z - fz * 0.6, 0.12 + long * 0.13, 2);
+    };
+    each(player, player.size * (player.hero.front ?? 0.5) * 2, true);
+    life.all.forEach((c) => each(c, Math.max(...life.herd.kinds[c.s.id].head.size) * c.size, false));
   }
 
   /** Dust, or with tone 1 the white breath of a dolphin. */
@@ -113,6 +184,7 @@ export default class Effects {
       b.size += b.grow * dt;
       b.turn += b.spin * dt;
       let gone = b.life <= 0;
+      if (b.shape === 8) { b.vy = Math.min(b.vy, 0.24 + b.size * 5); b.x += Math.sin(b.life * 9 + b.turn) * 0.05 * dt; b.z += Math.cos(b.life * 8 + b.turn) * 0.05 * dt; if (b.y > -0.6 && b.y > seaHeight(b.x, b.z, -land.height(b.x, b.z)) - 0.01) gone = true; }
       if (b.shape === 0 && b.vy < 0) { const h = land.height(b.x, b.z); if (b.y < Math.max(h, 0)) { gone = true; if (h < 0 && b.size > 0.008) onDrop(b.x, b.z, b.size); } }
       if (gone) this.bits.splice(i, 1);
       else {
@@ -126,6 +198,7 @@ export default class Effects {
     this.mesh.geometry.instanceCount = n;
     if (n) this.lists.forEach((l) => { l.clearUpdateRanges(); l.addUpdateRange(0, n * 4); l.needsUpdate = true; }); // eslint-disable-line no-param-reassign
     this.rain.visible = U.uRain.value > 0.03 && !U.uUnder.value;
+    this.motes.visible = U.uUnder.value > 0.5;
     this.rain.geometry.instanceCount = Math.round(this.streaks * Math.min(1, U.uRain.value * 1.1));
   }
 }

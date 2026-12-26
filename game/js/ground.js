@@ -89,7 +89,7 @@ export default class Ground {
           vTop = tall * far;
           h += tall * far * uTallG * 0.62;
           vP = vec3(q.x, h, q.y);
-          gl_Position = projectionMatrix * viewMatrix * vec4(vP.x, h - position.y * tile.z * 0.07, vP.z, 1.0);
+          gl_Position = seenAt(vec3(vP.x, h - position.y * tile.z * 0.07, vP.z));
         }`,
       fragment: /* glsl */`
         varying vec3 vP;
@@ -107,6 +107,9 @@ export default class Ground {
           #else
           if (vP.y < uClip) discard;
           vec2 q = vP.xz;
+          float deep = topAt(q) - vP.y;
+          // from above, the waves bend the picture of the floor to and fro
+          if (deep > 0.0 && uUnder < 0.5) q += (texture(uNoise, q * 0.12 + uTime * vec2(0.021, 0.013)).rg - 0.5) * min(deep, 3.0) * (0.16 + 0.10 * uWind.z);
           float e = 0.5;
           vec3 n = normalize(vec3(landAt(q - vec2(e, 0.0)) - landAt(q + vec2(e, 0.0)), 2.0 * e, landAt(q - vec2(0.0, e)) - landAt(q + vec2(0.0, e))));
           vec4 cover = texture(uCover, mapAt(q));
@@ -129,7 +132,7 @@ export default class Ground {
           c = mix(c, mix(soil, vec3(lum0(soil)), 0.45) * vec3(0.60, 0.52, 0.40) * (0.6 + mid.g * 0.6), smoothstep(0.25, 0.8, cover.a) * (1.0 - uSand * 0.6) * 0.8);
           c = mix(c, uMossy * (0.4 + lum), smoothstep(0.5, 0.8, mid.r) * smoothstep(0.3, 0.9, cover.a) * 0.35);
           vec3 mud = mix(vec3(0.075, 0.062, 0.036), vec3(0.115, 0.112, 0.055), mid.r) * (0.55 + dot(soil, vec3(1.2)) );
-          float sea = uSwell * smoothstep(20.0, 50.0, vP.x);
+          float sea = uSwell * smoothstep(uOpen, uOpen + 30.0, vP.x);
           float line = 0.10 + (mid.r - 0.5) * 0.16;
           float wet = 1.0 - smoothstep(line - 0.10, line + 0.16, vP.y);
           #ifdef BED
@@ -156,12 +159,21 @@ export default class Ground {
           #endif
           float puddle = uWet * smoothstep(0.52, 0.66, mid.r + 0.1) * (1.0 - uSand);
           c *= 1.0 - 0.35 * uWet * (1.0 - wet);
+          #ifndef BED
+          // sand on the sea floor lies in ripples across the swell
+          float crest = q.x * 17.0 + (mid.r - 0.5) * 26.0 + (big.g - 0.5) * 40.0 + q.y * 1.6;
+          float combed = min(sea, 1.0) * smoothstep(0.3, 0.9, deep) * smoothstep(16.0, 3.0, far) * smoothstep(0.35, 0.6, mid.g + 0.12);
+          c *= 1.0 + 0.10 * sin(crest) * combed;
+          #endif
           // small lumps from the light and dark of the pictures
           float bump = (grain.g - 0.5) * 0.5 + (mid.g - 0.5) * 0.9;
           #ifdef BED
           bump += mark * 0.10 * pale + rough * 3.0 * (1.0 - pale) * (1.0 - weed);
           #endif
           n = normalize(n + vec3(dFdx(bump), 0.0, dFdy(bump)) * 0.8 / (1.0 + far * 0.2));
+          #ifndef BED
+          n = normalize(n + vec3(0.22 * combed * cos(crest), 0.0, 0.0));
+          #endif
           float under = clamp(1.0 - cover.r * 0.55 * (1.0 - vTop), 0.3, 1.0) * (1.0 - cover.a * 0.35);
           vec3 tops = mix(uLowG, uHighG, clamp(0.35 + (mid.r - 0.5) * 1.4 + (big.r - 0.5), 0.0, 1.0)) * (0.8 + grain.g * 0.4) * seen;
           // from above, a field of blades hides the ground

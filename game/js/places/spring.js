@@ -22,7 +22,7 @@ export default {
   seed: 41,
   north: 0,
   city: [-0.93, 0.36], // towards Ocala
-  water: { deep: [0.010, 0.050, 0.082], absorb: [0.30, 0.066, 0.034], waves: 0, scum: 0, clear: 60 },
+  water: { deep: [0.010, 0.050, 0.082], absorb: [0.30, 0.066, 0.034], waves: 0, scum: 0, clear: 60, flow: [0.2, 0.05] },
   ground: { dry: [0.50, 0.53, 0.45], sand: 0, moss: [0.36, 0.43, 0.17], spring: 1 }, // spring: white sand and limestone lie bare under the water where the survey says so
   grass: { tall: 0.85, short: 0.16, low: [0.052, 0.072, 0.022], high: [0.180, 0.220, 0.080], turf: [0.115, 0.165, 0.045] },
   weather: { clear: 5, cloudy: 3, mist: 2, rain: 2, storm: 2 },

@@ -43,7 +43,7 @@ const VERTEX = /* glsl */`
     vN = spin(turn, normalize(n));
     vUv2 = uv2;
     vR = rig.zw;
-    gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0);
+    gl_Position = seenAt(vP);
   }`;
 const FRAGMENT = /* glsl */`
   uniform sampler2D tSkin;

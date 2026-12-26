@@ -30,7 +30,7 @@ export default {
     weed: ['green_sea_turtle', 'queen_conch'],
     sand: ['southern_stingray', 'nurse_shark'],
   },
-  water: { deep: [0.012, 0.105, 0.150], absorb: [0.25, 0.105, 0.085], waves: 0.5, scum: 0, clear: 25 },
+  water: { deep: [0.006, 0.062, 0.120], absorb: [0.25, 0.105, 0.085], waves: 0.5, scum: 0, clear: 25, open: -999 },
   ground: { dry: [1.0, 0.95, 0.82], sand: 1, moss: [0.40, 0.44, 0.22], bed: { sand: [0.60, 0.565, 0.47], rock: [0.255, 0.190, 0.115], weed: [0.165, 0.185, 0.085] } },
   grass: { thick: 2.4, tall: 0.27, short: 0.10, low: [0.045, 0.070, 0.022], high: [0.150, 0.225, 0.070], turf: [0.150, 0.125, 0.050] },
   weather: { clear: 7, cloudy: 3, mist: 0, rain: 1, storm: 2 },

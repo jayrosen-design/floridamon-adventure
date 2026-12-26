@@ -13,7 +13,7 @@ export default {
   seed: 11,
   north: 0,
   city: [0.72, -0.69], // towards Homestead and Miami
-  water: { deep: [0.030, 0.040, 0.018], absorb: [0.62, 0.50, 0.86], waves: 0, scum: 1 },
+  water: { deep: [0.030, 0.040, 0.018], absorb: [0.62, 0.50, 0.86], clear: 3, waves: 0, scum: 1 },
   ground: { dry: [0.62, 0.62, 0.50], sand: 0, moss: [0.36, 0.43, 0.17] },
   grass: { tall: 1.35, short: 0.34, low: [0.050, 0.064, 0.022], high: [0.185, 0.215, 0.088], turf: [0.110, 0.155, 0.046] },
   weather: { clear: 4, cloudy: 3, mist: 2, rain: 2, storm: 2 },

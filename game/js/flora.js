@@ -32,7 +32,7 @@ const PLANT_VERTEX = /* glsl */`
     float tall = uTop * inst.w;
     // whole plant sways, leaves tremble
     float bend = uSoft * t * t * tall * 0.30;
-    p += windAt(root, bend) + leaf * step(0.01, uSoft) * windAt(root + p * 2.0, 0.045 * min(tall, 2.5)) * (0.3 + t);
+    p += windAt(root + vec3(0.0, p.y, 0.0), bend) + leaf * step(0.01, uSoft) * windAt(root + vec3(p.x * 2.0, p.y, p.z * 2.0), 0.045 * min(tall, 2.5)) * (0.3 + t);
     if (tall < 3.0 && uSoft > 0.0) p += pushAt(root, tall) * t * (1.0 - more.w);
     if (more.w > 0.5) root.y += seaAt(root.xz, 1.0) + sin(uTime * 0.9 + root.x) * 0.006;
     #endif
@@ -40,7 +40,7 @@ const PLANT_VERTEX = /* glsl */`
     vN = n;
     vUv3 = vec3(uv2 * uUvs, uLayer + (1.0 - leaf) * uBare);
     vX = vec4(pos4.w, leaf, more.y, more.z);
-    gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0);
+    gl_Position = uTop * inst.w > 3.0 ? seenAt(vP) : projectionMatrix * viewMatrix * vec4(vP, 1.0);
   }`;
 const PLANT_FRAGMENT = /* glsl */`
   precision highp sampler2DArray;
@@ -255,7 +255,7 @@ export default class Flora {
           vS = vec4(position.x, position.y, mod(v0, ${VIEWS}.0), mod(v0 + 1.0, ${VIEWS}.0));
           vM = vec4(more.y, a - v0, clamp((d - more.w) / 5.0 + 1.0, 0.0, 1.0), more.x);
           vRow = more.z;
-          gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0);
+          gl_Position = seenAt(vP);
           if (d < more.w - 5.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
         }`.replace('void main', 'varying float vRow;\n        void main'),
       fragment: /* glsl */`
