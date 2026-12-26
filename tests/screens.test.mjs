@@ -5,7 +5,7 @@ import test from 'node:test';
 import { arrange, toMap } from '../game/js/chart.js';
 import { HEROES } from '../game/js/heroes.js';
 import { PLACES } from '../game/js/places.js';
-import { dayText, tasks } from '../game/js/school.js';
+import { dayText, SIGNS, tasks } from '../game/js/school.js';
 import { SPECIES } from '../game/js/species.js';
 import foodWeb, { hardship } from '../game/js/web.js';
 
@@ -80,4 +80,8 @@ test('the report of a day counts and names everything', () => {
 test('the screens name no place and no animal of their own', () => {
   const words = [...places.flatMap((p) => [p.id, p.name]), ...Object.keys(HEROES), ...Object.keys(HEROES).map((id) => guide[id].name)];
   ['index.html', 'style.css', 'js/ui.js', 'js/web.js', 'js/chart.js', 'js/book.js', 'js/school.js', 'js/dom.js'].forEach((file) => { const text = read(file).toLowerCase(); words.forEach((word) => assert.ok(!text.includes(word.toLowerCase()), `${file} names ${word}`)); });
+});
+
+test('everything people do at a place has a name in the report of the day', () => {
+  places.flatMap((p) => p.events ?? []).concat('fireHit', 'roadHit', 'balloon').forEach((id) => assert.ok(SIGNS[id], `no words for ${id}`));
 });

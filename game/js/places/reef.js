@@ -19,8 +19,7 @@ export default {
   dive: 0.7, // how far down a dolphin swims, as a share of the depth: the reef is at the bottom
   night: 'Moonlight on the sand, lobsters and octopuses on their way',
   hum: 'elkhorn_coral', // heard under water: snapping shrimp, recorded on a Florida reef
-  events: ['glassboat', 'divers', 'helper'],
-  lane: [[196, -250], [172, -150], [166, -50], [158, 40], [140, 78], [150, 130], [212, 150], [232, 250]], // deep water along the reef, for boats
+  events: ['divers', 'helper'],
   moor: [-62, 83], // a mooring buoy; a snorkel boat lies here in the aerial photograph
   post: POST,
   north: 0.628, // the map is turned by 36 degrees so that the reef crest runs straight

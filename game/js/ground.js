@@ -163,6 +163,11 @@ export default class Ground {
             float bits = lum0(texture(tGravel, q * 1.3).rgb) * 0.6 + lum0(texture(tGravel, mat2(0.6, 0.8, -0.8, 0.6) * q * 0.41).rgb) * 0.4;
             c = mix(c, vec3(0.44, 0.42, 0.37) * (0.10 + bits * 1.5) * mix(0.6, 1.0, smoothstep(0.0, 0.25, vP.y)), smoothstep(0.1, 0.75, cover.b * uShell + (mid.g - 0.5) * 0.5 + (bits - 0.4) * 0.5));
           }
+          // after a fire: black ground with flecks of pale ash, then new green
+          float ash = burntAt(q);
+          float soot = smoothstep(0.0, 1.5, ash) * (1.0 - wet);
+          float fresh = smoothstep(40.0, 120.0, ash + (mid.g - 0.5) * 60.0);
+          c = mix(c, mix(mix(vec3(0.020, 0.018, 0.016), vec3(0.150, 0.145, 0.135), smoothstep(0.55, 0.80, grain.g + (mid.r - 0.5) * 0.7) * 0.4) * (0.6 + lum), vec3(0.085, 0.150, 0.030) * (0.4 + lum * 1.6), fresh * 0.6), soot * 0.94);
           float puddle = uWet * smoothstep(0.52, 0.66, mid.r + 0.1) * (1.0 - uSand);
           c *= 1.0 - 0.35 * uWet * (1.0 - wet);
           #ifndef BED
@@ -184,10 +189,13 @@ export default class Ground {
           vec3 tops = mix(uLowG, uHighG, clamp(0.35 + (mid.r - 0.5) * 1.4 + (big.r - 0.5), 0.0, 1.0)) * (0.8 + grain.g * 0.4) * seen;
           // from above, a field of blades hides the ground
           float over = cover.r * smoothstep(9.0, 46.0, far) * 0.85;
-          c = mix(c, tops * mix(0.75, 1.0, vTop), clamp(max(vTop * 1.4, over), 0.0, 1.0));
+          c = mix(c, tops * mix(0.75, 1.0, vTop), clamp(max(vTop * 1.4, over), 0.0, 1.0) * (1.0 - soot));
           float bright = shadowAt(vP, n) * cloudShade(q);
           float shiny = max(wet * 0.8 * step(-0.02, vP.y), max(puddle, uWet * 0.3)) * (1.0 - cover.a * 0.8); // under trees mud mirrors leaves, not the bright sky
+          vec3 dull = c;
           c = shade(c, n, vP, mix(0.8, 0.28, shiny), 0.25 + shiny, under, 0.0, bright);
+          // flames light the ground in front of them, embers glow behind
+          if (ash > -4.0 && ash < 14.0) c += (min(dull, vec3(0.2)) * vec3(5.0, 1.7, 0.35) * smoothstep(-3.0, 0.0, ash) * smoothstep(4.0, 1.0, ash) + vec3(0.75, 0.15, 0.02) * smoothstep(0.62, 0.76, texture(uNoise, q * 1.7).g + 0.05 * sin(uTime * 3.0 + q.x * 5.0)) * smoothstep(9.0, 2.0, ash) * step(0.0, ash)) * (1.0 - wet);
           gl_FragColor = vec4(veil(c, vP), 1.0);
           #endif
         }`,

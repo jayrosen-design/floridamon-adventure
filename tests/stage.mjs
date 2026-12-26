@@ -59,7 +59,7 @@ export function begin(view, animal, { day = 1, seed = 5 } = {}) {
     if (what === 'eat') story.ate(d); else if (what === 'call') story.called(); else if (what === 'breach') story.did('leap'); else if (what === 'slide' && land.height(p.x, p.z) < 0) story.did('slide');
     if (['eat', 'hurt', 'die', 'heal'].includes(what)) say('-', what, d?.s?.id, d?.why, d?.by?.s?.id && `by ${d.by.s.id}`);
   };
-  people.on = (what) => { if (p.grace <= 0 && (what === 'ram' || (what === 'near' && !p.hero.flits))) p.lose(what === 'ram' ? 'boat' : 'people'); if (what === 'litter') p.sick = 5; };
+  people.on = (what, d) => { if (p.grace <= 0 && (what === 'harm' || what === 'ram' || (what === 'near' && !p.hero.flits))) p.lose({ harm: d, ram: 'boat', near: 'people' }[what]); if (what === 'litter') p.sick = 5; if (d?.say && !w.log.some((l) => l.endsWith(d.say))) say('*', d.say); };
   const taps = {};
   const input = { held: {}, took(k) { const v = taps[k]; taps[k] = false; return Boolean(v); } };
   w.press = (k) => { taps[k] = true; input.held[k] = true; };

@@ -8,6 +8,7 @@ import { inText } from './util.js';
 /** Signs of people that a day report counts. */
 export const SIGNS = {
   line: 'Old fishing line', bag: 'Plastic bag', bottle: 'Plastic bottle', can: 'Drink can', oil: 'Spilled oil', boat: 'Motor boat close by', ram: 'Hit by a motor boat', people: 'Shots by poachers', near: 'Poachers too close', launch: 'Rocket launch',
+  balloon: 'Balloon', fire: 'Planned fire', fireHit: 'Burned by a planned fire', road: 'Road with cars', roadHit: 'Hit by a car', skiff: 'Fishing boat or trap', glassboat: 'Glass-bottom boat', divers: 'Snorkelers', helper: 'People who help wild animals',
 };
 const TABS = [['tabSchool', 'school'], ['tabReal', 'real'], ['tabCredits', 'credits']];
 const total = (counts) => Object.values(counts).reduce((a, b) => a + b, 0);
@@ -47,7 +48,7 @@ export function tasks(place, guide) {
   ];
 }
 
-const ended = (d) => (d.end ? { eaten: 'Caught', hunger: 'Starved', air: 'Out of air', boat: 'Hit by a boat', people: 'Shot' }[d.end] ?? 'Died' : 'Lived');
+const ended = (d) => (d.end ? { eaten: 'Caught', hunger: 'Starved', air: 'Out of air', boat: 'Hit by a boat', people: 'Shot', fire: 'Burned', road: 'Hit by a car' }[d.end] ?? 'Died' : 'Lived');
 const HEAD = ['Animal', 'Place', 'Day', 'Meals', 'Times hunted', 'Signs of people', 'Lives left', 'End'];
 const row = (d, guide) => [guide[d.animal].name, PLACES[d.place].name, d.day, total(d.ate), total(d.hunted), total(d.people), d.hearts, ended(d)];
 const listed = (counts, name) => Object.entries(counts).map(([id, n]) => `${name(id)} × ${n}`).join(', ') || 'none';

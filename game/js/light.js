@@ -109,6 +109,7 @@ export const U = {
   uOpen: v(20), // where the open sea begins (x)
   uFloor: c3(), // colour of the ground under water, for its mirror picture and for sand that is stirred up
   uSpill: { value: new THREE.Vector4(0, 0, 1, 0) }, // an oil spill: where, how wide, how strong
+  uBurn: v(null), uBurnAt: { value: new THREE.Vector4(0, 0, 1, 0) }, // a planned fire: when it reaches each spot; its corner, 1 / width, and the seconds since it was lit (0: none)
 };
 U.uNoise.value = makeNoise();
 U.uNet.value = makeNet();
@@ -119,8 +120,8 @@ uniform float uTime, uWet, uFog, uMist, uCloud, uClip, uUnder, uDay, uSwell, uSh
 uniform vec3 uSun, uSunCol, uUp, uDown, uZenith, uHorizon, uGlow, uDeep, uAbsorb, uDeepLit, uDisk, uSight, uBeam, uFloor;
 uniform int uRays;
 uniform vec2 uNear, uFlow;
-uniform vec4 uWind, uMap, uGap;
-uniform sampler2D uLand, uCover, uNoise, uAerial, uNet;
+uniform vec4 uWind, uMap, uGap, uBurnAt;
+uniform sampler2D uLand, uCover, uNoise, uAerial, uNet, uBurn;
 uniform mat4 uShadowMat;
 vec2 mapAt(vec2 p) { p.x = min(p.x, uMap.z); return p * uMap.x + 0.5; }
 // 1 where a leaf stands between the eye and the animal you play
@@ -143,6 +144,12 @@ float seaAt(vec2 p, float depth) {
 }
 // metres of water that dim what we see. Those between the eye and the animal you play count less where the water is cloudy
 float waterBetween(float wet) { return min(wet, uNear.x) * uNear.y + max(wet - uNear.x, 0.0); }
+// seconds since a fire passed here; below 0 where it has yet to come
+float burntAt(vec2 p) {
+  if (uBurnAt.w <= 0.0) return -999.0;
+  vec2 q = (p + (textureLod(uNoise, p * 0.09, 0.0).rg - 0.5) * 3.0 - uBurnAt.xy) * uBurnAt.z;
+  return min(q.x, q.y) < 0.0 || max(q.x, q.y) > 1.0 ? -999.0 : uBurnAt.w - textureLod(uBurn, q, 0.0).r;
+}
 // the height of the water over a spot
 float topAt(vec2 p) { return uSwell < 0.01 ? 0.0 : seaAt(p, -landAt(p)); }
 `;
