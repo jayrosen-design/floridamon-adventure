@@ -46,5 +46,5 @@ export function offLine(line, x, z) {
   return best;
 }
 
-/** An animal's name inside a sentence: only names of places keep their capital. */
-export const inText = (name) => (/^(American|Atlantic|Everglades|Florida|Gulf|North)\b/.test(name) ? name : name[0].toLowerCase() + name.slice(1));
+/** An animal's name inside a sentence: only names of places and people keep their capital. */
+export const inText = (name) => (/^(American|Atlantic|Bachman|Baltimore|Barbour|Bartram|Brazilian|Burmese|Caribbean|Carolina|Cooper|Cuban|Eurasian|European|Everglades|Florida|Forster|Gulf|Horace|Kemp|Key|Leavenworth|Lewton|Mediterranean|Mexican|Miami|Mississippi|Nassau|North|Palamedes|Portuguese|Rambur|Rice|Savannah|Schaus|Seminole|Sherman|Spanish|Suwannee|Virginia|Wilson)\b/.test(name) ? name : name[0].toLowerCase() + name.slice(1));

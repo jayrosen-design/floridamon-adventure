@@ -6,6 +6,7 @@ export default {
   land: 1.35, water: 2.0, turn: 4.6, reach: 0.62, lunge: 0.95, cone: 1.1, width: 0.12,
   clip: 'bite', hit: 0.18, over: 0.5, meal: 0.62, hunger: 1 / 260, near: { all: 0.8, soar: 1 },
   front: 0.42, thick: 0.14, wide: 0.4, push: 0.24, wake: 0.36, mouth: () => [0.40, 0.17, 0.5], low: true, home: 'plants',
+  lives: 'Chases fish under water and slides down the bank.',
   fears: 'Alligators, roads and dirty water', flight: 'Swim! You are quicker than it is.',
   begin: 7.4, bed: [19.8, 6.5], mate: { far: [16, 28], gap: 1.1, size: 0.92 },
   plan: (n) => [

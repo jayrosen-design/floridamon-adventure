@@ -1,11 +1,14 @@
 // Everything on the page around the 3D view.
+import Chart from './chart.js';
+import { $, copies, face, link, make, picture, times } from './dom.js';
 import { HEROES } from './heroes.js';
 import { PLACES } from './places.js';
+import { dayText, SIGNS } from './school.js';
 import { clamp, inText } from './util.js';
+import { hardship } from './web.js';
 
-const $ = (id) => document.getElementById(id);
-const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
-const face = (id) => `data/pictures/${id}.webp`;
+const TITLE = document.title;
+const SCREENS = ['title', 'map', 'select', 'play'];
 const HEART = '<path d="M12 20.5S3.2 15 3.2 8.9A4.6 4.6 0 0 1 12 7.2a4.6 4.6 0 0 1 8.8 1.7C20.8 15 12 20.5 12 20.5z"/>';
 const ICONS = {
   bite: '<path d="M3 8.5c5-4.5 13-4.5 18 0l-2.2 3-2.4-2.6-2.3 2.8-2.1-2.9-2.1 2.9-2.3-2.8-2.4 2.6zM4.5 15.5c4.7 4 10.3 4 15 0"/>',
@@ -25,16 +28,26 @@ const ICONS = {
 
 Object.values(HEROES).forEach((h) => Object.assign(ICONS, h.icons));
 
-const times = (n) => (n > 1 ? ` × ${n}` : '');
-
 export default class Ui {
-  constructor(guide) { this.guide = guide; this.text = {}; this.faces = {}; }
+  constructor(guide) {
+    Object.assign(this, { guide, text: {}, faces: {}, left: {} });
+    copies($('copyDay'), () => dayText(this.diary, guide));
+    new ResizeObserver(() => { this.zoom = Number(window.getComputedStyle(document.documentElement).getPropertyValue('--zoom')) || 1; }).observe(document.documentElement);
+  }
 
+  /** Shows one screen. Whoever comes back finds the focus where it was, whoever comes for the first time at the heading. */
   view(name) {
+    const { view } = document.body.dataset;
+    if ($(view)?.contains(document.activeElement)) this.left[view] = document.activeElement;
     document.body.dataset.view = name;
     $('hud').inert = name !== 'play';
     ['title', 'map', 'select'].forEach((s) => { $(s).inert = s !== name; });
-    if (name === 'play') document.activeElement?.blur();
+    const heading = $(`${name}Title`);
+    document.title = heading ? `${heading.textContent} ${TITLE}` : TITLE;
+    if (name === 'play') { document.activeElement?.blur(); return; }
+    if (view === name) return;
+    const back = SCREENS.indexOf(name) < SCREENS.indexOf(view) && this.left[name]?.isConnected;
+    (back ? this.left[name] : heading ?? $('play')).focus({ preventScroll: true });
   }
 
   on(id, act) { $(id).addEventListener('click', act); }
@@ -62,36 +75,43 @@ export default class Ui {
 
   // ---- map and choice ----
   async map(act) {
-    const { line, places } = await (await fetch('data/map.json')).json();
-    $('florida').innerHTML = `<path d="${line}"/>`;
-    const light = (id, on) => document.querySelectorAll(`[data-place=${id}]`).forEach((e) => e.classList.toggle('on', on));
-    Object.values(PLACES).forEach((p) => {
-      const [x, y] = places[p.id];
-      const pin = make('button', { type: 'button', className: 'pin' }, make('i'), make('span', { textContent: p.name }));
-      pin.style.left = `${x / 10}%`;
-      pin.style.top = `${y / 9.57}%`;
-      const [lat, lon] = p.at;
-      const card = make('button', { type: 'button', className: 'place' }, make('img', { src: `data/pictures/place_${p.id}_small.webp`, alt: '', loading: 'lazy' }), make('span', {}, make('b', { textContent: p.name }), make('em', { textContent: p.line }), make('small', { textContent: `${p.site}. ${lat.toFixed(3)}° N, ${(-lon).toFixed(3)}° W` })));
-      [pin, card].forEach((e) => { e.dataset.place = p.id; e.addEventListener('click', () => act(p.id)); e.addEventListener('pointerenter', () => light(p.id, true)); e.addEventListener('pointerleave', () => light(p.id, false)); });
-      $('pins').append(pin);
-      $('places').append(make('li', {}, card));
-      $('sites').append(make('li', { textContent: `${p.name}: ${p.site}, ${lat.toFixed(3)}° N, ${(-lon).toFixed(3)}° W` }));
-    });
+    const coast = await (await fetch('data/map.json')).json();
+    const all = Object.values(PLACES);
+    const chart = new Chart($('chart'), coast, all, act);
+    const light = (id) => { chart.light(id); $('places').querySelectorAll('.place').forEach((e) => e.classList.toggle('on', e.dataset.place === id)); };
+    chart.onOver = light;
+    $('places').replaceChildren(...all.map((p) => {
+      const card = make('button', { type: 'button', className: 'place' }, make('img', { src: `data/pictures/place_${p.id}_small.webp`, alt: '', width: 280, height: 210 }), make('span', {}, make('b', { textContent: p.name }), make('em', { textContent: p.line }), make('small', { textContent: p.site }), make('span', { className: 'faces' }, ...p.animals.map((id) => picture(id, 30)))));
+      card.dataset.place = p.id;
+      card.addEventListener('click', () => act(p.id));
+      ['pointerenter', 'focus'].forEach((e) => card.addEventListener(e, () => light(p.id)));
+      ['pointerleave', 'blur'].forEach((e) => card.addEventListener(e, () => light(null)));
+      return make('li', {}, card);
+    }));
   }
 
   choose(ids, act) {
-    $('animals').replaceChildren(...ids.map((id) => { const b = make('button', { type: 'button', className: 'animal', ariaLabel: this.guide[id].name }, make('img', { src: face(id), alt: '' })); b.dataset.id = id; b.addEventListener('click', () => act(id)); return b; }));
+    const [legend] = $('animals').children;
+    $('animals').replaceChildren(legend, ...ids.map((id) => {
+      const input = make('input', { type: 'radio', name: 'animal', value: id });
+      input.addEventListener('change', () => act(id));
+      return make('label', { className: 'animal' }, input, make('span', { className: 'ring' }, picture(id, 72)), make('b', { textContent: this.guide[id].name }));
+    }));
   }
 
-  chosen(id, place, fears) {
+  chosen(id, place, web) {
     const a = this.guide[id];
-    document.querySelectorAll('.animal').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === id)));
+    const hard = hardship(id, place, web);
+    $('animals').querySelector(`[value=${id}]`).checked = true;
     $('selectPlace').textContent = place.name;
     $('selectName').textContent = a.name;
     $('selectSci').textContent = a.sci;
+    $('selectLives').textContent = HEROES[id].lives;
+    $('selectHard').replaceChildren(make('i', { className: `level l${hard.level}`, ariaHidden: 'true', innerHTML: '<i></i><i></i><i></i>' }), `${hard.word}.`);
+    $('selectWhy').textContent = hard.why;
     $('selectSize').textContent = a.size;
     $('selectEats').textContent = a.eats;
-    $('selectFears').textContent = fears;
+    $('selectFears').textContent = HEROES[id].fears;
   }
 
   // ---- while playing ----
@@ -163,7 +183,7 @@ export default class Ui {
     const on = Boolean(spot);
     if (e.hidden === on) e.hidden = !on;
     if (!on) return;
-    e.style.transform = `translate(${spot.x}px, ${spot.y}px)`;
+    e.style.transform = `translate(${spot.x / this.zoom}px, ${spot.y / this.zoom}px)`;
     if (label !== undefined) { const b = e.lastElementChild; if (b.textContent !== label) b.textContent = label; }
   }
 
@@ -198,17 +218,26 @@ export default class Ui {
     $(prefix[0]).textContent = title;
     $(prefix[1]).textContent = text;
     const a = id ? this.guide[id] : null;
-    $(prefix[2]).replaceChildren(...(a ? ['Source: ', make('a', { href: a.source, target: '_blank', rel: 'noopener', textContent: a.sourceName })] : []));
+    $(prefix[2]).replaceChildren(...(a ? ['Source: ', link(a.source, a.sourceName)] : []));
   }
 
-  day({ title, line, fed, eaten, meals, fact }) {
-    $('dayFed').textContent = fed;
+  /** The report of a day. It always has the same order, so that a class can lay several side by side. */
+  day({ title, line, fed, diary, others, meals, fact }) {
+    const { guide } = this;
+    this.diary = diary;
     $('dayTitle').textContent = title;
     $('dayLine').textContent = line;
-    const ate = Object.entries(eaten);
-    $('dayAte').replaceChildren(...(ate.length ? ate.map(([id, n]) => make('span', {}, make('img', { src: face(id), alt: '' }), `${this.guide[id].name}${times(n)}`)) : ['Nothing today.']));
+    const total = (counts) => Object.values(counts).reduce((a, b) => a + b, 0);
+    const sum = (n, word) => make('div', {}, make('dt', { textContent: word }), make('dd', { textContent: n }));
+    $('daySums').replaceChildren(sum(total(diary.ate), 'Meals'), sum(total(diary.hunted), 'Times hunted'), sum(total(diary.people), 'Signs of people'), sum(diary.hearts, 'Lives left'));
+    const faces = (counts, none) => { const list = Object.entries(counts); return list.length ? list.map(([id, n]) => make('li', {}, picture(id, 46), `${guide[id].name}${times(n)}`)) : [make('li', { textContent: none })]; };
+    $('dayFed').textContent = fed;
+    $('dayAte').replaceChildren(...faces(diary.ate, 'Nothing today.'));
+    $('dayHunted').replaceChildren(...faces(diary.hunted, 'Nobody today.'));
+    $('dayPeople').textContent = Object.entries(diary.people).map(([id, n], i) => `${i ? inText(SIGNS[id]) : SIGNS[id]}${times(n)}`).join(', ') || 'You met no signs of people today.';
+    $('dayOthers').textContent = others;
     const top = Object.entries(meals).sort((a, b) => b[1] - a[1]).slice(0, 6);
-    $('dayWeb').replaceChildren(...(top.length ? top.map(([k, n]) => { const [a, b] = k.split('>'); return make('li', {}, make('img', { src: face(a), alt: '' }), make('span', { textContent: `${this.guide[a].name} ate ${inText(this.guide[b].name)}${times(n)}` }), make('img', { src: face(b), alt: '' })); }) : [make('li', { textContent: 'A quiet day: nobody near you was eaten.' })]));
+    $('dayWeb').replaceChildren(...top.map(([k, n]) => { const [a, b] = k.split('>'); return make('li', {}, picture(a, 34), make('span', { textContent: `${guide[a].name} ate ${inText(guide[b].name)}${times(n)}` }), picture(b, 34)); }));
     this.fact(['factTitle', 'factText', 'factSource'], fact);
     this.open('day');
   }
@@ -218,24 +247,5 @@ export default class Ui {
     $('lostLine').textContent = line;
     this.fact(['lostFact', 'lostText', 'lostSource'], fact);
     this.open('lost');
-  }
-
-  book(ids, met, first) {
-    const list = ids.filter((id) => this.guide[id]).sort((a, b) => this.guide[a].name.localeCompare(this.guide[b].name));
-    $('guideLine').textContent = `${list.filter((id) => met.has(id)).length} of ${list.length} met`;
-    const show = (id) => {
-      const a = this.guide[id];
-      $('shelf').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === id)));
-      const row = (t, d) => make('div', {}, make('dt', { textContent: t }), make('dd', { textContent: d }));
-      $('entry').replaceChildren(make('img', { src: face(id), alt: a.name }), make('h2', { textContent: a.name }), make('p', { className: 'sci', textContent: a.sci }), make('p', { textContent: a.about }), make('dl', {}, row('Size', a.size), ...(a.eats ? [row('Eats', a.eats)] : []), row('Status', a.status), row('Threat', a.risk), row('You can help', a.help)), make('p', { className: 'source' }, 'Source: ', make('a', { href: a.source, target: '_blank', rel: 'noopener', textContent: a.sourceName })));
-      $('entry').scrollTop = 0;
-    };
-    $('shelf').replaceChildren(...list.map((id) => { const b = make('button', { type: 'button', className: met.has(id) ? '' : 'new' }, make('img', { src: face(id), alt: '', loading: 'lazy' }), this.guide[id].name); b.dataset.id = id; b.addEventListener('click', () => show(id)); return b; }));
-    show(first && this.guide[first] ? first : list[0]);
-    this.open('guide');
-  }
-
-  credits() {
-    $('credits').replaceChildren(...Object.values(this.guide).filter((a) => a.sound).map((a) => make('li', {}, [`${a.name}: ${a.sound.what}.`, a.sound.by && `${a.sound.by}, ${a.sound.license}`].filter(Boolean).join(' '))));
   }
 }

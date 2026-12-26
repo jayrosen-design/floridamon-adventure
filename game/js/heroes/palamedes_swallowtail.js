@@ -107,6 +107,8 @@ export default {
   land: 2.1, water: 2.1, turn: 6.5, reach: 0.95, lunge: 0, cone: 2, width: 0.05,
   clip: 'eat', hit: 0, over: 1.9, meal: 1, hunger: 1 / 190, near: { all: 0.55, soar: 0.7 },
   front: 0.02, thick: 0.05, wide: 0.05, push: 0, wake: 0, mouth: () => [0, 0, 0], home: 'plants',
+  lives: 'Drinks from flowers and shakes off kingbirds with sharp turns.',
+  changed: 'Fresh flowers sparkle for a butterfly. Real butterflies see ultraviolet patterns there that we cannot.',
   fears: 'Kingbirds, frogs and lizards', flight: 'Turn sharply, or rest among the plants.',
   begin: 8.4, bed: [18.9, 6], mate: { far: [9, 16], gap: 0.28, size: 1.04, heard: 2.6 },
   plan: (n) => [

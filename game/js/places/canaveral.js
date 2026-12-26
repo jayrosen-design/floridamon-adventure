@@ -10,6 +10,7 @@ export default {
   at: [28.690, -80.658],
   animals: ['american_alligator', 'great_blue_heron', 'pig_frog', 'palamedes_swallowtail', 'north_american_river_otter', 'bottlenose_dolphin'],
   start: { american_alligator: [-127, 163], great_blue_heron: [64, 20], pig_frog: [-127, 161], palamedes_swallowtail: [46, -40], north_american_river_otter: [-127, 158], bottlenose_dolphin: [170, 20] },
+  notes: 'NOAA measured the sea floor here. Alligators, frogs and pond fish use the lagoon shore in the game. In truth that water is salty, and they live in the fresh marshes near it.', // what is special about the model of this place, for the page "How real is it?"
   seed: 37,
   yaw: 2.6, // which way an animal looks at first
   boats: true, // motor boats on the open water

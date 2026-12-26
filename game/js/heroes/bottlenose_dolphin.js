@@ -107,6 +107,8 @@ export default {
   land: 3.6, water: 3.6, turn: 2.4, reach: 1.2, lunge: 2.2, cone: 0.9, width: 0.3, breath: 70,
   clip: 'bite', hit: 0.24, over: 0.6, meal: 0.55, hunger: 1 / 280, near: { all: 1, soar: 1 },
   front: 1.15, thick: 0.5, wide: 1.2, push: 0, wake: 0, mouth: () => [1.22, -0.02, 0.34],
+  lives: 'Finds fish by echo, comes up to breathe and leaps.',
+  changed: 'Fish that a dolphin finds by echo light up, and it needs air about once a minute.',
   fears: 'Sharks, motor boats and fishing line', flight: 'Leap and race away!',
   begin: 8, bed: [20, 6], mate: { far: [24, 40], gap: 2.6, size: 0.92 },
   plan: (n) => [

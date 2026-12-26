@@ -2,6 +2,8 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import sharp from 'sharp';
+import { toMap } from '../game/js/chart.js';
 import { FAUNA, PLACES } from '../game/js/places.js';
 import { FLOWERS } from '../game/js/species.js';
 
@@ -12,37 +14,45 @@ const to = path.join(here, '../game/data');
 
 const all = Object.fromEntries(['animals', 'flora'].flatMap((f) => JSON.parse(readFileSync(path.join(from, `data/${f}.json`), 'utf8'))).map((a) => [a.id, a]));
 const HEARD = Object.values(PLACES).flatMap(({ chorus: { day, night } }) => [...day, ...night]); // some are heard but not seen
-const ids = [...new Set([...Object.values(FAUNA).flatMap((f) => Object.keys(f)), ...Object.values(PLACES).flatMap((p) => p.animals), ...HEARD, ...FLOWERS])].sort();
+const GROWN = Object.values(PLACES).flatMap((p) => p.plants.map((q) => q.id)).filter((id) => all[id]); // trees and grasses, at the foot of the food web. Those that Floridamon does not know have no entry.
+const ids = [...new Set([...Object.values(FAUNA).flatMap((f) => Object.keys(f)), ...Object.values(PLACES).flatMap((p) => p.animals), ...HEARD, ...FLOWERS, ...GROWN])].sort();
+const FOOD = /^(Eats|Feeds|Feasts|Grazes|Drinks|Browses|Nibbles|Chews|Takes both nectar|Bites off|Buries the acorns|Looks for its acorns)|(caterpillars|mostly|to|beds and) (eat|feeds?) (on )?(the|its)|get the seeds/; // sentences in Floridamon that tell of a meal, not of a nest or a hiding place
 const guide = {};
 let bytes = 0;
-ids.forEach((id) => {
+await Promise.all(ids.map(async (id) => {
   const a = all[id];
   if (!a) throw new Error(`Floridamon has no ${id}`);
   const { name, sci, group, size, eats, about, status, risk, help, source, sourceName, sound } = a;
+  // for a plant: who eats it and who needs it, among those that are in the game
+  const using = (food) => { const list = a.animals?.filter((b) => ids.includes(b.id) && FOOD.test(b.how) === food) ?? []; return list.length ? Object.fromEntries(list.map((b) => [b.id, b.how])) : undefined; };
   const voice = path.join(from, 'sounds', `${id}.mp3`);
   const heard = existsSync(voice);
-  guide[id] = { name, sci, group, size, eats, about, status, risk, help, source, sourceName, ...(heard ? { sound: { what: sound.what, by: sound.by, license: sound.license, source: sound.source } } : {}) };
+  guide[id] = { name, sci, group, size, eats, about, status, risk, help, source, sourceName, feeds: using(true), hosts: using(false), ...(heard ? { sound: { what: sound.what, by: sound.by, license: sound.license, source: sound.source } } : {}) };
   if (heard) { copyFileSync(voice, path.join(to, 'sounds', `${id}.mp3`)); bytes += statSync(voice).size; }
   const picture = path.join(from, 'pictures', `${id}.webp`);
-  if (existsSync(picture)) { copyFileSync(picture, path.join(to, 'pictures', `${id}.webp`)); bytes += statSync(picture).size; } else console.log('no picture', id);
-});
-writeFileSync(path.join(to, 'guide.json'), JSON.stringify(guide));
+  const copy = path.join(to, 'pictures', `${id}.webp`);
+  if (!existsSync(picture)) { console.log('no picture', id); return; }
+  if (eats || FLOWERS.includes(id)) copyFileSync(picture, copy); else await sharp(picture).resize(300).webp({ quality: 74 }).toFile(copy); // a tree is only shown small
+  bytes += statSync(copy).size;
+}));
+writeFileSync(path.join(to, 'guide.json'), JSON.stringify(Object.fromEntries(ids.map((id) => [id, guide[id]]))));
 copyFileSync(path.join(from, 'music/home.mp3'), path.join(to, 'music/home.mp3'));
 
-// the outline of Florida (US Census Bureau, through us-atlas), as one SVG path 1000 units wide
+// the outline of Florida and of what the map shows of its neighbors (US Census Bureau, through us-atlas), as SVG paths. The map is 1000 units wide.
 const states = JSON.parse(readFileSync(process.argv[2], 'utf8'));
 const { scale, translate } = states.transform;
 const arcs = states.arcs.map((a) => { let [x, y] = [0, 0]; return a.map(([dx, dy]) => { x += dx; y += dy; return [x * scale[0] + translate[0], y * scale[1] + translate[1]]; }); });
-const florida = states.objects.states.geometries.find((g) => g.properties.name === 'Florida');
-const rings = (florida.type === 'Polygon' ? [florida.arcs] : florida.arcs).map(([ring]) => ring.flatMap((i) => (i < 0 ? [...arcs[~i]].reverse() : arcs[i]))); // eslint-disable-line no-bitwise
-const [west, north, wide] = [-87.75, 31.1, 1000 / 7.95];
-const place = (lon, lat) => [(lon - west) * wide, (north - lat) * wide * 1.135];
-const line = rings.map((r) => `M${r.map(([x, y]) => place(x, y).map((v) => v.toFixed(1)).join(' ')).join('L')}Z`).join('');
-writeFileSync(path.join(to, 'map.json'), JSON.stringify({ size: [1000, place(0, 24.4)[1]].map(Math.round), line, places: Object.fromEntries(Object.values(PLACES).map(({ id, at: [lat, lon] }) => [id, place(lon, lat)])) }));
+const outline = (name) => {
+  const state = states.objects.states.geometries.find((g) => g.properties.name === name);
+  const rings = (state.type === 'Polygon' ? [state.arcs] : state.arcs).map(([ring]) => ring.flatMap((i) => (i < 0 ? [...arcs[~i]].reverse() : arcs[i]))); // eslint-disable-line no-bitwise
+  return rings.filter((r) => r.some(([, lat]) => lat < 31.4)).map((r) => `M${r.map(([lon, lat]) => toMap(lon, Math.min(lat, 31.4)).map((v) => v.toFixed(1)).join(' ')).filter((v, i, all) => v !== all[i - 1]).join('L')}Z`).join('');
+};
+const line = outline('Florida');
+writeFileSync(path.join(to, 'map.json'), JSON.stringify({ line, other: ['Mississippi', 'Alabama', 'Georgia'].map(outline).join('') }));
 
 await Promise.all([['national-park', 'NationalPark'], ['atkinson-hyperlegible-next', 'Atkinson']].map(async ([font, name]) => {
   const r = await fetch(`https://cdn.jsdelivr.net/npm/@fontsource-variable/${font}/files/${font}-latin-wght-normal.woff2`);
   if (!r.ok) throw new Error(`${font}: ${r.status}`);
   writeFileSync(path.join(to, 'fonts', `${name}.woff2`), Buffer.from(await r.arrayBuffer()));
 }));
-console.log(ids.length, 'animals and flowers,', Object.values(guide).filter((g) => g.sound).length, 'voices,', Math.round(bytes / 1024), 'KB; map', line.length, 'characters');
+console.log(ids.length, 'animals and plants,', Object.values(guide).filter((g) => g.sound).length, 'voices,', Math.round(bytes / 1024), 'KB; map', line.length, 'characters');

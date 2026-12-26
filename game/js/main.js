@@ -1,6 +1,8 @@
 // Floridamon Adventures: starts the page, opens a place, and runs the game.
 import * as THREE from 'three';
+import Book from './book.js';
 import Follow from './camera.js';
+import { $ } from './dom.js';
 import Effects from './effects.js';
 import { HEROES } from './heroes.js';
 import Input from './input.js';
@@ -9,27 +11,31 @@ import { PUSHERS, U } from './light.js';
 import People from './people.js';
 import PLACES, { FAUNA } from './places.js';
 import Player from './player.js';
+import School, { SIGNS } from './school.js';
 import Sound from './sound.js';
-import SPECIES, { FLOWERS } from './species.js';
+import SPECIES from './species.js';
 import Story from './story.js';
 import Ui from './ui.js';
 import { clamp, inText, smooth } from './util.js';
 import View, { QUALITY } from './view.js';
 import Weather from './weather.js';
+import foodWeb from './web.js';
 
-const $ = (id) => document.getElementById(id);
 const canvas = $('world');
 const ask = new URLSearchParams(window.location.search);
 
 // ---- what is remembered between visits ----
-const saved = { met: [], sound: true, days: 0 };
+const saved = { met: [], ate: [], sound: true, days: 0, log: [] };
 try { Object.assign(saved, JSON.parse(localStorage.getItem('floridamon-adventures') ?? '{}')); } catch { /* storage is off */ }
-const met = new Set(saved.met);
-const keep = () => { try { localStorage.setItem('floridamon-adventures', JSON.stringify({ ...saved, met: [...met] })); } catch { /* storage is off */ } };
+const [met, ate] = [new Set(saved.met), new Set(saved.ate)];
+const keep = () => { try { localStorage.setItem('floridamon-adventures', JSON.stringify({ ...saved, met: [...met], ate: [...ate] })); } catch { /* storage is off */ } };
 
 const guide = await (await fetch('data/guide.json')).json();
 const ui = new Ui(guide);
 const sound = new Sound(saved.sound, guide);
+const book = new Book(guide, met, ate);
+const school = new School(guide, saved.log);
+school.onClear = keep;
 
 /** Phones and small machines get a lighter picture. */
 function tier() {
@@ -48,8 +54,9 @@ view.scene.add(effects.group);
 view.extras.push(effects.group);
 const follow = new Follow(view.camera);
 
-const g = { mode: 'title', place: null, life: null, player: null, people: null, story: null, weather: null, hour: 7.4, time: 0, day: 1, animal: 'american_alligator', ready: null, share: 1, blink: 0 };
+const g = { mode: 'title', place: null, life: null, player: null, people: null, story: null, weather: null, hour: 7.4, time: 0, day: 1, animal: Object.keys(HEROES)[0], diary: null, ready: null, share: 1, blink: 0 };
 const spot = new THREE.Vector3();
+const [first] = Object.keys(PLACES);
 
 // ---- opening a place ----
 const idsOf = (place) => [...new Set([...Object.keys(FAUNA[place.id]), ...place.animals].flatMap((id) => [id, SPECIES[id].wings].filter(Boolean)))];
@@ -63,6 +70,7 @@ function open(id) {
   if (g.place?.id === id && g.ready) return g.ready;
   const place = PLACES[id];
   Object.assign(g, { place, life: null, share: 0.02 });
+  if (!place.animals.includes(g.animal)) [g.animal] = place.animals;
   ui.live(false);
   ui.photo(id);
   bar();
@@ -148,8 +156,15 @@ const tell = (key, text, opts) => { if (once.has(key)) return; once.add(key); ui
 function fed(data) {
   const { id } = data.s;
   ui.find(id, meet(id) ? `New in your field guide. ${guide[id].size}` : guide[id].size);
+  ate.add(id);
   g.story?.ate(data);
 }
+
+/** One more line in the diary of this day. */
+function note(list, id) { const { diary } = g; if (diary && !diary.end) diary[list][id] = (diary[list][id] ?? 0) + 1; }
+
+/** A hunter that tries again within ten seconds is still on the same hunt. */
+function hunted(by) { if (g.time - (by.seen ?? -10) >= 10) note('hunted', by.s.id); by.seen = g.time; } // eslint-disable-line no-param-reassign
 
 function meet(id) { if (!met.has(id)) { met.add(id); return true; } return false; }
 
@@ -181,6 +196,7 @@ function heard(what, data) {
   const front = p.size * hero.front;
   const [fx, fz] = [p.x + Math.sin(p.yaw) * front, p.z + Math.cos(p.yaw) * front];
   const { wide } = hero;
+  if (what === 'warn') hunted(data); else if (what === 'hurt' && data.by) hunted(data.by);
   if (hero.heard?.(what, data, p, game)) return;
   if (what === 'attack') { if (p.id === 'pig_frog') sound.burst({ from: 1800, to: 700, long: 0.08, loud: 0.3 }); else sound.flap(hero.low ? 0.5 : 0.8); } else if (what === 'eat') {
     if (p.id === 'american_alligator') { sound.snap(); follow.shake = 1; } else sound.burst({ from: 1900, to: 300, long: 0.1, loud: 0.5 });
@@ -208,6 +224,8 @@ function heard(what, data) {
 function human(what, data) {
   if (g.mode !== 'play') return;
   const { player } = g;
+  const sign = what === 'litter' ? data.kind : what;
+  if (SIGNS[sign] && !(what === 'ram' && player.grace > 0)) note('people', sign);
   if (what === 'people') ui.hint(player.hero.flits ? 'Shots far off. The birds take flight.' : 'Shots far off. Hide or get away!', { bad: true, long: 6000 });
   else if (what === 'boat') ui.hint('A motor boat! Keep swimming: under water you are safer.', { bad: true, long: 5000 });
   else if (what === 'motor') sound.burst({ type: 'lowpass', from: 210, to: 170, q: 1.4, long: 0.34, loud: 0.55 * (1 - clamp(data / 75)) ** 1.5, attack: 0.06 });
@@ -235,18 +253,19 @@ async function select(id) {
   sound.wake();
   sound.music('home', 0.22);
   g.mode = 'select';
-  ui.view('select');
   const place = PLACES[id];
   if (!place.animals.includes(g.animal)) [g.animal] = place.animals;
+  g.web = foodWeb(place, guide);
   ui.choose(place.animals, pick);
-  ui.chosen(g.animal, place, HEROES[g.animal].fears);
+  ui.chosen(g.animal, place, g.web);
+  ui.view('select');
   ui.live(g.place?.id === id && Boolean(g.life));
   bar();
   try { await open(id); } catch (e) { console.error(e); if (g.place === place) { g.ready = null; g.place = null; ui.busy(0, 'Could not load this place. Check your connection and try again.'); } return; }
   if (g.mode === 'select' && g.place === place && g.player.id !== g.animal) settle(g.animal);
 }
 
-function pick(id) { g.animal = id; ui.chosen(id, g.place, HEROES[id].fears); if (g.life) settle(id); }
+function pick(id) { g.animal = id; ui.chosen(id, g.place, g.web); if (g.life) settle(id); }
 
 function start(day = 1) {
   if (!g.life) return;
@@ -256,7 +275,9 @@ function start(day = 1) {
   const p = g.player;
   g.story = new Story(p, g.life, day, g.seed);
   g.story.on = tale;
+  g.diary = { place: g.place.id, animal: p.id, day, ate: g.story.eaten, hunted: {}, people: {}, hearts: 3, end: null };
   g.mode = 'play';
+  if (screen() !== 'play') enter('play');
   g.blink = 1;
   g.wake = true;
   g.dying = 0;
@@ -277,11 +298,19 @@ function start(day = 1) {
 function pause() { if (g.mode !== 'play' || g.night) return; g.mode = 'paused'; input.release(); input.on = false; ui.open('paused'); }
 function resume() { if (g.mode !== 'paused') return; g.mode = 'play'; input.on = true; last = performance.now(); }
 
+/** Closes the diary of a day and keeps it, but not more than the last 60. */
+function finish(end) {
+  Object.assign(g.diary, { hearts: g.player.hearts, end });
+  saved.log.push(g.diary);
+  if (saved.log.length > 60) saved.log.shift();
+  keep();
+}
+
 /** The night is over: what the day was like. */
 function report() {
   const { player, story, life, day, place } = g;
   saved.days += 1;
-  keep();
+  finish(null);
   const own = guide[player.id];
   const facts = [[`Protecting the ${inText(own.name)}`, `${own.risk} ${own.help}`, player.id], place.lesson];
   const eaten = Object.keys(story.eaten);
@@ -291,7 +320,15 @@ function report() {
   input.on = false;
   sound.music('home', 0.2);
   const n = life.stats.eaten;
-  ui.day({ title: day === 1 ? 'You lived through the day' : `Day ${day} is done`, line: `Near you, ${n === 1 ? 'one animal was' : `${n || 'no'} animals were`} eaten by others${life.stats.pairs ? ', and one new pair was formed' : ''}.`, fed: player.hero.flits ? 'You drank from' : 'You ate', eaten: story.eaten, meals: life.meals, fact: facts[(day - 1) % facts.length] });
+  ui.day({
+    title: day === 1 ? 'You lived through the day' : `Day ${day} is done`,
+    line: `${own.name}, ${place.name}, day ${day}`,
+    fed: player.hero.flits ? 'You drank from' : 'You ate',
+    diary: g.diary,
+    others: `Near you, ${n === 1 ? 'one animal was' : `${n || 'no'} animals were`} eaten by others${life.stats.pairs ? ', and one new pair was formed' : ''}.`,
+    meals: life.meals,
+    fact: facts[(day - 1) % facts.length],
+  });
 }
 
 function lost() {
@@ -302,30 +339,89 @@ function lost() {
   g.mode = 'report';
   input.release();
   input.on = false;
-  keep();
+  finish(why);
   const a = guide[id];
   ui.lost({ title: t, line, fact: why === 'eaten' ? [a.name, `${a.about} It eats: ${inText(a.eats)}.`, id] : [`What threatens the ${inText(a.name)}`, `${a.risk} ${a.help}`, id] });
 }
 
-const leave = () => { ['paused', 'day', 'lost'].forEach((d) => ui.close(d)); g.story = null; g.night = null; sound.music('home', 0.22); settle(g.animal); map(); };
-const book = (first) => ui.book(g.place && g.mode !== 'title' ? [...Object.keys(FAUNA[g.place.id]), ...g.place.plants.map((p) => p.id).filter((id) => FLOWERS.includes(id))] : Object.keys(guide), met, first);
+// ---- the back button ----
+// Every screen and card is a step in the history of the browser, so that its back button does the same as the arrow on the page. A state holds the way that led there: ['title', 'map', 'select', 'play'].
+const way = () => window.history.state?.way ?? ['title'];
+const screen = () => way().at(-1);
+const address = (place) => `${window.location.pathname}${window.location.search}${place ? `#${place}` : ''}`;
 
-ui.on('play', () => { sound.wake(); sound.music('home', 0.22); map(); });
-ui.on('openGuide', () => book());
-ui.on('openAbout', () => { ui.credits(); ui.open('about'); });
-ui.on('mapBack', title);
-ui.on('selectBack', map);
-ui.on('go', () => start(1));
+/** One step further. */
+function enter(name) { window.history.pushState({ way: [...way(), name], place: g.place?.id }, '', address(['select', 'play'].includes(name) ? g.place.id : null)); }
+
+/** Back to a screen that is on the way, or straight there if it is not. */
+function back(name) {
+  const at = way().lastIndexOf(name);
+  if (at >= 0) { window.history.go(at + 1 - way().length); return; }
+  window.history.replaceState({ way: [name] }, '', address());
+  arrive();
+}
+
+/** Leaves the day, for the choice of an animal or the map. */
+function leave() {
+  ['paused', 'day', 'lost'].forEach((d) => ui.close(d));
+  Object.assign(g, { story: null, night: null, diary: null });
+  sound.music('home', 0.22);
+  settle(g.animal);
+}
+
+/** Shows what the history says. */
+function arrive() {
+  const { state } = window.history;
+  if (!state) { land(); return; } // somebody typed another place into the address
+  const name = screen();
+  const card = ['guide', 'about'].find((d) => way().includes(d));
+  ['guide', 'about'].forEach((d) => { if (d !== card) ui.close(d); });
+  if (card) { if (!$(card).open) openCard(card); if (card === 'guide' && $('guide').classList.contains('reads') !== (name === 'entry')) book.reads(name === 'entry'); return; }
+  if (g.mode === 'play' && name !== 'play') { pause(); window.history.forward(); return; } // the first step back only stops the game
+  if (name === 'play') { if (!g.story) window.history.back(); return; } // a day that is over cannot be entered again
+  if (g.story) { g.mode = 'map'; leave(); }
+  if (name === 'title') title(); else if (name === 'map') map(); else select(state.place);
+}
+
+/** The first screen: the title, or the choice of an animal for a link that names a place, with the way there behind it. */
+function land() {
+  const id = window.location.hash.slice(1);
+  window.history.replaceState({ way: ['title'] }, '', address());
+  if (!PLACES[id]) { title(); return; }
+  enter('map');
+  select(id);
+  enter('select');
+}
+
+function openCard(name) {
+  const place = (g.place ?? PLACES[first]).id;
+  if (name === 'guide') book.show(place, g.mode === 'title' ? null : g.animal); else school.show(place);
+  ui.open(name);
+}
+
+function card(name) { openCard(name); enter(name); }
+
+window.addEventListener('popstate', arrive);
+['guide', 'about'].forEach((d) => $(d).addEventListener('close', () => { if (way().includes(d)) back(way()[way().indexOf(d) - 1]); }));
+$('guide').addEventListener('cancel', (e) => { if (screen() === 'entry') { e.preventDefault(); back('guide'); } });
+book.onRead = () => enter('entry');
+
+ui.on('play', () => { sound.wake(); sound.music('home', 0.22); enter('map'); map(); });
+ui.on('openGuide', () => card('guide'));
+ui.on('openSchool', () => { school.tab('school'); card('about'); });
+ui.on('openAbout', () => { school.tab('real'); card('about'); });
+ui.on('mapBack', () => back('title'));
+ui.on('selectBack', () => back('map'));
+$('pick').addEventListener('submit', (e) => { e.preventDefault(); start(1); });
 ui.on('pause', pause);
 ui.on('resume', () => ui.close('paused'));
 $('paused').addEventListener('close', resume);
-ui.on('pausedGuide', () => book(g.animal));
+ui.on('pausedGuide', () => card('guide'));
 ui.on('restart', () => { ui.close('paused'); start(g.day); });
-ui.on('quit', leave);
+['quit', 'dayQuit', 'lostQuit'].forEach((id) => ui.on(id, () => back('map')));
 ui.on('nextDay', () => { ui.close('day'); start(g.day + 1); });
-ui.on('dayQuit', leave);
 ui.on('again', () => { ui.close('lost'); start(g.day); });
-ui.on('lostQuit', leave);
+ui.on('guideBack', () => back('guide'));
 ui.on('guideClose', () => ui.close('guide'));
 ui.on('aboutClose', () => ui.close('about'));
 ui.on('sound', () => { saved.sound = !saved.sound; sound.set(saved.sound); ui.sound(saved.sound); keep(); });
@@ -402,7 +498,7 @@ function live(dt, stick, night) {
   if (input.took('extra') && p.alive) { if (story.bed) { p.sleep(); g.night = 0; story.done(); input.release(); } else if (!p.call()) input.took('extra'); }
   story.update(dt, view.sky.sun.y);
   if (story.goal) ui.count(story.goal);
-  if (people.oiled(p) && p.sick < 1) { p.sick = 4; tell('oil', 'Oil on the water. It ruins feathers and burns skin. Get out!', { bad: true, long: 6500 }); }
+  if (people.oiled(p) && p.sick < 1) { p.sick = 4; note('people', 'oil'); tell('oil', 'Oil on the water. It ruins feathers and burns skin. Get out!', { bad: true, long: 6500 }); }
   if (g.night !== null && g.night !== undefined) { g.night += dt; if (g.night > 3.4 && g.mode === 'play') report(); }
   if (g.dying > 0) { g.dying -= dt; if (g.dying <= 0) lost(); }
   if (p.rest < 0.06 && p.alive) tell('tired', 'You are tired. Stay still for a while.');
@@ -469,13 +565,13 @@ function step(dt) {
   else {
     const h = HEROES[p.id];
     const a = g.side + (g.mode === 'title' ? Math.sin(g.time * 0.05) * 0.3 : Math.sin(g.time * 0.12) * 0.25);
-    const far = h.back * (camera.aspect < 0.8 ? 1.05 : 0.86) * (g.mode === 'title' ? 1.25 : 1);
+    const far = h.back * (camera.aspect < 0.8 ? 1.05 : 0.86) * (g.mode === 'title' || camera.aspect < 0.6 ? 1.25 : 1);
     const [x, z] = [p.x + Math.sin(a) * far, p.z + Math.cos(a) * far];
     camera.fov = 50;
     camera.position.set(x, Math.max(p.y + h.up * 0.9, Math.max(view.land.height(x, z), 0) + h.up * 0.35), z);
     // on a wide screen the animal stands to the right of its card, on a tall one above it
-    const side = camera.aspect > 1.1 ? far * 0.2 : 0;
-    camera.lookAt(p.x + Math.cos(a) * -side, p.y + h.look * 0.75 - (camera.aspect < 0.8 ? far * 0.15 : 0), p.z + Math.sin(a) * side);
+    const side = far * (camera.aspect > 1.9 ? 0.4 : camera.aspect > 1.1 ? 0.2 : 0); // eslint-disable-line no-nested-ternary
+    camera.lookAt(p.x + Math.cos(a) * -side, p.y + h.look * 0.75 - (camera.aspect < 0.8 ? far * (camera.aspect < 0.6 && g.mode !== 'title' ? 0.24 : 0.15) : 0), p.z + Math.sin(a) * side);
     view.under = false;
     U.uGap.value.set(p.x, p.y + h.look * 0.6, p.z, h.back * 0.12);
   }
@@ -501,9 +597,8 @@ function step(dt) {
   sound.update(dt, { hour: g.hour, weather, under: view.under, place, night, coast: place.water.waves * smooth(-90, 40, p.x), still: !playing });
 }
 
-ui.photo('everglades');
-await ui.map(select);
-title();
+await ui.map((id) => { select(id); enter('select'); });
+land();
 requestAnimationFrame(frame);
-window.game = { g, view, ui, step, start, settle, open, select, input, follow, sound, effects }; // for tests and for the curious
-open(PLACES[ask.get('place')] ? ask.get('place') : 'everglades').catch((e) => { console.error(e); g.ready = null; g.place = null; });
+window.game = { g, view, ui, step, start, settle, open, select, input, follow, sound, effects, book, school }; // for tests and for the curious
+if (!g.place) { const id = PLACES[ask.get('place')] ? ask.get('place') : first; open(id).catch((e) => { console.error(e); g.ready = null; g.place = null; }); }
