@@ -45,5 +45,5 @@ export default {
   events: ['fire', 'helper'],
   post: [172, -40], // under the nest trees, where biologists watch the woodpeckers
   /** What the place teaches at the end of a day: title, text, animal in the guide whose source is shown. */
-  lesson: ['A forest that needs fire', 'Longleaf pine, wiregrass and the red-cockaded woodpecker need a low, quick fire every few years. Fire keeps the brush away and lets light reach the ground. Longleaf forest once covered much of the South. About three percent is left, so foresters light careful fires here.', null],
+  lesson: ['A forest that needs fire', 'Longleaf pine, wiregrass and the red-cockaded woodpecker need a low, quick fire every few years. Fire keeps the brush away and lets light reach the ground. Longleaf forest once covered about 90 million acres of the South. By the 1990s only three percent was left. Planting and careful fires, like the ones lit here, have brought it back to about five.', null],
 };

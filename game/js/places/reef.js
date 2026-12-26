@@ -52,5 +52,5 @@ export default {
   /** Who is heard by day and by night, near or far. */
   chorus: { day: ['laughing_gull', 'laughing_gull', 'royal_tern'], night: ['laughing_gull'] },
   /** What the place teaches at the end of a day: title, text, animal in the guide whose source is shown. */
-  lesson: ['A reef that people plant again', 'Elkhorn coral once covered this reef. Disease took most of it in the 1980s, and the hot sea of 2023 killed nearly all that was left in Florida. Divers now grow young corals in nurseries and plant them back by hand.', 'elkhorn_coral'],
+  lesson: ['A reef that people plant again', 'Elkhorn coral once covered this reef. Disease took most of it in the 1970s and 1980s, and the hot sea of 2023 killed nearly all that was left in the Keys. Divers now grow young corals in nurseries and plant them back by hand.', 'elkhorn_coral'],
 };
