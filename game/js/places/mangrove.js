@@ -37,6 +37,6 @@ export default {
   ],
   /** How many of each live round the player. */
   fauna: { striped_mullet: 18, eastern_mosquitofish: 14, spotted_seatrout: 5, common_snook: 5, sheepshead: 6, smalltooth_sawfish: 3, blue_crab: 5, mangrove_tree_crab: 9, sand_fiddler_crab: 12, upside_down_jelly: 8, american_crocodile: 2, bull_shark: 1, spotted_eagle_ray: 1, bottlenose_dolphin: 3, florida_manatee: 2, loggerhead_sea_turtle: 1, great_blue_heron: 2, great_egret: 3, white_ibis: 6, roseate_spoonbill: 3, green_heron: 3, brown_pelican: 5, double_crested_cormorant: 2, laughing_gull: 4, osprey: 2, magnificent_frigatebird: 1, turkey_vulture: 1, raccoon: 2, north_american_river_otter: 2 },
-  chorus: { day: ['osprey', 'great_egret', 'white_ibis', 'laughing_gull', 'green_heron'], night: ['green_heron', 'southern_cricket_frog'] },
+  chorus: { day: ['osprey', 'great_egret', 'white_ibis', 'laughing_gull', 'green_heron'], night: ['great_blue_heron', 'green_heron', 'raccoon'] },
   lesson: ['Roots that guard and feed the sea', 'Mangroves break the waves of storms, and their fallen leaves feed crabs and small fish. Young snook, mullet and sawfish hide between the roots. The smalltooth sawfish almost vanished, and most of those that are left grow up along this coast.', 'smalltooth_sawfish'],
 };
