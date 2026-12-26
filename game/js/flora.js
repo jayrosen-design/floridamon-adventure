@@ -32,7 +32,7 @@ const PLANT_VERTEX = /* glsl */`
     float tall = uTop * inst.w;
     // whole plant sways, leaves tremble
     float bend = uSoft * t * t * tall * 0.30;
-    p += windAt(root, bend) + leaf * windAt(root + p * 2.0, 0.045 * min(tall, 2.5)) * (0.3 + t);
+    p += windAt(root, bend) + leaf * step(0.01, uSoft) * windAt(root + p * 2.0, 0.045 * min(tall, 2.5)) * (0.3 + t);
     if (tall < 3.0) p += pushAt(root, tall) * t * (1.0 - more.w);
     if (more.w > 0.5) root.y += seaAt(root.xz, 1.0) + sin(uTime * 0.9 + root.x) * 0.006;
     #endif
@@ -136,12 +136,12 @@ export default class Flora {
   kind({ id, head, read }, i, rule) {
     const [pos, nrm, uv, index] = [read('pos', Int16Array), read('nrm', Int8Array), read('uv', Int16Array), read('index', Uint32Array)];
     const { top, tall } = head;
-    const soft = tall ? 0.10 : 0.55;
+    const soft = rule?.stiff ? 0 : tall ? 0.10 : 0.55; // eslint-disable-line no-nested-ternary
     let high = 0; // the highest point of the full body, where a butterfly lands
     for (let v = 0; v < head.lods[0].v[1]; v += 1) if (pos[v * 4 + 1] > pos[high * 4 + 1]) high = v;
     const tip = [0, 1, 2].map((n) => (pos[high * 4 + n] / 32767) * head.reach);
     const uniforms = {
-      tPlants: { value: this.texture }, uReachP: { value: head.reach }, uUvs: { value: head.uvs }, uLayer: { value: i * 2 }, uTop: { value: top }, uBare: { value: 1 }, uSoft: { value: soft }, uThin: { value: tall ? 0.45 : 0.6 }, uTint: { value: new THREE.Vector3(1, 1, 1) },
+      tPlants: { value: this.texture }, uReachP: { value: head.reach }, uUvs: { value: head.uvs }, uLayer: { value: i * 2 }, uTop: { value: top }, uBare: { value: 1 }, uSoft: { value: soft }, uThin: { value: rule?.stiff ? 0 : tall ? 0.45 : 0.6 }, uTint: { value: new THREE.Vector3(...(rule?.tint ?? [1, 1, 1])) },
     };
     const material = surface({ vertex: PLANT_VERTEX, fragment: PLANT_FRAGMENT, uniforms, side: THREE.DoubleSide });
     const bodies = head.lods.map(({ v: [v0, vn], i: [i0, n] }) => ({
@@ -164,11 +164,13 @@ export default class Flora {
       return { mesh, inst, more, most, n: 0 };
     };
     const q = this.quality.flora;
-    const nearTo = (tall ? 12 : 3.2 + top * 2.6) * q;
-    const midTo = (tall ? 36 : 11 + top * 17) * q;
+    const far = tall || Boolean(rule?.far); // drawn as a flat picture in the distance
+    const real = rule?.far && rule.size ? top * (rule.size[0] + rule.size[1]) * 0.5 : top; // shrubs that stand in thousands are kept to their real height
+    const nearTo = (tall ? 12 : 3.2 + real * 2.6) * q;
+    const midTo = (tall ? 36 : 11 + real * (rule?.far ? 11 : 17)) * q;
     const small = (rule?.gap ?? 3) < 3;
     return {
-      id, head, uniforms, bodies, tall, top, tip, nearTo, midTo, wide: head.wide, float: rule?.float ?? false,
+      id, head, uniforms, bodies, tall, far, top, tip, nearTo, midTo, wide: head.wide, float: rule?.float ?? false,
       near: list(bodies[0], tall ? 60 : small ? 420 : 160, material, this.group), // eslint-disable-line no-nested-ternary
       mid: list(bodies[1], tall ? 260 : 1100, material, this.group),
       cast: list(bodies[1], tall ? 160 : 260, material.cast(), this.casters),
@@ -177,7 +179,7 @@ export default class Flora {
 
   /** Takes the flat pictures of every tree from eight sides. */
   bake(renderer) {
-    const trees = this.kinds.filter((k) => k.tall);
+    const trees = this.kinds.filter((k) => k.far);
     this.trees = trees;
     const target = new THREE.WebGLRenderTarget(SHOT * VIEWS, SHOT * trees.length, { count: 2, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, colorSpace: THREE.NoColorSpace });
     target.textures.forEach((t) => { t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 2; }); // eslint-disable-line no-param-reassign
@@ -311,9 +313,10 @@ export default class Flora {
       for (let i = -r; i <= r; i += 1) {
         const c = i * i + j * j <= r * r ? this.land.chunkAt(cx + i, cz + j) : null;
         if (c) {
+          const close = Math.max(Math.abs(i), Math.abs(j)) <= r * 0.36; // shrubs are lost to the eye sooner than trees
           this.land.chunks[c.index].forEach((p) => {
             const t = row[p.kind];
-            if (t < 0 || n >= this.most) return;
+            if (t < 0 || n >= this.most || !(close || this.kinds[p.kind].tall)) return;
             a.set([p.x * c.fx + c.ox, p.y, p.z * c.fz + c.oz, this.frames[t] * p.s], n * 4);
             b.set([p.turn, p.tone, t, 0], n * 4);
             n += 1;
@@ -360,12 +363,12 @@ export default class Flora {
               if (seen && d < k.midTo) {
                 let { s } = p;
                 let share = 1;
-                if (k.tall) share = Math.min(1, (k.midTo - d) / 5);
+                if (k.far) share = Math.min(1, (k.midTo - d) / 5);
                 else if (d > k.midTo * 0.75) s *= (k.midTo - d) / (k.midTo * 0.25); // small plants shrink away
                 const at = s === p.s ? p : { ...p, s };
                 put(d < k.nearTo ? k.near : k.mid, x, at, z, turn, share);
               }
-              if (shady && (k.tall || k.top > 0.7) && !k.float && Math.hypot(x - focus.x, z - focus.z) < shadowReach + k.top) put(k.cast, x, p, z, turn, 1);
+              if (shady && (k.tall || k.top > 0.7) && !k.float && (k.tall || !k.far || d < (seen ? k.midTo * 0.8 : 7)) && Math.hypot(x - focus.x, z - focus.z) < shadowReach + k.top) put(k.cast, x, p, z, turn, 1);
             }
           }
         }

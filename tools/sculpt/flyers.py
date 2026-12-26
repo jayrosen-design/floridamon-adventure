@@ -27,6 +27,13 @@ BIRDS = {
                           flight='#2d2a28', under='#5f5b55', belly='#4a423b', chest='#4d2c1f', thigh='#4a423b', pouch='#5d5a48', beat=2.1, amp=26, eye='#d9e2ea'),
     'laughing_gull': dict(span=1.05, trunk=.23, fat=.046, neck=.03, broad=.66, bill=(.042, .0072, .004, '#a8262b'), legs=0, leg='#5b1c1e', head='#22262b', cap='#1c1f24', nape='#22262b', back='#6b727b', top='#6d747d',
                           flight='#5f666f', under='#eef0f0', belly='#ffffff', chest='#ffffff', thigh='#ffffff', tips='#101214', beat=3.4, amp=34, eye='#2a1610', tail='#ffffff'),
+    # land birds. skull: radius of the head. fan: length of the tail, open: how far it is spread (degrees), outer: colour of its edges. patch: white window in the hand. marks: dark front edge under the wing, belly band.
+    'florida_scrub_jay': dict(span=.35, trunk=.118, fat=.030, neck=.004, broad=1.12, bill=(.019, .0046, .002, '#211f1d'), legs=0, leg='#2a2826', head='#3f6da6', cap='#3a68a4', nape='#4272ab', back='#8d877b', top='#416da2',
+                              flight='#345d90', under='#97a0a8', belly='#c4c1ba', chest='#aeb2b6', thigh='#c4c1ba', beat=6.5, amp=40, eye='#1c1410', tail='#3a6596', skull=.0165, fan=.118, open=40),
+    'northern_mockingbird': dict(span=.34, trunk=.104, fat=.025, neck=.004, broad=.98, bill=(.016, .0036, .002, '#1f1d1b'), legs=0, leg='#3a3732', head='#8e9093', cap='#85878a', nape='#8b8d90', back='#85878a', top='#7b7d80',
+                                 flight='#3b3b3d', under='#8f9092', belly='#e9e7e1', chest='#d3d2cd', thigh='#e4e2dc', beat=6.8, amp=40, eye='#c9b44a', tail='#2b2b2d', skull=.0135, fan=.105, open=46, outer='#f3f1ec', patch='#f4f3ef'),
+    'red_tailed_hawk': dict(span=1.24, trunk=.25, fat=.068, neck=.012, broad=1.16, bill=(.026, .0125, .012, '#34322f'), legs=0, leg='#d0a53a', head='#5c4431', cap='#50392a', nape='#5e4634', back='#4d3a2c', top='#5b4536',
+                            flight='#4a382b', under='#d8ccb8', belly='#e6dccb', chest='#e2d5c0', thigh='#e0d3bf', beat=2.7, amp=28, eye='#5a3a20', tail='#9f4d2a', skull=.033, fan=.19, open=74, tips='#33281f', marks='#54402f'),
 }
 
 
@@ -103,7 +110,7 @@ def make(id):
     else:
         s.add(Loft([[0, .08 * R, .42 * T, .62 * R, .60 * R], [0, .05 * R, .46 * T + b['neck'] * .28, n0 * .92, n0], [0, .10 * R, .46 * T + b['neck'] * .66, n0 * .72, n0 * .76], [*head_at, n0 * .74, n0 * .74]], n=110),
               bone=['body', 'neck', 'neck', 'head'], k=.3 * R, tag='neck')
-    hr = thick * 1.9 if id != 'laughing_gull' else thick * 3.2
+    hr = b.get('skull', thick * 1.9 if id != 'laughing_gull' else thick * 3.2)
     hc = head_at + [0, .02 * R, hr * 1.0]
     s.add(Ellipsoid(hc, (hr * .92, hr, hr * 1.75)), bone='head', k=hr * .9, tag='head')
 
@@ -132,6 +139,8 @@ def make(id):
         col = mix(col, b['cap'], cap)
         if 'face' in b:
             col = mix(col, b['face'], hd * smoothstep(.45, .85, (c.z - hc[2]) / hr))
+        if 'marks' in b:  # dark streaks across the belly
+            col = mix(col, b['marks'], smoothstep(.46, .60, noise(c.P * [1, 1, .4], 70, 2)) * np.exp(-((z + .06) / .14) ** 2) * smoothstep(.1, -.3, y) * .85)
         c.rgb = col * (1 + .10 * (st - .5) + .06 * (cid - .5) - .06 * edge)[:, None]
         c.height = h * .0010 * (1 - hd) + st * .0006
         c.rough[:] = .82
@@ -180,6 +189,8 @@ def make(id):
             col = np.where((c.side > 0)[:, None], up, dn)
             if 'tips' in b and which == 'p':
                 col = mix(col, b['tips'], smoothstep(.62, .78, c.u) if id == 'white_ibis' else smoothstep(.30, .55, c.u))
+            if 'patch' in b and which == 'p':
+                col = mix(col, b['patch'], smoothstep(.44, .36, c.u))
             if id == 'laughing_gull' and which == 's':
                 col = mix(col, '#ffffff', smoothstep(.84, .9, c.u))
             return col
@@ -195,7 +206,8 @@ def make(id):
             top = mix(top, b['shoulder'], smoothstep(.45, .12, cf) * smoothstep(.75, .35, c.u))
         if id == 'great_blue_heron':
             top = mix(top, '#e8e2d6', np.exp(-((c.u - .60) / .05) ** 2) * smoothstep(.35, .1, cf) * .8)  # pale 'headlights' at the bend of the wing
-        c.rgb = mix(mix(b['under'], b['under'], n), top, up) * (.93 + .14 * cid - .07 * e)[:, None]
+        low = mix(b['under'], b['marks'], smoothstep(.62, .80, cf) * smoothstep(.55, .45, c.u)) if 'marks' in b else mix(b['under'], b['under'], n)
+        c.rgb = mix(low, top, up) * (.93 + .14 * cid - .07 * e)[:, None]
         c.height = h * .0012
         c.rough[:] = .82
 
@@ -210,7 +222,15 @@ def make(id):
 
     # ---- tail and legs ----
     tail_col = b.get('tail', b['flight'] if b.get('black') else b['back'])
-    tail_fan(a, 'tail', (0, .10 * R, -.56 * T), .30 * T + .04, .050 * k + .012, 11, 34, vane(tail_col, edge=.08), round_=.10)
+    fan, vanes_ = b.get('fan', .30 * T + .04), vane(tail_col, edge=.08)
+
+    def tail_paint(c):
+        vanes_(c)
+        if 'outer' in b:
+            c.rgb = mix(c.rgb, b['outer'], smoothstep(.27, .31, np.abs(c.x) / np.maximum(-c.z - .56 * T + .02, .02)) * .95)
+        if id == 'red_tailed_hawk':  # a thin dark line before the pale tip, and pale from below
+            c.rgb = mix(mix(c.rgb, '#2e211a', np.exp(-((c.u - .90) / .02) ** 2) * .9), '#d9a98c', (c.side < 0) * .55)
+    tail_fan(a, 'tail', (0, .10 * R, -.56 * T), fan, .050 * k + (.012 if 'fan' not in b else .10 * fan), 11, b.get('open', 34), tail_paint, round_=.10)
 
     def shank(c):
         n = noise(c.P, 200, 2)

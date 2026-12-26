@@ -30,5 +30,10 @@ export const GARDEN = {
   beach_sunflower: { near: 1690, mid: 390, stems: 0.6 },
   prickly_pear: { near: 2470, mid: 546, stems: 0.6 },
   smooth_cordgrass: { near: 800, mid: 200 },
+  sand_pine: { near: 7000, mid: 1500 },
+  florida_rosemary: { near: 2600, mid: 560 },
+  wiregrass: { near: 900, mid: 220, stems: 0.6 },
+  powderpuff_lichen: { near: 1100, mid: 240, stems: 1 }, // these two are no plants with stems: 1 keeps the shape that tools/sculpt/sand.py gave them
+  gopher_burrow: { near: 2800, mid: 620, stems: 1 },
 };
 export default GARDEN;
