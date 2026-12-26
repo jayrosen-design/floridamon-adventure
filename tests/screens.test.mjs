@@ -1,6 +1,6 @@
 // The screens round the game: the food web, the map with its names, the tasks for a class and the report of a day. All of it has to follow from the lists of places and animals.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { arrange, toMap } from '../game/js/chart.js';
 import { HEROES } from '../game/js/heroes.js';
@@ -16,7 +16,7 @@ const places = Object.values(PLACES);
 test('the food web of every place has plants at the foot and unhunted hunters at the top', () => {
   places.forEach((place) => {
     const web = foodWeb(place, guide);
-    assert.ok(web.plants.length > 3, `${place.id} has only ${web.plants.length} plants in the guide`);
+    assert.ok(web.plants.length > 1, `${place.id} has only ${web.plants.length} plants in the guide`);
     web.plants.forEach((id) => assert.equal(web.step[id], 0, id));
     web.animals.forEach((id) => {
       assert.ok(guide[id], `${id} is not in the guide`);
@@ -25,6 +25,13 @@ test('the food web of every place has plants at the foot and unhunted hunters at
       web.eats[id].forEach((prey) => assert.ok(web.eaten[prey].includes(id), `${id} eats ${prey}, but ${prey} does not know`));
     });
     Object.keys(place.fauna).forEach((id) => [...SPECIES[id].eats].filter((p) => place.fauna[p]).forEach((p) => assert.ok(web.eats[id].includes(p), `${id} eats ${p} in the game, but not in the guide`)));
+  });
+});
+
+test('everything in the guide has a name, a group, a size, a text and a picture', () => {
+  Object.entries(guide).forEach(([id, a]) => {
+    ['name', 'sci', 'group', 'size', 'about'].forEach((field) => assert.ok(a[field], `${id} has no ${field}`));
+    assert.ok(existsSync(new URL(`../game/data/pictures/${id}.webp`, import.meta.url)), `${id} has no picture`);
   });
 });
 

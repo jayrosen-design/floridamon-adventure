@@ -22,7 +22,7 @@ export function tasks(place, guide) {
   const names = (ids) => several(ids.map(name));
   const by = (list, score) => [...list].sort((a, b) => score(b) - score(a));
   const many = (id) => Object.values(PLACES).filter((p) => p.animals.includes(id)).length;
-  const [first] = by(place.animals, (id) => hunters(id).length - many(id) * 100); // the animal that makes this place special
+  const [first] = by(place.animals, (id) => hunters(id).length - many(id) * 100 - (hunters(id).length ? 0 : 1e4)); // the animal that makes this place special, but one that is hunted
   const wary = by(place.animals, (id) => hunters(id).length);
   const [prey, calm] = [wary[0], wary[wary.length - 1]];
   const other = place.animals.find((id) => ![first, prey, calm].includes(id)) ?? first;

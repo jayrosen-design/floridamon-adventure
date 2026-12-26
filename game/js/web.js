@@ -6,7 +6,7 @@ import { FLOWERS, SPECIES } from './species.js';
 export const STEPS = [
   ['Plants', 'They make their own food from sunlight, air and water.'],
   ['Plant eaters', 'They turn plants into food for others.'],
-  ['Eaters of small animals', 'Insects, snails, shellfish, and what others leave behind.'],
+  ['Eaters of small animals', 'They live on plant eaters, on insects and shellfish, or on a mix of plants and animals.'],
   ['Hunters', 'They catch bigger prey, and others hunt them.'],
   ['Top hunters', 'Nobody here hunts them once they are grown.'],
 ];

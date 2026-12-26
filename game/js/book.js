@@ -27,12 +27,14 @@ export default class Book {
     this.dialog.classList.remove('reads');
     this.net = foodWeb(this.place, guide);
     const { animals, plants, heard, step } = this.net;
+    const moving = animals.filter((a) => this.place.fauna[a] || this.place.animals.includes(a)); // not the corals: they are animals too, but nobody runs into them
     $('guidePlace').value = place;
-    $('guideLine').textContent = `${animals.filter((a) => met.has(a)).length} of ${animals.length} animals met, ${[...animals, ...plants].filter((a) => ate.has(a)).length} eaten`;
+    $('guideLine').textContent = `${moving.filter((a) => met.has(a)).length} of ${moving.length} animals met, ${[...animals, ...plants].filter((a) => ate.has(a)).length} eaten`;
     const by = (a, b) => guide[a].group.localeCompare(guide[b].group) || guide[a].name.localeCompare(guide[b].name);
     const node = (a) => {
-      const marks = [ate.has(a) && 'eaten', met.has(a) ? 'met' : 'not met yet'].filter(Boolean);
-      const b = make('button', { type: 'button', className: `node ${marks.includes('met') ? 'met' : 'new'} ${ate.has(a) ? 'had' : ''}`, role: 'option', ariaSelected: 'false', tabIndex: -1 }, make('span', { className: 'ring' }, picture(a, 64, { loading: 'lazy' })), make('b', { textContent: guide[a].name }), make('span', { className: 'hide', textContent: step[a] === 0 ? '' : `, ${marks.join(', ')}` }));
+      const meets = moving.includes(a) || heard.includes(a);
+      const marks = [ate.has(a) && 'eaten', meets && (met.has(a) ? 'met' : 'not met yet')].filter(Boolean);
+      const b = make('button', { type: 'button', className: `node ${meets ? (met.has(a) && 'met') || 'new' : ''} ${ate.has(a) ? 'had' : ''}`, role: 'option', ariaSelected: 'false', tabIndex: -1 }, make('span', { className: 'ring' }, picture(a, 64, { loading: 'lazy' })), make('b', { textContent: guide[a].name }), make('span', { className: 'hide', textContent: marks.map((m) => `, ${m}`).join('') }));
       b.dataset.id = a;
       b.addEventListener('click', () => this.pick(a, true));
       return b;
@@ -124,7 +126,7 @@ export default class Book {
     this.hush();
     const kin = (list, cls, more) => make('ul', { className: `kin ${cls}` }, ...list.map((b) => { const button = make('button', { type: 'button', className: 'node' }, make('span', { className: 'ring' }, picture(b, 56)), make('b', { textContent: guide[b].name }), ...(more(b) ? [make('small', { textContent: more(b) })] : [])); button.addEventListener('click', () => { this.pick(b); $('entryName').focus(); $('entry').scrollTop = 0; }); return make('li', {}, button); }));
     const only = (h, p) => (net.young.has(`${h}>${p}`) ? 'only young ones' : '');
-    const row = (t, d) => make('div', {}, make('dt', { textContent: t }), make('dd', { textContent: d }));
+    const row = (t, d) => (d ? [make('div', {}, make('dt', { textContent: t }), make('dd', { textContent: d }))] : []);
     const [up, down] = [net.eaten[id] ?? [], net.eats[id] ?? []];
     const loud = a.sound && make('p', { className: 'voice' }, make('button', { type: 'button', className: 'plain', textContent: 'Hear it' }), make('span', { textContent: `${a.sound.what}.${a.sound.by ? ` ${a.sound.by}, ${a.sound.license}` : ''}` }));
     loud?.firstChild.addEventListener('click', () => this.sing(id, loud.firstChild));
@@ -140,8 +142,8 @@ export default class Book {
       ...(hosts.length ? [make('h3', { textContent: 'Who else needs me?' }), make('ul', { className: 'plainly' }, ...hosts.map(([b, how]) => make('li', {}, make('b', { textContent: guide[b].name }), `: ${how}`)))] : []),
       make('h3', { textContent: 'Good to know' }),
       make('p', { textContent: a.about }),
-      make('dl', {}, row('Size', a.size), ...(place.fauna[id] ? [row('In the game', `About ${place.fauna[id]} near you here`)] : []), row('Status', a.status), row('Threat', a.risk), row('You can help', a.help)),
-      make('p', { className: 'source' }, 'Source: ', link(a.source, a.sourceName)),
+      make('dl', {}, ...row('Size', a.size), ...row('In the game', place.fauna[id] && `About ${place.fauna[id]} near you here`), ...row('Status', a.status), ...row('Threat', a.risk), ...row('You can help', a.help)),
+      ...(a.source ? [make('p', { className: 'source' }, 'Source: ', link(a.source, a.sourceName))] : []),
     );
     $('entry').scrollTop = 0;
   }
