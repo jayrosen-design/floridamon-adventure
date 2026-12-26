@@ -241,24 +241,22 @@ def cavity_pine():
     p, HOLE = world['p'], 11.2
     p.id, rng = 'cavity_pine', p.rng
     middle = lambda y: np.array([np.interp(y, [0, 2, 5, 8, 9.5, 11, 12.5], [0, .022, .085, .121, .082, .037, -.008]), y, np.interp(y, [0, 2, 5, 8, 9.5, 11, 12.5], [0, .016, .035, .055, .073, .093, .112])])  # noqa: E731
-    resin = p.tile('resin', 210, 560, 256)
+    resin = p.tile('resin', 210, 620, 288)  # the lowest 24 of its height are the ring: one piece with the resin, so that packing cannot lose it
     pale = lambda c: setattr(c, 'rgb', mix(mix('#cfc8b4', '#f4f1e6', c.seed), '#d8b98a', smoothstep(.6, .8, noise(c.P * [1, .2, 1], .3, 2)) * .5))  # noqa: E731
     for k in range(150):
         far = rng.normal(0, 1)
-        x, top = np.clip(far * 30, -100, 100), 560 - 150 + rng.uniform(-60, 70) - abs(far) * 30
+        x, top = np.clip(far * 30, -100, 100), 620 - 150 + rng.uniform(-60, 70) - abs(far) * 30
         ln = rng.uniform(60, 330) * np.exp(-abs(far) * .35)
-        resin.stem([(x, top, k * .01), (x + rng.normal(0, 2), top - ln * .5, k * .01), (x + rng.normal(0, 4), max(top - ln, 4), k * .01)], [rng.uniform(1.4, 3.4), rng.uniform(1.0, 2.6), .5], pale, 16)
+        resin.stem([(x, top, k * .01), (x + rng.normal(0, 2), top - ln * .5, k * .01), (x + rng.normal(0, 4), max(top - ln, 64), k * .01)], [rng.uniform(1.4, 3.4), rng.uniform(1.0, 2.6), .5], pale, 16)
+    resin.stem([(-108, 12, 0), (108, 12, 0)], [12, 12], lambda c: setattr(c, 'rgb', mix('#d9d8d0', '#f6f5ef', noise(c.P, .3, 3))), 16)
     door = p.tile('door', 30, 30, 96)
     door.ball((15 - 15, 15), 13, lambda c: setattr(c, 'rgb', mix('#b98a5c', '#e6ddc6', noise(c.P, .4, 3))), 1.15)
     door.ball((0, 15, 14), 4.6, lambda c: setattr(c, 'rgb', mix('#0d0806', '#1d120c', noise(c.P, .4, 2))), 1.1)
-    paint = p.tile('paint', 40, 22, 64)
-    paint.fill(lambda c: setattr(c, 'rgb', mix('#d9d8d0', '#f6f5ef', noise(c.P, .3, 3))))
     th = np.linspace(-np.pi, np.pi, 17)
     ring = lambda y, r: middle(y) + np.stack([np.cos(th) * r, th * 0, np.sin(th) * r], 1)  # noqa: E731
-    P = np.stack([ring(y, .343) for y in np.linspace(HOLE - 4.1, HOLE + 1.5, 9)])
-    sheet(p, P, resin, P - np.stack([middle(y) for y in np.linspace(HOLE - 4.1, HOLE + 1.5, 9)])[:, None])
-    P = np.stack([ring(y, .366) for y in (1.45, 1.67)])
-    sheet(p, P, paint, P - np.stack([middle(y) for y in (1.45, 1.67)])[:, None])
+    at = [1.45, 1.67, 1.69, *np.linspace(HOLE - 4.1, HOLE + 1.5, 9)]
+    P = np.stack([ring(y, .39 if y < 2 else .343) for y in at])
+    sheet(p, P, resin, P - np.stack([middle(y) for y in at])[:, None], y=np.array([0, 24, 40, *np.linspace(60, 620, 9)])[:, None] / 620)
     q = middle(HOLE) + [.352, 0, 0]
     p.blade([q - UP * .15, q + UP * .15], .30, door, np.array([1., 0, 0]), 2, 2)
     p.save()

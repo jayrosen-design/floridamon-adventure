@@ -31,7 +31,7 @@ export const GARDEN = {
   prickly_pear: { near: 2470, mid: 546, stems: 0.6 },
   smooth_cordgrass: { near: 800, mid: 200 },
   longleaf_pine: { near: 8000, mid: 1700 },
-  cavity_pine: { near: 8000, mid: 1700 },
+  cavity_pine: { near: 8000, mid: 3600, stems: 0.6 },
   longleaf_seedling: { near: 590, mid: 200 },
   titi: { near: 3400, mid: 900 },
   wiregrass: { near: 1300, mid: 300, stems: 0.6 },
