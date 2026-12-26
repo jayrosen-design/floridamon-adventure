@@ -298,7 +298,7 @@ function start(day = 1) {
   ui.begin(p.id);
   ui.view('play');
   ui.goal(g.story.goal);
-  ui.cheer(`Day ${day}`);
+  ui.cheer(`${p.hero.night ? 'Night' : 'Day'} ${day}`);
   const touch = window.matchMedia('(pointer: coarse)').matches;
   setTimeout(() => { if (g.mode === 'play' && g.day === day) ui.hint(day === 1 ? `${touch ? 'Drag anywhere to move. A light push is slow and quiet.' : 'WASD or drag to move. Hold C to creep.'}` : g.story.goal.hint, { long: 6000 }); }, 900);
   if (day === 1) setTimeout(() => { if (g.mode === 'play' && g.day === 1) ui.hint(g.story.goal?.hint, { long: 6500 }); }, 7600);
@@ -329,9 +329,10 @@ function report() {
   input.on = false;
   sound.music('home', 0.2);
   const n = life.stats.eaten;
+  const time = player.hero.night ? 'night' : 'day';
   ui.day({
-    title: day === 1 ? 'You lived through the day' : `Day ${day} is done`,
-    line: `${own.name}, ${place.name}, day ${day}`,
+    title: day === 1 ? `You lived through the ${time}` : `${time === 'day' ? 'Day' : 'Night'} ${day} is done`,
+    line: `${own.name}, ${place.name}, ${time} ${day}`,
     fed: player.hero.flits ? 'You drank from' : 'You ate',
     diary: g.diary,
     others: `Near you, ${n === 1 ? 'one animal was' : `${n || 'no'} animals were`} eaten by others${life.stats.pairs ? ', and one new pair was formed' : ''}.`,
