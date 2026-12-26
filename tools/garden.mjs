@@ -3,6 +3,8 @@
 // wood: the share of the triangles for bark, trunk and roots, where the usual quarter is not enough. In a list: only for the near body.
 // from: another model than its own name. deep: how far its prop roots go on below the ground (m). heap: so many copies of a thing without leaves, thrown together, each of this size.
 // stems: the share of the triangles kept for stems and blades (the rest are flat leaves).
+// The game always plays on May 21. drop: boxes of the leaf picture (px) whose pieces are left out, because this plant has no such flowers or fruit then.
+// dye: boxes that get another colour [x0, y0, x1, y1, [r, g, b], red]; with red only what is that much redder than green.
 export const GARDEN = {
   bald_cypress: { near: 8600, mid: 1900 },
   slash_pine: { near: 8000, mid: 1700 },
@@ -10,29 +12,29 @@ export const GARDEN = {
   pond_apple: { near: 4200, mid: 1100 },
   coastal_plain_willow: { near: 3400, mid: 950 },
   strangler_fig: { near: 7600, mid: 1700 },
-  southern_magnolia: { near: 7600, mid: 1700 },
-  red_maple: { near: 6800, mid: 1500 },
+  southern_magnolia: { near: 7600, mid: 1700, dye: [[264, 268, 312, 324, [116, 140, 84]]] }, // the cones are green until fall
+  red_maple: { near: 6800, mid: 1500, drop: [[280, 0, 380, 84]], dye: [[0, 0, 280, 288, [66, 104, 48], 1.35]] }, // the red seeds are gone by April, the leaves are green
   gumbo_limbo: { near: 7600, mid: 1700 },
   live_oak: { near: 9000, mid: 2100 },
   red_mangrove: { near: 7600, mid: 1700 },
-  sea_grape: { near: 6200, mid: 1500 },
-  myrtle_oak: { near: 5200, mid: 1300 },
+  sea_grape: { near: 6200, mid: 1500, dye: [[226, 388, 300, 420, [142, 168, 82]], [352, 0, 440, 180, [142, 168, 82]]] }, // young green grapes, purple only in late summer
+  myrtle_oak: { near: 5200, mid: 1300, dye: [[88, 354, 124, 396, [104, 132, 66]]] }, // green acorns, ripe in fall
   saw_palmetto: { near: 1500, mid: 380, bare: false },
   giant_leather_fern: { near: 1900, mid: 420 },
-  southern_cattail: { near: 900, mid: 220 },
+  southern_cattail: { near: 900, mid: 220, dye: [[127, 0, 206, 232, [84, 54, 34]]] },
   pickerelweed: { near: 1100, mid: 260 },
   duck_potato: { near: 1100, mid: 260 },
   white_water_lily: { near: 900, mid: 200 },
   water_hyacinth: { near: 1100, mid: 240 },
-  muhly_grass: { near: 1300, mid: 312, stems: 0.6 },
+  muhly_grass: { near: 1300, mid: 312, stems: 0.6, drop: [[0, 0, 320, 356], [387, 0, 424, 96]] }, // blooms in fall
   swamp_milkweed: { near: 1170, mid: 260, stems: 0.6 },
   tickseed: { near: 1300, mid: 286, stems: 0.6 },
   purple_thistle: { near: 1300, mid: 286, stems: 0.6 },
   sea_oats: { near: 1170, mid: 312, stems: 0.9 },
   railroad_vine: { near: 1950, mid: 416, stems: 0.6 },
   beach_sunflower: { near: 1690, mid: 390, stems: 0.6 },
-  prickly_pear: { near: 2470, mid: 546, stems: 0.6 },
-  smooth_cordgrass: { near: 800, mid: 200 },
+  prickly_pear: { near: 2470, mid: 2470, stems: 0.93 }, // few stand in view, and with fewer triangles the pads fall apart
+  smooth_cordgrass: { near: 800, mid: 200, drop: [[0, 0, 58, 430]] }, // blooms in summer and fall
   elkhorn_coral: { near: 1700, mid: 420, solid: 'top' },
   staghorn_coral: { near: 2000, mid: 520, solid: 'top' },
   pillar_coral: { near: 1000, mid: 260, solid: 'dome' },
@@ -50,13 +52,13 @@ export const GARDEN = {
   water_lettuce: { near: 800, mid: 200 },
   fire_flag: { near: 1000, mid: 300, stems: 0.6 },
   sawgrass: { near: 900, mid: 220, stems: 0.6 },
-  beautyberry: { near: 1500, mid: 340, stems: 0.6 },
+  beautyberry: { near: 1500, mid: 340, stems: 0.6, drop: [[122, 356, 180, 396]], dye: [[0, 356, 122, 476, [214, 186, 212]]] }, // in flower; purple berries only from late summer
   cardinal_airplant: { near: 1000, mid: 200, stems: 0.6, bare: false },
-  ghost_orchid: { near: 900, mid: 180, stems: 0.6, bare: false },
+  ghost_orchid: { near: 900, mid: 180, stems: 0.6, bare: false, drop: [[20, 0, 200, 400]] }, // only roots until it blooms, mostly in June and July
   sand_pine: { near: 7000, mid: 1500 },
   florida_rosemary: { near: 2600, mid: 560 },
   wiregrass: { near: 900, mid: 220, stems: 0.6 },
-  powderpuff_lichen: { near: 1100, mid: 240, stems: 1 }, // these two are no plants with stems: 1 keeps the shape that tools/sculpt/sand.py gave them
+  powderpuff_lichen: { near: 1100, mid: 240, stems: 1, drop: [[0, 0, 204, 204]] }, // these two are no plants with stems: 1 keeps the shape that tools/sculpt/sand.py gave them
   gopher_burrow: { near: 2800, mid: 620, stems: 1 },
   longleaf_pine: { near: 8000, mid: 1700 },
   cavity_pine: { near: 8000, mid: 3600, stems: 0.6 },

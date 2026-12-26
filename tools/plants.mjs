@@ -152,6 +152,32 @@ function heap(one, { heap: count, size }, tris) {
   return { p: Float32Array.from(all.p), n: Float32Array.from(all.n), uv: Float32Array.from(all.uv), index: Uint32Array.from(all.index) };
 }
 
+/** The triangles of a plant without those that take their picture from one of the boxes [x0, y0, x1, y1] (px): flowers and fruit out of season. */
+function drop({ p, n, uv, index }, boxes) {
+  const mid = (i, a) => ((uv[index[i] * 2 + a] + uv[index[i + 1] * 2 + a] + uv[index[i + 2] * 2 + a]) / 3) * TILE;
+  const back = new Map();
+  const left = [];
+  for (let i = 0; i < index.length; i += 3) {
+    const [x, y] = [mid(i, 0), mid(i, 1)];
+    if (!boxes.some(([x0, y0, x1, y1]) => x > x0 && x < x1 && y > y0 && y < y1)) for (let k = i; k < i + 3; k += 1) { if (!back.has(index[k])) back.set(index[k], back.size); left.push(back.get(index[k])); }
+  }
+  const take = (list, size) => Float32Array.from([...back.keys()].flatMap((v) => [...list.subarray(v * size, v * size + size)]));
+  return { p: take(p, 3), n: take(n, 3), uv: take(uv, 2), index: Uint32Array.from(left) };
+}
+
+/** Gives a box of the leaf picture another colour, light and dark stay. With red: only what is that much redder than green. */
+async function dye(image, boxes) {
+  const px = await sharp(image).ensureAlpha().resize(TILE, TILE).raw().toBuffer();
+  boxes.forEach(([x0, y0, x1, y1, colour, red = 0]) => {
+    const all = [];
+    for (let y = y0; y < y1; y += 1) for (let x = x0; x < x1; x += 1) { const i = (y * TILE + x) * 4; if (px[i + 3] > 100 && px[i] >= px[i + 1] * red) all.push(i); }
+    const light = (i) => px[i] * 0.3 + px[i + 1] * 0.59 + px[i + 2] * 0.11;
+    const mean = all.reduce((sum, i) => sum + light(i), 0) / all.length;
+    all.forEach((i) => { const l = light(i) / mean; colour.forEach((c, k) => { px[i + k] = Math.min(255, c * l); }); });
+  });
+  return sharp(px, { raw: { width: TILE, height: TILE, channels: 4 } }).png().toBuffer();
+}
+
 async function convert(id) {
   const cfg = GARDEN[id];
   const own = path.join(here, 'sculpt/out', `${id}.glb`); // made for this game
@@ -171,6 +197,7 @@ async function convert(id) {
   });
   if (cfg.deep) for (let i = 1; i < parts.bark.p.length; i += 3) if (parts.bark.p[i] < 0.06) parts.bark.p[i] -= cfg.deep; // prop roots go on down, so that they reach the mud on a slope and under water
   if (cfg.heap) { parts.leaf = parts.bark; delete parts.bark; }
+  if (cfg.drop) Object.assign(parts.leaf, drop(parts.leaf, cfg.drop));
   const leaf = cfg.heap ? { ...heap(parts.leaf, cfg, cfg.near), material: parts.leaf.material } : parts.leaf;
   if (cfg.bare === false) delete parts.bark;
   const none = new Float32Array();
@@ -180,7 +207,7 @@ async function convert(id) {
   [bark, leaf].forEach(({ p }) => { for (let i = 0; i < p.length; i += 3) { top = Math.max(top, p[i + 1]); wide = Math.max(wide, Math.hypot(p[i], p[i + 2])); } });
   const tall = top > 3.5;
   const bodies = [cfg.near, cfg.mid].map((t, k) => build(bark, cfg.heap ? heap(parts.leaf, cfg, t) : leaf, t, top, tall, cfg.stems ?? 0.25, (Array.isArray(cfg.wood) ? cfg.wood[k] : cfg.wood) ?? (tall ? 0.27 : 0.2)));
-  const [rgb, alpha] = await spread(leaf.material.getBaseColorTexture().getImage());
+  const [rgb, alpha] = await spread(await dye(leaf.material.getBaseColorTexture().getImage(), cfg.dye ?? []));
   const layers = [{ input: rgb, ...raw, left: 0, top: 0 }, { input: alpha, ...raw, left: TILE, top: 0 }];
   if (parts.bark) layers.push({ input: await sharp(bark.material.getBaseColorTexture().getImage()).removeAlpha().resize(TILE, TILE, { fit: 'fill' }).raw().toBuffer(), ...raw, left: TILE * 2, top: 0 });
   return pack(id, { bodies, top, wide, tall, bark: Boolean(parts.bark) }, layers);
