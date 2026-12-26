@@ -61,7 +61,10 @@ test('the leap from the crouch is long and high, takes an unaware deer and misse
   const far = meet(5);
   let [high, from] = [0, null];
   run(far.w, 0.2);
-  assert.equal(far.p.target, far.c);
+  assert.ok(far.p.target === far.c && far.c.glow === 1);
+  far.c.stare = true; far.c.wary = 0.8; run(far.w, 0.1);
+  assert.ok(far.c.glow < 1, 'a deer that stares lights up as if it were time to leap');
+  far.c.stare = false; far.c.wary = 0; run(far.w, 0.1);
   from = { x: far.p.x, z: far.p.z };
   far.w.hold('second', false); run(far.w, 1.4, () => { high = Math.max(high, far.p.y - far.p.h); return { x: 0, y: 0 }; });
   assert.ok(far.p.kill?.c === far.c);

@@ -11,7 +11,7 @@ function stalk(w, fits) {
   if (!c || w.away(c) > c.s.sight * 1.4 || c.state === 'flee' || p.rest < 0.15) { if (p.low) { p.target = null; w.hold('second', false); } return c && p.rest > 0.3 ? w.to(c.x, c.z) : STILL; }
   if (!p.low) { w.hold('second', false); w.hold('second'); }
   if (p.target?.glow === 1) { w.hold('second', false); return STILL; }
-  return p.watched && w.away(p.watched) > 6.5 ? STILL : w.to(c.x, c.z);
+  return p.watched ? STILL : w.to(c.x, c.z);
 }
 const deer = (c) => c.s.id === 'white_tailed_deer';
 const go = (w) => { const at = w.story.mark(); return at ? w.to(at.x, at.z) : STILL; };

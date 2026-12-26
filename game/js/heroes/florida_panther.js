@@ -60,7 +60,7 @@ function cover({ x, z, life, land }) {
 function settle(p, rnd) {
   const { life, land, kill, kittens = [] } = p;
   if (flat(p.den, kill) < 60) return;
-  const spots = Array.from({ length: 24 }, () => land.find(rnd, kill.x, kill.z, 35, 55, (h) => h > 0.15, 40)).filter(Boolean).map((at) => ({ ...at, cover: cover({ ...at, life, land }) }));
+  const spots = Array.from({ length: 24 }, () => land.find(rnd, kill.x, kill.z, 35, 55, (h) => h > 0.15, 40) ?? land.find(rnd, kill.x, kill.z, 55, 110, (h) => h > 0.15, 40)).filter(Boolean).map((at) => ({ ...at, cover: cover({ ...at, life, land }) }));
   if (!spots.length) return;
   p.den = spots.reduce((a, b) => (b.cover > a.cover ? b : a));
   nests(p).forEach((at, i) => { if (kittens[i]) Object.assign(kittens[i], at); });
@@ -120,7 +120,7 @@ function sense(p) {
     const off = Math.abs(around(p.yaw, Math.atan2(c.x - p.x, c.z - p.z)));
     if (d < best && off < (d < 1.4 ? 1.7 : hero.cone)) { best = d; p.target = c; }
   });
-  if (p.target) p.target.glow = best < far ? 1 : 0.35;
+  if (p.target) p.target.glow = best < far && !p.target.stare ? 1 : 0.35; // bright means now: not while it looks this way
 }
 
 function spring(p) {
