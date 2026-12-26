@@ -44,7 +44,7 @@ class Tracks {
           float s = vS.x;
           vec3 n = normalize(vec3(0.0, 1.0, 0.0) + side * (s * 2.4 - s * abs(s) * 4.2));
           vec3 c = shade(vec3(0.40, 0.385, 0.35) * tintAt(vP.xz, 0.7) * (0.55 + 0.45 * smoothstep(0.0, 0.7, abs(s))), n, vP, 0.8, 0.0, 1.0, 0.0, shadowAt(vP, vec3(0.0, 1.0, 0.0)) * cloudShade(vP.xz));
-          gl_FragColor = vec4(veil(c, vP), vS.y * (1.0 - smoothstep(0.62, 1.0, abs(s))));
+          gl_FragColor = vec4(veil(c, vP), vS.y * (1.0 - smoothstep(0.62, 1.0, abs(s))) * (1.0 - smoothstep(3.0, 7.0, distance(cameraPosition, vP)))); // from afar the thin line would fall apart into dots
         }`,
     });
     this.mesh = new THREE.Mesh(g, material);
@@ -95,17 +95,20 @@ function step(life, c, dt) {
   life.walk(c, dt, (c.state === 'flee' ? c.s.run : c.s.walk) * c.size);
   c.gone = (c.gone ?? 0) + c.v * dt;
   const b = bend(c, c.gone);
+  c.x += b.x - (c.side?.x ?? b.x); // the body itself swings with the wave
+  c.z += b.z - (c.side?.z ?? b.z);
+  c.side = b;
   const moving = c.v > 0.01;
   life.play(c, moving ? 'move' : 'idle');
   life.advance(c, (dt / life.length(c, c.clip)) * (moving ? c.v / c.s.walk : 1));
-  // it rests half out of the sand and sinks in as it swims off
+  // it rests on the sand, swims with only its back in the open, and dives when it is afraid
   c.sunk = Math.max(0, Math.min(1, (c.sunk ?? 0.5) + (moving ? 1.6 : -0.12) * dt));
-  c.y = c.h - 0.004 - 0.012 * c.sunk;
+  c.y = c.h + 0.005 - (c.state === 'flee' ? 0.03 : 0.003) * c.sunk;
   life.lean(c, dt);
   const list = moving && tracks(life);
-  if (!list) { if (!moving) c.line = null; return; }
+  if (!list) return;
   if (!c.line || c.line.n >= STEPS || list.lines[c.line.t] !== c.line) c.line = list.begin();
-  if (c.gone - (c.line.at ?? -1) > 0.011) { c.line.at = c.gone; list.point(c.line, c.x + b.x, c.z + b.z, c.yaw + b.turn, 0.009); }
+  if (c.gone - (c.line.at ?? -1) > 0.011) { c.line.at = c.gone; list.point(c.line, c.x, c.z, c.yaw + b.turn, 0.009); }
 }
 
 export default { think, step };

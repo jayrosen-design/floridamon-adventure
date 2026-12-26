@@ -136,7 +136,7 @@ export default class Flora {
   kind({ id, head, read }, i, rule) {
     const [pos, nrm, uv, index] = [read('pos', Int16Array), read('nrm', Int8Array), read('uv', Int16Array), read('index', Uint32Array)];
     const { top, tall } = head;
-    const soft = rule?.stiff ? 0 : tall ? 0.10 : 0.55; // eslint-disable-line no-nested-ternary
+    const soft = rule?.stiff ? 0 : tall || rule?.far ? 0.10 : 0.55; // eslint-disable-line no-nested-ternary
     let high = 0; // the highest point of the full body, where a butterfly lands
     for (let v = 0; v < head.lods[0].v[1]; v += 1) if (pos[v * 4 + 1] > pos[high * 4 + 1]) high = v;
     const tip = [0, 1, 2].map((n) => (pos[high * 4 + n] / 32767) * head.reach);
@@ -230,11 +230,10 @@ export default class Flora {
     const rows = this.trees.length;
     const material = surface({
       side: THREE.DoubleSide,
-      uniforms: { tShot: { value: target.textures[0] }, tBend: { value: target.textures[1] }, uFrom: { value: 36 * this.quality.flora } },
+      uniforms: { tShot: { value: target.textures[0] }, tBend: { value: target.textures[1] } },
       vertex: /* glsl */`
         attribute vec4 inst; // where, size of the square
-        attribute vec4 more; // turn, tone, row, unused
-        uniform float uFrom;
+        attribute vec4 more; // turn, tone, row, from which distance on
         varying vec3 vP;
         varying vec4 vS; // picture place, two views
         varying vec4 vM; // tone, blend, share, turn
@@ -249,10 +248,10 @@ export default class Flora {
           float a = (atan(to.x, to.y) - more.x) / 6.2831853 * ${VIEWS}.0;
           float v0 = floor(a);
           vS = vec4(position.x, position.y, mod(v0, ${VIEWS}.0), mod(v0 + 1.0, ${VIEWS}.0));
-          vM = vec4(more.y, a - v0, smoothstep(uFrom - 5.0, uFrom, d), more.x);
+          vM = vec4(more.y, a - v0, smoothstep(more.w - 5.0, more.w, d), more.x);
           vRow = more.z;
           gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0);
-          if (d < uFrom - 5.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+          if (d < more.w - 5.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
         }`.replace('void main', 'varying float vRow;\n        void main'),
       fragment: /* glsl */`
         uniform sampler2D tShot, tBend;
@@ -318,7 +317,7 @@ export default class Flora {
             const t = row[p.kind];
             if (t < 0 || n >= this.most || !(close || this.kinds[p.kind].tall)) return;
             a.set([p.x * c.fx + c.ox, p.y, p.z * c.fz + c.oz, this.frames[t] * p.s], n * 4);
-            b.set([p.turn, p.tone, t, 0], n * 4);
+            b.set([p.turn, p.tone, t, this.kinds[p.kind].midTo], n * 4);
             n += 1;
           });
         }

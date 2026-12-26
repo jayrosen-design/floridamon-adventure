@@ -23,7 +23,8 @@ function hide(life, c, from) {
 /** The highest twig round the family. Now and then it is one further away, and so the family moves on. */
 function high(life, home) {
   const list = life.tops(home.x, home.z, life.rnd() < 0.3 ? 40 : 15, bush).filter((q) => q.y < q.h + 9 && !life.all.some((p) => p.perch && far(p.perch, q) < 1)); // one bird to a twig
-  return list.sort((a, b) => b.y - a.y)[Math.floor(life.rnd() * Math.min(3, list.length))];
+  const q = list.sort((a, b) => b.y - a.y)[Math.floor(life.rnd() * Math.min(3, list.length))];
+  return q && { ...q, y: q.y - 0.08 }; // with its feet between the last leaves
 }
 
 /** From its twig the guard sees hunters long before the others do. A hawk that only circles is reported once and then left alone for a while. */
