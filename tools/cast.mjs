@@ -36,7 +36,10 @@ export const CAST = {
   eastern_kingbird: { near: 1700, far: 320, pic: 256, open: ['eat', 1.39], clips: [['idle', 'idle', 0, null, 8], ['move', 'kingbirdFly']] },
   sanderling: { near: 1500, far: 300, pic: 256, clips: usual() },
   bald_eagle: { near: 2600, far: 520, clips: soarer },
-  osprey: { near: 2600, far: 520, clips: soarer },
+  osprey: { hero: true, made: true, near: 3400, far: 620, clips: [...usual(6, 10), ['call', 'call', 0, null, 20], ['shake', 'shake', 0, null, 24], ['doze', 'doze', 0, null, 6]] },
+  osprey_flying: {
+    hero: true, model: 'osprey', near: 3400, far: 520, clips: [...soarer, ['glide', 'ospreyGlide'], ['flap', 'ospreyFlap'], ['hover', 'ospreyHover'], ['stoop', 'ospreyStoop'], ['strike', 'ospreyStrike'], ['row', 'ospreyRow'], ['shake', 'ospreyShake'], ['carry', 'ospreyCarry'], ['haul', 'ospreyHaul']],
+  },
   turkey_vulture: { near: 2200, far: 460, clips: soarer },
   swallow_tailed_kite: { near: 2000, far: 420, clips: soarer },
   magnificent_frigatebird: { near: 2000, far: 420, clips: soarer },
@@ -141,5 +144,12 @@ export const CAST = {
   upside_down_jelly: { near: 2000, far: 360, pic: 256, clips: [['idle', 'idle', 0, null, 4], ['move', 'move', 0, null, 8]] },
   green_heron: { near: 2600, far: 500, clips: usual() },
   green_heron_flying: { made: true, near: 2000, far: 420, clips: flyer },
+  // the family life of the osprey: what only its player meets
+  osprey_young: { made: true, near: 2400, far: 480, clips: [...usual(6, 8), ['beg', 'beg', 0, null, 24], ['shake', 'shake', 0, null, 24], ['doze', 'doze', 0, null, 6]] },
+  osprey_nest_tree: { made: true, near: 7000, far: 1200, pic: 1024, clips: [['idle', 'idle', 0, null, 2]] },
+  osprey_nest_marker: { made: true, near: 7000, far: 1200, pic: 1024, clips: [['idle', 'idle', 0, null, 2]] },
+  osprey_nest_platform: { made: true, near: 7000, far: 1200, pic: 1024, clips: [['idle', 'idle', 0, null, 2]] },
+  great_horned_owl: { near: 2200, far: 420, pic: 256, clips: usual(8, 10) },
+  great_horned_owl_flying: { made: true, near: 2000, far: 420, pic: 256, clips: flyer },
 };
 export default CAST;

@@ -53,7 +53,7 @@ export const SPECIES = {
   purple_gallinule: { kind: 'walk', wet: true, afloat: true, zone: [-1.5, 0.4], like: [-0.4, 0.05], walk: 0.3, run: 1.6, swim: 0.35, dart: 1.6, sight: 7, far: 45, feed: 0.4, reach: 0.4, eats: ['eastern_lubber', 'florida_apple_snail'], grazes: true, day: [6, 19.7] },
   sanderling: { kind: 'walk', group: 6, zone: [-0.06, 0.5], like: [0.0, 0.18], walk: 1.0, run: 3.4, sight: 5, far: 50, feed: 0.25, reach: 0.2, eats: [], grazes: true, day: [5.8, 20.2] },
   bald_eagle: soarer({ eats: ['florida_bass', 'bluegill', 'striped_mullet', 'marsh_rabbit', 'purple_gallinule'] }),
-  osprey: soarer({ eats: ['florida_bass', 'bluegill', 'striped_mullet', 'florida_gar'], alt: [11, 24] }),
+  osprey: soarer({ wings: 'osprey_flying', eats: ['florida_bass', 'bluegill', 'striped_mullet', 'florida_gar'], alt: [11, 24] }),
   turkey_vulture: soarer({ eats: [], alt: [22, 45] }),
   swallow_tailed_kite: soarer({ eats: ['blue_dasher', 'common_green_darner', 'green_anole', 'southern_leopard_frog'], alt: [12, 26] }),
   // waits on a high twig and darts out at insects in the air; butterflies that taste bad are left alone
@@ -184,6 +184,7 @@ const ALSO = [
   ['north_american_river_otter', 'blue_crab', 'sheepshead'],
   ['osprey', 'sheepshead', 'common_snook'],
   ['bull_shark', 'common_snook', 'smalltooth_sawfish'],
+  ['osprey', 'spotted_seatrout'],
 ];
 /** Kinds named above that live by a way of their own as well. */
 SPECIES.gopher_tortoise.way = burrow;

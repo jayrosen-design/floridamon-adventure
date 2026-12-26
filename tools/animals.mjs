@@ -90,7 +90,7 @@ async function pictures(rig, id, { pic = 512, hero }) {
 
 async function pack(id) {
   const spec = CAST[id];
-  const rig = await Rig.read(spec.made ? path.join(here, `sculpt/out/${id}.glb`) : path.join(floridamon, `public/models/${id}.glb`));
+  const rig = await Rig.read(spec.made ? path.join(here, `sculpt/out/${id}.glb`) : path.join(floridamon, `public/models/${spec.model ?? id}.glb`));
   const V = spec.bare ? bare(gather(rig), rig.index.root) : gather(rig);
   const ys = V.p.filter((_, i) => i % 3 === 1);
   const [lowest, highest] = [ys.reduce((a, b) => Math.min(a, b)), ys.reduce((a, b) => Math.max(a, b))];
