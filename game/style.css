@@ -245,7 +245,7 @@ summary { cursor: pointer; font-weight: 700; padding: 11px 0; width: max-content
   .wide, #about { width: 100%; height: 100%; border-radius: 0; box-shadow: none; padding: var(--top) 12px 0 14px; }
   .wide header { gap: 10px; flex-wrap: wrap; } .wide header h1 { font-size: 1.5rem; } .where { order: 3; flex: 1 0 100%; } .where select { flex: 1; } .wide header > div:first-of-type { flex: 1; } .reads .where { display: none; }
   .wide header:has(.tabs) { flex-wrap: nowrap; } .tabs { gap: 4px 2px; } .tabs button { padding: 8px 7px; font-size: 1rem; }
-  .net { padding: 0 2px 20px; }
+  .net { padding: 0 2px 20px; } .kin { grid-template-columns: repeat(auto-fill, minmax(5.375rem, 1fr)); } /* the longest word of a name needs this much */
   .end { gap: 8px; padding-top: 10px; padding-bottom: 12px; } .end .plain, .end .big { min-height: 48px; padding: 8px 16px; font-size: 1.0625rem; }
 }
 @media (max-width: 760px) and (min-aspect-ratio: 1/1), (max-height: 480px) {
