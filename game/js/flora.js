@@ -3,22 +3,15 @@ import * as THREE from 'three';
 import { CHUNK, SIZE } from './land.js';
 import { openPack, openPixels } from './load.js';
 import { PUSH, surface, U } from './light.js';
+import { aside, join } from './util.js';
 
 const TILE = 512;
 const VIEWS = 8;
 const SHOT = 256; // pixels of one flat picture
 const HALF = SIZE / 2;
 const MIRROR = 0.5; // in the mirror trees change to flat pictures this much closer
+const SPARE = 3 * 5000; // corners (three for a triangle) worth one call less
 const FADE = 4; // metres in which a tree changes to its flat picture: first the picture comes, then the body goes, so that nobody looks through the tree
-
-/** Does a plant stand left or right of the picture, and its shadow too? The mirror turns up into down, so only the size of a height counts. sx, sz: where the shadow of its top falls. */
-function aside(planes, x, z, high, wide, sx = 0, sz = 0) {
-  for (let i = 0; i < 2; i += 1) {
-    const { normal: n, constant } = planes[i];
-    if (n.x * x + n.z * z + constant + Math.max(0, n.x * sx + n.z * sz) + Math.abs(n.y) * high < -wide) return true;
-  }
-  return false;
-}
 
 const DITHER = 'float dither(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }';
 const PLANT_VERTEX = /* glsl */`
@@ -412,6 +405,8 @@ export default class Flora {
         }
       }
     }
+    // one call for both when only a few light bodies are left over
+    kinds.forEach((k) => { if (k.near.n && k.mid.n * (k.head.lods[0].i[1] - k.head.lods[1].i[1]) < SPARE) join(k.mid, k.near, ['inst', 'more'].map((n) => [k.mid[n], k.near[n]])); });
     kinds.forEach((k) => [k.near, k.mid, k.mirror, k.cast].forEach((l) => {
       if (!l) return;
       l.mesh.geometry.instanceCount = l.n; // eslint-disable-line no-param-reassign

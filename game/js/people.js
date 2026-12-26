@@ -50,7 +50,7 @@ export default class People {
     this.lines = this.land.walks.map((w) => this.survey(w));
     this.build();
     this.crowd = new Many(person(), 18, this);
-    this.rubbish = Object.fromEntries(Object.entries(LITTER).map(([id, l]) => { const b = new Build(); l.make(b); return [id, new Many(b.done(THREE.InstancedBufferGeometry), 24, this)]; }));
+    this.rubbish = Object.fromEntries(Object.entries(LITTER).map(([id, l]) => { const b = new Build(); l.make(b); return [id, new Many(b.done(THREE.InstancedBufferGeometry), 24, { group: this.group, casters: new THREE.Group() })]; })); // too small for a shadow
     this.events = (place.events ?? []).map((id) => new EVENTS[id](this));
     this.crew = []; // who stands somewhere for an event
     this.threat = null; // what the player has to look out for just now

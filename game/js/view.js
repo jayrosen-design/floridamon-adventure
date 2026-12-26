@@ -35,10 +35,10 @@ export default class View {
     this.shadow = new Shadow(quality.shadow);
     this.post = new Post(this.renderer, quality);
     U.uRays.value = quality.name === 'low' ? 2 : 4;
-    this.herd = new Herd();
+    this.frustum = new THREE.Frustum();
+    this.herd = new Herd(this.camera, this.frustum);
     this.scene.add(this.herd.group);
     this.dark.add(this.herd.casters);
-    this.frustum = new THREE.Frustum();
     this.m = new THREE.Matrix4();
     this.scale = 1;
     this.frame = 0;
@@ -103,6 +103,7 @@ export default class View {
     this.resize();
     const { camera, frustum } = this;
     this.focus.copy(focus);
+    this.herd.speck = (4 / this.ph) * 2 * Math.tan((camera.fov * Math.PI) / 360); // four pixels
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
     frustum.setFromProjectionMatrix(this.m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
@@ -130,7 +131,8 @@ export default class View {
     const reach = quality.shadowReach * clamp(0.75 + (eye.distanceTo(this.focus)) * 0.05, 0.8, 1.7);
     const ahead = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion).setY(0).normalize().multiplyScalar(reach * 0.55).add(this.focus);
     ground.fill(eye, frustum);
-    const wet = under ? 1e9 : water.fill(eye, frustum) * 0.8; // a little less, because waves bend the mirror
+    const shore = water.fill(eye, frustum); // from below its surface is seen too, but nothing is mirrored
+    const wet = under ? 1e9 : shore * 0.8; // a little less, because waves bend the mirror
     grass.fill(eye, frustum, wet);
     flora.fill(eye, frustum, ahead, reach, wet);
     shadow.aim(ahead, U.uSun.value, reach);

@@ -52,7 +52,6 @@ try { view = new View(canvas, tier()); } catch { ui.busy(0, 'This game needs Web
 const input = new Input(canvas, $('stick'), { main: $('main'), second: $('second'), extra: $('extra') });
 const effects = new Effects(view.quality);
 view.scene.add(effects.group);
-view.extras.push(effects.group);
 const cloud = new Cloud();
 view.scene.add(cloud.mesh);
 const follow = new Follow(view.camera);
@@ -129,6 +128,7 @@ function settle(animal, day = 1) {
   g.people.on = human;
   view.scene.add(g.people.group);
   view.dark.add(g.people.casters);
+  view.extras = [effects.group, ...Object.values(g.people.rubbish).map((r) => r.mesh)];
   effects.bits.length = 0;
   follow.reset(g.player);
   g.side = sideOf(g.player);
