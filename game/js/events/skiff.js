@@ -64,8 +64,8 @@ export default class Skiff {
     const { people, ride, boat, sign } = this;
     const off = Math.hypot(player.x - sign.x, player.z - sign.z);
     const trap = player.alive && this.traps.find(([x, z]) => Math.hypot(player.x - x, player.z - z) < 9);
-    this.set.show(off < 260, false);
-    if (trap) people.on('skiff', { say: 'A crab trap lies under this float. Lost traps go on catching animals, so volunteers haul them out every year.', long: 7000 });
+    this.set.show(off < 130 || this.traps.some(([x, z]) => Math.hypot(player.x - x, player.z - z) < 60), false);
+    if (trap) people.on('skiff', { say: 'A crab trap lies under this float. Lost traps go on catching animals, so volunteers haul them out.', long: 7000 });
     if (!ride.on) {
       this.wait -= dt;
       if (this.wait > 0 || hour < 7 || hour > 18.5) return;

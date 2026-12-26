@@ -88,9 +88,9 @@ export default class Helper {
     const { people, x, z, y } = this;
     const far = Math.hypot(player.x - x, player.z - z);
     const here = hour > 8 && hour < 17.5;
-    this.set.show(far < 150 && (here || !this.under), far < 40);
+    this.set.show(far < (this.under ? 50 : 100), far < 40 && !this.under);
     if (this.divers) {
-      if (here && far < 150) [0, 1].forEach((i) => { const a = time * 0.05 + i * 2.6; const [px, pz] = [x + Math.sin(a) * 1.7, z + Math.cos(a) * 1.5]; this.divers.put(px, people.land.height(px, pz) + 0.75 + Math.sin(time * 0.9 + i) * 0.06, pz, 1, a + Math.PI, time * 1.6 + i, 0.22, 3); });
+      if (here && far < 50) [0, 1].forEach((i) => { const a = time * 0.05 + i * 2.6; const [px, pz] = [x + Math.sin(a) * 1.7, z + Math.cos(a) * 1.5]; this.divers.put(px, people.land.height(px, pz) + 0.75 + Math.sin(time * 0.9 + i) * 0.06, pz, 1, a + Math.PI, time * 1.6 + i, 0.22, 3); });
       this.divers.done();
       this.air = (this.air ?? 0) - dt;
       if (here && far < 45 && this.air <= 0) { this.air = 1.2 + Math.random() * 1.6; people.on('bubbles', { x: x + (Math.random() - 0.5) * 3, y: y + 1, z: z + (Math.random() - 0.5) * 3 }); }

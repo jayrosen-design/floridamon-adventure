@@ -14,7 +14,7 @@ function car() {
   b.add(new THREE.CylinderGeometry(0.93, 1.32, 0.62, 4, 1), glass, new THREE.Matrix4().makeScale(0.9, 1, 1.5).multiply(at(0, 1.2, -0.12, 0, Math.PI / 4)));
   b.box(0, 1.52, -0.18, 1.24, 0.06, 1.9, [1, 1, 1]);
   [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([x, z]) => { b.add(new THREE.CylinderGeometry(0.34, 0.34, 0.24, 14), black, at(x * 0.82, 0.34, z * 1.38, 0, 0, Math.PI / 2)); b.add(new THREE.CylinderGeometry(0.18, 0.18, 0.25, 10), chrome, at(x * 0.83, 0.34, z * 1.38, 0, 0, Math.PI / 2)); });
-  [-0.64, 0.64].forEach((x) => { b.box(x, 0.70, 2.2, 0.32, 0.16, 0.06, [3.6, 3.3, 2.7]); b.box(x, 0.74, -2.2, 0.30, 0.13, 0.05, [1.9, 0.10, 0.06]); });
+  [-0.64, 0.64].forEach((x) => { b.box(x, 0.70, 2.2, 0.34, 0.20, 0.06, [14, 12.5, 10]); b.box(x, 0.74, -2.2, 0.30, 0.13, 0.05, [1.9, 0.10, 0.06]); });
   b.box(0, 0.42, 2.2, 1.7, 0.14, 0.1, black);
   b.box(0, 0.42, -2.2, 1.7, 0.14, 0.1, black);
   return b.done(THREE.InstancedBufferGeometry);
@@ -58,7 +58,7 @@ const beam = () => new THREE.ShaderMaterial({
   side: THREE.DoubleSide,
   blending: THREE.AdditiveBlending,
   vertexShader: `${COMMON} varying vec2 vUv; void main() { vUv = vec2(position.x / 3.5, (position.z - 2.0) / 20.0); vec3 p = (modelMatrix * vec4(position, 1.0)).xyz; p.y = max(landAt(p.xz), 0.0) + 0.12; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`,
-  fragmentShader: `${COMMON} uniform float uLamps; varying vec2 vUv; void main() { float w = 0.25 + vUv.y * 0.75; float a = smoothstep(w, w * 0.3, abs(vUv.x)) * smoothstep(0.0, 0.12, vUv.y) * pow(1.0 - vUv.y, 1.5) * uLamps; if (a < 0.004) discard; gl_FragColor = vec4(vec3(0.30, 0.26, 0.19) * a, a); }`,
+  fragmentShader: `${COMMON} uniform float uLamps; varying vec2 vUv; void main() { float w = 0.25 + vUv.y * 0.75; float a = smoothstep(w, w * 0.3, abs(vUv.x)) * smoothstep(0.0, 0.12, vUv.y) * pow(1.0 - vUv.y, 1.5) * uLamps * 1.5; if (a < 0.004) discard; gl_FragColor = vec4(vec3(0.30, 0.26, 0.19) * a, a); }`,
 });
 
 export default class Road {
@@ -76,8 +76,8 @@ export default class Road {
 
   update(dt, time, hour, player, life) {
     const { people, cars, bodies } = this;
-    const dark = smooth(0.55, 0.15, U.uDay.value);
-    LAMPS.value = 0.12 + dark * 1.4;
+    const dark = smooth(0.9, 0.4, U.uDay.value);
+    LAMPS.value = 0.02 + dark;
     this.wait -= dt;
     if (this.wait <= 0) {
       const dusk = hour > 17.5 && hour < this.gate + 0.4;
@@ -99,7 +99,7 @@ export default class Road {
     const { people } = this;
     // drivers brake for whoever is on the road; in the dark they see it late
     const slow = life.all.some((a) => a.s.kind === 'walk' && !a.air && Math.abs(a.x - c.x) < 24 && c.blocked(a, 1.6, 20));
-    const me = player.alive && player.y - player.h < 1.4 && c.blocked(player, 1.9, 26 - dark * 17);
+    const me = player.alive && player.y - player.h < 1.4 && c.blocked(player, 1.9, 26 - dark * 20);
     c.step(dt, slow || me ? 0 : FAST, slow || me ? 1.3 : 0.5);
     const right = 1.5; // cars keep to the right
     const [x, z] = [c.x - Math.cos(c.yaw) * right, c.z + Math.sin(c.yaw) * right];

@@ -170,7 +170,7 @@ export class Many {
     this.shade = new THREE.Mesh(geometry, material.cast());
     [this.mesh, this.shade].forEach((m) => { m.frustumCulled = false; }); // eslint-disable-line no-param-reassign
     group.add(this.mesh);
-    casters.add(this.shade);
+    if (!defines.SWIMS) casters.add(this.shade); // in the water a shadow is not worth its cost
   }
 
   put(x, y, z, size, turn, step, swing, tone) { if (this.n >= this.most) return; this.g.attributes.spot.array.set([x, y, z, size], this.n * 4); this.g.attributes.pose.array.set([turn, step, swing, tone], this.n * 4); this.n += 1; }
@@ -179,13 +179,14 @@ export class Many {
 }
 
 /** One body with its shadow, for what stands still or moves as a whole. */
-export function solid(geometry, { group, casters }, defines = { MOVES: 1 }) {
+export function solid(geometry, { group, casters, view }, defines = { MOVES: 1 }) {
   const material = paint(defines);
   const [mesh, shade] = [new THREE.Mesh(geometry, material), new THREE.Mesh(geometry, material.cast())];
   Object.assign(shade, { matrixAutoUpdate: false, matrixWorldAutoUpdate: false, matrixWorld: mesh.matrixWorld }); // the shadow stands where the body stands
   group.add(mesh);
   casters.add(shade);
-  const show = (on, near = on) => { mesh.visible = on; shade.visible = near; };
+  const small = view.quality?.name === 'low'; // small machines save the shadow
+  const show = (on, near = on) => { mesh.visible = on; shade.visible = near && !small; };
   show(false);
   return { mesh, show };
 }
