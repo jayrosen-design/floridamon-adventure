@@ -261,3 +261,16 @@ test('it lands on a tree with a thick trunk at once, also while the stick is pus
     assert.ok(!p.air && t < 4, `${stick ? 'pushed away' : 'left alone'}: ${p.air ? 'still in the air' : 'landed'} after ${t.toFixed(1)} s`);
   });
 });
+
+test('a starving jay eats what it catches, also while it feeds the young', () => {
+  const eats = (food) => {
+    const w = day(); const { p, life } = w; skip(w, 'feed');
+    const g = life.add(SPECIES.american_bird_grasshopper, p.x, p.z + 0.2, { keep: true });
+    Object.assign(p, { perch: null, air: false, state: 'free', food, yaw: 0 }); w.step(1 / 30); // the goal sets what it does with a catch
+    Object.assign(g, { x: p.x, z: p.z + 0.2 }); Object.assign(p, { state: 'attack', t: 0, done: false, prey: g });
+    for (let i = 0; i < 12; i += 1) { Object.assign(g, { x: p.x + Math.sin(p.yaw) * 0.1, z: p.z + Math.cos(p.yaw) * 0.1 }); w.step(1 / 30); }
+    return p;
+  };
+  const hungry = eats(0.1); assert.ok(!hungry.load || hungry.load.own !== 0, 'it carries its own meal away'); assert.ok(hungry.food > 0.2, `food ${hungry.food.toFixed(2)}`);
+  const full = eats(0.8); assert.ok(full.load, 'otherwise the young get it');
+});

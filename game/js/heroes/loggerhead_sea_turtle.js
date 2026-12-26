@@ -270,7 +270,7 @@ export default {
     },
     // it joins without a call, and stays down at the same depth until the two are a pair
     mate: { step({ player, mate: m }, dt) { if (m && near(player, m) < 6) Object.assign(m, { follow: player, gap: 2.6, breath: 0, y: damp(m.y, player.y, 6, dt) }); } },
-    bed: { step({ player }) { player.itch = player.shelves.length > 0; }, mark: opening },
+    bed: { step({ player }) { player.itch = player.shelves.length > 0; }, mark: (story) => { const p = story.player; return p.shelves.length || p.h < -1.3 ? opening(story) : { x: p.x + 12, y: -0.6, z: p.z }; } },
     ...goals,
   },
   rests: ({ player }) => player.still > 0.8 && player.y < player.h + 0.4 && player.h < -1.2 && (!player.shelves.length || under(player)),

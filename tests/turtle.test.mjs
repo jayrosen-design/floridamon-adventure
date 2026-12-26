@@ -199,3 +199,12 @@ test('after a scare the words and the mark lead back into the water', () => {
   const m = w.story.mark();
   assert.ok(m && w.land.height(m.x, m.z) < -0.3, `mark at ${m && w.land.height(m.x, m.z).toFixed(2)} m`);
 });
+
+test('back in the sea after the nest, a mark leads out to where it can rest', () => {
+  const w = alone(cape); const { p, story } = w; w.hour = 5;
+  story.at = story.plan.findIndex((g) => g.kind === 'bed'); story.begin();
+  w.put(107, -9.5, 0.1); w.run(3);
+  assert.ok(p.h > -1.2 && !story.bed, 'too shallow to rest');
+  for (let t = 0; t < 40 && !story.bed; t += 1 / 30) { const m = story.mark(); assert.ok(m || story.bed || p.still < 1, 'no mark'); w.step(1 / 30, m && Math.hypot(m.x - p.x, m.z - p.z) > 2 ? w.to(m.x, m.z) : { x: 0, y: 0 }); }
+  assert.ok(story.bed, `no bed at ${p.h.toFixed(2)} m`);
+});

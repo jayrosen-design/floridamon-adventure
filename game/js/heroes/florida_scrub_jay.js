@@ -299,9 +299,9 @@ function guard(story, dt) {
 /** Insects and lizards go to the young, one at a time. */
 function help(story) {
   const { player: p } = story;
-  p.helps = true;
+  p.helps = p.food > 0.2; // whoever starves eats first, or it could not feed anyone
   p.wish = p.load ? [p.nest.rim] : null;
-  if (p.gave) { p.gave = 0; story.did('feed'); p.helps = story.goal?.kind === 'feed'; }
+  if (p.gave) { p.gave = 0; story.did('feed'); p.helps = story.goal?.kind === 'feed' && p.food > 0.2; }
 }
 
 /** The nearest of the animals a jay would catch. */
