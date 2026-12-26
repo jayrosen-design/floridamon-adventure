@@ -2,6 +2,7 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { HEROES } from '../game/js/heroes.js';
 import { FAUNA, PLACES } from '../game/js/places.js';
 import { FLOWERS } from '../game/js/species.js';
 
@@ -12,7 +13,7 @@ const to = path.join(here, '../game/data');
 
 const all = Object.fromEntries(['animals', 'flora'].flatMap((f) => JSON.parse(readFileSync(path.join(from, `data/${f}.json`), 'utf8'))).map((a) => [a.id, a]));
 const HEARD = Object.values(PLACES).flatMap(({ chorus: { day, night } }) => [...day, ...night]); // some are heard but not seen
-const ids = [...new Set([...Object.values(FAUNA).flatMap((f) => Object.keys(f)), ...Object.values(PLACES).flatMap((p) => [...p.animals, p.lesson[2]].filter(Boolean)), ...HEARD, ...FLOWERS])].sort();
+const ids = [...new Set([...Object.values(FAUNA).flatMap((f) => Object.keys(f)), ...Object.values(PLACES).flatMap((p) => [...p.animals, ...p.animals.flatMap((id) => HEROES[id].brings ?? []), p.lesson[2]].filter(Boolean)), ...HEARD, ...FLOWERS])].sort();
 const guide = {};
 let bytes = 0;
 ids.forEach((id) => {

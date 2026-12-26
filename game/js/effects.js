@@ -33,9 +33,9 @@ export default class Effects {
           else if (vL.x < 3.5) { a = smoothstep(0.5, 0.0, abs(vUv.x * vUv.y) * 9.0 + r * 0.45); c = vec3(1.7, 1.25, 0.45); }
           else if (vL.x < 4.5) { vec2 p = vUv * 1.25; p.y += 0.15; p.x = abs(p.x); float d = length(p - vec2(0.42, 0.33)) - 0.47; d = min(d, box(mat2(0.707, 0.707, -0.707, 0.707) * (p - vec2(0.0, 0.03)), vec2(0.0)) - 0.0); float h = pow(p.x * p.x + p.y * p.y - 0.62, 3.0) - p.x * p.x * p.y * p.y * p.y; a = smoothstep(0.03, -0.02, h); c = vec3(0.95, 0.16, 0.20) * (0.5 + 0.7 * uDay); }
           else if (vL.x < 5.5) { float d = min(length((vUv - vec2(-0.25, -0.55)) * vec2(0.8, 1.0)) - 0.27, min(box(vUv - vec2(0.02, 0.05), vec2(0.055, 0.62)), box(vUv - vec2(0.22, 0.52), vec2(0.22, 0.10)))); a = smoothstep(0.04, -0.02, d); c = vec3(1.0, 0.92, 0.55) * (0.45 + 0.75 * uDay); }
-          else if (vL.x > 8.5) { a = smoothstep(1.0, 0.0, r + (texture2D(uNoise, vUv * 0.12 + vL.z).g - 0.5) * 0.9) * 0.42; c = (uUp + uSunCol * uSun.y * 0.6) * uFloor * 0.85; }
+          else if (vL.x > 8.5) { a = smoothstep(1.0, 0.0, r + (texture2D(uNoise, vUv * 0.12 + vL.z).g - 0.5) * 0.9) * mix(0.42, 0.95, vL.w); c = (uUp + uSunCol * uSun.y * 0.6) * mix(uFloor * 0.85, vec3(0.035, 0.022, 0.03), vL.w); } // silt, or with tone 1 the ink of an octopus
           else if (vL.x > 7.5) { float ring = smoothstep(0.55, 0.92, r) * smoothstep(1.0, 0.94, r); a = ring * 0.5 + smoothstep(1.0, 0.9, r) * 0.08 + 0.8 * smoothstep(0.22, 0.08, length(vUv - vec2(-0.32, 0.42))); c = day * (0.75 + 0.5 * vUv.y); }
-          else if (vL.x > 6.5) { a = exp(-r * r * 5.0) * smoothstep(1.0, 0.7, r); c = vec3(3.4, 3.1, 0.55); }
+          else if (vL.x > 6.5) { a = exp(-r * r * 5.0) * smoothstep(1.0, 0.7, r); c = mix(vec3(3.4, 3.1, 0.55), vec3(0.5, 2.2, 3.4), vL.w); }
           else { float d = min(min(box(vUv - vec2(0.0, 0.6), vec2(0.5, 0.09)), box(vUv - vec2(0.0, -0.6), vec2(0.5, 0.09))), box(mat2(0.70, -0.71, 0.71, 0.70) * vUv, vec2(0.68, 0.09))); a = smoothstep(0.05, -0.02, d); c = vec3(0.8, 0.9, 1.1) * 0.8; }
           a *= vL.y;
           if (a < 0.01) discard;

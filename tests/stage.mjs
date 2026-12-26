@@ -30,7 +30,7 @@ export async function open(id) {
   const land = new Land(place, await openSurvey(`data/places/${id}.txt`));
   const flora = Object.assign(Object.create(Flora.prototype), { place, land, kinds: await Promise.all(place.plants.map(plant)) });
   const kinds = {};
-  await Promise.all([...new Set([...Object.keys(place.fauna), ...place.animals].flatMap((a) => [a, SPECIES[a].wings].filter(Boolean)))].map(async (a) => { kinds[a] = { id: a, head: (await openPack(`data/animals/${a}.txt`)).head }; }));
+  await Promise.all([...new Set([...Object.keys(place.fauna), ...place.animals, ...place.animals.flatMap((a) => HEROES[a].brings ?? [])].flatMap((a) => [a, SPECIES[a].wings].filter(Boolean)))].map(async (a) => { kinds[a] = { id: a, head: (await openPack(`data/animals/${a}.txt`)).head }; }));
   return { place, land, flora, herd: { kinds }, frame: 0 };
 }
 

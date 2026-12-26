@@ -671,6 +671,7 @@ export default class Life {
     const first = this.herd.pose(k, clip, c.phase, same ? head.clips[c.old] ?? clip : clip, same ? c.oldPhase : 0, same ? c.mix : 0);
     c.shownAir = c.air && Boolean(c.s.wings);
     if (first < 0) return;
+    c.hero?.pose?.(c, this.herd, first);
     euler.set(c.pitch, c.yaw, c.roll);
     quat.setFromEuler(euler);
     const mid = c.s.kind === 'fish' ? ((head.high + head.low) / 2) * c.size : 0;

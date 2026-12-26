@@ -153,6 +153,7 @@ export const SPECIES = {
   mangrove_tree_crab: { kind: 'walk', way: treeCrab, zone: [-0.5, 1.2], like: [-0.35, 0.7], walk: 0.05, run: 0.5, sight: 2.2, far: 20, feed: 0.1, eats: [], size: [0.9, 1.15] },
   upside_down_jelly: { kind: 'walk', group: 5, zone: [-1.5, -0.3], like: [-1.1, -0.4], walk: 0.004, run: 0.006, sight: 0.1, far: 26, feed: 0.1, eats: [], fearless: true, size: [0.8, 1.35] },
   green_heron: wader({ wings: 'green_heron_flying', zone: [-0.24, 0.8], like: [-0.18, 0.3], walk: 0.25, run: 0.9, sight: 8, far: 44, feed: 0.35, reach: 0.4, eats: ['eastern_mosquitofish', 'sand_fiddler_crab', 'mangrove_tree_crab'] }),
+  florida_stone_crab: { kind: 'walk', deep: true, zone: [-9, -0.1], walk: 0.07, run: 0.8, sight: 1, far: 26, feed: 0.4, reach: 0.12, eats: [], grazes: true, day: [18.5, 7], size: [0.5, 0.75] },
 };
 /** New prey for hunters named above: [hunter, prey, …]. One line for each addition. */
 const ALSO = [
@@ -184,6 +185,13 @@ const ALSO = [
   ['north_american_river_otter', 'blue_crab', 'sheepshead'],
   ['osprey', 'sheepshead', 'common_snook'],
   ['bull_shark', 'common_snook', 'smalltooth_sawfish'],
+  ['caribbean_reef_octopus', 'florida_stone_crab', 'queen_conch'],
+  ['nurse_shark', 'caribbean_reef_octopus', 'florida_stone_crab'],
+  ['nassau_grouper', 'caribbean_reef_octopus', 'florida_stone_crab'],
+  ['goliath_grouper', 'caribbean_reef_octopus', 'florida_stone_crab'],
+  ['great_barracuda', 'caribbean_reef_octopus'],
+  ['bottlenose_dolphin', 'caribbean_reef_octopus'],
+  ['green_moray', 'florida_stone_crab'],
 ];
 /** Kinds named above that live by a way of their own as well. */
 SPECIES.gopher_tortoise.way = burrow;

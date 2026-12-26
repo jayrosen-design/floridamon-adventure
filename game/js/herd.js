@@ -169,6 +169,9 @@ export default class Herd {
     Object.values(this.kinds).forEach((k) => { k.lods.forEach((l) => { l.n = 0; }); k.cast.n = 0; }); // eslint-disable-line no-param-reassign
   }
 
+  /** Where a bone stands in the picture. */
+  spot(n) { return (Math.floor(n / ACROSS) * ACROSS * 3 + (n % ACROSS) * 3) * 4; }
+
   /** Writes one animal's bones: clip a at time ta, blended with clip b. Returns the number of its first bone. */
   pose(k, a, ta, b, tb, mix) {
     const { head, poses } = k;
@@ -184,7 +187,7 @@ export default class Herd {
     const turn = (head.wide ?? 2) / 32767;
     const move = head.far / 32767;
     for (let j = 0; j < n; j += 1) {
-      const o = (Math.floor((first + j) / ACROSS) * ACROSS * 3 + ((first + j) % ACROSS) * 3) * 4;
+      const o = this.spot(first + j);
       const pa = (j * frames + fa) * 12;
       const pb = (j * frames + fb) * 12;
       for (let c = 0; c < 12; c += 1) {
