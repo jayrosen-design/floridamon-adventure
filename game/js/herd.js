@@ -126,12 +126,18 @@ export default class Herd {
     this.bones = new THREE.DataTexture(this.data, ACROSS * 3, ROWS, THREE.RGBAFormat, THREE.FloatType);
     this.bones.needsUpdate = true;
     this.kinds = {};
+    this.coming = {}; // on their way, so that nothing is loaded twice
     this.used = 0;
     this.q = new THREE.Quaternion();
   }
 
   async open(ids, step = () => {}) {
-    await Promise.all(ids.map(async (id) => { if (!this.kinds[id]) { this.kinds[id] = await this.kind(id); step(); } }));
+    await Promise.all(ids.map(async (id) => {
+      if (this.kinds[id]) return;
+      this.coming[id] ??= this.kind(id).then((k) => { this.kinds[id] = k; }).finally(() => { delete this.coming[id]; });
+      await this.coming[id];
+      step();
+    }));
   }
 
   /** Lets go of animals another place does not need. */

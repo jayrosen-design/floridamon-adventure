@@ -62,8 +62,10 @@ const spot = new THREE.Vector3();
 const [first] = Object.keys(PLACES);
 
 // ---- opening a place ----
-const dress = (id) => Promise.all([id, SPECIES[id].wings].filter(Boolean).map((body) => view.herd.dress(body))); // sharp pictures, for a bird also with its wings open
 const idsOf = (place) => [...new Set([...Object.keys(FAUNA[place.id]), ...place.animals, ...place.animals.flatMap((id) => HEROES[id].brings ?? [])].flatMap((id) => [id, SPECIES[id].wings, HEROES[id]?.also].filter(Boolean)))];
+
+/** Sharp pictures for the animal that is played, on the ground and in the air, and the bodies only it needs. */
+const suit = (animal, place) => Promise.all([view.herd.dress(animal), SPECIES[animal].wings && view.herd.dress(SPECIES[animal].wings), view.herd.open(HEROES[animal].bodies?.(place.id) ?? [])]);
 
 /** Shows how far a place has loaded, but only to those who wait for it. */
 function bar() { if (g.mode === 'select' && g.share < 1) ui.busy(g.share, `Waking up ${g.place.name}`); else ui.busy(null); }
@@ -89,7 +91,7 @@ function open(id) {
     await Promise.all([view.open(place, step), view.herd.open(ids, step)]);
     view.herd.keep(ids);
     if (g.place !== place) return;
-    await dress(g.animal).catch(() => {}); // it can be played with the plain picture
+    await suit(g.animal, place).catch(() => {}); // it can be played with the plain picture
     if (g.place !== place) return;
     settle(g.animal);
     g.share = 1;
@@ -105,7 +107,7 @@ function open(id) {
 function settle(animal, day = 1) {
   const { place } = g;
   g.animal = animal;
-  dress(animal).catch(() => {});
+  suit(animal, place).catch(() => {});
   view.post.keen = HEROES[animal].keen ?? 1;
   g.day = day;
   g.seed = Math.floor(Math.random() * 1e6);
