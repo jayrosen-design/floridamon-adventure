@@ -283,10 +283,10 @@ function press(p, input) {
 function visit(p, dt) {
   const { life } = p;
   const { rnd } = life;
-  p.calm -= dt;
   if (!p.by) {
+    p.calm -= dt;
     if (p.calm > 0 || p.grace > 0 || hunters(p, 40).length) return;
-    p.calm = rnd.range(20, 34);
+    p.calm = rnd.range(13, 22);
     const list = life.all.filter((c) => c.s.eats.has(p.id) && ['idle', 'go', 'graze'].includes(c.state) && !c.lead && !c.s.breathes);
     if (!list.length) return;
     const c = rnd.pick(list);
@@ -295,18 +295,21 @@ function visit(p, dt) {
       if (!at) return;
       Object.assign(c, { x: at.x, z: at.z, y: at.h + 0.5, h: at.h });
     }
-    Object.assign(c, { side: rnd.pick([-0.7, 0.7]), told: false, past: false, food: 0.4 });
+    Object.assign(c, { side: rnd.pick([-0.7, 0.7]), told: false, past: false, late: 30 });
     p.by = c;
     return;
   }
   const c = p.by;
   const [dx, dz] = [p.x - c.x, p.z - c.z];
   const d = Math.hypot(dx, dz);
+  c.late -= dt;
   if (d < 1.1) c.past = true;
-  if (!c.alive || c.state === 'flee' || c.prey || p.calm < 4 || (c.past && d > 3)) { c.hurry = 0; p.by = null; return; }
+  c.food = 0.9; // it does not stop for a fish on its way
+  if (!c.alive || c.state === 'flee' || c.prey || c.late < 0 || (c.past && d > 3)) { c.hurry = 0; p.by = null; return; }
   if (!c.past) c.goal = { x: p.x + dx / d * 5 + dz / d * c.side, z: p.z + dz / d * 5 - dx / d * c.side }; // past us, and on
   Object.assign(c, { state: 'go', t: 0, hurry: 1.1 / c.s.walk - 1 });
   if (d < 7 && !c.told) { c.told = true; p.on('near', c); }
+  if (c.told && d < c.s.sight * p.seen) Object.assign(c, { state: 'hunt', prey: p, t: 10, food: 0.4 }); // how well we hide decides from how far it sees us
 }
 
 /** The skin takes on the ground within a moment. Holding still is what makes it perfect. */
