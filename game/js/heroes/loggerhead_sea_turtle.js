@@ -64,14 +64,14 @@ function swim(p, dt, way, push) {
   if (push < 0.05 && p.v < 0.5) y = floor;
   if (chased?.alive) y = clamp(chased.y, floor, sea - 0.3);
   if (p.itch && h < (shelf(p, 5)?.y ?? -99) - 0.5) y = Math.min(y, h + 0.3); // low, so that it comes in below the rock
-  if (p.up || p.sigh > 0 || (p.breath < 0.07 && p.state === 'free')) y = top;
+  if (p.up || p.sigh > 0 || p.breath < 0.12) y = top; // also in the middle of a bite: the body decides
   // under a shelf there is a roof, and above it a floor
   const s = shelf(p, 1.7);
   if (s && p.y < s.y + 0.2 && !caught) {
     if (y === top) { p.x -= Math.sin(s.yaw) * 2.6 * dt; p.z -= Math.cos(s.yaw) * 2.6 * dt; } // out from under it first
     y = Math.min(y, s.y - 0.24);
   } else if (s) y = Math.max(y, s.y + 0.7);
-  if (p.state === 'scrub') y = s.y - 0.2;
+  if (p.state === 'scrub' && s) y = s.y - 0.2;
   if (caught) y = clamp(p.y, floor, sea - 0.6);
   const quick = p.beat > 0 ? 1.7 : 1;
   p.vy = damp(p.vy, clamp((y - p.y) * 2, -1.05 * quick, 1.35 * quick), 3, dt);
@@ -258,9 +258,9 @@ export default {
   needs,
   heard,
   show,
-  buttons(p) {
+  buttons(p, { goal }) {
     if (p.h > DEEP) return buttons(p);
-    const main = p.itch && !p.target && under(p) ? ['scrub', 'Scrub', { want: true }] : ['crush', 'Crush'];
+    const main = p.itch && goal?.kind === 'scrub' && !p.target && under(p) ? ['scrub', 'Scrub', { want: true }] : ['crush', 'Crush'];
     return { main, second: ['stroke', p.net?.holds ? 'Pull' : 'Stroke', { want: Boolean(p.net?.holds) }], extra: ['rise', 'Breathe', { want: p.breath < 0.25, off: p.up || p.sigh > 0 }] };
   },
   goals: {
@@ -270,7 +270,7 @@ export default {
     },
     // it joins without a call, and stays down at the same depth until the two are a pair
     mate: { step({ player, mate: m }, dt) { if (m && near(player, m) < 6) Object.assign(m, { follow: player, gap: 2.6, breath: 0, y: damp(m.y, player.y, 6, dt) }); } },
-    bed: { step({ player }) { player.itch = player.shelves.length > 0; }, mark: opening },
+    bed: { step({ player }) { player.itch = player.shelves.length > 0; }, mark: (story) => { const p = story.player; return p.shelves.length || p.h < -1.3 ? opening(story) : { x: p.x + 12, y: -0.6, z: p.z }; } },
     ...goals,
   },
   rests: ({ player }) => player.still > 0.8 && player.y < player.h + 0.4 && player.h < -1.2 && (!player.shelves.length || under(player)),

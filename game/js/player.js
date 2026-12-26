@@ -141,7 +141,7 @@ export default class Player {
       if (!pressed) return;
       if (this.swims) { this.under = !this.under; this.on(this.under ? 'dive' : 'rise'); } else if (this.rest > 0.12) { this.run = 2.4; this.slid = false; this.on('run'); }
     } else if (this.hero.flies) {
-      if (pressed && !this.air) { this.air = true; this.perch = null; this.vy = 3; this.v = Math.max(this.v, 3.4); this.up = 0.8; this.mix = 0; this.clip = 'move'; this.on('fly'); }
+      if (pressed && !this.air && this.state === 'free') { this.air = true; this.perch = null; this.vy = 3; this.v = Math.max(this.v, 3.4); this.up = 0.8; this.mix = 0; this.clip = 'move'; this.on('fly'); }
     } else {
       // the frog gathers its legs while the button is down and jumps when it is let go
       if (pressed) { this.loading = true; this.charge = 0; }

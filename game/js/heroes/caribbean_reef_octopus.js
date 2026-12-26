@@ -343,6 +343,18 @@ function patch(p, kind) {
 }
 
 const goals = {
+  eat: {
+    // the sparks come first; whoever finds none is shown the next coral that hides something
+    mark({ player: p, life, idle }) {
+      if (idle < 15 && p.food > 0.2) return null;
+      if (!p.far || life.time > p.far.until) {
+        p.far = { until: life.time + 1, d: 40 };
+        corals(p, p.x, p.z, 40, (c) => { if (c.d < p.far.d && c.r <= 1.1 && chance(`${c.key},${p.night}`) <= SHARE && !p.taken.has(c.key)) p.far = { ...p.far, d: c.d, at: { x: c.x, z: c.z } }; });
+      }
+      const { d, at } = p.far;
+      return at && d > 0.8 ? { ...at, y: top(p, at.x, at.z) + 0.2 } : null;
+    },
+  },
   vanish: {
     step(story) {
       const { player: p, goal } = story;

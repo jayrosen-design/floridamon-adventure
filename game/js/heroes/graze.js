@@ -42,9 +42,9 @@ export function shine(dt, p, { g, effects }) {
   if (p.life.full(f)) effects.add('spark', f.x + (Math.random() - 0.5) * 0.4, f.y + 0.06 + Math.random() * 0.1, f.z + (Math.random() - 0.5) * 0.4, { size: 0.035 * Math.max(0.6, p.hero.back / 3), vy: 0.06, fall: 0, life: 0.8, spin: 1.2 });
 }
 
-/** The mark for the goal to eat, when nothing tender grows close by. */
-export const pasture = (good) => ({ life, player: { x, z, around: near } }) => {
-  if (near?.length) return null;
+/** The mark for the goal to eat, when nothing tender grows close by, or when nobody has seen it for a while. */
+export const pasture = (good) => ({ life, idle, player: { x, z, target, around: near } }) => {
+  if (near?.length && (idle < 15 || target)) return null;
   const [f] = patches(life, good, x, z, 30);
   return f ? { x: f.x, y: Math.max(f.y, 0) + 0.3, z: f.z } : null;
 };

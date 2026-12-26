@@ -60,7 +60,7 @@ function sense(p) {
     if (d < reach && a < (d < 0.35 ? 3.2 : 1.1) && d + a * 0.3 < best) { best = d + a * 0.3; p.target = c; }
   });
   // an acorn in the sand: dug up when you stand by it, flown to when you sit above it
-  if (!p.target) { const q = p.known.filter((c) => life.full(c) && far(c, p) < (perch ? 6 : 0.5) && (!perch || Math.abs(around(p.yaw, way(p, c))) < 0.6)).sort((a, b) => far(a, p) - far(b, p))[0]; if (q) p.target = { ...q, s: ACORN, size: 0, alive: true, sand: true }; }
+  if (!p.target) { const q = p.known.filter((c) => life.full(c) && far(c, p) < (perch ? 6 : 0.9) && (!perch || Math.abs(around(p.yaw, way(p, c))) < 0.6)).sort((a, b) => far(a, p) - far(b, p))[0]; if (q) p.target = { ...q, s: ACORN, size: 0, alive: true, sand: true }; }
   if (p.target) p.target.glow = perch ? 0.5 : 1;
 }
 
@@ -126,7 +126,8 @@ function busy(p, dt) {
     }
     if (t > 0.46 && p.state === 'attack') p.state = 'free';
   } else if (state === 'dig') {
-    p.v = 0;
+    p.yaw = turnTo(p.yaw, way(p, prey), 14 * dt);
+    p.v = t < 0.6 && far(prey, p) > 0.2 ? 1.6 : 0; // hops up to it first
     if (!p.done && t > 1) { p.done = true; life.empty.set(prey.key, 1e9); take(p, prey, 9); }
     if (t > 1.3) { Object.assign(p, { state: 'hammer', t: 0 }); life.play(p, 'hammer', 0, true); }
   } else if (state === 'hammer') {
@@ -200,7 +201,7 @@ function fly(p, dt, dir, push) {
     p.over = life.tops(a.x, a.z, 2, (k) => k.top > 0.9).reduce((m, q) => Math.max(m, tall(q) < 6 ? q.y : 0), land.height(a.x, a.z));
     if (on) p.goal = twig(p, p.yaw, 3, 16, 8);
     else if (!p.goal) p.goal = twig(p, dir ?? (p.up < 0.3 ? p.view : null) ?? p.yaw) ?? sand(p, 6);
-    else if (dir !== null && push > 0.5 && p.up > 0.3 && !p.goal.deep && Math.abs(around(dir, way(p, p.goal))) > 0.9 && far(p, p.goal) > 1) { p.turn += 1; if (p.turn > 1) Object.assign(p, { turn: 0, up: 0.31, goal: twig(p, dir) ?? p.goal }); } else p.turn = 0;
+    else if (dir !== null && push > 0.5 && p.up > 0.3 && !p.goal.deep && Math.abs(around(dir, way(p, p.goal))) > 0.9 && far(p, p.goal) > 1) { p.turn += 1; if (p.turn > 1) { const other = twig(p, dir); p.turn = 0; if (other) Object.assign(p, { up: 0.31, goal: other }); } } else p.turn = 0;
   }
   if (p.goal?.prey?.alive) Object.assign(p.goal, { x: p.goal.prey.x, z: p.goal.prey.z });
   const g = p.goal;
@@ -221,7 +222,7 @@ function fly(p, dt, dir, push) {
   const go = on || !g ? p.v * dt : Math.min(p.v * dt, flat);
   p.x += Math.sin(p.yaw) * go;
   p.z += Math.cos(p.yaw) * go;
-  land.clearOf(p, 0.15);
+  const trunk = land.clearOf(p, 0.15);
   p.h = land.height(p.x, p.z);
   p.vy = damp(p.vy, clamp((aim - p.y) * 3.4, -4, 4), 8, dt);
   p.y = Math.max(Math.max(p.h, 0) + 0.03, p.y + p.vy * dt);
@@ -234,7 +235,7 @@ function fly(p, dt, dir, push) {
   life.advance(p, dt / (clip?.seconds ?? 0.2));
   if (beat && p.phase < (p.beat ?? 0)) p.on('flap');
   p.beat = p.phase;
-  if (on || !g || ((flat > 0.16 || Math.abs(y - p.y) > 0.2) && p.up < 9)) return;
+  if (on || !g || ((flat > (trunk ? 0.9 : 0.16) || Math.abs(y - p.y) > 0.2) && p.up < 9)) return; // a thick trunk keeps it off the middle of the crown
   const perch = g.y === undefined ? null : g;
   Object.assign(p, { x: g.x, y, z: g.z, h: land.height(g.x, g.z), air: false, perch, goal: null, vy: 0, v: perch ? 0 : 0.5, clip: 'idle', phase: 0, mix: 0, still: 0 });
   p.on(perch ? 'perch' : 'land', perch);
@@ -243,7 +244,7 @@ function fly(p, dt, dir, push) {
 
 function steer(p, dt, dir, push, input) {
   p.dir = push > 0.2 ? dir : null;
-  if ((p.state === 'dig' || p.state === 'hammer') && (push > 0.6 || input.held.second)) { p.state = 'free'; drop(p); } // danger comes first
+  if ((p.state === 'dig' || p.state === 'hammer') && ((push > 0.6 && danger(p)) || input.held.second)) { p.state = 'free'; drop(p); } // danger comes first, but a stick that is still held is no reason
   if (['attack', 'dig', 'hammer', 'give'].includes(p.state)) busy(p, dt);
   else if (p.state === 'call' && !p.perch) p.life.advance(p, dt / p.life.length(p, p.clip));
   if (p.air) fly(p, dt, dir, push); else if (p.perch) sit(p, dt, dir, push); else hop(p, dt, dir, push);
@@ -298,9 +299,9 @@ function guard(story, dt) {
 /** Insects and lizards go to the young, one at a time. */
 function help(story) {
   const { player: p } = story;
-  p.helps = true;
+  p.helps = p.food > 0.2; // whoever starves eats first, or it could not feed anyone
   p.wish = p.load ? [p.nest.rim] : null;
-  if (p.gave) { p.gave = 0; story.did('feed'); p.helps = story.goal?.kind === 'feed'; }
+  if (p.gave) { p.gave = 0; story.did('feed'); p.helps = story.goal?.kind === 'feed' && p.food > 0.2; }
 }
 
 /** The nearest of the animals a jay would catch. */
@@ -310,7 +311,7 @@ const close = ({ nest }, foe) => far(foe, nest) < (foe.s.id === 'red_tailed_hawk
 const over = (q, up) => q && { x: q.x, y: q.y + up, z: q.z };
 
 const goals = {
-  eat: { mark: ({ player: p, life }) => { const q = p.known.filter(life.full).sort((a, b) => far(a, p) - far(b, p))[0]; return q ? (far(q, p) > 1 ? over(q, 0.2) : null) : p.air ? null : over(p.next ?? p.nest.post, 0.25); } }, // eslint-disable-line no-nested-ternary
+  eat: { mark: ({ player: p, life }) => { const q = p.known.filter(life.full).sort((a, b) => far(a, p) - far(b, p))[0]; return q ? (far(q, p) > 0.8 ? over(q, 0.2) : null) : p.air ? null : over(p.next ?? p.nest.post, 0.25); } }, // eslint-disable-line no-nested-ternary
   feed: { step: help, mark: ({ player: p }) => (p.load ? over(p.nest, 0.3) : over(prey(p), 0.2)) },
   guard: { step: guard, mark: ({ player: p }) => { const { foe } = p.duty ?? {}; if (!p.guard) return over(p.nest.post, 0.3); return foe && close(p, foe) ? over(foe, 0.3) : null; } },
   bed: { step: ({ player: p }) => { p.wish = [p.nest.roost]; }, mark: ({ player: p }) => (p.perch?.bed ? null : over(p.nest.roost, 0.6)) },
@@ -357,8 +358,9 @@ function buttons(p, story) {
   const gives = Boolean(perch?.nest && p.load);
   const main = gives ? ['give', 'Feed', { want: true }] : perch ? ['down', target && !target.sand ? 'Pounce' : 'Down', { want: Boolean(target) && kind !== 'guard' }] : p.air ? ['down', 'Land'] : target?.sand ? ['dig', 'Dig', { want: true }] : ['peck', 'Peck', { off: !target }]; // eslint-disable-line no-nested-ternary
   const flee = danger(p) && !perch?.deep;
+  const up = { bed: !perch?.bed, eat: !target && (perch ? perch.told || perch.deep : !p.known.some(p.life.full)), feed: p.state === 'free' && p.load && !perch?.nest, guard: !perch && !p.guard }[kind] || (perch && !target && !p.guard && typeof p.dir === 'number'); // from the ground the way there leads through the air, and on a twig the stick alone does nothing
   const { foe } = p.duty ?? {};
-  return { main, second: flee ? ['cover', 'Cover', { want: true }] : ['fly', 'Fly', { want: kind === 'bed' && !perch?.bed }], extra: ['call', kind === 'guard' && p.guard ? 'Warn' : 'Call', { want: Boolean(p.guard && foe && close(p, foe) && sees(p, foe)), hidden: p.air }] };
+  return { main, second: flee ? ['cover', 'Cover', { want: true }] : ['fly', 'Fly', { want: Boolean(up) }], extra: ['call', kind === 'guard' && p.guard ? 'Warn' : 'Call', { want: Boolean(p.guard && foe && close(p, foe) && sees(p, foe)), hidden: p.air }] };
 }
 
 export default {

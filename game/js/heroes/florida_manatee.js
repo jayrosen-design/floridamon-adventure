@@ -297,7 +297,7 @@ export default {
   goals,
   buttons(p, story) {
     const main = p.state === 'attack' ? 'graze' : choice(p)[0];
-    return { main: [main, { graze: 'Graze', nuzzle: 'Nuzzle', roll: 'Roll' }[main]], second: p.low ? ['rise', 'Rise'] : ['dive', 'Sink'], ...(story.goal?.kind === 'nurse' ? { extra: ['call', 'Call', { want: !story.goal.called }] } : {}) };
+    return { main: [main, { graze: 'Graze', nuzzle: 'Nuzzle', roll: 'Roll' }[main]], second: p.low ? ['rise', 'Rise'] : ['dive', 'Sink', { want: story.goal?.kind === 'bed' && deep(story) }], ...(story.goal?.kind === 'nurse' ? { extra: ['call', 'Call', { want: !story.goal.called }] } : {}) };
   },
   heard,
   show,

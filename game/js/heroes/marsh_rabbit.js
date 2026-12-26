@@ -60,8 +60,9 @@ function litter(p) {
 }
 
 /** Whom it meets in every marsh, whether the place lists them or not: the owl and the bobcat of the night, and in the Everglades a snake from Asia. */
+const comes = (place) => ['barred_owl', 'bobcat', ...(place === 'everglades' ? ['burmese_python'] : [])];
 function neighbours({ life }) {
-  ['barred_owl', 'bobcat', ...(life.place.id === 'everglades' ? ['burmese_python'] : [])].filter((id) => !life.byId[id]).forEach((id) => {
+  comes(life.place.id).filter((id) => !life.byId[id]).forEach((id) => {
     const come = () => { const f = { id, count: 1, plenty: 1 }; life.fauna.push(f); life.byId[id] = f; };
     if (life.herd.open) life.herd.open([id, SPECIES[id].wings].filter(Boolean)).then(come, () => {}); else come(); // without a screen there is nothing to load
   });
@@ -384,7 +385,7 @@ export default {
   fears: 'Almost every hunter in the marsh', flight: 'Bolt for the water, or freeze in thick plants.',
   changed: 'Hunters come by more often than in a real night, and the young are born as soon as the nest is ready.',
   begin: 18.2, bed: [4.4, 17], mate: { far: [9, 18], gap: 0.5, size: 0.96 },
-  plan, goals, press, steer, needs, heard, show,
+  plan, goals, press, steer, needs, heard, show, comes,
   sense: (p) => p.graze(p), leaves: TENDER,
   rests: ({ player: p }) => p.still > 1 && p.cover > 0.5 && !p.swims && apart(p),
   icons: {

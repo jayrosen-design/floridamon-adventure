@@ -142,6 +142,7 @@ function hang(p, dt, push, input) {
   const { life, perch: f } = p;
   const [cold, laying] = [p.warm < 1, p.state === 'lay'];
   p.shiver = Math.max(0, (p.shiver ?? 0) - dt);
+  p.grip = Math.max(0, (p.grip ?? 0) - dt);
   if (cold && input.held.main && p.state === 'free') p.shiver = 0.25;
   if (cold) p.warm = Math.min(1, p.warm + dt * (p.shiver > 0 ? 0.17 : 0.022)); // in the sun it would get there by itself, but late
   if (laying && p.t > LAY) { p.laid += 1; p.used.add(f.key); p.state = 'free'; p.host = null; p.on('laid', f); letGo(p); return; }
@@ -153,6 +154,7 @@ function hang(p, dt, push, input) {
   if (p.state === 'sleep' && p.clip !== 'perch') { p.clip = 'perch'; p.mix = 0; }
   life.play(p, p.shiver > 0 ? 'shiver' : 'perch');
   life.advance(p, dt / life.length(p, p.clip));
+  if (p.grip > 0) return; // the stick is still down from the flight here
   if ((push < 0.35 && !(laying && input.took('second'))) || (p.state !== 'free' && !laying)) return;
   if (cold) { p.on('cold'); return; }
   if (laying && p.t < 0.6) return; // the stick is still down from the way here
@@ -242,7 +244,7 @@ function hover(p, dt, way, push, input) {
 // ---- the buttons ----
 function press(p, input) {
   const { life } = p;
-  if (p.air && input.took('extra') && p.stem) { Object.assign(p, { perch: p.stem, air: false, state: 'free' }); p.on('settle'); }
+  if (p.air && input.took('extra') && p.stem) { Object.assign(p, { perch: p.stem, air: false, state: 'free', grip: 1.5 }); p.on('settle'); }
   if (input.took('second')) {
     if (p.warm < 1) p.on('cold');
     else if (p.rest < 0.08 || p.rain > 0.6) p.on(p.rain > 0.6 ? 'wet' : 'spent');
@@ -351,7 +353,7 @@ function show(dt, p, { g, follow, ui, tell, sound }) {
   if (goal?.kind === 'eggs' && goal.phase !== goal.told) {
     goal.told = goal.phase;
     const [text, hint] = PHASES[goal.phase];
-    goal.text = text;
+    Object.assign(goal, { text, hint });
     ui.goal(goal);
     if (goal.phase) setTimeout(() => { if (g.story?.goal === goal && goal.told === goal.phase) ui.hint(hint, { long: 6000 }); }, goal.phase === 1 ? 4300 : 500);
   }
@@ -409,7 +411,7 @@ export default {
     const bedtime = story.goal?.kind === 'bed';
     let main = ['catch', 'Catch', { off: !p.hot }];
     if (cold) main = ['shiver', 'Shiver', { want: true }]; else if (p.mate) main = ['eggs', 'Lay eggs', { off: !p.host || p.state === 'lay', want: Boolean(p.host) && p.state !== 'lay' }]; else if (p.close) main = ['clasp', 'Clasp', { want: true }];
-    return { main, second: p.perch ? ['fly', 'Fly', { off: cold }] : ['dash', 'Dash', { off: p.rest < 0.08 }], extra: ['hang', 'Hold on', { hidden: !p.air || !p.stem || Boolean(p.mate), want: bedtime || p.rain > 0.5 }] };
+    return { main, second: p.perch ? ['fly', 'Fly', { off: cold }] : ['dash', 'Dash', { off: p.rest < 0.08, want: story.goal?.kind === 'eggs' && story.goal.phase === 0 && Boolean(p.rival) && gap(p.rival, p) < 1.6 }], extra: ['hang', 'Hold on', { hidden: !p.air || !p.stem || Boolean(p.mate), want: bedtime || p.rain > 0.5 }] };
   },
   heard,
   show,

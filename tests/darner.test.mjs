@@ -90,3 +90,24 @@ test('the pair stays joined, and the eggs go into three different plants in the 
   assert.ok(plants.every((f) => view.land.height(f.x, f.z) < 0), 'a plant on dry land');
   assert.ok(apart < 0.08, `${apart.toFixed(3)} m apart`);
 });
+
+test('a tap on Hold on works with the stick still down', () => {
+  const w = awake(3);
+  const { p } = w;
+  p.life.all.length = 0; p.life.stock = () => {};
+  p.air = true; p.perch = null;
+  for (let i = 0; i < 900 && !p.stem; i += 1) w.step(1 / 30, { x: 0.3, y: 1 });
+  assert.ok(p.stem, 'no stem on the way');
+  w.press('extra');
+  for (let i = 0; i < 20; i += 1) w.step(1 / 30, { x: 0.3, y: 1 });
+  assert.ok(p.perch, 'it let go at once');
+  for (let i = 0; i < 60; i += 1) w.step(1 / 30, { x: 0.3, y: 1 });
+  assert.ok(p.air, 'it can not leave');
+});
+
+test('Dash calls for a tap while the rival is close, and not when he is far', () => {
+  const { p } = awake(3);
+  Object.assign(p, { air: true, perch: null, rest: 1, rival: { x: p.x + 1, y: p.y, z: p.z } });
+  const want = () => Boolean(p.hero.buttons(p, { goal: { kind: 'eggs', phase: 0 } }).second[2].want);
+  assert.ok(want(), 'close'); p.rival.x += 9; assert.ok(!want(), 'far');
+});

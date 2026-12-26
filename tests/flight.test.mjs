@@ -20,3 +20,11 @@ test('a heron that steers at a tree top lands on it, from any side', async () =>
   }
   assert.deepEqual(lost, []);
 });
+
+test('Strike and Fly pressed together do not leave a heron stuck in the air', async () => {
+  const w = begin(await open('everglades'), 'great_blue_heron', { seed: 3 });
+  w.press('main');
+  w.press('second');
+  for (let i = 0; i < 90; i += 1) w.step(1 / 30);
+  assert.equal(w.p.state, 'free');
+});
