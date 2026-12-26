@@ -25,10 +25,11 @@ function pick(w, o) {
 export default (w) => {
   const { p, story, life } = w;
   if (w.held.second) w.hold('second', false); // it only taps
-  if (!w.careless && danger(p)) { if (!p.perch?.deep && !p.goal?.deep) w.press('second'); return STILL; }
+  if (w.careless && danger(p)) return STILL; // looks at nothing and stays where it is
+  if (danger(p)) { if (!p.perch?.deep && !p.goal?.deep) w.press('second'); return STILL; }
   const { kind } = story.goal;
   const acorn = () => p.known.filter(life.full).sort((a, b) => w.away(a) - w.away(b))[0];
-  if (kind === 'eat' || p.food < 0.3) { const q = acorn(); if (q) return pick(w, q); if (p.perch?.told) return go(w, p.nest); if (!p.perch && !p.air) w.press('second'); return STILL; }
+  if (kind === 'eat' || (p.food < 0.3 && !p.load)) { const q = acorn(); if (q) return pick(w, q); if (p.perch?.told) return go(w, p.nest); if (!p.perch && !p.air) w.press('second'); return STILL; }
   if (kind === 'feed') {
     if (p.load) { if (!p.perch?.nest) return go(w, p.nest.rim, 0.2); w.press('main'); return STILL; }
     let best = null;

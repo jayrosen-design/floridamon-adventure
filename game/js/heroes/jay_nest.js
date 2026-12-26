@@ -35,8 +35,8 @@ export function settle(p) {
   const oaks = life.tops(p.x, p.z, 60, (k) => k.id === 'myrtle_oak');
   const oak = oaks.find((q) => q.d > 9 && tall(q) > 1.9 && tall(q) < 3.4) ?? oaks.reduce((a, b) => (tall(a) > tall(b) ? a : b));
   const a = Math.atan2(p.x - oak.x, p.z - oak.z);
-  const at = { x: oak.x + Math.sin(a) * 0.35, y: oak.h + Math.min(1.3, tall(oak) * 0.58), z: oak.z + Math.cos(a) * 0.35 }; // on the side that is open to the sand
-  const nest = thing(life, `${JAY}_nest`, at, { h: oak.h, calm: 0, hidden: 0, watch: 0 });
+  const at = { x: oak.x + Math.sin(a) * 0.6, y: oak.h + Math.min(1.3, tall(oak) * 0.58), z: oak.z + Math.cos(a) * 0.6 }; // on the side that is open to the sand
+  const nest = thing(life, `${JAY}_nest`, at, { h: oak.h, calm: 0, hidden: 0, watch: 0, perch: { x: oak.x, z: oak.z } }); // taken: no other bird sits on this oak
   nest.young = [0, 1, 2].map((i) => { const b = a + (i - 1) * 1.5; return thing(life, `${JAY}_young`, { x: at.x + Math.sin(b) * 0.018, y: at.y + 0.022, z: at.z + Math.cos(b) * 0.018 }, { yaw: b, phase: i * 0.31, size: 0.92 + i * 0.05, lead: nest }, CHICK); });
   nest.rim = { x: at.x + Math.sin(a) * 0.085, y: at.y + 0.066, z: at.z + Math.cos(a) * 0.085, h: oak.h, nest: true, yaw: a + Math.PI };
   // the thickest group of oaks near the nest is where the family sleeps
@@ -109,7 +109,7 @@ export function send({ life, nest }, n) {
   if (n % 2 === 0) {
     const hawk = find(life, HAWK) ?? life.add(SPECIES[HAWK], nest.x + 90, nest.z);
     const a = rnd() * 6.28;
-    Object.assign(hawk, { x: nest.x + Math.sin(a) * 78, z: nest.z + Math.cos(a) * 78, y: nest.y + 13, yaw: a + Math.PI, air: true, tree: null, state: 'glide', brain: 40, prey: null, food: 0.9, alt: nest.y + 9, centre: { x: nest.x, z: nest.z }, wide: 5 });
+    Object.assign(hawk, { x: nest.x + Math.sin(a) * 78, z: nest.z + Math.cos(a) * 78, y: nest.y + 9, yaw: a + Math.PI, air: true, tree: null, state: 'glide', brain: 40, prey: null, food: 0.9, alt: nest.y + 6, centre: { x: nest.x, z: nest.z }, wide: 5 });
     return hawk;
   }
   const snake = find(life, SNAKE) ?? life.add(SPECIES[SNAKE], nest.x + 30, nest.z);

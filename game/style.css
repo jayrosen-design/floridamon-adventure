@@ -86,7 +86,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round
 .hud .second { background: conic-gradient(#9fd6b4 var(--ready, 0%), var(--paper) 0); }
 .main:active, .second:active, .pill:active { transform: scale(.94); }
 .pill { position: absolute; right: calc(var(--edge-r) + 4px); bottom: calc(var(--foot) + 114px); min-height: 48px; display: flex; align-items: center; gap: 7px; padding: 6px 17px 6px 12px; border-radius: 26px; background: var(--paper); box-shadow: 0 0 0 3px var(--ink); font: 700 1rem/1 var(--sign); }
-.pill svg { width: 26px; height: 26px; } .pill.want { background: var(--sun); animation: beat 1.4s infinite; }
+.pill svg { width: 26px; height: 26px; } .pill.want, .hud .second.want { background: var(--sun); animation: beat 1.4s infinite; }
 .find { position: absolute; left: var(--edge); bottom: var(--foot); display: flex; align-items: center; gap: 9px; padding: 5px 18px 5px 6px; border-radius: 36px; background: var(--paper); color: var(--ink); box-shadow: 0 0 0 3px var(--ink); max-width: min(330px, calc(100% - 226px)); opacity: 0; transform: translateY(14px); transition: opacity .25s, transform .25s; }
 .find.show { opacity: 1; transform: none; }
 .find img { width: 54px; height: 54px; object-fit: contain; flex: none; } .find b { display: block; font: 700 1.06rem/1.05 var(--sign); } .find span { font-size: .875rem; line-height: 1.2; display: block; }
