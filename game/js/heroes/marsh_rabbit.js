@@ -1,6 +1,6 @@
 // The marsh rabbit listens, freezes in cover and bolts for the water, where only its nose and eyes show. By night it builds a nest of grass and fur.
 // p.cover: how well plants hide it, 0 to 1. p.sunk: how deep it hangs in the water, 0 to 1. p.heard: the hunter that its ears or its nose have found. p.foe: the one that is after it.
-// p.nest: where its young lie, and how far it is built. p.load: grass in its mouth.
+// p.nest: where its young lie, and how far it is built. p.load: grass in its mouth. p.wanted: it has to shake off a hunter, so they come at once.
 import { U } from '../light.js';
 import { SPECIES } from '../species.js';
 import { around, clamp, damp, lerp, smooth, turnTo } from '../util.js';
@@ -13,6 +13,7 @@ const DEEP = -0.28; // enough water to vanish in
 const SINK = 0.055; // m that it lets itself down in the water
 const HIDDEN = 0.24; // from here on a hunter loses it, see chase() in life.js
 const LOADS = 3; // mouthfuls of grass in a nest
+const NEAR = 4; // m from the nest that are too near to sleep
 const SNAKE = /cottonmouth|rattlesnake|python/;
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const awake = ({ day }, hour) => !day || (day[0] < day[1] ? hour >= day[0] && hour <= day[1] : hour >= day[0] || hour <= day[1]);
@@ -41,7 +42,9 @@ function seek({ land }, { x, z }, near, far, fits) {
   return null;
 }
 const water = (p, far = 60) => seek(p.life, p, 0.5, far, ({ x, z, h }) => h < DEEP && h > -1.6 && !p.land.clearOf({ x, z }, 0.3));
-const thicket = (life, from, near, far) => seek(life, from, near, far, ({ x, z, h }) => h > 0.09 && h < 1.4 && life.land.coverAt(x, z, 0) > 0.45 && cover(life, x, z) > 0.6 && !life.land.clearOf({ x, z }, 0.3));
+/** She never sleeps beside her young: her smell would lead a hunter to them. */
+const apart = ({ nest, x, z }) => !nest || flat(nest, { x, z }) > NEAR;
+const thicket = (life, from, near, far, fits = () => true) => seek(life, from, near, far, ({ x, z, h }) => fits({ x, z }) && h > 0.09 && h < 1.4 && life.land.coverAt(x, z, 0) > 0.45 && cover(life, x, z) > 0.6 && !life.land.clearOf({ x, z }, 0.3));
 
 // ---- the nest ----
 const STILL = { think: () => true, step(life, c, dt) { life.play(c, 'flat'); life.advance(c, dt / 2); } };
@@ -80,8 +83,8 @@ function listen(p) {
   p.heard = near;
   // the one that is after it now
   const foe = hunters.find((c) => c.prey === p) ?? null;
-  if (p.foe && !foe && p.hearts >= p.foeHearts) p.on('slip', p.foe);
-  if (foe && !p.foe) p.foeHearts = p.hearts;
+  if (p.foe && !foe && p.hearts >= p.foeHearts && life.time - p.foeSince > 0.9) { p.slips += 1; p.on('slip', p.foe); }
+  if (foe && !p.foe) Object.assign(p, { foeHearts: p.hearts, foeSince: life.time });
   p.foe = foe;
 }
 
@@ -92,18 +95,18 @@ function lose({ life, seen, foe }) {
 }
 
 /** It is the one that everybody eats, so sooner or later somebody comes by. Who comes was far off before, and walks through without knowing where the rabbit is. */
-function prowl(p, dt) {
+function prowl(p, dt, keen) {
   const { life } = p;
   const { rnd } = life;
   p.calm = (p.calm ?? 16) - dt;
   if (p.calm > 0 || p.grace > 0 || p.foe || p.state === 'sleep') return;
-  p.calm = rnd.range(17, 28);
+  p.calm = keen ? 9 : rnd.range(17, 28);
   const fits = (c) => (h) => h >= c.s.zone[0] && h <= c.s.zone[1];
   const list = life.all.filter((c) => c.s.eats.has(p.id) && c.s.kind !== 'soar' && !c.air && !c.keep && ['idle', 'go'].includes(c.state) && awake(c.s, life.hour) && life.canReach(c, p));
   if (!list.length) return;
   const c = rnd.pick(list);
   if (!c.spot && flat(c, p) > 34) { const at = life.land.find(rnd, p.x, p.z, 24, 32, fits(c), 40); if (at) Object.assign(c, at, { y: at.h }); }
-  const goal = life.land.find(rnd, p.x, p.z, 1.5, c.s.sight * 0.35, fits(c), 40);
+  const goal = life.land.find(rnd, p.x, p.z, keen ? 0.3 : 1.5, keen ? 2 : c.s.sight * 0.35, fits(c), 40);
   if (goal) Object.assign(c, { goal, food: 0.3, lead: null, state: 'go', t: 30, hurry: 1 });
 }
 
@@ -276,14 +279,21 @@ const goals = {
     /** A nose finds the other one in the dark; no call is needed. */
     step({ player: p, mate: other, hero }) { if (other && !other.follow && flat(other, p) < 2.6) { Object.assign(other, { follow: p, gap: hero.mate.gap }); p.on('met', other); } },
   },
-  slip: { step() {} },
-  bed: { mark({ player: p, life }) { if (p.cover > 0.55 && !p.swims) return null; const at = keep(p, 'form', () => thicket(life, p, 0.5, 70)); return at && above(at, 0.3); } },
+  slip: {
+    /** Now the hunters come one after the other, straight to the rabbit. */
+    step(story) {
+      const { player: p, goal } = story;
+      if (goal.from === undefined) { goal.from = p.slips; p.wanted = true; p.calm = Math.min(p.calm ?? 4, 4); }
+      if (p.slips > goal.from) { p.wanted = false; story.done(); }
+    },
+  },
+  bed: { mark({ player: p, life }) { if (p.cover > 0.55 && !p.swims && apart(p)) return null; const at = keep(p, 'form', () => thicket(life, p, 0.5, 70, (q) => !p.nest || flat(q, p.nest) > NEAR)); return at && above(at, 0.3); } },
 };
 
 const plan = (n) => {
   const food = eat(n * 3, `Nibble ${n * 3} tender plants`, 'Fresh leaves shine at the edge of the tall grass. Eat, stop, listen, then eat again.');
   const young = { kind: 'young', need: 1, text: 'Nurse your young', hint: 'They lie hidden in the nest. Go there when nobody is near, and stand still over them.', nice: 'Fed and covered again' };
-  const form = bed('Sleep in your form', 'Before the sun is up, lie still in thick plants on dry ground. The hollow you press there is called a form.');
+  const form = bed('Sleep in your form', 'Before the sun is up, lie still in thick plants on dry ground, away from the nest. The hollow you press there is called a form.');
   if (n === 3) {
     return [food,
       { kind: 'sink', need: 4, text: 'Vanish in the water', hint: 'Swim out and let go. Only your nose and eyes stay above the water.', nice: 'Only nose and eyes' },
@@ -298,7 +308,7 @@ function needs(p, dt) {
   if (p.peek <= 0) { p.peek = 0.2; p.cover = p.state === 'sleep' ? 1 : cover(p.life, p.x, p.z); listen(p); }
   hide(p, dt);
   lose(p);
-  prowl(p, dt);
+  prowl(p, dt, p.wanted);
   stoop(p, dt);
   if (p.run > 0) p.rest = Math.max(0, p.rest - dt * 0.03); else if (p.v < 0.1) p.rest = Math.min(1, p.rest + dt * 0.02);
   p.hero.push = p.still > 1 ? 0.24 : 0.17; // lying still it presses a hollow
@@ -321,7 +331,7 @@ function heard(what, data, p, game) {
   else if (what === 'wade') { ring(p.x, p.z, 0.12, -0.03); sound.splash(0.1); } else if (what === 'swim') tell('swims', 'You are a strong swimmer. Let go of the stick, and only your nose and eyes stay above the water.', { long: 6000 });
   else if (what === 'sink') { ring(p.x, p.z, 0.14, 0.02); sound.burst({ type: 'lowpass', from: 500, to: 160, long: 0.4, loud: 0.18, attack: 0.08 }); } else if (what === 'slip') {
     sound.chime(1);
-    if (story?.goal?.kind === 'slip') story.did('slip'); else ui.cheer('It has lost you');
+    if (story?.goal?.kind !== 'slip') ui.cheer('It has lost you');
   } else if (what === 'gather') { rustle(0.1); rustle(0.45); } else if (what === 'lay') { rustle(0.1, 0.14); rustle(0.5, 0.12); } else if (what === 'fur') [0.5, 1, 1.5].forEach((wait) => rustle(wait, 0.08));
   else if (what === 'born') { effects.signs('heart', p.nest.x, p.nest.h + 0.2, p.nest.z, 0.05, 4); ui.hint('Three young, born with soft fur and closed eyes. You cover them and leave, so that no hunter follows you here.', { long: 8000 }); } else if (what === 'hush') ui.hint('Not now. Somebody is near, and must not find the nest. Lie still.', { bad: true });
   else if (what === 'met') { effects.signs('heart', data.x, data.y + 0.25, data.z, 0.05, 2); ui.hint('Nose to nose. Stay close together for a moment.'); } else return false;
@@ -373,7 +383,7 @@ export default {
   begin: 18.2, bed: [4.4, 17], mate: { far: [9, 18], gap: 0.5, size: 0.96 },
   plan, goals, press, steer, needs, heard, show,
   sense: (p) => p.graze(p),
-  rests: ({ player: p }) => p.still > 1 && p.cover > 0.5 && !p.swims,
+  rests: ({ player: p }) => p.still > 1 && p.cover > 0.5 && !p.swims && apart(p),
   icons: {
     bolt: '<path d="M4 16c2.500-5 6-6.500 10-5.500l2-5M14 10.500l4.500-3.500M18.500 7c1.500 1 2 2.500 1.500 4-2 1.500-4 1.500-5 4l1.500 3M4 16l-1.500 2.500M7 14.500l-1 4"/>',
     grass: '<path d="M12 21c0-6-1-11-4-15M12 21c0-7 1-12 4.500-16M12 21c-1-4-3-7-7-9M12 21c1-4 3-6.500 7-8.500"/>',
@@ -381,7 +391,7 @@ export default {
   },
   born(p) {
     p.hero = { ...p.hero }; // its own, because it presses the grass more when it lies down
-    Object.assign(p, { cover: 0, sunk: 0, marks: {}, graze: browse({ good: fresh, plant: (x, z, h) => TENDER[p.life.place.id][h < 0.03 ? 0 : 1], feed: 0.08, again: 120 }) });
+    Object.assign(p, { cover: 0, sunk: 0, slips: 0, marks: {}, graze: browse({ good: fresh, plant: (x, z, h) => TENDER[p.life.place.id][h < 0.03 ? 0 : 1], feed: 0.08, again: 120 }) });
     p.call = () => work(p); // it has no voice: the button builds the nest
     neighbours(p);
   },

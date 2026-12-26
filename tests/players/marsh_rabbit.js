@@ -27,6 +27,7 @@ export default (w) => {
   const { p, story } = w;
   const { kind } = story.goal;
   if (p.foe && !w.careless) return escape(w);
+  if (w.people.shots && !w.careless && (p.swims ? p.h < -0.2 : p.cover > 0.6)) return STILL;
   if (w.careless || kind === 'eat' || kind === 'slip' || p.food < 0.3) return graze(w);
   if (kind === 'mate') return story.mate.follow ? STILL : w.to(story.mate.x, story.mate.z);
   if (story.bed || (kind === 'nest' && p.nest?.open && story.mark() === null)) w.press('extra');
