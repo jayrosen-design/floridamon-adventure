@@ -185,6 +185,8 @@ const DEATH = {
   hunger: () => ['You ran out of food', 'Every movement costs energy. Where prey is hard to find, animals starve.'],
   boat: () => ['A motor boat hit you', 'Boats hurt dolphins, manatees and sea turtles every year. Slow boats give them time to dive.'],
   people: () => ['You were too close', 'Poaching is against the law, and it still happens.'],
+  fire: () => ['The flames caught you', 'Most animals escape from a small planned fire. They walk aside, dig in or fly up, and find fresh food there soon after.'],
+  road: () => ['A car hit you', 'Roads cut through the land of many animals. Slow drivers, fences and tunnels under the road save lives.'],
 };
 
 /** What the files in heroes/ may use to be heard and seen. */
@@ -218,7 +220,7 @@ function heard(what, data) {
     sound.hurt();
     follow.shake = 1.4;
     buzz(120);
-    if (p.alive) ui.hint(data.why === 'eaten' ? `The ${inText(guide[data.by.s.id].name)} grabbed you. ${hero.flight}` : { hunger: 'You are starving. Find food!', air: 'You need air! Swim up.', boat: 'A boat hit you! Dive when you hear a motor.' }[data.why] ?? 'That was close. Hide!', { bad: true }); // eslint-disable-line no-nested-ternary
+    if (p.alive) ui.hint(data.why === 'eaten' ? `The ${inText(guide[data.by.s.id].name)} grabbed you. ${hero.flight}` : { hunger: 'You are starving. Find food!', air: 'You need air! Swim up.', boat: 'A boat hit you! Dive when you hear a motor.', fire: 'The flames burned you! Go to black ground or water.', road: 'A car hit you! Get off the road.' }[data.why] ?? 'That was close. Hide!', { bad: true }); // eslint-disable-line no-nested-ternary
   } else if (what === 'die') { g.dying = 1.7; } else if (what === 'heal') { effects.signs('heart', p.x, p.y + hero.look, p.z, wide * 0.2, 2); sound.chime(2); } else if (what === 'deep') tell('deep', 'Too deep to wade. Fly across, or stay near the edge.');
 }
 
@@ -226,19 +228,23 @@ function heard(what, data) {
 function human(what, data) {
   if (g.mode !== 'play') return;
   const { player } = g;
-  const sign = what === 'litter' ? data.kind : what;
-  if (SIGNS[sign] && !(what === 'ram' && player.grace > 0)) note('people', sign);
-  if (what === 'people') ui.hint(player.hero.flits ? 'Shots far off. The birds take flight.' : 'Shots far off. Hide or get away!', { bad: true, long: 6000 });
+  const sign = { litter: data?.kind, harm: `${data}Hit` }[what] ?? what;
+  if (SIGNS[sign] && !(['ram', 'harm'].includes(what) && player.grace > 0) && !(data?.say && g.diary?.people[sign])) note('people', sign); // what is only seen counts once a day
+  if (data?.say) { // word from one of the events of the place
+    if (data.bad) ui.hint(data.say, data); else if (!once.has(data.say)) { tell(data.say, data.say, data); if (data.good) sound.chime(2); }
+  } else if (what === 'hear') sound.burst({ ...data, loud: data.loud * (1 - clamp(Math.hypot(data.x - player.x, data.z - player.z) / data.reach)) ** 1.5, pan: near(data).pan });
+  else if (what === 'harm') { if (player.grace <= 0) player.lose(data); } else if (what === 'bubbles') for (let i = 0; i < 6; i += 1) effects.add('drop', data.x + Math.random() * 0.2, data.y + i * 0.07, data.z + Math.random() * 0.2, { size: 0.03 + Math.random() * 0.03, vy: 0.9, fall: 0, life: 2.4 });
+  else if (what === 'people') ui.hint(player.hero.flits ? 'Shots far off. The birds take flight.' : 'Shots far off. Hide or get away!', { bad: true, long: 6000 });
   else if (what === 'boat') ui.hint('A motor boat! Keep swimming: under water you are safer.', { bad: true, long: 5000 });
   else if (what === 'motor') sound.burst({ type: 'lowpass', from: 210, to: 170, q: 1.4, long: 0.34, loud: 0.55 * (1 - clamp(data / 75)) ** 1.5, attack: 0.06 });
-  else if (what === 'wake') { ring(data.x, data.z, 1.1, -0.06); effects.splash(data.x, 0, data.z, 0.8, 4); }
+  else if (what === 'wake' && data.soft) ring(data.x, data.z, 0.7, -0.02); else if (what === 'wake') { ring(data.x, data.z, 1.1, -0.06); effects.splash(data.x, 0, data.z, 0.8, 4); }
   else if (what === 'ram') { if (player.grace <= 0) player.lose('boat'); }
   else if (what === 'shot') { sound.shot(clamp(Math.hypot(data.x - player.x, data.z - player.z) / 200, 0.1, 0.8)); buzz(40); } else if (what === 'near') { if (player.grace <= 0 && !player.hero.flits) player.lose('people'); } else if (what === 'safe') ui.hint('It is quiet again. Poaching is illegal in every Florida park.');
   else if (what === 'launch') { ui.hint('A rocket launch from Cape Canaveral, eight kilometres away.', { long: 6500 }); } else if (what === 'rumble') { sound.rumble(); follow.shake = 0.7; } else if (what === 'litter') {
     player.sick = data.kind === 'line' ? 7 : 5;
     sound.burst({ type: 'highpass', from: 2400, to: 1200, long: 0.25, loud: 0.3 });
     buzz(60);
-    ui.hint({ line: `Tangled in old fishing line! It slows you down for a while. Thousands of ${player.hero.sea ? 'sea animals' : 'birds'} die this way.`, bag: 'A plastic bag. It is not food, but turtles and birds swallow bags every day.', bottle: 'A plastic bottle. It stays in the swamp for hundreds of years.', can: 'A drink can. Small animals crawl in and cannot get out.' }[data.kind], { bad: true, long: 6500 });
+    ui.hint({ line: `Tangled in old fishing line! It slows you down for a while. Thousands of ${player.hero.sea ? 'sea animals' : 'birds'} die this way.`, bag: 'A plastic bag. It is not food, but turtles and birds swallow bags every day.', bottle: 'A plastic bottle. It breaks into crumbs, but it does not rot away for hundreds of years.', balloon: 'A balloon. Sea turtles take it for a jellyfish and swallow it. In Florida it is now against the law to let balloons fly away.', can: 'A drink can. Small animals crawl in and cannot get out.' }[data.kind], { bad: true, long: 6500 });
   }
 }
 
@@ -518,7 +524,8 @@ function live(dt, stick, night) {
     }
   }
   const hunter = p.alive && p.grace <= 0 ? life.all.find((c) => c.prey === p && c.state === 'hunt') : null;
-  ui.mark('danger', hunter ? onScreen(hunter, 0.5) : null);
+  const threat = hunter ?? (p.alive ? people.threat : null);
+  ui.mark('danger', threat ? onScreen(threat, 0.5) : null);
   if (hunter) tell(`hunt${hunter.s.id}`, `The ${inText(guide[hunter.s.id].name)} has seen you. ${p.hero.flight}`, { bad: true });
   if (p.alive) p.hero.show?.(dt, p, game);
   if (p.breath < 0.25 && p.alive) tell(`air${g.day}`, 'You need air. Leap, or let go to float up.', { bad: true });
@@ -530,7 +537,7 @@ function live(dt, stick, night) {
   const dark = g.hour < rise || g.hour > fall;
   const share = dark ? ((g.hour - fall + 24) % 24) / (24 - fall + rise) : (g.hour - rise) / (fall - rise);
   ui.clock(g.hour, g.weather.name, share, dark);
-  if (stick && night > 0.9) tell('night', `It is night. ${g.place.night ?? 'Moonlight, fireflies and frogs'}: many animals hunt now.`);
+  if (stick && night > 0.9 && !threat) tell('night', `It is night. ${g.place.night ?? 'Moonlight, fireflies and frogs'}: many animals hunt now.`);
 }
 
 function frame(now) {

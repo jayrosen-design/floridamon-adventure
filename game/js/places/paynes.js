@@ -14,6 +14,7 @@ export default {
   boardwalk: true, // its paths stand on posts everywhere
   north: 0,
   city: [-0.25, -0.97], // towards Gainesville
+  events: ['fire'], // the park burns the prairie in turns, as lightning once did
   water: { deep: [0.034, 0.046, 0.026], absorb: [0.66, 0.50, 0.78], clear: 2, waves: 0, scum: 0.8 },
   ground: { dry: [0.74, 0.70, 0.56], sand: 0.45, moss: [0.36, 0.42, 0.17] },
   grass: { tall: 0.98, short: 0.40, low: [0.070, 0.080, 0.025], high: [0.300, 0.270, 0.110], turf: [0.120, 0.150, 0.050] },
