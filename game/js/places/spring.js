@@ -38,7 +38,7 @@ export default {
   plants: [
     ...['bald_cypress', 'live_oak', 'red_maple', 'southern_magnolia', 'slash_pine', 'cabbage_palm'].map((id) => ({ id })),
     { id: 'saw_palmetto', gap: 3.4, size: [0.7, 1.1], at: (x, z, h, n, veg) => (h > 0.12 && veg > 3 ? (h > 1 && z > -20 ? 0.05 + 0.4 * smooth(-0.1, 0.35, n(x * 0.03 + 9, z * 0.03, 2)) : 0.08) : 0) },
-    { id: 'tape_grass', gap: 0.8, size: [1.0, 1.75], flow, at: (x, z, h, n, veg, mat) => (h < -0.4 && h > -4.6 && veg < 4 ? 0.9 * Math.max(mat, smooth(-0.32, 0.06, n(x * 0.05 + 3, z * 0.05 - 40, 3))) : 0) },
+    { id: 'tape_grass', gap: 0.8, size: [1.0, 1.75], flow, at: (x, z, h, n, veg, mat) => (h < -0.4 && h > -4.6 && veg < 4 ? (0.3 + 0.6 * smooth(-0.9, -1.9, h)) * Math.max(mat, smooth(-0.32, 0.06, n(x * 0.05 + 3, z * 0.05 - 40, 3))) : 0) },
     { id: 'pickerelweed', gap: 1.4, size: [0.8, 1.2], at: (x, z, h, n, veg) => (h > -0.5 && h < -0.03 && veg < 3 ? 0.06 + smooth(-0.1, 0.3, n(x * 0.05 - 14, z * 0.05, 2)) * 0.6 : 0) },
     { id: 'southern_cattail', gap: 1.8, size: [0.75, 1.1], at: (x, z, h, n, veg) => (h > -0.4 && h < 0.1 && veg < 3 ? smooth(0.15, 0.45, n(x * 0.045 + 31, z * 0.045, 2)) * 0.5 : 0) },
     { id: 'white_water_lily', gap: 1.25, size: [0.6, 1.0], float: true, at: (x, z, h, n, veg, mat) => (h < -0.35 && h > -1.7 ? 0.7 * mat * smooth(0.05, 0.4, n(x * 0.045 - 50, z * 0.045 + 8, 2)) + 0.4 * smooth(0.25, 0.5, n(x * 0.03 + 5, z * 0.03 + 8, 2)) : 0) },
@@ -47,7 +47,7 @@ export default {
     { id: 'cypress_log', gap: 4, size: [0.85, 1.35], float: true, stiff: true, at: (x, z, h) => (h < -0.35 && h > -1.7 ? 0.06 : 0) },
   ],
   /** How many of each live round the player. */
-  fauna: { bluegill: 16, redear_sunfish: 9, eastern_mosquitofish: 14, striped_mullet: 6, florida_bass: 5, florida_gar: 4, florida_manatee: 1, peninsula_cooter: 7, florida_red_bellied_cooter: 3, loggerhead_musk_turtle: 4, florida_softshell_turtle: 2, everglades_crayfish: 6, florida_apple_snail: 5, blue_dasher: 9, common_green_darner: 3, palamedes_swallowtail: 4, big_dipper_firefly: 14, pig_frog: 5, green_anole: 4, american_alligator: 3, florida_cottonmouth: 1, great_blue_heron: 2, great_egret: 3, white_ibis: 4, limpkin: 2, anhinga: 2, double_crested_cormorant: 3, wood_duck: 4, eastern_kingbird: 2, swallow_tailed_kite: 2, osprey: 1, white_tailed_deer: 3, raccoon: 2, marsh_rabbit: 3, north_american_river_otter: 2 },
+  fauna: { bluegill: 14, redear_sunfish: 8, eastern_mosquitofish: 14, striped_mullet: 11, florida_bass: 6, florida_gar: 4, florida_manatee: 1, peninsula_cooter: 7, florida_red_bellied_cooter: 3, loggerhead_musk_turtle: 4, florida_softshell_turtle: 2, everglades_crayfish: 6, florida_apple_snail: 5, blue_dasher: 9, common_green_darner: 3, palamedes_swallowtail: 4, big_dipper_firefly: 14, pig_frog: 5, green_anole: 4, american_alligator: 3, florida_cottonmouth: 1, great_blue_heron: 2, great_egret: 3, white_ibis: 4, limpkin: 2, anhinga: 2, double_crested_cormorant: 3, wood_duck: 4, eastern_kingbird: 2, swallow_tailed_kite: 2, osprey: 1, white_tailed_deer: 3, raccoon: 2, marsh_rabbit: 3, north_american_river_otter: 2 },
   /** Who is heard by day and by night, near or far. */
   chorus: { day: ['red_shouldered_hawk', 'limpkin', 'wood_duck', 'carolina_wren', 'northern_cardinal', 'osprey'], night: ['barred_owl', 'limpkin', 'american_green_treefrog', 'southern_cricket_frog', 'pig_frog'] },
   /** What the place teaches at the end of a day: title, text, animal in the guide whose source is shown. */
