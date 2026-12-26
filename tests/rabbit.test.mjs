@@ -129,3 +129,14 @@ test('what it eats grows in each of its places', async () => {
     eaten.forEach((plant) => assert.ok(place.plants.some((k) => k.id === plant), `${plant} does not grow in ${id}`));
   }
 });
+
+test('whoever finds no leaves is shown the nearest ones, and not before', () => {
+  const w = rabbit((h) => h > 0 && h < 0.3, { seed: 5 });
+  const { p, story } = w;
+  p.life.hour = 20;
+  wait(w, 1);
+  assert.ok(p.around.length, 'no leaves near');
+  assert.equal(story.mark(), null);
+  for (let i = 0; i < 16 * 30; i += 1) w.step(1 / 30);
+  assert.ok(story.mark(), 'still no help');
+});

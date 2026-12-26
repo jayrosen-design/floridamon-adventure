@@ -20,7 +20,7 @@ export default class Story {
     const { goal, player, life, hero } = this;
     if (!goal) return;
     goal.have = 0;
-    Object.assign(this, { mate: null, spot: null, near: 0, idle: 0, say: 25, sign: 0, good: false, from: life.hour, own: goal.hint });
+    Object.assign(this, { mate: null, spot: null, near: 0, idle: 0, say: 25, sign: 0, good: false, go: false, from: life.hour, own: goal.hint });
     if (goal.kind === 'mate') {
       const s = player.s;
       const { far, size } = hero.mate;
@@ -86,7 +86,7 @@ export default class Story {
     this.idle += dt;
     if (goal.have > this.sign || this.good) Object.assign(this, { idle: 0, say: 25 });
     this.sign = goal.kind === 'bed' ? 1 : goal.have;
-    if (this.idle > this.say) { this.say += 25; this.on('goal', goal); }
+    if (this.idle > this.say) { this.say += 25; this.go = goal.kind === 'bed' && Boolean(this.mark()); this.on('goal', goal); }
     if (mate) {
       if (mate.answer > 0) { mate.answer -= dt; if (mate.answer <= 0) this.on('answer', mate); }
       let d = Math.hypot(mate.x - player.x, mate.z - player.z);
@@ -103,7 +103,7 @@ export default class Story {
     const now = within(hero.bed, hour);
     goal.have = now ? 1 : ((hour - this.from + 24) % 24) / ((late - this.from + 24) % 24);
     this.good = this.cozy;
-    goal.hint = this.good && !now ? `A good place. Stay here until ${late > 12 ? 'it gets dark' : 'the sun comes up'}.` : this.own;
+    goal.hint = this.good && !now ? `A good place. Stay here until ${late > 12 ? 'it gets dark' : 'the sun comes up'}.` : `${this.own}${this.go ? ' Go to the mark and stay there.' : ''}`;
     if (this.good && !good && !now) this.on('goal', goal);
   }
 
@@ -156,6 +156,7 @@ export default class Story {
       return life.all.find((c) => c.echo > 0 && c.first) ?? (hungry || this.idle > 15 ? this.prey() : null); // its own eyes and ears first
     }
     if (goal?.kind === 'slide' || (goal?.kind === 'bask' && player.h < -0.12 && !hero.flits)) return this.bank();
+    if (goal?.kind === 'bed' && !hero.home && !hero.sea) return this.covered || player.h > -0.9 ? null : this.bank();
     if (!hero.home || !['high', 'cover', 'bed'].includes(goal?.kind)) return null;
     const tree = hero.home === 'tree';
     if (tree || hero.flits ? player.perch : this.covered) { this.spot = null; return null; }

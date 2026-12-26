@@ -258,7 +258,13 @@ function needs(p, dt) {
 // ---- the night's work ----
 const goals = {
   deer: {
-    step(story) { if (story.player.kill) { story.goal.have = 1; story.done(); } },
+    step(story) {
+      const { player: p, life } = story;
+      const ran = life.all.some((c) => c.s.id === 'white_tailed_deer' && c.state === 'flee' && flat(c, p) < 28);
+      if (ran && !p.ran && !p.kill) p.on('spooked');
+      p.ran = ran;
+      if (p.kill) { story.goal.have = 1; story.done(); }
+    },
     /** Ears and nose tell where the deer are, until they can be seen. */
     mark({ player: p, life }) {
       const near = life.all.filter((c) => c.alive && !c.keep && c.s.id === 'white_tailed_deer').sort((a, b) => flat(a, p) - flat(b, p))[0];
@@ -318,7 +324,7 @@ function heard(what, data, p, game) {
   const [x, z] = [p.x + Math.sin(p.yaw) * 0.7, p.z + Math.cos(p.yaw) * 0.7];
   const rustle = (wait, loud) => sound.burst({ type: 'highpass', from: 2600, to: 1500, long: 0.24, loud, wait, attack: 0.03 });
   if (what === 'kittens') meet(KITTEN.id); // they are its own, not a find
-  else if (what === 'attack') sound.burst({ from: 700, to: 240, long: 0.14, loud: 0.3 });
+  else if (what === 'attack') sound.burst({ from: 700, to: 240, long: 0.14, loud: 0.3 }); else if (what === 'spooked') ui.hint(p.low ? 'It ran. Stop moving as soon as it looks up.' : 'It ran. Hold Crouch from farther away, and creep.', { long: 4500 });
   else if (what === 'leap') { sound.burst({ type: 'lowpass', from: 500, to: 160, long: 0.3, loud: 0.45 }); crumbs(effects, p.x, p.h, p.z, 8); } else if (what === 'stare') {
     sound.tone(140, 90, 0.12, 0.12);
     tell('stare', `The ${data.s.id === 'white_tailed_deer' ? 'deer' : 'animal'} looks up. Freeze until it looks away!`, { long: 4200 });
@@ -374,7 +380,7 @@ export default {
     const near = p.kill && flat(p.kill, p) < 2;
     const done = near && p.kill.meals >= FULL;
     const main = !near || (done && p.kill.rakes >= FULL) ? ['bite', 'Pounce'] : done ? ['leaf', 'Cover', { want: true }] : ['bite', 'Eat', { want: true }]; // eslint-disable-line no-nested-ternary
-    return { main, second: p.low && p.target ? ['leap', 'Leap', { want: p.target.glow === 1 }] : ['creep', 'Crouch', { want: story.goal?.kind === 'deer' && !p.low && p.life.all.some((c) => c.s.id === 'white_tailed_deer' && c.alive && !c.keep && flat(c, p) < 20) }], extra: ['call', 'Call', { want: story.goal?.kind === 'family' && !p.led && flat(p, p.den) < 12 }], ready: 0 };
+    return { main, second: p.low && p.target ? ['leap', 'Leap', { want: p.target.glow === 1 }] : ['creep', 'Crouch', { want: story.goal?.kind === 'deer' && !p.low && p.life.all.some((c) => c.s.id === 'white_tailed_deer' && c.alive && !c.keep && flat(c, p) < 27) }], extra: ['call', 'Call', { want: story.goal?.kind === 'family' && !p.led && flat(p, p.den) < 12 }], ready: 0 };
   },
   rests: ({ player: p }) => p.still > 1 && p.cover > 0.5,
   ends: {

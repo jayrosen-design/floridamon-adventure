@@ -188,6 +188,7 @@ test('whoever gets no further is told again what to do, and shown where', () => 
   wait(story, 16);
   assert.equal(story.mark().x, 7);
   story.at = 3; story.begin();
+  player.h = 0.1;
   assert.equal(story.mark(), null);
   player.food = 0.1;
   assert.equal(story.mark().x, 7);
@@ -211,6 +212,16 @@ test('a good place to sleep is recognized before the time has come, and the wait
   wait(story, 1);
   assert.equal(story.pace(12, 6, 19), slow);
   assert.doesNotMatch(story.goal.hint, /good place/i);
+});
+
+test('from deep water the way to bed leads an alligator to the bank, and the words say to go there now', () => {
+  const { life, player, story } = day('american_alligator');
+  story.at = 3; story.begin();
+  Object.assign(player, { h: -2, still: 5 });
+  life.land.height = (x) => (x > 5 ? 0.3 : -2);
+  assert.ok(story.mark().x > 5);
+  wait(story, 26);
+  assert.match(story.goal.hint, /go to the mark/i);
 });
 
 test('after the answer the mate stays marked until the two have met', () => {

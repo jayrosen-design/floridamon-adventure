@@ -247,7 +247,7 @@ function steer(p, dt, way, push, input) {
   const top = p.perch && !p.perch.nest ? p.perch : p.tree;
   p.branch = p.task === 'stick' && !p.stick && !p.fish && top && Math.hypot(top.x - p.x, top.y - p.y, top.z - p.z) < 6 ? top : null;
   // with no fish below, the main button brings it down: on the nest if that is near, else on the tree top beneath it
-  p.seat = p.air && p.state === 'free' && !p.target && !p.stick && (!p.fish || p.task === 'eat') && !p.thief ? [p.rim, p.tree].find((s) => s && near(s, p) < 20) ?? null : null;
+  p.seat = p.air && p.state === 'free' && !p.target && !p.stick && (!p.fish || p.task === 'eat') && !p.thief ? [p.task === 'stick' ? null : p.rim, p.tree].find((s) => s && near(s, p) < 20) ?? null : null;
 }
 
 function main(p) {

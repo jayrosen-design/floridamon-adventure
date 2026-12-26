@@ -162,3 +162,19 @@ test('a flashlight turns it back to the sea, unless it lies still while the ligh
   s.run(18);
   assert.ok(!s.p.shy, 'the light has passed');
 });
+
+test('at bedtime no button calls for scrubbing, and on the beach the words say what to do there', () => {
+  const w = alone(reef);
+  const [s] = w.p.shelves;
+  w.story.at = w.story.plan.findIndex((g) => g.kind === 'bed'); w.story.begin();
+  w.hour = 21;
+  w.put(s.x, s.z, 0.2);
+  w.run(3);
+  assert.ok(!w.p.hero.buttons(w.p, w.story).main[2]?.want);
+  const n = ashore(70); // still damp from the tide
+  n.story.at = n.story.plan.findIndex((g) => g.kind === 'nest'); n.story.begin();
+  n.run(1);
+  assert.match(n.story.goal.hint, /crawl up/i);
+  n.run(17);
+  assert.ok(n.p.nest || against(n.p) === null || n.story.mark(), 'nobody shows a good place');
+});

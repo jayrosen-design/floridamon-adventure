@@ -133,3 +133,14 @@ test('an eagle takes the fish of a bird that flies straight on, and a sharp turn
   const sharp = await flee(true);
   assert.ok(sharp.gaveup && !sharp.robbed, JSON.stringify(sharp));
 });
+
+test('while it looks for a stick, the button brings it down on a tree and not into the nest', async () => {
+  const w = begin(await open('canaveral'), 'osprey', { seed: 2 });
+  const { p, story } = w;
+  story.at = story.plan.findIndex((g) => g.kind === 'stick'); story.begin();
+  Object.assign(p, { perch: null, air: true, x: p.rim.x + 4, z: p.rim.z + 4, y: p.rim.y + 3, v: 6 });
+  w.step(1 / 30);
+  let nest = 0;
+  for (let i = 0; i < 60; i += 1) { w.step(1 / 30, { x: 0.4, y: 0.4 }); if (p.seat?.nest) nest += 1; }
+  assert.equal(nest, 0);
+});

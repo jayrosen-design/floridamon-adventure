@@ -310,7 +310,7 @@ const close = ({ nest }, foe) => far(foe, nest) < (foe.s.id === 'red_tailed_hawk
 const over = (q, up) => q && { x: q.x, y: q.y + up, z: q.z };
 
 const goals = {
-  eat: { mark: ({ player: p, life }) => { const q = p.known.filter(life.full).sort((a, b) => far(a, p) - far(b, p))[0]; return q ? (far(q, p) > 1 ? over(q, 0.2) : null) : p.air ? null : over(p.next ?? p.nest.post, 0.25); } }, // eslint-disable-line no-nested-ternary
+  eat: { mark: ({ player: p, life }) => { const q = p.known.filter(life.full).sort((a, b) => far(a, p) - far(b, p))[0]; return q ? (far(q, p) > 0.5 ? over(q, 0.2) : null) : p.air ? null : over(p.next ?? p.nest.post, 0.25); } }, // eslint-disable-line no-nested-ternary
   feed: { step: help, mark: ({ player: p }) => (p.load ? over(p.nest, 0.3) : over(prey(p), 0.2)) },
   guard: { step: guard, mark: ({ player: p }) => { const { foe } = p.duty ?? {}; if (!p.guard) return over(p.nest.post, 0.3); return foe && close(p, foe) ? over(foe, 0.3) : null; } },
   bed: { step: ({ player: p }) => { p.wish = [p.nest.roost]; }, mark: ({ player: p }) => (p.perch?.bed ? null : over(p.nest.roost, 0.6)) },

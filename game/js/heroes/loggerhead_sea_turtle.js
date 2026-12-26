@@ -258,9 +258,9 @@ export default {
   needs,
   heard,
   show,
-  buttons(p) {
+  buttons(p, { goal }) {
     if (p.h > DEEP) return buttons(p);
-    const main = p.itch && !p.target && under(p) ? ['scrub', 'Scrub', { want: true }] : ['crush', 'Crush'];
+    const main = p.itch && goal?.kind === 'scrub' && !p.target && under(p) ? ['scrub', 'Scrub', { want: true }] : ['crush', 'Crush'];
     return { main, second: ['stroke', p.net?.holds ? 'Pull' : 'Stroke', { want: Boolean(p.net?.holds) }], extra: ['rise', 'Breathe', { want: p.breath < 0.25, off: p.up || p.sigh > 0 }] };
   },
   goals: {
