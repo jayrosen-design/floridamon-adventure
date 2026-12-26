@@ -167,7 +167,7 @@ export default class Flora {
       group.add(mesh);
       return { mesh, inst, more, most, n: 0 };
     };
-    const q = this.quality.flora * (rule?.reach ?? 1);
+    const q = this.quality.flora * (rule?.reach ?? 1); // reach: how much further a low plant is drawn than its height would allow
     const nearTo = (tall ? 12 : 3.2 + top * 2.6) * q;
     const midTo = (tall ? 36 : 11 + top * 17) * q;
     const small = (rule?.gap ?? 3) < 3;
@@ -362,7 +362,7 @@ export default class Flora {
               const k = kinds[p.kind];
               const [x, z] = [p.x * c.fx + c.ox, p.z * c.fz + c.oz];
               const d = Math.hypot(x - eye.x, z - eye.z, k.tall ? 0 : eye.y - p.y);
-              const { turn } = p;
+              const turn = p.faces ? Math.atan2(Math.sin(p.turn) * c.fx, Math.cos(p.turn) * c.fz) : p.turn; // what sits on a trunk looks away from it, also in the mirrored land
               if (seen && d < k.midTo) {
                 let { s } = p;
                 let share = 1;

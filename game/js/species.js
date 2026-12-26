@@ -3,6 +3,7 @@
 // zone: lowest and highest land it stands on or swims over (metres, water at 0). far: how far from the player it is kept. feed: how much of a meal it is.
 import { DRIFT, REEF } from './ways/reef.js';
 import bask from './ways/bask.js';
+import { climber, sitter } from './ways/trees.js';
 
 const fish = (o) => ({ kind: 'fish', zone: [-9, -0.22], walk: 0.35, run: 2.4, sight: 2.2, far: 26, feed: 0.2, ...o });
 const wader = (o) => ({ kind: 'bird', zone: [-0.42, 0.7], like: [-0.36, 0.02], walk: 0.4, run: 1.1, sight: 11, far: 62, feed: 0.5, reach: 0.75, bite: [0.28, 0.45], day: [6, 19.7], ...o });
@@ -109,6 +110,14 @@ export const SPECIES = {
   double_crested_cormorant: { kind: 'walk', way: bask, wet: true, zone: [-6, 0.5], like: [-3, -0.4], walk: 0.25, run: 0.9, swim: 0.6, dart: 2.4, sight: 8, far: 60, feed: 0.5, reach: 0.6, eats: ['bluegill', 'redear_sunfish', 'striped_mullet'], bite: [0.3, 0.5], day: [6, 19.7] },
   wood_duck: { kind: 'walk', wet: true, afloat: true, group: 3, zone: [-3, 0.6], like: [-1, 0.1], walk: 0.3, run: 1.4, swim: 0.4, dart: 1.9, sight: 9, far: 55, feed: 0.45, reach: 0.3, eats: [], grazes: true, day: [5.8, 20.2] },
   limpkin: wader({ eats: ['florida_apple_snail'], run: 1.6, sight: 7, far: 50, day: [5, 21.5] }),
+  // the swamp forest: hunters on branches, climbers on trunks, and who walks below
+  barred_owl: { kind: 'bird', way: sitter, wings: 'barred_owl_flying', zone: [-9, 9], perch: [2, 14], walk: 6, run: 8.5, sight: 15, far: 75, feed: 0.5, eats: [...FROGS, 'american_green_treefrog', 'everglades_crayfish'], fearless: true, day: [17.5, 8.5] },
+  red_shouldered_hawk: { kind: 'bird', way: sitter, wings: 'red_shouldered_hawk_flying', zone: [-9, 9], perch: [2, 16], walk: 7, run: 10, sight: 18, far: 80, feed: 0.5, eats: [...FROGS, 'american_green_treefrog', 'everglades_crayfish', 'green_anole', 'florida_cottonmouth'], fearless: true, day: [6.3, 19.4] },
+  pileated_woodpecker: { kind: 'bird', way: climber, wings: 'pileated_woodpecker_flying', zone: [-9, 9], climb: [1.2, 8], drums: true, walk: 0.5, fly: 7.5, sight: 7, far: 70, feed: 0.4, eats: [], day: [6.2, 19.6] },
+  american_green_treefrog: { kind: 'walk', way: climber, flat: true, zone: [-9, 9], like: [-0.7, 0.3], climb: [0.25, 1.9], walk: 0.12, run: 1, sight: 1.2, far: 20, feed: 0.22, reach: 0.35, eats: BUGS, day: [18.5, 7.5], size: [0.9, 1.2] },
+  florida_black_bear: beast({ zone: [-0.4, 9], like: [0.02, 9], walk: 0.8, run: 8, sight: 14, eats: [], grazes: true, day: [5, 21.5], far: 110, feed: 1 }),
+  florida_box_turtle: { kind: 'walk', zone: [0.02, 9], like: [0.08, 9], walk: 0.05, run: 0.12, sight: 3, far: 36, feed: 0.4, reach: 0.15, eats: ['eastern_lubber'], grazes: true, day: [7, 19] },
+  six_spotted_fishing_spider: { kind: 'walk', wet: true, afloat: true, zone: [-1.4, 0.12], like: [-0.7, -0.03], walk: 0.05, run: 0.9, swim: 0.05, dart: 1.1, sight: 1, far: 14, feed: 0.12, reach: 0.09, eats: ['eastern_mosquitofish', 'blue_dasher'], bite: [0.1, 0.3] },
 };
 /** New prey for hunters named above: [hunter, prey, …]. One line for each addition. */
 const ALSO = [
@@ -122,6 +131,13 @@ const ALSO = [
   ['florida_gar', 'redear_sunfish'],
   ['anhinga', 'redear_sunfish'],
   ['osprey', 'redear_sunfish'],
+  ['american_alligator', 'florida_box_turtle'],
+  ['great_blue_heron', 'american_green_treefrog'],
+  ['great_egret', 'american_green_treefrog', 'six_spotted_fishing_spider'],
+  ['swallow_tailed_kite', 'american_green_treefrog'],
+  ['florida_cottonmouth', 'american_green_treefrog'],
+  ['raccoon', 'american_green_treefrog'],
+  ['pig_frog', 'american_green_treefrog', 'six_spotted_fishing_spider'],
 ];
 ALSO.forEach(([id, ...prey]) => { SPECIES[id].eats = [...(SPECIES[id].eats ?? []), ...prey]; });
 Object.values(SPECIES).forEach((s) => { if (s.zone[0] === -9) s.zone = [-12, s.zone[1]]; }); // -9 stands for as deep as it gets

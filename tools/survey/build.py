@@ -29,7 +29,7 @@ def build(id):
     T = nd.gaussian_filter(top, .55); peaks = []
     for r, lo, hi in ((2, 1.7, 4.5), (3, 4.5, 9), (5, 9, 60)):
         y, x = np.mgrid[-r:r + 1, -r:r + 1]; peak = (T == nd.maximum_filter(T, footprint=x * x + y * y <= r * r + 1)) & (T > lo) & (T <= hi); peaks.append(np.argwhere(peak))
-    P = np.concatenate(peaks); P = P[((P > 0) & (P < N - 1)).all(1)]; trees = np.stack([P[:, 1], P[:, 0], np.clip(top[P[:, 0], P[:, 1]] * 10, 0, 255)], 1).astype('u2')
+    P = np.concatenate(peaks); P = P[((P > 0) & (P < N - 1)).all(1)]; trees = np.stack([P[:, 1], P[:, 0], np.clip(top[P[:, 0], P[:, 1]] * 10, 0, 400)], 1).astype('u2')
     H = np.clip(H, -30, 30); h = np.round(H * 100).astype('i2'); dh = np.diff(h, axis=1, prepend=0).astype('i2')
     cover = np.stack([tall, short, bare, shade], -1); cover = (np.round(np.clip(cover, 0, 1) * 15) * 17).astype('u1')
     parts = {'land': dh.astype('<i2').tobytes(), 'cover': b''.join(cover[..., k].tobytes() for k in range(4)), 'veg': np.round(np.clip(nd.gaussian_filter(top, .6), 0, 25) * 10 // 2 * 2).astype('u1').tobytes(), 'mat': (np.round(np.clip(mat, 0, 1) * 15) * 17).astype('u1').tobytes(), 'trees': trees.astype('<u2').tobytes()}

@@ -1,6 +1,6 @@
 // The land: one square of 512 m surveyed at a real place, repeated mirrored so that the world has no edge.
 import * as THREE from 'three';
-import { TALL } from './places/trees.js';
+import { girth, STOUT, TALL } from './places/trees.js';
 import { clamp, noise, random } from './util.js';
 
 export const SIZE = 512;
@@ -74,7 +74,7 @@ export default class Land {
     const c = Math.floor((z + HALF) / CHUNK) * ACROSS + Math.floor((x + HALF) / CHUNK);
     const big = gap > 4;
     this.chunks[c].push({ kind, x, y: float ? 0.004 : this.height(x, z) - (big ? 0.12 : 0.03) * s, z, s, turn, tone, float });
-    if (big) this.solids[c].push([x, z, 0.32 * Math.min(s, 1.2)]);
+    if (big) this.solids[c].push([x, z, (STOUT[this.place.plants[kind].id] ?? 0.32) * Math.min(s, 1.2)]);
   }
 
   plant() {
@@ -111,6 +111,18 @@ export default class Land {
           }
         }
       }
+    });
+    // on: airplants and orchids that sit on trunks, { tree: how many on each }. high: between these heights. grip: where the model holds the bark (up, out).
+    place.plants.forEach((p, kind) => {
+      if (!p.on) return;
+      this.chunks.forEach((list) => list.filter((t) => p.on[place.plants[t.kind].id]).forEach((t) => {
+        const { id } = place.plants[t.kind];
+        for (let n = Math.floor(p.on[id] + rnd()); n > 0; n -= 1) {
+          const [a, s, y] = [rnd() * 6.2832, rnd.range(...p.size), rnd.range(...p.high)];
+          const out = girth(id, y / t.s) * t.s - p.grip[1] * s;
+          list.push({ kind, x: t.x + Math.sin(a) * out, y: t.y + y - p.grip[0] * s, z: t.z + Math.cos(a) * out, s, turn: a, tone: rnd(), float: false, faces: true });
+        }
+      }));
     });
   }
 

@@ -40,10 +40,10 @@ function pieces({ p, index }) {
   return [...groups.values()];
 }
 
-function build(bark, leaf, tris, top, tall, stems) {
+function build(bark, leaf, tris, top, tall, stems, trunk) {
   const rnd = random(tris * 7919 + 13);
   const V = { p: [], n: [], uv: [], shade: [], leaf: [], i: [] };
-  const goal = Math.round(tris * (tall ? 0.27 : 0.2)) * 3;
+  const goal = Math.round(tris * trunk) * 3;
   let wood = bark.index;
   if (wood.length > goal) [wood] = MeshoptSimplifier.simplifyWithAttributes(wood, bark.p, 3, bark.uv, 2, [0.05, 0.05], null, goal, 1, ['Permissive', 'Prune']);
   if (wood.length > goal * 1.3) [wood] = MeshoptSimplifier.simplifySloppy(wood, bark.p, 3, null, goal, 1);
@@ -156,7 +156,7 @@ async function convert(id) {
   let wide = 0;
   [bark, leaf].forEach(({ p }) => { for (let i = 0; i < p.length; i += 3) { top = Math.max(top, p[i + 1]); wide = Math.max(wide, Math.hypot(p[i], p[i + 2])); } });
   const tall = top > 3.5;
-  const bodies = [cfg.near, cfg.mid].map((t) => build(bark, leaf, t, top, tall, cfg.stems ?? 0.25));
+  const bodies = [cfg.near, cfg.mid].map((t) => build(bark, leaf, t, top, tall, cfg.stems ?? 0.25, cfg.wood ?? (tall ? 0.27 : 0.2)));
   const [rgb, alpha] = await spread(leaf.material.getBaseColorTexture().getImage());
   const layers = [{ input: rgb, ...raw, left: 0, top: 0 }, { input: alpha, ...raw, left: TILE, top: 0 }];
   if (parts.bark) layers.push({ input: await sharp(bark.material.getBaseColorTexture().getImage()).removeAlpha().resize(TILE, TILE, { fit: 'fill' }).raw().toBuffer(), ...raw, left: TILE * 2, top: 0 });

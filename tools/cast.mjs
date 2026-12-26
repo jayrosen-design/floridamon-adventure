@@ -101,5 +101,15 @@ export const CAST = {
   double_crested_cormorant: { near: 2600, far: 520, clips: usual() },
   wood_duck: { near: 2200, far: 420, pic: 256, clips: usual() },
   limpkin: { near: 2600, far: 520, clips: usual() },
+  barred_owl: { near: 2200, far: 420, pic: 256, clips: usual(8, 10) },
+  barred_owl_flying: { made: true, near: 2000, far: 420, pic: 256, clips: flyer },
+  red_shouldered_hawk: { near: 2200, far: 420, pic: 256, clips: usual(8, 10) },
+  red_shouldered_hawk_flying: { made: true, near: 2000, far: 420, pic: 256, clips: flyer },
+  pileated_woodpecker: { bare: true, near: 1900, far: 360, pic: 256, clips: [['idle', 'peckerIdle'], ['eat', 'peckerEat']] },
+  pileated_woodpecker_flying: { made: true, near: 1700, far: 360, pic: 256, clips: flyer },
+  florida_black_bear: { near: 3400, far: 700, clips: runner() },
+  american_green_treefrog: { near: 1700, far: 320, pic: 256, clips: usual(6, 10) },
+  florida_box_turtle: { near: 2200, far: 420, pic: 256, clips: usual(6, 8) },
+  six_spotted_fishing_spider: { near: 1700, far: 320, pic: 256, clips: usual(6, 8) },
 };
 export default CAST;

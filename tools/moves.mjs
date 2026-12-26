@@ -48,6 +48,20 @@ function otterBody(rig, p, t, power, dive = 0) {
   });
 }
 
+/** Where the feet of a climbing bird hold the bark, in metres. */
+const grip = (rig) => { const p = rig.pose(); return rig.at(p, 'footL').add(rig.at(p, 'footR')).multiplyScalar(0.5); };
+/** A clip of a bird that was modelled on a piece of trunk: head up, back towards +z, and its feet at the origin, so the game can hang it on any trunk. */
+const clings = (clip, from = 0, to = null, fps = 8) => ({
+  seconds: 8,
+  fps,
+  loop: true,
+  at(rig, t) {
+    const p = rig.sample(clip, from + ((to ?? rig.clips[clip].seconds) - from) * t);
+    p[0].r.copy(rig.rest[0].r);
+    p[0].t.sub(grip(rig));
+    return p;
+  },
+});
 const MOVES = {
   gatorSwim: { seconds: 1.5, fps: 20, loop: true, at(rig, t) { const p = rig.pose(); gatorBody(rig, p, t, 1); return p; } },
   gatorFloat: { seconds: 5, fps: 6, loop: true, at(rig, t) { const p = rig.pose(); gatorBody(rig, p, t, 0.32); [['L', 1], ['R', -1]].forEach(([s, q]) => { rig.turn(p, `fleg${s}`, -36, 0, q * 22); rig.turn(p, `hleg${s}`, -30, 0, q * 18); }); return p; } },
@@ -158,6 +172,8 @@ const MOVES = {
     loop: true,
     at(rig, t) { const p = rig.sample('eat', 1.37 + (t % 1) * 0.082); const { body } = rig.index; p[body].t.copy(rig.rest[body].t); rig.turn(p, 'body', 26, 0, 0); rig.turn(p, 'head', -20, 0, 0); return p; },
   },
+  peckerIdle: { ...clings('idle', 0, null, 8) },
+  peckerEat: { ...clings('eat', 0, null, 14) },
   /** A bounding gallop: hind legs push together, the back flexes, the front legs reach and catch. */
   run: {
     seconds: 0.52,

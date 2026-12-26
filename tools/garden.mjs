@@ -1,5 +1,6 @@
 // The plants of the game. near and mid: triangles of the two bodies; anything over 4 m also becomes a flat picture far away.
 // solid: a coral, one hard body, pictured from the top, all round (dome) or the front; press: a lattice that becomes a picture on a card (see corals.mjs).
+// wood: the share of the triangles for bark, where the usual quarter is not enough.
 // stems: the share of the triangles kept for stems and blades (the rest are flat leaves).
 export const GARDEN = {
   bald_cypress: { near: 8600, mid: 1900 },
@@ -42,5 +43,14 @@ export const GARDEN = {
   sargassum: { near: 1300, mid: 320 },
   tape_grass: { near: 1500, mid: 300 },
   cypress_log: { near: 1100, mid: 320 },
+  old_cypress: { near: 11000, mid: 2100, wood: 0.32 },
+  pond_cypress: { near: 3400, mid: 850 },
+  cypress_knees: { near: 1500, mid: 380, wood: 0.92 },
+  water_lettuce: { near: 800, mid: 200 },
+  fire_flag: { near: 1000, mid: 300, stems: 0.6 },
+  sawgrass: { near: 900, mid: 220, stems: 0.6 },
+  beautyberry: { near: 1500, mid: 340, stems: 0.6 },
+  cardinal_airplant: { near: 1000, mid: 200, stems: 0.6, bare: false },
+  ghost_orchid: { near: 900, mid: 180, stems: 0.6, bare: false },
 };
 export default GARDEN;
