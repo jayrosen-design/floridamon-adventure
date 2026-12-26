@@ -14,8 +14,8 @@ function fly(life, c, goal) {
 }
 
 /** Deep between the leaves of the nearest bush. */
-function hide(life, c, from) {
-  const list = life.tops(c.x, c.z, 16, bush);
+function hide(life, c, from, near = c) {
+  const list = life.tops(near.x, near.z, near === c ? 16 : 3.5, bush);
   const b = list.find((q) => !from || far(q, from) > 3) ?? list[0];
   if (b) fly(life, c, { x: b.x + life.rnd.range(-0.4, 0.4), y: b.h + clamp((b.y - b.h) * life.rnd.range(0.3, 0.6), 0.25, 1.6), z: b.z + life.rnd.range(-0.4, 0.4), deep: true });
 }
@@ -46,12 +46,20 @@ function think(life, c, player) {
   join(life, c);
   const home = c.lead?.alive ? c.lead : c; // the family keeps its plans in one bird
   if (c.air) return true;
-  if (!awake(c.s, life.hour)) { if (c.perch?.deep) c.state = 'sleep'; else hide(life, c); return true; }
+  const { roost } = home; // only the family of a jay that is played has its own place to sleep and goes there at dusk
+  if (!awake(c.s, life.hour) || (roost && life.hour > 19.1)) { if (c.perch?.deep && (!roost || far(c, roost) < 6)) c.state = 'sleep'; else hide(life, c, null, roost); return true; }
   const from = life.scared(c, player) ?? (home.guard === c ? spots(life, c) : null);
   if (from && !(home.hidden > time)) { home.hidden = time + rnd.range(7, 13); home.calm = home.hidden + rnd.range(35, 70); life.on('call', c, from); }
   if (home.hidden > time) { if (!c.perch?.deep) hide(life, c, from); return true; }
-  if (!life.all.includes(home.guard) || home.watch < time) { // the watch changes
-    const others = life.all.filter((p) => (p === home || p.lead === home) && p !== home.guard);
+  if (home.scold?.until > time) { // a snake near the nest is scolded from close by until it turns away
+    const { foe } = home.scold;
+    if (!c.perch || c.perch.deep || far(c, foe) > 7) { const q = rnd.pick(life.tops(foe.x, foe.z, 5, bush)); fly(life, c, q && { ...q, y: q.h + (q.y - q.h) * 0.88 }); return true; }
+    c.look = Math.atan2(foe.x - c.x, foe.z - c.z);
+    if (rnd() < 0.3) life.on('call', c, foe);
+    return true;
+  }
+  if ((home.guard !== player && !life.all.includes(home.guard)) || home.watch < time) { // the watch changes
+    const others = life.all.filter((p) => p.s === c.s && (p === home || p.lead === home) && p !== home.guard);
     home.guard = others.length ? rnd.pick(others) : null;
     home.watch = time + rnd.range(20, 45);
   }

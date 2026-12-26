@@ -124,6 +124,7 @@ export const SPECIES = {
   florida_black_bear: beast({ zone: [-0.4, 9], like: [0.02, 9], walk: 0.8, run: 8, sight: 14, eats: [], grazes: true, day: [5, 21.5], far: 110, feed: 1 }),
   florida_box_turtle: { kind: 'walk', zone: [0.02, 9], like: [0.08, 9], walk: 0.05, run: 0.12, sight: 3, far: 36, feed: 0.4, reach: 0.15, eats: ['eastern_lubber'], grazes: true, day: [7, 19] },
   six_spotted_fishing_spider: { kind: 'walk', wet: true, afloat: true, zone: [-1.4, 0.12], like: [-0.7, -0.03], walk: 0.05, run: 0.9, swim: 0.05, dart: 1.1, sight: 1, far: 14, feed: 0.12, reach: 0.09, eats: ['eastern_mosquitofish', 'blue_dasher'], bite: [0.1, 0.3] },
+  american_bird_grasshopper: { kind: 'walk', zone: [0.05, 9], like: [0.3, 9], walk: 0.12, run: 1.9, sight: 0.8, far: 24, feed: 0.2, eats: [], grazes: true, day: [6, 20] },
   florida_scrub_jay: { kind: 'bird', way: lookout, wings: 'florida_scrub_jay_flying', group: 6, zone: [0.1, 9], like: [0.6, 9], walk: 0.4, run: 1.3, sight: 15, far: 50, feed: 0.4, reach: 0.25, eats: ['florida_scrub_lizard', 'green_anole'], grazes: true, bite: [0.1, 0.25], day: [6, 20] },
   northern_mockingbird: { kind: 'bird', way: lookout, wings: 'northern_mockingbird_flying', zone: [0.05, 9], like: [0.3, 9], walk: 0.4, run: 1.3, sight: 12, far: 50, feed: 0.35, reach: 0.2, grazes: true, day: [5.6, 20] },
   red_tailed_hawk: soarer({ way: treetop, wings: 'red_tailed_hawk_flying', eats: ['eastern_cottontail', 'marsh_rabbit', 'florida_mouse', 'eastern_indigo_snake', 'florida_cottonmouth', 'florida_scrub_jay', 'northern_mockingbird'], alt: [14, 28] }),
@@ -145,6 +146,7 @@ export const SPECIES = {
 };
 /** New prey for hunters named above: [hunter, prey, …]. One line for each addition. */
 const ALSO = [
+  ['florida_scrub_jay', 'american_bird_grasshopper'], // the jay you play brings them in
   ['bull_shark', 'southern_stingray', 'great_barracuda', 'stoplight_parrotfish'], // on the reef
   ['bottlenose_dolphin', 'atlantic_blue_tang', 'stoplight_parrotfish'], // on the reef
   ['american_alligator', 'peninsula_cooter', 'florida_red_bellied_cooter', 'loggerhead_musk_turtle', 'redear_sunfish', 'double_crested_cormorant', 'wood_duck', 'limpkin'],
