@@ -268,7 +268,8 @@ export default {
       step(story) { const { player } = story; player.itch = true; if (player.rubs > 0) { player.rubs -= 1; story.did('scrub'); } },
       mark: opening,
     },
-    mate: { step({ player, mate: m }) { if (m && !m.follow && near(player, m) < 6) Object.assign(m, { follow: player, gap: 2.6 }); } },
+    // it joins without a call, and stays down at the same depth until the two are a pair
+    mate: { step({ player, mate: m }, dt) { if (m && near(player, m) < 6) Object.assign(m, { follow: player, gap: 2.6, breath: 0, y: damp(m.y, player.y, 6, dt) }); } },
     bed: { step({ player }) { player.itch = player.shelves.length > 0; }, mark: opening },
     ...goals,
   },
