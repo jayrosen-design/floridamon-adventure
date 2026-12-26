@@ -9,9 +9,9 @@ export default {
   line: 'An ancient island of white sand',
   at: [27.170, -81.359],
   animals: ['palamedes_swallowtail', 'pig_frog'],
-  start: { palamedes_swallowtail: [30, 20], pig_frog: [30, 50] },
+  start: { palamedes_swallowtail: [-30, 40], pig_frog: [-21, 70] },
   seed: 53,
-  yaw: 0.6,
+  yaw: -1.9, // from the shore towards the white sand
   north: 0,
   city: [0.0, -1.0], // towards Lake Placid
   glow: 0.25,
@@ -35,7 +35,7 @@ export default {
     { id: 'wiregrass', gap: 1.6, size: [0.45, 0.8], at: (x, z, h, n, veg, mat) => (mat > 0 && h > 0.3 ? smooth(1.9, 0.6, h) * smooth(-0.15, 0.3, n(x * 0.05, z * 0.05 + 40, 2)) * 0.6 : 0) },
     { id: 'pickerelweed', gap: 1.5, size: [0.7, 1.1], at: (x, z, h, n) => (h > -0.42 && h < -0.03 ? smooth(0.05, 0.3, n(x * 0.05 + 70, z * 0.05, 2)) * 0.6 : 0) },
     { id: 'tickseed', gap: 1.7, size: [0.8, 1.2], at: (x, z, h, n) => (h > 0.02 && h < 0.45 ? smooth(0.05, 0.35, n(x * 0.05, z * 0.05 + 90, 2)) * 0.55 : 0) },
-    { id: 'purple_thistle', gap: 4, size: [0.8, 1.15], at: (x, z, h, n) => (h > 0.12 && h < 0.7 ? smooth(0, 0.35, n(x * 0.04 + 12, z * 0.04, 2)) * 0.25 : 0) },
+    { id: 'purple_thistle', gap: 4, size: [0.8, 1.15], at: (x, z, h, n, veg, mat) => (h > 0.12 && h < 0.7 ? smooth(0, 0.35, n(x * 0.04 + 12, z * 0.04, 2)) * 0.25 : mat > 0 && mat < 0.6 && h > 0.7 ? 0.05 : 0) }, // a few out in the sand, or a butterfly that strays there would starve
   ],
   /** How many of each live round the player. */
   fauna: { eastern_mosquitofish: 10, blue_dasher: 6, common_green_darner: 5, palamedes_swallowtail: 3, gulf_fritillary: 5, big_dipper_firefly: 10, eastern_lubber: 3, green_anole: 3, florida_scrub_lizard: 5, florida_sand_skink: 5, southern_leopard_frog: 5, pig_frog: 3, gopher_frog: 2, gopher_tortoise: 4, eastern_indigo_snake: 1, florida_mouse: 4, eastern_cottontail: 3, florida_scrub_jay: 6, northern_mockingbird: 2, eastern_kingbird: 2, great_blue_heron: 1, great_egret: 2, sandhill_crane: 2, swallow_tailed_kite: 1, red_tailed_hawk: 1, turkey_vulture: 2, white_tailed_deer: 3, raccoon: 2, bobcat: 1 },
