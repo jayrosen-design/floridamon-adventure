@@ -125,7 +125,7 @@ export function send({ life, nest }, n) {
   }
   const snake = find(life, SNAKE) ?? life.add(SPECIES[SNAKE], nest.x + 30, nest.z);
   const at = life.land.find(rnd, nest.x, nest.z, 14, 18, (h, x, z) => h > 0.5 && life.land.matAt(x, z) < 0.5) ?? { x: nest.x + 15, z: nest.z };
-  Object.assign(snake, { x: at.x, z: at.z, h: life.land.height(at.x, at.z), state: 'go', goal: { x: nest.x, z: nest.z }, t: 90, brain: 90, hurry: 2.2, prey: null, lead: null, clip: 'move' });
+  Object.assign(snake, { x: at.x, z: at.z, h: life.land.height(at.x, at.z), state: 'go', goal: { x: nest.x, z: nest.z }, t: 90, brain: 90, hurry: 2.2, prey: null, bound: false, clip: 'move' });
   snake.y = snake.h;
   return snake;
 }

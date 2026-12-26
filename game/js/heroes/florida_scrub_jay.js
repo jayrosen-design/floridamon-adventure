@@ -40,7 +40,7 @@ function off(p, goal, hold = false) {
 /** Deep between the leaves of the nearest bush. */
 function cover(p) {
   const [q] = p.life.tops(p.x, p.z, 25, TWIG).filter((b) => tall(b) > 0.7);
-  if (q) off(p, { x: q.x, y: q.h + clamp(tall(q) * 0.45, 0.25, 1.4), z: q.z, h: q.h, deep: true }); else p.on('no');
+  if (q) off(p, { x: q.x, y: q.h + clamp(tall(q) * 0.45, 0.25, 1.4), z: q.z, h: q.h, deep: true }); else off(p, null);
 }
 
 /** Is it time to hide: from a hunter, or from shots? */
@@ -193,13 +193,14 @@ function fly(p, dt, dir, push) {
   p.look = (p.look ?? 0) - dt;
   const on = p.push2 && p.hold && p.up > 0.3 && p.rest > 0.05;
   if (p.hold && p.up > 0.3 && !p.push2) p.hold = false;
+  if (on) p.up = 0.31; // the time to come down counts from when it lets go
   if (p.look <= 0) {
     p.look = 0.12;
     const a = { x: p.x + Math.sin(p.yaw) * 2.2, z: p.z + Math.cos(p.yaw) * 2.2 };
     p.over = life.tops(a.x, a.z, 2, (k) => k.top > 0.9).reduce((m, q) => Math.max(m, tall(q) < 6 ? q.y : 0), land.height(a.x, a.z));
     if (on) p.goal = twig(p, p.yaw, 3, 16, 8);
     else if (!p.goal) p.goal = twig(p, dir ?? (p.up < 0.3 ? p.view : null) ?? p.yaw) ?? sand(p, 6);
-    else if (dir !== null && push > 0.5 && p.up > 0.3 && !p.goal.deep && Math.abs(around(dir, way(p, p.goal))) > 0.9 && far(p, p.goal) > 1) { p.turn += 1; if (p.turn > 1) { p.turn = 0; p.goal = twig(p, dir) ?? p.goal; } } else p.turn = 0;
+    else if (dir !== null && push > 0.5 && p.up > 0.3 && !p.goal.deep && Math.abs(around(dir, way(p, p.goal))) > 0.9 && far(p, p.goal) > 1) { p.turn += 1; if (p.turn > 1) Object.assign(p, { turn: 0, up: 0.31, goal: twig(p, dir) ?? p.goal }); } else p.turn = 0;
   }
   if (p.goal?.prey?.alive) Object.assign(p.goal, { x: p.goal.prey.x, z: p.goal.prey.z });
   const g = p.goal;
@@ -210,7 +211,7 @@ function fly(p, dt, dir, push) {
   if (on || !g) {
     if (dir !== null) p.yaw = turnTo(p.yaw, dir, 3 * dt * push);
     p.v = damp(p.v, WING, 3, dt);
-    aim = (p.over ?? p.y) + 0.9 + 0.22 * Math.sin(p.up * 4.4); // up with a few beats, down with a glide
+    aim = (p.over ?? p.y) + 0.9 + 0.22 * Math.sin(life.time * 4.4); // up with a few beats, down with a glide
     p.rest = Math.max(0, p.rest - dt * 0.055);
   } else {
     p.yaw = turnTo(p.yaw, way(p, g), (flat < 3 ? 10 : 5) * dt);
@@ -280,6 +281,7 @@ function guard(story, dt) {
   p.wish = [nest.post];
   p.duty ??= { n: 0, wait: 5 };
   const d = p.duty;
+  if (d.foe && !life.all.includes(d.foe)) d.foe = null; // something else got it first
   if (on) { nest.guard = p; nest.watch = life.time + 3; } // the others feed round whoever keeps watch
   if (d.foe) {
     if (d.foe.s.id === 'red_tailed_hawk' && !d.cried && far(d.foe, nest) < 58) { d.cried = true; p.on('cry', d.foe); }
@@ -308,7 +310,7 @@ const close = ({ nest }, foe) => far(foe, nest) < (foe.s.id === 'red_tailed_hawk
 const over = (q, up) => q && { x: q.x, y: q.y + up, z: q.z };
 
 const goals = {
-  eat: { mark: ({ player: p, life }) => { const q = p.known.filter(life.full).sort((a, b) => far(a, p) - far(b, p))[0]; return q ? (far(q, p) > 1 ? over(q, 0.2) : null) : over(p.next ?? p.nest.post, 0.25); } }, // eslint-disable-line no-nested-ternary
+  eat: { mark: ({ player: p, life }) => { const q = p.known.filter(life.full).sort((a, b) => far(a, p) - far(b, p))[0]; return q ? (far(q, p) > 1 ? over(q, 0.2) : null) : p.air ? null : over(p.next ?? p.nest.post, 0.25); } }, // eslint-disable-line no-nested-ternary
   feed: { step: help, mark: ({ player: p }) => (p.load ? over(p.nest, 0.3) : over(prey(p), 0.2)) },
   guard: { step: guard, mark: ({ player: p }) => { const { foe } = p.duty ?? {}; if (!p.guard) return over(p.nest.post, 0.3); return foe && close(p, foe) ? over(foe, 0.3) : null; } },
   bed: { step: ({ player: p }) => { p.wish = [p.nest.roost]; }, mark: ({ player: p }) => (p.perch?.bed ? null : over(p.nest.roost, 0.6)) },
@@ -321,7 +323,7 @@ function heard(what, data, p, { g, view, sound, effects, follow, ui, tell, buzz 
   const loud = (c) => { const d = far(c, p); return [clamp(d / 80, 0.1, 0.7), (-Math.cos(follow.view) * (c.x - p.x) + Math.sin(follow.view) * (c.z - p.z)) / Math.max(d, 1)]; };
   const cry = (c) => { sound.spoke[c.s.id] = 0; sound.speak(c, view.camera.position, follow.view); };
   if (what === 'fly') sound.flap(0.4); else if (what === 'flap') sound.flap(0.13); else if (what === 'land') sound.burst({ type: 'lowpass', from: 300, to: 110, long: 0.07, loud: 0.12 }); else if (what === 'attack') sound.burst({ from: 1500, to: 700, long: 0.05, loud: 0.16 });
-  else if (what === 'perch') { sound.flap(0.25); if (data.deep && !danger(p)) tell(data.bed ? 'bed' : 'deep', data.bed ? 'Deep in the oaks. The others sleep here too.' : 'Deep among the leaves nobody sees you.'); else if (data.nest && !p.load) tell('nest', 'The nest. Bring an insect for the young.'); } else if (what === 'recall') { if (data) { sound.chime(1); tell('recall', 'You know these bushes. They tell you where you buried acorns last fall. Look for the sparkles in the sand.', { long: 6500 }); } else tell('none', 'No acorns near here. They lie only in bare, open sand.'); } else if (what === 'dig') { sound.burst({ type: 'lowpass', from: 900, to: 300, long: 0.5, loud: 0.3 }); effects.puff(fx, p.h, fz, 0.06, 4); tell('sand', 'Bare sand hides acorns well. Where no fire comes, leaves and bushes cover it, and the jays leave.', { long: 6500 }); } else if (what === 'take') { sound.eat(); buzz(25); ui.hint(`Now to the nest with it. The young need insects.`, { long: 3000 }); } else if (what === 'full') ui.hint('Your bill is full. Fly to the nest first.', { long: 2500 }); else if (what === 'fed') { sound.eat(); sound.chime(2); effects.signs('heart', data.x, data.y + 0.12, data.z, 0.03, 3); tell('fed', 'Parents and helpers all feed the young. With helpers, more of them grow up.', { long: 5500 }); } else if (what === 'peanut') { sound.eat(); ui.hint('A peanut from a visitor. It fills you, but young jays need insects. Feeding scrub-jays is against the law.', { long: 7000 }); } else if (what === 'hawk') { sound.voice(CALL, 0.2, 0, { most: 1.6, rate: 1.12, loud: 1.3 }); sound.hurt(); cry(data); buzz(60); ui.hint('Hawk! The bird on watch calls. Dive for cover!', { bad: true, long: 3500 }); } else if (what === 'safe') ui.hint('Hidden. The hawk gives up.', { long: 2600 }); else if (what === 'guard') { sound.chime(1); tell(`guard${g.day}`, 'You are on watch. Turn slowly. Look at the sky and at the sand, and call when you see a hunter.', { long: 6500 }); } else if (what === 'cry') sound.voice(data.s.id, ...loud(data), { most: 2.6 }); else if (what === 'warned') { sound.voice(CALL, 0.3, 0.3, { most: 2, rate: 1.06 }); effects.signs('spark', p.x, p.y + 0.2, p.z, 0.03, 4); ui.hint(data.s.id === 'red_tailed_hawk' ? 'In time! Everyone dives into the leaves.' : 'In time! The family scolds the snake until it turns back.', { long: 4200 }); } else if (what === 'where') ui.hint('Something is coming. Turn until you see it, then call.', { bad: true, long: 3000 }); else if (what === 'false') ui.hint('Nothing there. All dive for cover and lose time to eat.', { long: 3500 }); else if (what === 'late') { cry(data.foe); const snake = data.foe.s.id !== 'red_tailed_hawk'; ui.hint(snake ? (data.lost ? 'Too late. The snake took one of the young.' : 'Too late. The parents drove the snake away at the last moment.') : 'Too late. The hawk dives at your family!', { bad: true, long: 4500 }); } else return false; // eslint-disable-line no-nested-ternary
+  else if (what === 'perch') { sound.flap(0.25); if (data.deep && !danger(p)) tell(data.bed ? 'bed' : 'deep', data.bed ? 'Deep in the oaks. The others sleep here too.' : 'Deep among the leaves nobody sees you.'); else if (data.nest && !p.load) tell('nest', 'The nest. Bring an insect for the young.'); } else if (what === 'recall') { if (data) { sound.chime(1); tell('recall', 'You know these bushes. They tell you where you buried acorns last fall. Look for the sparkles in the sand.', { long: 6500 }); } else tell('none', 'No acorns near here. They lie only in bare, open sand.'); } else if (what === 'dig') { sound.burst({ type: 'lowpass', from: 900, to: 300, long: 0.5, loud: 0.3 }); effects.puff(fx, p.h, fz, 0.06, 4); tell('sand', 'Bare sand hides acorns well. Where no fire comes, leaves and bushes cover it, and the jays leave.', { long: 6500 }); } else if (what === 'take') { sound.eat(); buzz(25); ui.hint('Now to the nest with it. The young need insects.', { long: 3000 }); } else if (what === 'full') ui.hint('Your bill is full. Fly to the nest first.', { long: 2500 }); else if (what === 'fed') { sound.eat(); sound.chime(2); effects.signs('heart', data.x, data.y + 0.12, data.z, 0.03, 3); tell('fed', 'Parents and helpers all feed the young. With helpers, more of them grow up.', { long: 5500 }); } else if (what === 'peanut') { sound.eat(); ui.hint('A peanut from a visitor. It fills you, but young jays need insects. Feeding scrub-jays is against the law.', { long: 7000 }); } else if (what === 'hawk') { sound.voice(CALL, 0.2, 0, { most: 1.6, rate: 1.12, loud: 1.3 }); sound.hurt(); cry(data); buzz(60); ui.hint('Hawk! The bird on watch calls. Dive for cover!', { bad: true, long: 3500 }); } else if (what === 'safe') ui.hint('Hidden. The hawk gives up.', { long: 2600 }); else if (what === 'guard') { sound.chime(1); tell(`guard${g.day}`, 'You are on watch. Turn slowly. Look at the sky and at the sand, and call when you see a hunter.', { long: 6500 }); } else if (what === 'cry') sound.voice(data.s.id, ...loud(data), { most: 2.6 }); else if (what === 'warned') { sound.voice(CALL, 0.3, 0.3, { most: 2, rate: 1.06 }); effects.signs('spark', p.x, p.y + 0.2, p.z, 0.03, 4); ui.hint(data.s.id === 'red_tailed_hawk' ? 'In time! Everyone dives into the leaves.' : 'In time! The family scolds the snake until it turns back.', { long: 4200 }); } else if (what === 'where') ui.hint('Something is coming. Turn until you see it, then call.', { bad: true, long: 3000 }); else if (what === 'false') ui.hint('Nothing there. All dive for cover and lose time to eat.', { long: 3500 }); else if (what === 'late') { cry(data.foe); const snake = data.foe.s.id !== 'red_tailed_hawk'; ui.hint(snake ? (data.lost ? 'Too late. The snake took one of the young.' : 'Too late. The parents drove the snake away at the last moment.') : 'Too late. The hawk dives at your family!', { bad: true, long: 4500 }); } else return false; // eslint-disable-line no-nested-ternary
   return true;
 }
 
@@ -365,7 +367,7 @@ export default {
   fears: 'Hawks, snakes at the nest and house cats', flight: 'Dive into a bush!',
   begin: 7.2, bed: [19.2, 6],
   plan: (n) => [
-    eat(n, `Find ${n} meals`, 'Fly up to a high twig and look round. From there you remember where your acorns lie.'),
+    eat(n, `Find ${n} meals`, 'Fly up to a high twig and look around. From there you remember where your acorns lie.'),
     { kind: 'feed', need: n, text: `Feed the young ${n} times`, hint: 'Catch grasshoppers and lizards, and carry each one to the nest.', nice: 'Good helper' },
     { kind: 'guard', need: Math.min(n - 1, 4), text: 'Keep watch for your family', hint: 'Fly to the marked twig. Look for hawks and snakes, and warn the others in time.', nice: 'All safe' },
     bed('Sleep in the oaks', 'When the sun goes down, fly to your family in the thick oaks.'),
@@ -378,10 +380,14 @@ export default {
     cover: '<path d="M12 21v-5M12 16c-6 0-9-2-9-5 0-2 2-3 3-3 0-3 3-5 6-5s6 2 6 5c1 0 3 1 3 3 0 3-3 5-9 5z"/>',
   },
   ends: {
-    eaten: (by) => (by.s.id === 'red_tailed_hawk' ? ['The hawk was faster', 'Hawks hunt the jays that sit in the open. That is why one of the family always keeps watch.'] : ['A bobcat caught you', 'On the ground a jay is slow. House cats that roam outside catch many scrub-jays too. Indoors they do no harm.']),
+    eaten: (by) => (by.s.id === 'red_tailed_hawk' ? ['The hawk was faster', 'Hawks hunt the jays that sit in the open. That is why one of the family always keeps watch.'] : ['A bobcat caught you', 'On the ground a jay is slow. House cats that roam outside catch scrub-jays too. Indoors they do no harm.']),
     hunger: () => ['You ran out of food', 'Scrub-jays need bare sand for their acorns and open scrub full of insects. Planned fires bring both back.'],
   },
-  born(p) { p.known = []; p.risk = p.life.rnd.range(35, 55); p.nest = settle(p); const q = p.life.land.find(p.life.rnd, p.nest.x, p.nest.z, 13, 26, (h, x, z) => h > 0.8 && p.life.land.matAt(x, z) < 0.1); if (q) p.nut = thing(p.life, 'peanut', { x: q.x, y: q.h + 0.008, z: q.z }); },
+  born(p) {
+    p.known = []; p.risk = p.life.rnd.range(35, 55); p.nest = settle(p);
+    // a visitor left a peanut on the sand
+    const q = p.life.land.find(p.life.rnd, p.nest.x, p.nest.z, 13, 26, (h, x, z) => h > 0.8 && p.life.land.matAt(x, z) < 0.1); if (q) p.nut = thing(p.life, 'peanut', { x: q.x, y: q.h + 0.008, z: q.z });
+  },
   sense, press, steer, needs, goals, buttons, heard, show,
   rests: ({ player: p }) => Boolean(p.perch?.bed),
 };

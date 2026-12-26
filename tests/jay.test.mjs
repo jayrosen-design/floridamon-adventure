@@ -191,3 +191,29 @@ test('the others bring food to the nest as well', () => {
   assert.ok(visits >= 3 && visits <= 12, `${visits} visits in 150 s`);
   assert.ok(begged, 'and the young beg for it');
 });
+
+test('after a long flight the bird glides down to its twig without a jump', () => {
+  const w = day();
+  const { p } = w;
+  w.hold('second');
+  let most = 0;
+  for (let i = 0; i < 30 * 20 && (i < 30 * 12 || p.air); i += 1) {
+    if (i === 30 * 12) w.hold('second', false);
+    const from = { x: p.x, z: p.z };
+    w.step(1 / 30, { x: 0.1, y: i < 30 * 12 ? 1 : 0 });
+    most = Math.max(most, far(p, from));
+  }
+  assert.ok(!p.air && most < 0.35, `at most ${most.toFixed(2)} m in one step`);
+});
+
+test('the watch goes on when a hunter disappears on its way', () => {
+  const w = day();
+  const { p, life } = w;
+  skip(w, 'guard');
+  sit(p, p.nest.post);
+  p.duty = { n: 1, wait: 0 };
+  run(w, 0.2);
+  life.all.splice(life.all.indexOf(p.duty.foe), 1);
+  run(w, 20);
+  assert.ok(p.duty.foe && life.all.includes(p.duty.foe), 'another one comes');
+});
