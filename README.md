@@ -1,6 +1,6 @@
 # Floridamon Adventures
 
-Live a day as a wild animal in the real Florida. You are an alligator, a great blue heron, a pig frog, a butterfly, a river otter or a bottlenose dolphin. Eat, hide, find a mate and sleep, while weather, day and night and a whole food chain go on around you.
+Live a day as a wild animal in the real Florida: thirteen animals, from a dragonfly to a manatee, in nine real places from the Panhandle to the Keys. Eat, hide, find a mate or feed your young, and sleep, while weather, day and night and a whole food chain go on around you.
 
 By **jayrosen-design**. It runs in the browser, on phones and computers.
 
@@ -18,20 +18,29 @@ Open the address it prints (Node 22 or newer). `npm install` is only needed for 
 | --- | --- | --- | --- |
 | Move | Drag anywhere. A light push is slow and quiet | WASD or arrows, hold C to creep | Left stick |
 | Look | Second finger | Q and E, or right mouse button | Right stick |
-| Bite, strike, tongue, sip, click | Big button | Space | A |
-| Dive or run, fly, climb, leap | Second button | Shift | B |
-| Call, dance, sleep | Third button | F | X |
+| Bite, graze, strike, sip, dig and more | Big button | Space | A |
+| Dive, run, fly, leap, crouch and more | Second button | Shift | B |
+| Call, dance, breathe, sleep | Third button | F | X |
+
+**For classrooms.** "For teachers" on the title screen has three short tasks for every place, with notes on what to look for. The tasks fit the Florida standards SC.4.L.17.3 and SC.4.L.17.4. Every day ends with a report that can be copied, and the last 60 days stand in a table. Nobody signs in, and nothing that is played leaves the device. A link that ends in `#` and the id of a place, such as `#canaveral`, opens that place.
 
 ## The animals
 
 | Animal | Where | How it lives |
 | --- | --- | --- |
-| American alligator | All three places | Warms up in the sun, drifts close and bites |
-| Great blue heron | All three places | Wades and spears fish, flies, roosts in a tree |
-| Pig frog | All three places | Snaps up insects, hides from almost everyone |
-| Palamedes swallowtail | All three places | Drinks from fresh flowers and shakes off kingbirds with sharp turns |
-| North American river otter | All three places | Chases fish under water and slides down the bank |
-| Common bottlenose dolphin | Cape Canaveral | Finds fish by echo, comes up to breathe, leaps, and stays clear of sharks and boats |
+| American alligator | Everglades, Paynes Prairie, Cape Canaveral, Silver Springs, Corkscrew Swamp | Warms up in the sun, drifts close and bites |
+| Great blue heron | Everglades, Paynes Prairie, Cape Canaveral, Silver Springs, Corkscrew Swamp, Longleaf Pines, Ten Thousand Islands | Wades and spears fish, flies, roosts in a tree |
+| Pig frog | Everglades, Paynes Prairie, Cape Canaveral, Silver Springs, Corkscrew Swamp, Florida Scrub, Longleaf Pines | Snaps up insects and hides from almost everyone |
+| Palamedes swallowtail | Everglades, Paynes Prairie, Cape Canaveral, Silver Springs, Corkscrew Swamp, Florida Scrub, Longleaf Pines | Drinks from flowers and shakes off kingbirds with sharp turns |
+| North American river otter | Everglades, Paynes Prairie, Cape Canaveral, Silver Springs, Corkscrew Swamp, Ten Thousand Islands | Chases fish under water and slides down the bank |
+| Common bottlenose dolphin | Cape Canaveral, Coral Reef, Ten Thousand Islands | Finds fish by echo, comes up to breathe and leaps |
+| Florida scrub-jay | Florida Scrub | Digs up acorns, feeds the young, keeps watch and sleeps with its family |
+| Florida panther | Everglades, Corkscrew Swamp | Stalks deer at night, hides its food under leaves, raises spotted kittens |
+| Loggerhead sea turtle | Cape Canaveral, Coral Reef | Crushes conchs and crabs, breathes air, digs its nest on a dark beach |
+| Florida manatee | Cape Canaveral, Silver Springs, Ten Thousand Islands | Grazes for hours, rises like a cork for air and keeps its calf close |
+| Common green darner | Everglades, Paynes Prairie, Silver Springs, Corkscrew Swamp, Florida Scrub, Longleaf Pines | Hunts flies in the air, holds a shore, hangs on a stem at night |
+| Caribbean reef octopus | Coral Reef | Creeps over the reef at night, throws its web over corals, and vanishes by changing its skin |
+| Marsh rabbit | Everglades, Paynes Prairie, Corkscrew Swamp, Longleaf Pines | Nibbles at night, vanishes in the water, lines its nest with fur |
 
 ## The places
 
@@ -40,6 +49,12 @@ Open the address it prints (Node 22 or newer). `npm install` is only needed for 
 | Everglades | Royal Palm and the Anhinga Trail, Everglades National Park | 25.383, -80.607 |
 | Paynes Prairie | Alachua Sink and the La Chua Trail, Paynes Prairie Preserve State Park | 29.604, -82.302 |
 | Cape Canaveral | Playalinda Beach, Canaveral National Seashore | 28.690, -80.658 |
+| Coral Reef | Grecian Rocks, John Pennekamp Coral Reef State Park, Key Largo | 25.108, -80.306 |
+| Silver Springs | Mammoth Spring and the Silver River, Silver Springs State Park | 29.216, -82.053 |
+| Corkscrew Swamp | Audubon Corkscrew Swamp Sanctuary, near Naples | 26.375, -81.608 |
+| Florida Scrub | Archbold Biological Station, Lake Wales Ridge | 27.170, -81.359 |
+| Longleaf Pines | Wet savannas near Post Office Bay, Apalachicola National Forest | 30.115, -85.024 |
+| Ten Thousand Islands | Chokoloskee Bay, Everglades National Park | 25.807, -81.389 |
 
 ## How real is it?
 
@@ -48,41 +63,54 @@ Each world is a square of 512 by 512 m at 1 m detail.
 **Measured**
 
 - The ground: USGS 3DEP elevation.
-- The place and height of trees, and the shape of paths and boardwalks: USGS lidar of 2017 and 2018.
+- The place and height of trees, and the shape of paths and boardwalks: USGS lidar of 2017, 2018 and 2020.
 - Open water, floating plants and the color of the land: USDA NAIP aerial photographs with near-infrared.
-- The sea floor at the Cape: NOAA.
+- The sea floor at the Cape, on the reef (2019) and in the Ten Thousand Islands (2024): NOAA. In the islands the laser reached 77 percent of the bottom.
+- Where sand, seagrass and reef lie: read from NOAA's aerial photograph of 2019 and the roughness of the measured floor. A rule sorts them. Nobody has checked it by diving.
+- Tide heights and sea level: NOAA.
 - Sun and moon: their paths for each site on 21 May, with a full moon.
 
 **Estimated**
 
-- The depth of ponds and of the lagoon, and the water level.
+- The depth of ponds, lagoons and lakes, and the water level. The depth of Silver Springs comes from a published map of 2004.
+- The middle of the deepest channels in the Ten Thousand Islands, from the NOAA chart, and the flow of the Silver River.
 - The kinds of trees. They are chosen by height and ground from what grows at each site.
+- Where each single coral, flower and blade of grass stands. The zones of the reef follow a study of Grecian Rocks from 1980.
+- How many corals are dead: most of the elkhorn and over half of the staghorn, outside the planted plot.
 - The numbers of animals. There are more of them close together than on a real walk.
+- The steps of the food web. An animal stands one step above the average of what it eats.
 
 **Changed for play**
 
-- A day passes in minutes, and a frog sees prey from further off.
-- Fresh flowers sparkle for the butterfly. Real butterflies see ultraviolet patterns there that we cannot.
-- Fish that a dolphin finds by echo light up, and it needs air about once a minute.
+- A day passes in minutes, and hunters come more often than in a real day.
 - Beyond the mapped square the land repeats as a mirror image.
+- Hints that people cannot see: fresh flowers sparkle for the butterfly, fish light up when a dolphin finds them by echo, and buried acorns sparkle for the jay.
+- Dolphin, turtle and manatee need air about once a minute or two. In truth they can stay down longer.
+- Young are born, plants grow back and lost arms return within a day or less.
 - At the Cape, alligators, frogs and pond fish use the lagoon shore. In truth that water is salty, and they live in the fresh marshes near it.
+- In the scrub, red-tailed hawks stand in for the smaller hawks that hunt jays. On the reef and at the Cape, bull sharks stand in for tiger sharks.
+- The tide in the Ten Thousand Islands stays low. The dark line on the roots shows high water.
+- Fish and turtles can pass through corals.
+- The octopus closes its den with stones. That is known from other octopuses, and we found no source for this one.
 
 Who eats whom follows the records in Floridamon. Each entry in the field guide names its source.
 
 ## People
 
-People appear in small ways: visitors on the boardwalks, litter, fishing line, an oil slick from the third day on, poachers' shots far off, and motor boats and rocket launches at the Cape. Every day ends with one way people threaten the animal and one way to help it.
+People press on wild Florida, and people help. Each place lists its events in `place.events`, and each event is one file in `game/js/events`. Planned fires keep prairie, scrub and pine forest open. Cars, motor boats and poachers are dangers that you can hear or see in time. Biologists, rangers, volunteers and careful boat captains are good news. There are also visitors on the boardwalks, litter, fishing line, an oil slick from the third day on, and rocket launches at the Cape. Every day ends with one way people threaten the animal and one way to help it.
 
 ## Code
 
 | Where | What |
 | --- | --- |
 | `game/js/main.js` | Screens, and one frame of the game |
+| `game/js/web.js`, `chart.js`, `book.js`, `school.js` | Food web, map of Florida, field guide, and the teachers' page with the reports |
 | `game/js/places`, `species.js` | One file per place, and how each kind of animal lives |
-| `game/js/life.js` | The living world: fear, hunger, hunting, flocks, sleep |
+| `game/js/life.js`, `ways` | The living world: fear, hunger, hunting, flocks, sleep. Kinds that need their own way of living have a file in `ways` |
 | `game/js/heroes` | One file per animal you can play: body, camera, moves, words and goals. `heroes.js` explains the fields |
 | `game/js/player.js`, `story.js` | How the animal you play moves, and how its day goes |
-| `game/js/weather.js`, `sky.js`, `people.js` | Weather, sun and moon, and human traces |
+| `game/js/weather.js`, `sky.js` | Weather, sun and moon |
+| `game/js/people.js`, `events` | Human traces, and one file for each thing people do |
 | `game/js/land.js`, `ground.js`, `water.js`, `grass.js`, `flora.js`, `herd.js` | The surveyed land and everything drawn on it |
 | `game/js/light.js`, `view.js`, `post.js` | Light, the order of drawing, and the finish |
 | `tools/survey` | Turns public survey data into a place, with one file per site |
@@ -91,43 +119,82 @@ People appear in small ways: visitors on the boardwalks, litter, fishing line, a
 
 Add `?quality=low`, `mid` or `high` to the address to choose the detail by hand.
 
+Under water, light behaves as it does in Florida: red fades first, shafts and nets of light move with the waves, and from below the sky is a round window in a mirror. Each place sets how clear its water is with `water.clear`.
+
+## Put it online
+
+Any static host can serve the `game` folder. On Vercel, set the root directory to `game`, choose the preset "Other", and leave the build and install commands empty.
+
 ## Credits
 
 - Animals, plants, facts and music: [Floridamon](https://github.com/jayrosen-design/floridamon) by jayrosen-design.
 - Elevation, lidar, aerial photographs and sea floor: US Geological Survey, US Department of Agriculture and NOAA, public domain.
+- Zones of the reef: [Eugene A. Shinn, Geologic history of Grecian Rocks, 1980](https://pubs.usgs.gov/publication/70012372).
+- Sound under water: snapping shrimp on a Florida reef, NOAA and the US Navy (SanctSound), CC0 1.0.
 - Map of Florida: US Census Bureau through [us-atlas](https://github.com/topojson/us-atlas).
-- [three.js](https://threejs.org), MIT licence.
+- [three.js](https://threejs.org), MIT license.
 - Fonts: National Park and Atkinson Hyperlegible Next, SIL Open Font License.
 - Animal voices, from Floridamon:
 
   - American alligator: [National Park Service](https://www.nps.gov/subjects/sound/sounds-alligator.htm), Public domain (US government)
+  - American bird grasshopper: [Dakota Parish](https://www.inaturalist.org/observations/92275456), CC BY 4.0
   - American bison: [National Park Service](https://www.nps.gov/yell/learn/photosmultimedia/sounds-bison.htm), Public domain (US government)
+  - American green treefrog: [National Park Service / Theresa Thom](https://www.nps.gov/subjects/sound/sounds-green-treefrog.htm), Public domain (US government)
   - Anhinga: [National Park Service](https://www.nps.gov/subjects/sound/sounds-anhinga.htm), Public domain (US government)
   - Atlantic ghost crab: [Taylor, deVries and Elias](https://rs.figshare.com/articles/media/Ghost_crab_aggressive_behavior_from_Growling_from_the_gut_co-option_of_the_gastric_mill_for_acoustic_communication_in_ghost_crabs/9698735), CC BY 4.0
+  - Bachman's sparrow: [Tom Field](https://www.inaturalist.org/observations/103346290), CC BY 4.0
   - Bald eagle: [Hans Lütgens / Tierstimmenarchiv, Museum für Naturkunde Berlin](https://suche.tierstimmenarchiv.de/?unique_id=TSA:Haliaeetus_leucocephalus_Lue_59_3_1), CC BY-SA 4.0
   - Barred owl: [Aaron Stoll](https://www.inaturalist.org/observations/40866422), CC0 1.0
+  - Bobcat: [Bob Nieman](https://www.inaturalist.org/observations/56997232), CC BY 4.0
+  - Carolina wren: [CJ Campbell](https://www.inaturalist.org/observations/72817799), CC BY 4.0
+  - Chuck-will's-widow: [jenniferf4](https://www.inaturalist.org/observations/151682056), CC0 1.0
   - Common bottlenose dolphin: [NOAA Fisheries](https://www.fisheries.noaa.gov/national/science-data/sounds-ocean-mammals), Public domain (US government)
+  - Common nighthawk: [Mike Brady](https://www.inaturalist.org/observations/297419511), CC BY 4.0
+  - Common sea fan: [NOAA and the U.S. Navy (SanctSound project)](https://catalog.data.gov/dataset/sanctsound-raw-passive-acoustic-data), CC0 1.0
+  - Double-crested cormorant: [Dan MacNeal](https://www.inaturalist.org/observations/120646806), CC BY 4.0
   - Eastern kingbird: [Jonathon Jongsma](https://xeno-canto.org/134875), CC BY-SA 3.0
+  - Eastern towhee: [Laura Gaudette](https://www.inaturalist.org/observations/47384372), CC BY 4.0
+  - Elkhorn coral: [NOAA and the U.S. Navy (SanctSound project)](https://catalog.data.gov/dataset/sanctsound-raw-passive-acoustic-data), CC0 1.0
+  - Florida black bear: [Jared Shorma](https://www.inaturalist.org/observations/165140438), CC BY 4.0
   - Florida Cracker horse: [Jennifer Rycenga](https://www.inaturalist.org/observations/69121529), CC BY 4.0
   - Florida panther: [L Reid](https://www.inaturalist.org/observations/418165750), CC BY 4.0
+  - Florida sandhill crane: [Anders Hastings](https://www.inaturalist.org/observations/342072607), CC BY 4.0
+  - Florida scrub-jay: [Tyler Radtke](https://www.inaturalist.org/observations/232263048), CC0 1.0
+  - Gray fox: [David Jacobo](https://www.inaturalist.org/observations/89141205), CC BY 4.0
   - Great blue heron: [Aimee Lusty](https://www.inaturalist.org/observations/92046509), CC BY 4.0
   - Great egret: [Theo Summer](https://www.inaturalist.org/observations/112705565), CC0 1.0
+  - Green heron: [David Weisenbeck](https://www.inaturalist.org/observations/380696575), CC BY 4.0
+  - Green sea turtle: [Gabriel Jorgewich-Cohen and co-authors](https://doi.org/10.1002/ece3.70410), CC BY 4.0
   - Laughing gull: [William Sutton](https://www.inaturalist.org/observations/253329775), CC BY 4.0
   - Limpkin: [Yoliany Maceiras](https://www.inaturalist.org/observations/147024729), CC BY 4.0
   - Loggerhead sea turtle: [Gabriel Jorgewich-Cohen and co-authors, with calls shared by Angela Field and Michael Salmon](https://doi.org/10.1002/ece3.70410), CC BY 4.0
   - North American river otter: [B Staffan Lindgren](https://www.inaturalist.org/observations/83957952), CC BY 4.0
+  - Northern bobwhite: [Laura Mae](https://www.inaturalist.org/observations/124242207), CC BY 4.0
+  - Northern cardinal: [Lauren Gillett](https://www.inaturalist.org/observations/51294797), CC BY 4.0
+  - Northern mockingbird: [Marissa Balfour](https://www.inaturalist.org/observations/93771634), CC0 1.0
   - Osprey: [Lyndsey](https://www.inaturalist.org/observations/98943942), CC BY 4.0
   - Pig frog: [National Park Service](https://www.nps.gov/subjects/sound/sounds-pigfrog.htm), Public domain (US government)
+  - Pileated woodpecker: [zm77](https://www.inaturalist.org/observations/336763225), CC BY 4.0
+  - Pillar coral: [NOAA and the U.S. Navy (SanctSound project)](https://catalog.data.gov/dataset/sanctsound-raw-passive-acoustic-data), CC0 1.0
+  - Pine warbler: [Noah Frade](https://www.inaturalist.org/observations/76309923), CC BY 4.0
+  - Pine woods treefrog: [Eric Knight](https://www.inaturalist.org/observations/131280970), CC BY 4.0
   - Purple gallinule: [Tom Field](https://www.inaturalist.org/observations/103346288), CC BY 4.0
   - Raccoon: [Chase Harris](https://www.inaturalist.org/observations/264748626), CC0 1.0
+  - Red-cockaded woodpecker: [Rajan Rao](https://www.inaturalist.org/observations/166856799), CC BY 4.0
+  - Red-headed woodpecker: [Tyler Radtke](https://www.inaturalist.org/observations/224385841), CC0 1.0
+  - Red-shouldered hawk: [Taylor DiTarando](https://www.inaturalist.org/observations/199359979), CC BY 4.0
+  - Red-tailed hawk: [David Emmanuel](https://www.inaturalist.org/observations/246399578), CC0 1.0
   - Red-winged blackbird: [murl10](https://www.inaturalist.org/observations/354696584), CC0 1.0
   - Roseate spoonbill: [Günter Tembrock / Tierstimmenarchiv, Museum für Naturkunde Berlin](https://suche.tierstimmenarchiv.de/?unique_id=TSA:Ajaia_ajaja_V_1662_40_1), CC BY-SA
+  - Royal tern: [Dan Horowitz](https://www.inaturalist.org/observations/330062826), CC0 1.0
   - Sanderling: [Dan MacNeal](https://www.inaturalist.org/observations/116402941), CC BY 4.0
-  - Florida sandhill crane: [Anders Hastings](https://www.inaturalist.org/observations/342072607), CC BY 4.0
+  - Sherman's fox squirrel: [Kyle Eaton](https://www.inaturalist.org/observations/306412232), CC BY 4.0
   - Southern cricket frog: [Matt Schultz](https://www.inaturalist.org/observations/266476930), CC0 1.0
   - Southern leopard frog: [zm77](https://www.inaturalist.org/observations/151120570), CC BY 4.0
+  - Staghorn coral: [NOAA and the U.S. Navy (SanctSound project)](https://catalog.data.gov/dataset/sanctsound-raw-passive-acoustic-data), CC0 1.0
   - Swallow-tailed kite: [steve b](https://www.inaturalist.org/observations/83959320), CC0 1.0
   - White ibis: [Hans Lütgens / Tierstimmenarchiv, Museum für Naturkunde Berlin](https://suche.tierstimmenarchiv.de/?unique_id=TSA:Eudocimus_albus_Lue_62_3_1), CC BY-SA 4.0
   - White-tailed deer: [Kristi Zoebelein](https://www.inaturalist.org/observations/250326530), CC0 1.0
+  - Wood duck: [smokeybear33](https://www.inaturalist.org/observations/336616067), CC0 1.0
   - Wood stork: [Lyndsey](https://www.inaturalist.org/observations/54671904), CC BY 4.0
-  - Re-created from descriptions, not recorded: Eastern lubber grasshopper, Florida cottonmouth, Florida manatee, Gopher tortoise, Atlantic sand fiddler crab, Spotted seatrout, Striped mullet, Turkey vulture, Zebra longwing.
+  - Re-created from descriptions, not recorded: American crocodile, Atlantic blue tang, Atlantic goliath grouper, Atlantic sand fiddler crab, Burmese python, Caribbean spiny lobster, Eastern diamondback rattlesnake, Eastern indigo snake, Eastern lubber grasshopper, Florida cottonmouth, Florida manatee, Foureye butterflyfish, French angelfish, Gopher frog, Gopher tortoise, Hawksbill sea turtle, Long-spined sea urchin, Magnificent frigatebird, Nassau grouper, Queen angelfish, Sheepshead, Spotted seatrout, Stoplight parrotfish, Striped mullet, Turkey vulture, Zebra longwing.
