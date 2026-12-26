@@ -64,7 +64,6 @@ export const calf = {
     c.yaw = turnTo(c.yaw, c.v > 0.4 ? Math.atan2(c.vx, c.vz) : m.yaw + (c.nurse ? 0.3 : 0), 1.8 * dt);
     // up for air by itself, and also when she goes
     const top = life.sea(c.x, c.z) - 0.13;
-    c.air = false;
     c.wind = (c.wind ?? 20) - dt;
     if (m.gulp && c.wind < 24 && !c.nurse) c.wind = 0;
     let y = clamp(m.y + (c.nurse ? -0.12 : 0.1), c.h + 0.2, top - 0.1);

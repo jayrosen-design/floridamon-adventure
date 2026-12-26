@@ -1,4 +1,4 @@
-// The Florida manatee grazes, hangs, rolls and rests. It rises like a cork to breathe, its calf stays beside it, and the only thing it has to fear is a boat.
+// The Florida manatee grazes, hangs, rolls and rests. It rises like a cork to breathe, its calf stays beside it, and what it has to fear most is a boat.
 import { SPECIES } from '../species.js';
 import { around, clamp, damp, smooth, TAU, turnTo } from '../util.js';
 import { calf, offshore, touch } from '../ways/manatee.js';
@@ -165,7 +165,7 @@ function stroke(p, driven) {
 }
 
 /** The deepest quiet water that it can swim to from here. Four metres are enough: further down it is dark, and a long way up. */
-export function den({ player: p, life: { land } }) {
+function den({ player: p, life: { land } }) {
   const WIDE = 5;
   const [i0, j0] = [Math.round(p.x / WIDE), Math.round(p.z / WIDE)];
   const todo = [[i0, j0]];
@@ -190,7 +190,7 @@ const goals = {
   eat: {
     mark({ life, player: p }) {
       if (p.around.length) { p.far = null; return null; }
-      if (!p.far || p.life.time > p.far.until) p.far = { until: life.time + 2, plant: life.tops(p.x, p.z, 60, leafy).find((f) => life.full(f) && f.h < p.hero.shallow) };
+      if (!p.far || life.time > p.far.until) p.far = { until: life.time + 2, plant: life.tops(p.x, p.z, 60, leafy).find((f) => life.full(f) && f.h < p.hero.shallow) };
       return p.far.plant ? { x: p.far.plant.x, y: p.far.plant.y + 0.3, z: p.far.plant.z } : null;
     },
   },
@@ -219,7 +219,7 @@ function heard(what, data, p, game) {
     effects.signs('spark', nose[0], data.y, nose[2], 0.12, 3);
     buzz(20);
     fed(data);
-    if (p.calf.away < 3) tell('graze', 'Each half of your split lip grabs plants by itself. Hold the button to go on grazing.');
+    tell('graze', 'Each half of your split lip grabs plants by itself. Hold the button to go on grazing.');
   } else if (what === 'blow') {
     effects.puff(nose[0], p.y + TOP + 0.02, nose[2], 0.22, 4, 1);
     ring(nose[0], nose[2], 0.35, -0.03);
@@ -287,7 +287,7 @@ export default {
   ],
   ends: {
     boat: () => ['A motor boat hit you', 'Almost every grown manatee in Florida carries scars from boats. A boat that goes slowly gives you time to get away.'],
-    hunger: () => ['You found too little to eat', 'In 2021 many manatees starved on this coast, because dirty water had killed the seagrass. Clean water brings it back.'],
+    hunger: () => ['You found too little to eat', 'In 2021 many manatees starved in the Indian River Lagoon, because dirty water had killed the seagrass. Clean water brings it back.'],
   },
   born,
   sense,
