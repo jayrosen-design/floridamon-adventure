@@ -93,6 +93,7 @@ function settle(animal, day = 1) {
   const { place } = g;
   g.animal = animal;
   view.herd.dress(animal).catch(() => {}); // it stays playable with the plain picture
+  view.post.keen = HEROES[animal].keen ?? 1;
   g.day = day;
   g.seed = Math.floor(Math.random() * 1e6);
   g.life = new Life(view, place, FAUNA[place.id], g.seed);
@@ -270,7 +271,7 @@ function start(day = 1) {
   ui.begin(p.id);
   ui.view('play');
   ui.goal(g.story.goal);
-  ui.cheer(`Day ${day}`);
+  ui.cheer(`${turn(p.id)} ${day}`);
   const touch = window.matchMedia('(pointer: coarse)').matches;
   setTimeout(() => { if (g.mode === 'play' && g.day === day) ui.hint(day === 1 ? `${touch ? 'Drag anywhere to move. A light push is slow and quiet.' : 'WASD or drag to move. Hold C to creep.'}` : g.story.goal.hint, { long: 6000 }); }, 900);
   if (day === 1) setTimeout(() => { if (g.mode === 'play' && g.day === 1) ui.hint(g.story.goal?.hint, { long: 6500 }); }, 7600);
@@ -278,6 +279,9 @@ function start(day = 1) {
 
 function pause() { if (g.mode !== 'play' || g.night) return; g.mode = 'paused'; input.release(); input.on = false; ui.open('paused'); }
 function resume() { if (g.mode !== 'paused') return; g.mode = 'play'; input.on = true; last = performance.now(); }
+
+/** Some animals sleep by day: their day is a night. */
+const turn = (id) => (HEROES[id].begin > 15 ? 'Night' : 'Day');
 
 /** The night is over: what the day was like. */
 function report() {
@@ -293,7 +297,7 @@ function report() {
   input.on = false;
   sound.music('home', 0.2);
   const n = life.stats.eaten;
-  ui.day({ title: day === 1 ? 'You lived through the day' : `Day ${day} is done`, line: `Near you, ${n === 1 ? 'one animal was' : `${n || 'no'} animals were`} eaten by others${life.stats.pairs ? ', and one new pair was formed' : ''}.`, fed: player.hero.flits ? 'You drank from' : 'You ate', eaten: story.eaten, meals: life.meals, fact: facts[(day - 1) % facts.length] });
+  ui.day({ title: day === 1 ? `You lived through the ${turn(player.id).toLowerCase()}` : `${turn(player.id)} ${day} is done`, line: `Near you, ${n === 1 ? 'one animal was' : `${n || 'no'} animals were`} eaten by others${life.stats.pairs ? ', and one new pair was formed' : ''}.`, fed: player.hero.flits ? 'You drank from' : 'You ate', eaten: story.eaten, meals: life.meals, fact: facts[(day - 1) % facts.length] });
 }
 
 function lost() {

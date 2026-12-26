@@ -16,7 +16,7 @@ const square = (u, t) => { const k = dot(u, t); return unit([u[0] - t[0] * k, u[
 export default class Arms {
   /** joints: where the bones of the model rest. floor(x, z): the height of whatever lies there, corals too. */
   constructor(joints, size, floor) {
-    Object.assign(this, { size, floor, time: 0, rnd: random(77), mode: 'crawl', rise: 0, squeeze: 0, flat: 0, scent: null, ring: null });
+    Object.assign(this, { size, floor, time: 0, rnd: random(77), mode: 'crawl', rise: 0, squeeze: 0, flat: 0, fold: 0, scent: null, ring: null });
     this.joints = joints;
     this.arms = Array.from({ length: ARMS }, (_, n) => {
       const at = Array.from({ length: 8 }, (__, j) => joints[4 + n * 8 + j]);
@@ -63,12 +63,13 @@ export default class Arms {
     this.side = cross(this.up, this.front);
     this.left = Math.min(this.left + dt, 0.06);
     if (this.mode === 'crawl' || this.mode === 'ring') this.walk(dt);
+    else this.arms.forEach((a) => { a.foot = [...a.p.slice(GRIP * 3, GRIP * 3 + 3)]; a.step = 0; a.held = false; }); // no hold while it swims
     while (this.left > 0) { this.left -= STEP; this.time += STEP; this.arms.forEach((a) => this.swim(a)); }
   }
 
   /** Which arms let go of the ground, where they reach next, and which of them feel around. */
   walk(dt) {
-    const { x, z, vx, vz, floor, rnd, size, scent, ring } = this;
+    const { x, y, z, vx, vz, floor, rnd, size, scent, ring } = this;
     const speed = hypot(vx, vz);
     let busy = this.arms.filter((a) => a.step > 0).length;
     this.arms.forEach((a) => {
@@ -85,7 +86,7 @@ export default class Arms {
       a.wait -= dt * (speed > 0.05 ? 0.7 : 1);
       if (a.feel > 0) { a.feel -= dt; if (a.feel > 0 || near) { if (near) a.feel = Math.max(a.feel, 0.2); return; } a.held = false; } else if (!ring && this.flat < 0.5 && (near || (a.wait < 0 && busy < 4))) { a.feel = rnd.range(1.4, 3.6); a.wait = rnd.range(2, 9); a.held = false; return; }
       const off = hypot(a.foot[0] - home[0], a.foot[2] - home[1]);
-      const taut = hypot(a.foot[0] - x, a.foot[2] - z) > 0.29 * size;
+      const taut = hypot(a.foot[0] - x, a.foot[1] - y, a.foot[2] - z) > 0.29 * size;
       if (a.held && !(off > (speed > 0.03 || ring ? 0.075 + 0.05 * a.pace : 0.16) * size) && !taut) return;
       if (busy >= (speed > 0.4 || ring ? 6 : 4) && !taut) return;
       busy += 1;
@@ -93,6 +94,9 @@ export default class Arms {
       a.from = [a.p[GRIP * 3], a.p[GRIP * 3 + 1], a.p[GRIP * 3 + 2]];
       const [tx, tz] = [home[0] + (ring ? 0 : vx * 0.12) + rnd.range(-0.035, 0.035) * size, home[1] + (ring ? 0 : vz * 0.12) + rnd.range(-0.035, 0.035) * size];
       a.foot = [tx, floor(tx, tz) + 0.011 * size, tz];
+      // over an edge it hangs down as far as it reaches
+      const down = Math.min(1, (0.27 * size) / hypot(tx - x, a.foot[1] - y, tz - z));
+      if (down < 1) a.foot = [x + (tx - x) * down, y + (a.foot[1] - y) * down, z + (tz - z) * down];
       a.over = clamp(0.13 / Math.max(speed, 0.2), 0.2, 0.6) * a.pace;
       a.high = rnd.range(0.02, 0.07) * size;
       a.held = false;
@@ -129,9 +133,10 @@ export default class Arms {
         s += long[j - 1] * size;
         const w = sin(time * (mode === 'jet' ? 11 : 3.2) - j * 0.9 + seed);
         if (mode === 'jet') { const r = (0.03 + 0.012 * w * j * 0.5) * size; pull(j, q[0] - (this.vx / v) * s * 0.94 + rx * r, q[1] - (this.vy / v) * s * 0.94 + 0.02 * w * size - 0.01, q[2] - (this.vz / v) * s * 0.94 + rz * r, 13); } else {
-          const open = mode === 'spread' ? 0.93 : 0.8;
-          const bow = mode === 'spread' ? 0.28 * s - (1.35 * s * s) / size : (1.5 * s * s) / size - 0.35 * s;
-          pull(j, q[0] + rx * s * open + 0.02 * w * rz * size, q[1] + bow + 0.008 * w * j * size * 0.5, q[2] + rz * s * open - 0.02 * w * rx * size, mode === 'spread' ? 16 : 6);
+          const fold = mode === 'spread' ? this.fold : 0; // the web closes over the prey like an umbrella
+          const open = mode === 'spread' ? 0.93 - 0.33 * fold : 0.8;
+          const bow = mode === 'spread' ? 0.28 * s - (1.35 * s * s) / size - fold * (0.25 * s + (1.6 * s * s) / size) : (1.5 * s * s) / size - 0.35 * s;
+          pull(j, q[0] + rx * s * open + 0.02 * w * rz * size, q[1] + bow + 0.008 * w * j * size * 0.5, q[2] + rz * s * open - 0.02 * w * rx * size, mode === 'spread' ? 16 + 14 * fold : 6);
         }
       }
     } else {
@@ -169,7 +174,8 @@ export default class Arms {
         if (j > 1) { const g = h - 3; const k = j > 6 ? 0.03 : 0.1; for (let c = 0; c < 3; c += 1) p[h + c] += ((p[g + c] + p[i + c]) / 2 - p[h + c]) * k; } // no kinks
       }
     }
-    for (let j = 1; j <= TIP; j += 1) { const i = j * 3; const low = floor(p[i], p[i + 2]) + (0.012 - 0.0009 * j) * size; if (p[i + 1] < low) { p[i + 1] += Math.min(low - p[i + 1], 0.02); o[i + 1] = p[i + 1]; o[i] = lerp(o[i], p[i], 0.4); o[i + 2] = lerp(o[i + 2], p[i + 2], 0.4); } }
+    // nothing passes through the ground; what is far below the top of a coral reaches in between its branches
+    for (let j = 1; j <= TIP; j += 1) { const i = j * 3; const low = floor(p[i], p[i + 2]) + (0.012 - 0.0009 * j) * size; if (p[i + 1] < low && p[i + 1] > low - 0.12) { p[i + 1] += Math.min(low - p[i + 1], 0.02); o[i + 1] = p[i + 1]; o[i] = lerp(o[i], p[i], 0.4); o[i + 2] = lerp(o[i + 2], p[i + 2], 0.4); } }
   }
 
   /** Writes the bones for the picture: every joint turned from where it rests to where it is now, as seen from the animal (at, yaw). */
