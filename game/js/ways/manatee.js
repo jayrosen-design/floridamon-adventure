@@ -13,10 +13,19 @@ export function offshore(land, c, deep, most) {
   return land.height(c.x, c.z);
 }
 
+/** From the middle of one to the middle of the other when their noses touch. */
+export const touch = (a, b) => 1.42 * (a.size + b.size);
+
 /** Holds still, nose to nose with the one who came. */
 function nosing(life, c, dt) {
   c.nuzzle -= dt;
   c.v = damp(c.v, 0, 3, dt);
+  const [dx, dz] = [c.x - c.friend.x, c.z - c.friend.z];
+  const d = Math.hypot(dx, dz) || 1;
+  const back = clamp(touch(c, c.friend) - d, 0, 1.1 * dt) / d; // makes room for the heads
+  c.x += dx * back;
+  c.z += dz * back;
+  c.h = offshore(life.land, c, -0.5, 2 * dt);
   c.yaw = turnTo(c.yaw, Math.atan2(c.friend.x - c.x, c.friend.z - c.z), 1.4 * dt);
   c.y = damp(c.y, clamp(c.friend.y, c.h + 0.3 * c.size, -0.2 * c.size), 2, dt);
   c.pitch = damp(c.pitch, 0, 3, dt);
@@ -40,7 +49,7 @@ export const calf = {
     const [dx, dz] = [at.x - c.x, at.z - c.z];
     const d = Math.hypot(dx, dz);
     c.away = d;
-    if (c.nuzzle > 0 && d < 3) { nosing(life, c, dt); c.h = land.height(c.x, c.z); return; }
+    if (c.nuzzle > 0 && d < 3) { nosing(life, c, dt); return; }
     // it keeps up with a mother in no hurry, and falls behind one that rushes off
     const pull = clamp(d * 0.9, 0, 1.5) / Math.max(d, 0.01);
     let [vx, vz] = [s * m.v + dx * pull, k * m.v + dz * pull];
@@ -59,7 +68,7 @@ export const calf = {
     c.wind = (c.wind ?? 20) - dt;
     if (m.gulp && c.wind < 24 && !c.nurse) c.wind = 0;
     let y = clamp(m.y + (c.nurse ? -0.12 : 0.1), c.h + 0.2, top - 0.1);
-    if (c.wind <= 0) { y = top; if (c.y > top - 0.05) { c.wind = 34; life.on('blow', c); } }
+    if (c.wind <= 0) { y = top; if (c.y > top - 0.05) { c.wind = 34; m.on('puff', c); } }
     const rise = clamp((y - c.y) * 1.6, -0.6, 0.8);
     c.y += rise * dt;
     c.pitch = damp(c.pitch, clamp(-rise * 0.5, -0.4, 0.4), 4, dt);
