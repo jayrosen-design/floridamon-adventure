@@ -21,5 +21,8 @@ export const PLACES = {
   pineland,
   mangrove,
 };
+// what a loggerhead eats off the beach of the Cape
+Object.assign(canaveral.fauna, { blue_crab: 5, moon_jelly: 4 });
+canaveral.beach.push('blue_crab', 'moon_jelly');
 export const FAUNA = Object.fromEntries(Object.values(PLACES).map((p) => [p.id, p.fauna]));
 export default PLACES;

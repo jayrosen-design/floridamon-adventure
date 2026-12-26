@@ -1,6 +1,7 @@
 // The animals you can play. Each file in heroes/ holds all that is special about one: body, camera, moves, words, and the goals of its day.
 // back, up, look: how far behind and above the animal the camera stands, and how high on it it looks (m). far, high: the same in the air. gap: how close the camera may come to the ground.
 // front: from its middle to its mouth. thick: how easily it is touched. wide: how big its splashes are. push: how far it bends the grass. mouth: where a catch hangs (ahead, up, for how long).
+// lives: one line for its card. begin: the hour its day starts, begins: { place: hour } where that differs. plan(n, place): the goals of its day, n grows from day to day.
 // flits: a butterfly, always in the air or on a plant. sea: free in deep water. home: where its bed is.
 //
 // What the shared code in player.js, story.js and main.js does for all can be changed by functions in the same file. All are optional.
@@ -12,6 +13,7 @@
 import american_alligator from './heroes/american_alligator.js';
 import bottlenose_dolphin from './heroes/bottlenose_dolphin.js';
 import great_blue_heron from './heroes/great_blue_heron.js';
+import loggerhead_sea_turtle from './heroes/loggerhead_sea_turtle.js';
 import north_american_river_otter from './heroes/north_american_river_otter.js';
 import palamedes_swallowtail from './heroes/palamedes_swallowtail.js';
 import pig_frog from './heroes/pig_frog.js';
@@ -23,5 +25,6 @@ export const HEROES = {
   palamedes_swallowtail,
   north_american_river_otter,
   bottlenose_dolphin,
+  loggerhead_sea_turtle,
 };
 export default HEROES;

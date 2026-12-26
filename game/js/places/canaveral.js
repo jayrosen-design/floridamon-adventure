@@ -8,8 +8,8 @@ export default {
   site: 'Playalinda Beach, Canaveral National Seashore',
   line: 'Wild shore beside the rockets',
   at: [28.690, -80.658],
-  animals: ['american_alligator', 'great_blue_heron', 'pig_frog', 'palamedes_swallowtail', 'north_american_river_otter', 'bottlenose_dolphin'],
-  start: { american_alligator: [-127, 163], great_blue_heron: [64, 20], pig_frog: [-127, 161], palamedes_swallowtail: [46, -40], north_american_river_otter: [-127, 158], bottlenose_dolphin: [170, 20] },
+  animals: ['american_alligator', 'great_blue_heron', 'pig_frog', 'palamedes_swallowtail', 'north_american_river_otter', 'bottlenose_dolphin', 'loggerhead_sea_turtle'],
+  start: { american_alligator: [-127, 163], great_blue_heron: [64, 20], pig_frog: [-127, 161], palamedes_swallowtail: [46, -40], north_american_river_otter: [-127, 158], bottlenose_dolphin: [170, 20], loggerhead_sea_turtle: [154, -30] },
   seed: 37,
   yaw: 2.6, // which way an animal looks at first
   boats: true, // motor boats on the open water

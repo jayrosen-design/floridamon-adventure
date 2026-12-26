@@ -106,7 +106,7 @@ function settle(animal, day = 1) {
   g.player = new Player(animal, g.life, { x: at.x, z: at.z, yaw: place.yaw ?? 0.6 });
   g.player.on = heard;
   g.life.on = seen;
-  g.hour = HEROES[animal].begin;
+  g.hour = HEROES[animal].begins?.[place.id] ?? HEROES[animal].begin;
   g.life.hour = g.hour;
   g.life.stock(g.player, true);
   g.weather = new Weather(place, g.seed);
