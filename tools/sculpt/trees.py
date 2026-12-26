@@ -1,6 +1,7 @@
-"""Two trees of the Everglades sloughs that Floridamon does not have yet, made with its plant kit.
-Usage: trees.py pond_apple|coastal_plain_willow      writes out/<id>.glb
-Shapes and sizes follow the University of Florida plant pages (IFAS): pond apple, Annona glabra, and coastal plain willow, Salix caroliniana."""
+"""Two trees of the Everglades sloughs and the seedlings of the red mangrove, which Floridamon does not have yet, made with its plant kit.
+Usage: trees.py pond_apple|coastal_plain_willow|mangrove_seedling      writes out/<id>.glb
+Shapes and sizes follow the University of Florida plant pages (IFAS): pond apple, Annona glabra, and coastal plain willow, Salix caroliniana.
+The seedling is the sprouted fruit of the red mangrove, Rhizophora mangle: a stick of 20 to 30 cm that stands in the mud, with a thin stem and pairs of thick leaves on top."""
 import os
 import sys
 from pathlib import Path
@@ -103,4 +104,35 @@ def coastal_plain_willow():
     p.save()
 
 
-{'pond_apple': pond_apple, 'coastal_plain_willow': coastal_plain_willow}[sys.argv[1]]()
+def mangrove_seedling():
+    p = Plant('mangrove_seedling', seed=29)
+    rng = p.rng
+    p.shine = .6
+    BLUNT = (.12, .52, .86, 1, .97, .76, .10)
+    leaf = p.tile('leaf', 5.4, 11, 256)
+    leaf.leaf((0, .1), 0, 10.8, 5.1, leafy('#2c4a20', '#54762f', '#a3b060', 0, 1.2, None, .5, '#7c8a34', .08, 1.2), BLUNT, cup=.15)
+    young = p.tile('young', 5.4, 11, 128)
+    young.leaf((0, .1), 0, 10.8, 4.6, leafy('#4a6c2b', '#6b863c', '#97a45f', 0, 1.2, None, .5), BLUNT, cup=.15)
+    stick, stem = p.tile('stick', 2, 24, 64, True), p.tile('stem', 2, 24, 64, True)
+    stick.fill(plain('#4a4527', '#66602f', 1))
+    stem.fill(plain('#6b4a34', '#8e6a4a', 1))
+    for k, (far, ln, more) in enumerate(((0, .26, .34), (.24, .22, .17), (.38, .27, .25), (.33, .20, .08), (.52, .24, .20))):
+        yaw = k * 137.5 + rng.uniform(-20, 20)
+        foot = way(yaw) * far
+        d = unit(UP + way(rng.uniform(0, 360)) * rng.uniform(.04, .20))
+        p.round(foot - d * .05, d, [(0, .0070), (ln * .3, .0085), (ln * .85, .0062), (ln, .0050)], stick, 6)
+        q = foot + d * (ln - .05)
+        up = unit(d + UP * .6)
+        p.round(q, up, [(0, .0046), (more, .0030)], stem, 5)
+        first = rng.uniform(0, 180)
+        rows = max(1, int(round(more / .085)))
+        for j in range(rows):  # a pair of leaves, and the next pair at right angles to it
+            at, last = q + up * more * (j + 1) / rows, j == rows - 1
+            for side in (0, 180):
+                go = unit(way(first + j * 90 + side) + up * (.95 if last else .35))
+                size = rng.uniform(.085, .115) * (.8 if last else 1)
+                p.blade([at, at + go * size * .5 + UP * .006, at + go * size - UP * size * .10], size * .47, young if last else leaf, unit(up - go * .3), 3, 2, 0, rng.uniform(.85, 1), smooth=False)
+    p.save()
+
+
+{'pond_apple': pond_apple, 'coastal_plain_willow': coastal_plain_willow, 'mangrove_seedling': mangrove_seedling}[sys.argv[1]]()

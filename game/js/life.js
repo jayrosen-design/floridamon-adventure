@@ -104,12 +104,12 @@ export default class Life {
     const top = this.view.place.water.waves ? seaHeight(c.x, c.z, -h) : 0;
     const { head } = this.herd.kinds[s.id] ?? {};
     const tall = (head ? head.high - head.low : 0.1) * c.size;
-    if (s.kind === 'fish') { const up = top - (s.top ? 0.05 : 0.12) - tall * 0.6; const down = h + tall * 0.6 + 0.02; return Math.max(down, lerp(up, down, s.top ? 0.12 : 0.35 + 0.3 * Math.sin(c.seed + this.time * 0.13))); }
+    if (s.kind === 'fish') { const up = top - (s.top ? 0.05 : 0.12) - tall * 0.6; const down = h + tall * 0.6 + 0.02; return Math.max(down, lerp(up, down, s.top ? 0.12 : s.bed ? 0.94 : 0.35 + 0.3 * Math.sin(c.seed + this.time * 0.13))); } // eslint-disable-line no-nested-ternary
     if (s.wet && h < -this.wade(c)) return c.under ? Math.max(h + 0.04, -0.5 - tall) : top - this.draught(c, tall);
     return h;
   }
 
-  wade(c) { return (c.s.id === 'american_alligator' ? 0.30 : c.s.id === 'anhinga' || c.s.id === 'purple_gallinule' ? 0.1 : 0.11) * c.size; } // eslint-disable-line no-nested-ternary
+  wade(c) { return (/alligator|crocodile/.test(c.s.id) ? 0.30 : c.s.id === 'anhinga' || c.s.id === 'purple_gallinule' ? 0.1 : 0.11) * c.size; } // eslint-disable-line no-nested-ternary
 
   draught(c, tall) { return tall * (c.s.afloat ? 0.38 : 0.66); }
 

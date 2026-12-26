@@ -1,6 +1,7 @@
 // The plants of the game. near and mid: triangles of the two bodies; anything over 4 m also becomes a flat picture far away.
 // solid: a coral, one hard body, pictured from the top, all round (dome) or the front; press: a lattice that becomes a picture on a card (see corals.mjs).
-// wood: the share of the triangles for bark, where the usual quarter is not enough.
+// wood: the share of the triangles for bark, trunk and roots, where the usual quarter is not enough. In a list: only for the near body.
+// from: another model than its own name. deep: how far its prop roots go on below the ground (m). heap: so many copies of a thing without leaves, thrown together, each of this size.
 // stems: the share of the triangles kept for stems and blades (the rest are flat leaves).
 export const GARDEN = {
   bald_cypress: { near: 8600, mid: 1900 },
@@ -66,5 +67,10 @@ export const GARDEN = {
   hatpins: { near: 900, mid: 240, stems: 0.6 },
   meadow_beauty: { near: 1300, mid: 260, stems: 0.6 },
   orange_milkwort: { near: 900, mid: 200, stems: 0.6 },
+  black_mangrove: { near: 5000, mid: 900 },
+  white_mangrove: { near: 4600, mid: 800 },
+  shore_mangrove: { from: 'red_mangrove', deep: 1.1, near: 3700, mid: 720, wood: [0.54] }, // a red mangrove with roots long enough for a sloping bank
+  mangrove_seedling: { near: 480, mid: 260, stems: 0.45 },
+  oyster_clump: { from: 'eastern_oyster', heap: 7, size: 0.075, near: 3000, mid: 500 },
 };
 export default GARDEN;

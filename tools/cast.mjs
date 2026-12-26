@@ -132,5 +132,14 @@ export const CAST = {
   gray_fox: { near: 2800, far: 560, clips: runner() },
   shermans_fox_squirrel: { near: 2200, far: 420, pic: 256, clips: usual(6, 8) },
   eastern_diamondback_rattlesnake: { near: 2400, far: 500, clips: usual(6, 8) },
+  american_crocodile: { near: 3800, far: 760, clips: [...usual(), ['swim', 'gatorSwim'], ['bite', 'gatorBite'], ['float', 'gatorFloat']] },
+  smalltooth_sawfish: { near: 2800, far: 560, clips: fish },
+  common_snook: { near: 1500, far: 280, pic: 256, clips: fish },
+  sheepshead: { near: 1500, far: 280, pic: 256, clips: fish },
+  blue_crab: { near: 2200, far: 380, pic: 256, clips: usual(6, 8) },
+  mangrove_tree_crab: { near: 1500, far: 260, pic: 256, clips: usual(6, 8) },
+  upside_down_jelly: { near: 2000, far: 360, pic: 256, clips: [['idle', 'idle', 0, null, 4], ['move', 'move', 0, null, 8]] },
+  green_heron: { near: 2600, far: 500, clips: usual() },
+  green_heron_flying: { made: true, near: 2000, far: 420, clips: flyer },
 };
 export default CAST;

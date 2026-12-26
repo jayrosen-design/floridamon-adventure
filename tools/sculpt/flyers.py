@@ -41,6 +41,8 @@ BIRDS = {
                                  flight='#3b3b3d', under='#8f9092', belly='#e9e7e1', chest='#d3d2cd', thigh='#e4e2dc', beat=6.8, amp=40, eye='#c9b44a', tail='#2b2b2d', skull=.0135, fan=.105, open=46, outer='#f3f1ec', patch='#f4f3ef'),
     'red_tailed_hawk': dict(span=1.24, trunk=.25, fat=.068, neck=.012, broad=1.16, bill=(.026, .0125, .012, '#34322f'), legs=0, leg='#d0a53a', head='#5c4431', cap='#50392a', nape='#5e4634', back='#4d3a2c', top='#5b4536',
                             flight='#4a382b', under='#d8ccb8', belly='#e6dccb', chest='#e2d5c0', thigh='#e0d3bf', beat=2.7, amp=28, eye='#5a3a20', tail='#9f4d2a', skull=.033, fan=.19, open=74, tips='#33281f', marks='#54402f'),
+    'green_heron': dict(span=.66, trunk=.18, fat=.040, neck='tucked', broad=1.0, bill=(.062, .0066, 0, '#3a372e'), legs=.10, leg='#d9912e', head='#7a3a24', cap='#1d2b27', nape='#7d3d27', back='#4d6360', top='#3f5a55',
+                        flight='#2a3634', under='#5e625e', belly='#7f7a72', chest='#8a4a30', thigh='#7f7a72', beat=3.0, amp=32, eye='#f2c33a'),  # the beat is an estimate
 }
 
 

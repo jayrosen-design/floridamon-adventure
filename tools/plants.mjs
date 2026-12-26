@@ -132,10 +132,30 @@ async function spread(image) {
   return [rgb, alpha];
 }
 
+/** Many copies of one small thing without leaves, thrown together: a clump of shells. */
+function heap(one, { heap: count, size }, tris) {
+  const rnd = random(4711);
+  const all = { p: [], n: [], uv: [], index: [] };
+  const goal = Math.round(tris / count) * 3;
+  let [slim] = MeshoptSimplifier.simplify(one.index, one.p, 3, goal, 1, ['Permissive', 'Prune']);
+  if (slim.length > goal * 1.3) [slim] = MeshoptSimplifier.simplifySloppy(slim, one.p, 3, null, goal, 1);
+  for (let k = 0; k < count; k += 1) {
+    const from = all.p.length / 3;
+    const far = size * 1.1 * Math.sqrt(k);
+    const s = size * (0.75 + rnd() * 0.5);
+    const m = new Matrix4().makeRotationY(rnd() * 6.28).multiply(new Matrix4().makeRotationX(0.9 - rnd() * 1.8)).scale(new Vector3(s, s, s)).setPosition(Math.cos(k * 2.4) * far, size * 0.45 - far * 0.12, Math.sin(k * 2.4) * far);
+    const v = new Vector3();
+    for (let i = 0; i < one.p.length; i += 3) { all.p.push(...v.fromArray(one.p, i).applyMatrix4(m).toArray()); all.n.push(...v.fromArray(one.n, i).transformDirection(m).toArray()); }
+    one.uv.forEach((u) => all.uv.push(u));
+    slim.forEach((i) => all.index.push(i + from));
+  }
+  return { p: Float32Array.from(all.p), n: Float32Array.from(all.n), uv: Float32Array.from(all.uv), index: Uint32Array.from(all.index) };
+}
+
 async function convert(id) {
   const cfg = GARDEN[id];
   const own = path.join(here, 'sculpt/out', `${id}.glb`); // made for this game
-  const doc = await io.read(existsSync(own) ? own : path.join(models, `${id}.glb`));
+  const doc = await io.read(existsSync(own) ? own : path.join(models, `${cfg.from ?? id}.glb`));
   await doc.transform(dequantize());
   const raw = { raw: { width: TILE, height: TILE, channels: 3 } };
   if (cfg.solid || cfg.press) {
@@ -149,7 +169,9 @@ async function convert(id) {
     const m = new Matrix4().fromArray(node.getWorldMatrix());
     node.getMesh().listPrimitives().forEach((prim) => { const material = prim.getMaterial(); parts[material.getAlphaMode() === 'MASK' ? 'leaf' : 'bark'] = { ...read(prim, m), material }; });
   });
-  const { leaf } = parts;
+  if (cfg.deep) for (let i = 1; i < parts.bark.p.length; i += 3) if (parts.bark.p[i] < 0.06) parts.bark.p[i] -= cfg.deep; // prop roots go on down, so that they reach the mud on a slope and under water
+  if (cfg.heap) { parts.leaf = parts.bark; delete parts.bark; }
+  const leaf = cfg.heap ? { ...heap(parts.leaf, cfg, cfg.near), material: parts.leaf.material } : parts.leaf;
   if (cfg.bare === false) delete parts.bark;
   const none = new Float32Array();
   const bark = parts.bark ?? { p: none, n: none, uv: none, index: new Uint32Array(), material: leaf.material };
@@ -157,7 +179,7 @@ async function convert(id) {
   let wide = 0;
   [bark, leaf].forEach(({ p }) => { for (let i = 0; i < p.length; i += 3) { top = Math.max(top, p[i + 1]); wide = Math.max(wide, Math.hypot(p[i], p[i + 2])); } });
   const tall = top > 3.5;
-  const bodies = [cfg.near, cfg.mid].map((t) => build(bark, leaf, t, top, tall, cfg.stems ?? 0.25, cfg.wood ?? (tall ? 0.27 : 0.2)));
+  const bodies = [cfg.near, cfg.mid].map((t, k) => build(bark, cfg.heap ? heap(parts.leaf, cfg, t) : leaf, t, top, tall, cfg.stems ?? 0.25, (Array.isArray(cfg.wood) ? cfg.wood[k] : cfg.wood) ?? (tall ? 0.27 : 0.2)));
   const [rgb, alpha] = await spread(leaf.material.getBaseColorTexture().getImage());
   const layers = [{ input: rgb, ...raw, left: 0, top: 0 }, { input: alpha, ...raw, left: TILE, top: 0 }];
   if (parts.bark) layers.push({ input: await sharp(bark.material.getBaseColorTexture().getImage()).removeAlpha().resize(TILE, TILE, { fit: 'fill' }).raw().toBuffer(), ...raw, left: TILE * 2, top: 0 });

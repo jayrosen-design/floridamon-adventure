@@ -73,7 +73,7 @@ export default class Ground {
         ...(bed && { uSandy: { value: new THREE.Vector3(...bed.sand) }, uRock: { value: new THREE.Vector3(...bed.rock) }, uWeed: { value: new THREE.Vector3(...bed.weed) } }),
         tTurf: { value: pictures.grass }, tSoil: { value: pictures.soil }, tGravel: { value: pictures.gravel },
         uDry: { value: new THREE.Vector3(...ground.dry) }, uSand: { value: ground.sand }, uSandCol: { value: new THREE.Vector3(...(ground.white ?? [0.40, 0.355, 0.285])) }, uMossy: { value: new THREE.Vector3(...ground.moss) },
-        uTurf: { value: new THREE.Vector3(...grass.turf) }, uLowG: { value: new THREE.Vector3(...grass.low) }, uHighG: { value: new THREE.Vector3(...grass.high) }, uTallG: { value: grass.tall }, uGrassFar: U.uGrassFar ??= { value: 100 },
+        uTurf: { value: new THREE.Vector3(...grass.turf) }, uLowG: { value: new THREE.Vector3(...grass.low) }, uHighG: { value: new THREE.Vector3(...grass.high) }, uTide: { value: (place.water.mark ?? 0.4) - 0.3 }, uShell: { value: ground.shell ?? 0 }, uMud: { value: new THREE.Vector3(...(ground.mud ?? [1, 1, 1])) }, uTallG: { value: grass.tall }, uGrassFar: U.uGrassFar ??= { value: 100 },
       },
       vertex: /* glsl */`
         attribute vec3 tile;
@@ -97,6 +97,8 @@ export default class Ground {
         uniform sampler2D tTurf, tSoil, tGravel;
         uniform vec3 uDry, uSandCol, uMossy, uTurf, uLowG, uHighG;
         uniform float uSand;
+        uniform float uTide, uShell;
+        uniform vec3 uMud;
         #ifdef BED
         uniform vec3 uSandy, uRock, uWeed;
         #endif
@@ -129,11 +131,11 @@ export default class Ground {
           vec3 seen = tintAt(q, 0.7);
           vec3 c = mix(bare, lawn, smoothstep(0.25, 0.65, green)) * seen;
           // leaf litter under the trees
-          c = mix(c, mix(soil, vec3(lum0(soil)), 0.45) * vec3(0.60, 0.52, 0.40) * (0.6 + mid.g * 0.6), smoothstep(0.25, 0.8, cover.a) * (1.0 - uSand * 0.6) * 0.8);
+          c = mix(c, mix(soil, vec3(lum0(soil)), 0.45) * vec3(0.60, 0.52, 0.40) * uMud * (0.6 + mid.g * 0.6), smoothstep(0.25, 0.8, cover.a) * (1.0 - uSand * 0.6) * 0.8);
           c = mix(c, uMossy * (0.4 + lum), smoothstep(0.5, 0.8, mid.r) * smoothstep(0.3, 0.9, cover.a) * 0.35);
-          vec3 mud = mix(vec3(0.075, 0.062, 0.036), vec3(0.115, 0.112, 0.055), mid.r) * (0.55 + dot(soil, vec3(1.2)) );
+          vec3 mud = mix(vec3(0.075, 0.062, 0.036), vec3(0.115, 0.112, 0.055), mid.r) * (0.55 + dot(soil, vec3(1.2)) ) * uMud;
           float sea = uSwell * smoothstep(uOpen, uOpen + 30.0, vP.x);
-          float line = 0.10 + (mid.r - 0.5) * 0.16;
+          float line = uTide + (mid.r - 0.5) * 0.16;
           float wet = 1.0 - smoothstep(line - 0.10, line + 0.16, vP.y);
           #ifdef BED
           vec3 stone = mix(texture(tGravel, q * 0.83).rgb, texture(tGravel, mat2(0.8, 0.6, -0.6, 0.8) * q * 0.31).rgb, 0.45);
@@ -157,6 +159,10 @@ export default class Ground {
           #else
           c = mix(c, mix(mud, sand * 0.62, max(sea, uSand * 0.75)), wet);
           #endif
+          if (uShell > 0.0) { // broken oyster shell, closer and closer together towards the middle of a bar
+            float bits = lum0(texture(tGravel, q * 1.3).rgb) * 0.6 + lum0(texture(tGravel, mat2(0.6, 0.8, -0.8, 0.6) * q * 0.41).rgb) * 0.4;
+            c = mix(c, vec3(0.44, 0.42, 0.37) * (0.10 + bits * 1.5) * mix(0.6, 1.0, smoothstep(0.0, 0.25, vP.y)), smoothstep(0.1, 0.75, cover.b * uShell + (mid.g - 0.5) * 0.5 + (bits - 0.4) * 0.5));
+          }
           float puddle = uWet * smoothstep(0.52, 0.66, mid.r + 0.1) * (1.0 - uSand);
           c *= 1.0 - 0.35 * uWet * (1.0 - wet);
           #ifndef BED

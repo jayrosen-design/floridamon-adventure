@@ -21,6 +21,9 @@ export const TALL = {
   longleaf_pine: 25.0,
   cavity_pine: 25.0,
   titi: 3.6,
+  shore_mangrove: 5.7,
+  black_mangrove: 6.8,
+  white_mangrove: 6.0,
 };
 /** Trunks so wide at the foot that they stop walkers further out than the usual 0.32 m. */
 export const STOUT = { old_cypress: 1.1 };

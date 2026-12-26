@@ -333,6 +333,7 @@ export default class People {
       this.hour = hour;
       return;
     }
+    if (player.hero?.sea) return; // nobody hunts dolphins, and in open water there is nothing to hide behind
     const a = this.rnd() * 6.28;
     this.shots = { x: player.x + Math.sin(a) * 85, z: player.z + Math.cos(a) * 85, n: 3, wait: 0, t: 0, hit: 9 };
     this.on('people', this.shots);
