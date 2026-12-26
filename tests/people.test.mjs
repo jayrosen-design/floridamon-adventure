@@ -75,7 +75,8 @@ test('a car is announced long before it comes, brakes in daylight, and wounds on
     w.hour = hour;
     road.wait = 0;
     const began = w.time;
-    for (let i = 0; i < 30 * 30; i += 1) { Object.assign(w.p, spot, { grace: 0 }); w.hour = hour; w.step(1 / 30); if (i > 2) road.wait = 99; }
+    // the driver also stops for wild animals, so none may stand on the road here
+    for (let i = 0; i < 30 * 30; i += 1) { w.life.all.forEach((c) => { if (c.s.kind === 'walk' && Math.hypot(c.x - spot.x, c.z - spot.z) < 200) c.x = 120; }); Object.assign(w.p, spot, { grace: 0 }); w.hour = hour; w.step(1 / 30); if (i > 2) road.wait = 99; }
     const warned = first(w, 'road', (d) => d.bad);
     assert.ok(warned > began, 'no car, or no word about it');
     if (hour === 11) assert.equal(count(w, 'harm'), 0, 'hit in daylight');
