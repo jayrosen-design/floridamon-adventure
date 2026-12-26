@@ -20,9 +20,10 @@ async function dive({ deep, high, aim = 1, seed = 5, id = 'mangrove', kind }) {
   p.hero.press(p, { took: (k) => k === 'main' });
   const seen = [];
   const { on } = p;
-  p.on = (what, d) => { seen.push(what); on(what, d); };
+  let why = null;
+  p.on = (what, d) => { seen.push(what); if (what === 'miss') why = d; on(what, d); };
   for (let i = 0; i < 150 && p.state === 'dive'; i += 1) { p.wary = 1; w.step(1 / 60); if (!p.fish) stay(); }
-  return { w, p, life, seen, fish };
+  return { w, p, seen, why };
 }
 
 test('a dive from high up reaches a meter down, one from low over the water does not', async () => {
@@ -34,9 +35,13 @@ test('a dive from high up reaches a meter down, one from low over the water does
 
 test('patience pays: a careful aim hits more often than a hasty one', async () => {
   const hits = { 1: 0, 0: 0 };
-  for (const aim of [1, 0]) for (let seed = 1; seed <= 12; seed += 1) hits[aim] += (await dive({ deep: 0.4, high: 16, aim, seed })).p.fish ? 1 : 0; // eslint-disable-line no-await-in-loop
+  let miss = 0;
+  for (const aim of [1, 0]) for (let seed = 1; seed <= 12; seed += 1) if ((await dive({ deep: 0.4, high: 16, aim, seed })).p.fish) hits[aim] += 1; else miss = seed; // eslint-disable-line no-await-in-loop
   assert.equal(hits[1], 12);
-  assert.ok(hits[0] < 10, `${hits[0]} of 12 hasty dives`);
+  assert.ok(hits[0] < 9, `${hits[0]} of 12 hasty dives`);
+  // the words after a miss name the real reason: not every fish that a splash scares had seen the bird come
+  const missed = await dive({ deep: 0.4, high: 16, aim: 0, seed: miss });
+  assert.ok(missed.why && !missed.why.fled && !missed.why.deep, JSON.stringify(missed.why));
 });
 
 test('it never dives into the shallows, and a fish that is too heavy pulls free', async () => {

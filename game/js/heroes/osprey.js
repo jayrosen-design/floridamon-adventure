@@ -42,7 +42,7 @@ function drop(p) {
   if (p.y < 3.5) { p.on('low'); return; }
   const { life: { rnd } } = p;
   const ahead = p.y * 0.4;
-  const off = c ? (1 - p.focus) * (0.9 + p.y * 0.07) : 0; // a hasty aim is a poor one
+  const off = c ? (1 - p.focus) * (1.2 + p.y * 0.09) * rnd() : 0; // a hasty aim needs luck
   const a = rnd() * TAU;
   const at = c ?? { x: p.x + Math.sin(p.yaw) * ahead, z: p.z + Math.cos(p.yaw) * ahead };
   Object.assign(p, { state: 'dive', t: 0, prey: c, from: p.y, aimAt: { x: at.x + Math.sin(a) * off, z: at.z + Math.cos(a) * off }, vy: Math.min(p.vy, -1), wary: rnd(), keen: p.focus, landing: null });
@@ -64,7 +64,7 @@ function stoop(p, dt, way, push, input) {
   const left = (p.vy + Math.sqrt(p.vy * p.vy + 2 * FALL * fall)) / FALL; // seconds to the water
   if (left < 0.75 && p.land.height(aimAt.x, aimAt.z) > -0.32) { pullOut(p); p.on('shallow'); return; }
   // some fish see it come: the slower the dive, the more of them
-  if (c && left < 0.5 && !p.seenAt) { p.seenAt = true; if (p.wary < 0.82 - 0.027 * -p.vy) life.flee(c, p); }
+  if (c && left < 0.5 && !p.seenAt) { p.seenAt = true; if (p.wary < 0.76 - 0.027 * -p.vy) life.flee(c, p); }
   const [dx, dz] = [aimAt.x - p.x, aimAt.z - p.z];
   const d = Math.hypot(dx, dz);
   p.v = damp(p.v, clamp(d / Math.max(left, 0.1), 0, 16), 9, dt);
@@ -94,8 +94,9 @@ function hit(p, wanted) {
   const kg = got ? weight(life, got) : 0;
   Object.assign(p, { state: 'wet', t: 0, out: 0, seenAt: false, fast, clip: 'row', phase: 0.2, mix: 0, y: sea - 0.3, needed: 0.75, prey: null, focus: 0, damp: 7, sunk: 0.5 + fast * 0.03 });
   p.on('hit', { fast, got });
+  const fled = wanted?.state === 'flee'; // before the splash scares them all
   life.all.forEach((c) => { if (c !== got && p.can(c) && near(c, p) < 5) life.flee(c, p); });
-  if (got && kg <= MOST) { take(p, got, kg); p.needed = 1 + kg * 1.3; p.caught = (p.caught ?? 0) + 1; p.on('catch', got); } else if (got) { life.flee(got, p); p.needed = 1.5; p.on('big', got); } else p.on('miss', { deep: under.length > 0, fled: wanted?.state === 'flee', slow: fast < 11, aim: wanted });
+  if (got && kg <= MOST) { take(p, got, kg); p.needed = 1 + kg * 1.3; p.caught = (p.caught ?? 0) + 1; p.on('catch', got); } else if (got) { life.flee(got, p); p.needed = 1.5; p.on('big', got); } else p.on('miss', { deep: under.length > 0, fled, slow: fast < 11, aim: wanted });
 }
 
 /** On the water with wet wings: beat them to get out. */
