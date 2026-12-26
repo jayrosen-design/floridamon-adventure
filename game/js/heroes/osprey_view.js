@@ -178,8 +178,10 @@ function water(dt, p, { g, view, sound }) {
       if (c.stir <= 0) { c.stir = life.rnd.range(5, 13); if (sea - c.y < 0.9 && p.rain < 0.3 && rings.length < 24) rings.push({ x: c.x, z: c.z, t: 0, long: 2.6, size: 1.5 }); } // eslint-disable-line no-param-reassign
       c.plain = damp(c.plain ?? 0, v, 3, dt); // eslint-disable-line no-param-reassign
       if (c.plain < 0.05) return;
-      const long = Math.max(...view.herd.kinds[c.s.id].head.size) * c.size * 0.5;
-      const more = 1 + 1.1 * smooth(6, 32, Math.hypot(far, p.y)); // a little larger than life from high up, as sharp eyes would have it
+      // larger than life from high up, as sharp eyes would have it, most of all on a narrow screen; true again on the way down
+      const high = smooth(3, 22, Math.hypot(far, p.y));
+      const long = Math.max(Math.max(...view.herd.kinds[c.s.id].head.size) * c.size * 0.5, 0.17 * high);
+      const more = 1 + (view.camera.aspect < 0.8 ? 1.9 : 1.3) * high;
       f.put('fish', c.x, Math.min(sea - 0.01, c.y + long * 0.35), c.z, c.yaw, long * more, clamp(c.plain * 1.15) * 0.8, c.seed % 6.28);
     });
     const dive = p.state === 'dive';
