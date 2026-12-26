@@ -17,8 +17,8 @@ export default {
   site: 'Mammoth Spring and the Silver River, Silver Springs State Park',
   line: 'Water as clear as air',
   at: [29.216, -82.053],
-  animals: ['north_american_river_otter', 'american_alligator', 'great_blue_heron', 'pig_frog', 'palamedes_swallowtail'],
-  start: { american_alligator: [59, -82], great_blue_heron: [-208, -103], pig_frog: [-206, -98], palamedes_swallowtail: [-219, -94], north_american_river_otter: [-151, -124] },
+  animals: ['north_american_river_otter', 'american_alligator', 'great_blue_heron', 'pig_frog', 'palamedes_swallowtail', 'osprey'],
+  start: { american_alligator: [59, -82], great_blue_heron: [-208, -103], pig_frog: [-206, -98], palamedes_swallowtail: [-219, -94], north_american_river_otter: [-151, -124], osprey: [-127, -102] },
   seed: 41,
   north: 0,
   city: [-0.93, 0.36], // towards Ocala

@@ -8,11 +8,13 @@
 // needs(p, dt): wants besides food and rest. buttons(p, story): { main, second, extra: [icon, word, { off, want, hidden }] }. icons: { name: SVG paths }.
 // heard(what, data, p, game): sounds, splashes and words for what p.on() reports; return true when nothing more is to be said. show(dt, p, game): every frame.
 // goals: { kind: { step(story, dt, sun), mark(story) } } for a goal that only this animal has. rests(story): can it sleep here? ends: { why: (by) => [title, line] }.
+// brings(place): bodies that are loaded only when it is played there, such as its young. meets: animals the guide must know for it, though they do not live in its places.
 // Plant eaters take sense, show and the mark for their food from heroes/graze.js.
 import american_alligator from './heroes/american_alligator.js';
 import bottlenose_dolphin from './heroes/bottlenose_dolphin.js';
 import great_blue_heron from './heroes/great_blue_heron.js';
 import north_american_river_otter from './heroes/north_american_river_otter.js';
+import osprey from './heroes/osprey.js';
 import palamedes_swallowtail from './heroes/palamedes_swallowtail.js';
 import pig_frog from './heroes/pig_frog.js';
 
@@ -23,5 +25,6 @@ export const HEROES = {
   palamedes_swallowtail,
   north_american_river_otter,
   bottlenose_dolphin,
+  osprey,
 };
 export default HEROES;
