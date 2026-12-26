@@ -31,7 +31,7 @@ Object.values(HEROES).forEach((h) => Object.assign(ICONS, h.icons));
 export default class Ui {
   constructor(guide) {
     Object.assign(this, { guide, text: {}, faces: {}, left: {} });
-    copies($('copyDay'), () => dayText(this.diary, guide));
+    ['copyDay', 'copyLost'].forEach((id) => copies($(id), () => dayText(this.diary, guide)));
     new ResizeObserver(() => { this.zoom = Number(window.getComputedStyle(document.documentElement).getPropertyValue('--zoom')) || 1; }).observe(document.documentElement);
   }
 
@@ -242,7 +242,8 @@ export default class Ui {
     this.open('day');
   }
 
-  lost({ title, line, fact }) {
+  lost({ title, line, diary, fact }) {
+    this.diary = diary;
     $('lostTitle').textContent = title;
     $('lostLine').textContent = line;
     this.fact(['lostFact', 'lostText', 'lostSource'], fact);

@@ -341,7 +341,7 @@ function lost() {
   input.on = false;
   finish(why);
   const a = guide[id];
-  ui.lost({ title: t, line, fact: why === 'eaten' ? [a.name, `${a.about} It eats: ${inText(a.eats)}.`, id] : [`What threatens the ${inText(a.name)}`, `${a.risk} ${a.help}`, id] });
+  ui.lost({ title: t, line, diary: g.diary, fact: why === 'eaten' ? [a.name, `${a.about} It eats: ${inText(a.eats)}.`, id] : [`What threatens the ${inText(a.name)}`, `${a.risk} ${a.help}`, id] });
 }
 
 // ---- the back button ----
