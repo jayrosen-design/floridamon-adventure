@@ -30,6 +30,7 @@ export default (w) => {
 /** Below a shelf of rock: first in front of it, where the floor is lower, then in. */
 function shelter(w, m) {
   const { p } = w;
+  if (!p.shelves.length) return w.to(m.x, m.z); // off the Cape it rests on open sand
   const s = p.shelves.reduce((a, b) => (w.away(a) < w.away(b) ? a : b));
   const front = { x: s.x - Math.sin(s.yaw) * 4, z: s.z - Math.cos(s.yaw) * 4 };
   if (p.y > s.y - 0.1) { return w.to(front.x, front.z, w.away(front) < 1 ? 0 : 0.8); }
