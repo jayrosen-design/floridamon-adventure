@@ -8,8 +8,8 @@ export default {
   site: 'Chokoloskee Bay, Everglades National Park',
   line: 'A forest that walks into the sea',
   at: [25.807, -81.389],
-  animals: ['great_blue_heron', 'north_american_river_otter', 'bottlenose_dolphin', 'florida_manatee'],
-  start: { great_blue_heron: [-8, -52], north_american_river_otter: [88, 36], bottlenose_dolphin: [110, 60], florida_manatee: [118, 84] },
+  animals: ['great_blue_heron', 'north_american_river_otter', 'bottlenose_dolphin', 'florida_manatee', 'osprey'],
+  start: { great_blue_heron: [-8, -52], north_american_river_otter: [88, 36], bottlenose_dolphin: [110, 60], florida_manatee: [118, 84], osprey: [26, -44] },
   seed: 53,
   yaw: 2.2,
   events: ['skiff', 'helper'], // flats boats fish along the roots, and biologists count and tag young sawfish. Traps left alone on a line are not allowed in this park

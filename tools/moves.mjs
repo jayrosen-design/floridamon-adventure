@@ -182,6 +182,16 @@ function hangs(rig, tilt = 66) {
   return p;
 }
 const nods = (rig, p, t, much = 1) => { rig.turn(p, 'head', 0, much * track(t, [0.1, 0], [0.14, 24], [0.3, 24], [0.34, 0], [0.6, 0], [0.65, -28], [0.8, -28], [0.85, 0]), 0); [0, 1, 2].forEach((i) => rig.turn(p, `ab${i}`, much * 1.6 * sin(TAU * t * 3 - i * 0.6), 0, 0)); };
+/** The osprey's legs from another moment of its hunt: both feet around a fish, one ahead of the other, or tucked away (null). */
+function claws(rig, p, second) {
+  const from = second === null ? rig.rest : rig.sample('eat', second);
+  rig.names.forEach((n, i) => { if (/^(thigh|shin|foot|toes|hal)/.test(n)) p[i].r.copy(from[i].r); });
+  return p;
+}
+/** A moment of the osprey's own film without the path of its body, because the game moves the bird. */
+const osprey = (rig, clip, second) => { const p = rig.sample(clip, second); p[rig.index.body].t.copy(rig.rest[rig.index.body].t); return p; };
+/** One wing beat out of the film, which closes into a loop. */
+const beatOf = (clip, from, to, legs) => ({ seconds: to - from, fps: 40, loop: true, at(rig, t) { const p = osprey(rig, clip, from + (to - from) * t); return legs === undefined ? p : claws(rig, p, legs); } });
 
 const MOVES = {
   // ---- a dragonfly ----
@@ -833,5 +843,27 @@ const MOVES = {
   },
   /** A calf at its mother's armpit: the head up and to one side, small sucks, and a paddle that hardly moves. */
   manateeNurse: { seconds: 2.4, fps: 10, loop: true, at(rig, t) { const p = rig.pose(); const suck = 0.5 + 0.5 * sin(TAU * t * 3); cow(rig, p, { nod: -14 + 2.5 * suck, turn: 24, tail: 7 * sin(TAU * t), flips: [[24, 0, 8], [10, 0, 8]] }); lips(rig, p, 0.18 * suck, 3 * suck); return p; } },
+  ospreyHover: beatOf('eat', 2.992, 3.377),
+  ospreyFlap: beatOf('move', 0.925, 1.258),
+  ospreyHaul: beatOf('move', 0.925, 1.258, 7.5),
+  /** Rowing up out of the water with the catch. */
+  ospreyRow: beatOf('eat', 6.088, 6.473),
+  /** Bowed wings, eyes on the water; the second half runs back to the start. */
+  ospreyGlide: { seconds: 9, fps: 6, loop: true, at: (rig, t) => osprey(rig, 'idle', 4.9 * (1 - Math.abs(2 * t - 1))) },
+  ospreyCarry: { seconds: 9, fps: 6, loop: true, at: (rig, t) => claws(rig, osprey(rig, 'idle', 4.9 * (1 - Math.abs(2 * t - 1))), 7.5) },
+  /** Wings drawn back, feet still tucked away, the tips trembling in the wind. */
+  ospreyStoop: {
+    seconds: 0.4,
+    fps: 20,
+    loop: true,
+    at(rig, t) {
+      const p = claws(rig, osprey(rig, 'eat', 3.95), null);
+      ['wingL2', 'wingR2'].forEach((n, i) => rig.turn(p, n, 1.6 * sin(TAU * (t * 2 + i * 0.3)), 0, 1.6 * cos(TAU * (t * 2 + i * 0.3))));
+      return p;
+    },
+  },
+  /** The feet are thrown forward and open, wings back out of the way, then they clench. */
+  ospreyStrike: { seconds: 0.5, fps: 36, at: (rig, t) => osprey(rig, 'eat', 3.95 + 0.72 * t) },
+  ospreyShake: { seconds: 0.95, fps: 40, at: (rig, t) => osprey(rig, 'eat', 6.65 + 0.95 * t) },
 };
 export default MOVES;

@@ -122,12 +122,18 @@ export default class Herd {
     this.bones = new THREE.DataTexture(this.data, ACROSS * 3, ROWS, THREE.RGBAFormat, THREE.FloatType);
     this.bones.needsUpdate = true;
     this.kinds = {};
+    this.coming = {}; // on their way, so that nothing is loaded twice
     this.used = 0;
     this.q = new THREE.Quaternion();
   }
 
   async open(ids, step = () => {}) {
-    await Promise.all(ids.map(async (id) => { if (!this.kinds[id]) { this.kinds[id] = await this.kind(id); step(); } }));
+    await Promise.all(ids.map(async (id) => {
+      if (this.kinds[id]) return;
+      this.coming[id] ??= this.kind(id).then((k) => { this.kinds[id] = k; }).finally(() => { delete this.coming[id]; });
+      await this.coming[id];
+      step();
+    }));
   }
 
   /** Lets go of animals another place does not need. */
@@ -167,7 +173,7 @@ export default class Herd {
     const [skin, bumps] = await Promise.all([openPicture(`data/animals/${id}_hero.webp`), openPicture(`data/animals/${id}_bumps.webp`, { colour: false })]);
     k.pictures.push(skin, bumps);
     if (k.glass[0]) k.glass[0].mesh.material = surface({ vertex: VERTEX, fragment: FRAGMENT, uniforms: { ...k.uniforms, tSkin: { value: skin } }, defines: { ...k.defines, GLASS: 1 }, extra: { transparent: true, depthWrite: false } });
-    const coat = HEROES[id]?.coat; // a skin that can change. The open wings of a bird are a body of their own, without one
+    const coat = HEROES[id]?.coat; // a skin that can change
     const add = (text, own) => (own ? text.replace('void main() {', `${own}\n  void main() {`) : text);
     k.lods[0].mesh.material = surface({ vertex: add(VERTEX, coat?.vertex), fragment: add(FRAGMENT, coat?.fragment), uniforms: { ...k.uniforms, ...coat?.uniforms, tSkin: { value: skin }, tBumps: { value: bumps } }, defines: { ...k.defines, BUMPS: 1, ...(coat && { COAT: 1 }) }, side: k.side });
   }
