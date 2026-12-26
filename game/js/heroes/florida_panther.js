@@ -37,13 +37,13 @@ const KITTEN = {
   },
 };
 
+/** A place for each kitten in the den. */
+const nests = ({ land, den }) => [2.2, 4.0].map((a) => { const at = { x: den.x + Math.cos(a) * 0.55, z: den.z + Math.sin(a) * 0.55, yaw: a + 2.2 }; land.clearOf(at, 0.3); at.h = land.height(at.x, at.z); at.y = at.h; return at; });
+
 /** The kittens lie in the thicket where the night begins. Their body is loaded only for a panther. */
 function litter(p) {
-  const { life, land, den } = p;
-  const lay = () => {
-    p.kittens = [2.2, 4.0].map((a) => { const at = { x: den.x + Math.cos(a) * 0.55, z: den.z + Math.sin(a) * 0.55 }; land.clearOf(at, 0.3); return life.add(KITTEN, at.x, at.z, { keep: true, young: true, asleep: true, gap: 1.5, yaw: a + 2.2 }); });
-    p.on('kittens');
-  };
+  const { life } = p;
+  const lay = () => { p.kittens = nests(p).map((at) => life.add(KITTEN, at.x, at.z, { keep: true, young: true, asleep: true, gap: 1.5, yaw: at.yaw })); p.on('kittens'); };
   if (life.herd.open) life.herd.open([KITTEN.id]).then(lay); else lay(); // without a screen there is nothing to load
 }
 
@@ -54,6 +54,16 @@ function cover({ x, z, life, land }) {
   const wide = Object.fromEntries(kinds.map((k) => [k.id, k.wide]));
   const plants = life.tops(x, z, 2.4, (k) => !k.float && k.top > 0.6 && k.top < 3.2 && k.wide > 0.6);
   return clamp(Math.max(land.coverAt(x, z, 0), plants.reduce((sum, t) => sum + (t.y - t.h > 0.4 ? clamp(1.5 - t.d / wide[t.id]) : 0), 0)));
+}
+
+/** A mother moves her young when she hunts far away: they wait in the best thicket near the kill, not at the other end of the forest. */
+function settle(p, rnd) {
+  const { life, land, kill, kittens = [] } = p;
+  if (flat(p.den, kill) < 60) return;
+  const spots = Array.from({ length: 24 }, () => land.find(rnd, kill.x, kill.z, 35, 55, (h) => h > 0.15, 40)).filter(Boolean).map((at) => ({ ...at, cover: cover({ ...at, life, land }) }));
+  if (!spots.length) return;
+  p.den = spots.reduce((a, b) => (b.cover > a.cover ? b : a));
+  nests(p).forEach((at, i) => { if (kittens[i]) Object.assign(kittens[i], at); });
 }
 
 /** Whoever might be eaten grows wary: first it lifts its head and stares, then it runs. A panther that freezes in time is forgotten. */
@@ -271,12 +281,13 @@ const goals = {
   },
   family: {
     step(story, dt) {
-      const { player: p, goal, life, rnd } = story;
+      const { player: p, goal, rnd } = story;
       const { kill, kittens = [] } = p;
+      if (!goal.near) { goal.near = true; settle(p, rnd); }
       if (!p.led) { if (p.state === 'call' && flat(p, p.den) < 12) { p.led = true; goal.have = 0.4; kittens.forEach((c) => { c.asleep = false; c.follow = p; }); } return; } // eslint-disable-line no-param-reassign
       kittens.forEach((c, i) => {
         c.lost = flat(c, p) > 16 ? (c.lost ?? 0) + dt : 0; // eslint-disable-line no-param-reassign
-        if (c.lost > 8) { const at = life.land.find(rnd, p.x, p.z, 7, 11, (h) => h > 0, 80) ?? p; Object.assign(c, { x: at.x, z: at.z, lost: 0 }); }
+        if (c.lost > 8) { const a = p.yaw + Math.PI + rnd.range(-0.5, 0.5); Object.assign(c, { x: p.x + Math.sin(a) * 9, z: p.z + Math.cos(a) * 9, lost: 0 }); } // it catches up from behind
         if (flat(c, kill) < 5 && flat(p, kill) < 5) { const a = kill.yaw + (i ? 1.1 : -1.1); c.food = kill; c.at = { x: kill.x + Math.sin(a) * 0.85, z: kill.z + Math.cos(a) * 0.85 }; } // eslint-disable-line no-param-reassign
       });
       const fed = kittens.every((c) => c.at && c.state === 'eat');

@@ -115,6 +115,18 @@ test('the kittens sleep until their mother calls at the den, then follow her to 
   assert.equal(w.story.goal.kind, 'bed');
 });
 
+test('after a hunt far from the den the kittens wait in a thicket near the kill', () => {
+  const night = meet(4);
+  const { w, p } = night;
+  leap(night);
+  p.den = { x: p.x + 200, z: p.z };
+  for (let i = 0; i < 6; i += 1) { w.press('main'); run(w, 3); }
+  assert.equal(w.story.goal.kind, 'family');
+  assert.ok(flat(p.den, p.kill) > 30 && flat(p.den, p.kill) < 60, `${flat(p.den, p.kill).toFixed(0)} m`);
+  assert.ok(p.kittens.every((c) => c.asleep && flat(c, p.den) < 1.5 && Math.abs(c.y - c.h) < 0.1));
+  assert.ok(p.den.cover > 0.4, `cover ${p.den.cover}`);
+});
+
 test('it sleeps by day and only where plants hide it', () => {
   const { w, p } = meet(200);
   stand({ w, p });
