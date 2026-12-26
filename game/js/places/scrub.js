@@ -8,8 +8,8 @@ export default {
   site: 'Archbold Biological Station, Lake Wales Ridge',
   line: 'An ancient island of white sand',
   at: [27.170, -81.359],
-  animals: ['palamedes_swallowtail', 'pig_frog'],
-  start: { palamedes_swallowtail: [-30, 40], pig_frog: [-21, 70] },
+  animals: ['florida_scrub_jay', 'palamedes_swallowtail', 'pig_frog'],
+  start: { florida_scrub_jay: [-90, 40], palamedes_swallowtail: [-30, 40], pig_frog: [-21, 70] },
   seed: 53,
   yaw: -1.9, // from the shore towards the white sand
   north: 0,

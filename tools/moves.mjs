@@ -174,6 +174,79 @@ const MOVES = {
       return p;
     },
   },
+  /** A jay picks something up: the model's own nod, but as quick as a jay is. */
+  jayPeck: { seconds: 0.46, fps: 40, at: (rig, t) => rig.sample('eat', track(t, [0, 2.8], [0.36, 3.22], [0.56, 3.28], [1, 4.02])) },
+  /** Bill in the sand, sweeping it to both sides, with two deep probes. */
+  jayDig: {
+    seconds: 1.3,
+    fps: 30,
+    at(rig, t) {
+      const down = track(t, [0, 0], [0.14, 1], [0.86, 1], [1, 0]);
+      const p = rig.sample('eat', 2.8 + 0.44 * down);
+      const probe = track(t, [0.14, 0], [0.2, 1], [0.26, 0], [0.56, 0], [0.62, 1], [0.7, 0]);
+      const sweep = track(t, [0.26, 0], [0.32, 1], [0.4, -1], [0.48, 1], [0.56, 0], [0.7, 0], [0.76, -1], [0.84, 1], [0.92, 0]);
+      rig.turn(p, 'neck0', 7 * probe, 16 * sweep, 0);
+      rig.turn(p, 'head', 5 * probe, 24 * sweep, 10 * sweep);
+      rig.turn(p, 'tail', -8 * probe, 0, 0);
+      return p;
+    },
+  },
+  /** The bird on watch stands tall and looks one way, then another, in quick turns with rests between them. */
+  jayWatch: {
+    seconds: 6,
+    fps: 16,
+    loop: true,
+    at(rig, t) {
+      const p = rig.sample('idle', 0);
+      const side = track(t, [0, 0], [0.03, 48], [0.17, 48], [0.2, 12], [0.32, 12], [0.35, -52], [0.52, -52], [0.55, -18], [0.62, -18], [0.65, 30], [0.8, 30], [0.83, -34], [0.95, -34], [0.98, 0], [1, 0]);
+      const up = track(t, [0, 0], [0.2, 0], [0.24, 1], [0.32, 1], [0.35, 0], [0.62, 0], [0.66, 1], [0.8, 1], [0.84, 0], [1, 0]);
+      rig.turn(p, 'body', -13 + 1.2 * sin(TAU * t * 3), 0, 0);
+      rig.turn(p, 'tail', 17, 0, 0);
+      rig.turn(p, 'neck0', -4, side * 0.4, 0);
+      rig.turn(p, 'head', 13 - 16 * up, side * 0.6, side * 0.12);
+      return p;
+    },
+  },
+  /** Bows forward and scolds: three harsh notes, the tail jerking with each. */
+  jayCall: {
+    seconds: 1.1,
+    fps: 30,
+    at(rig, t) {
+      const p = rig.sample('idle', 0);
+      const lean = track(t, [0, 0], [0.14, 1], [0.84, 1], [1, 0]);
+      const note = [0.2, 0.44, 0.68].reduce((most, at) => Math.max(most, track(t, [at - 0.05, 0], [at, 1], [at + 0.12, 1], [at + 0.17, 0])), 0);
+      rig.turn(p, 'body', 15 * lean + 3 * note, 0, 0);
+      rig.turn(p, 'neck0', 6 * note, 0, 0);
+      rig.turn(p, 'head', -17 * lean - 7 * note, 0, 0);
+      rig.turn(p, 'jaw', 26 * note, 0, 0);
+      rig.turn(p, 'tail', -10 * lean - 13 * note, 0, 0);
+      return p;
+    },
+  },
+  /** Leans over the rim of the nest and pushes food deep into an open mouth, twice. */
+  jayGive: {
+    seconds: 1.4,
+    fps: 24,
+    at(rig, t) {
+      const down = track(t, [0, 0], [0.22, 1], [0.34, 0.8], [0.46, 1], [0.7, 0.9], [1, 0]);
+      const p = rig.sample('eat', 2.8 + 0.3 * down);
+      rig.turn(p, 'jaw', 12 * track(t, [0.18, 0], [0.24, 1], [0.6, 1], [0.7, 0]), 0, 0);
+      return p;
+    },
+  },
+  /** Just above the twig a jay stands its wings and its tail against the air. */
+  jayBrake: {
+    seconds: 0.15,
+    fps: 60,
+    loop: true,
+    at(rig, t) {
+      const p = rig.sample('move', t * rig.clips.move.seconds);
+      [['L', 1], ['R', -1]].forEach(([s, q]) => rig.turn(p, `wing${s}0`, -14, -q * 12, q * 16));
+      rig.turn(p, 'tail', 24, 0, 0);
+      rig.turn(p, 'head', 26, 0, 0); // it looks at where it will land
+      return p;
+    },
+  },
   /** One beat of the model's own flight, held in place because the game moves the bird. */
   kingbirdFly: {
     seconds: 0.1,

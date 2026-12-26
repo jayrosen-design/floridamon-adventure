@@ -59,6 +59,7 @@ const spot = new THREE.Vector3();
 const [first] = Object.keys(PLACES);
 
 // ---- opening a place ----
+const dress = (id) => Promise.all([id, SPECIES[id].wings].filter(Boolean).map((body) => view.herd.dress(body))); // sharp pictures, for a bird also with its wings open
 const idsOf = (place) => [...new Set([...Object.keys(FAUNA[place.id]), ...place.animals].flatMap((id) => [id, SPECIES[id].wings].filter(Boolean)))];
 
 /** Shows how far a place has loaded, but only to those who wait for it. */
@@ -84,7 +85,7 @@ function open(id) {
     await Promise.all([view.open(place, step), view.herd.open(ids, step)]);
     view.herd.keep(ids);
     if (g.place !== place) return;
-    await view.herd.dress(g.animal);
+    await dress(g.animal);
     if (g.place !== place) return;
     settle(g.animal);
     g.share = 1;
@@ -100,7 +101,7 @@ function open(id) {
 function settle(animal, day = 1) {
   const { place } = g;
   g.animal = animal;
-  view.herd.dress(animal).catch(() => {}); // it stays playable with the plain picture
+  dress(animal).catch(() => {}); // it stays playable with the plain picture
   g.day = day;
   g.seed = Math.floor(Math.random() * 1e6);
   g.life = new Life(view, place, FAUNA[place.id], g.seed);
@@ -523,7 +524,7 @@ function live(dt, stick, night) {
       if (d < 26 && Math.random() < 0.02) sound.speak(c, view.camera.position, follow.view);
     }
   }
-  const hunter = p.alive && p.grace <= 0 ? life.all.find((c) => c.prey === p && c.state === 'hunt') : null;
+  const hunter = p.alive && p.grace <= 0 ? life.all.find((c) => c.prey === p && (c.state === 'hunt' || c.state === 'dive')) : null;
   const threat = hunter ?? (p.alive ? people.threat : null);
   ui.mark('danger', threat ? onScreen(threat, 0.5) : null);
   if (hunter) tell(`hunt${hunter.s.id}`, `The ${inText(guide[hunter.s.id].name)} has seen you. ${p.hero.flight}`, { bad: true });

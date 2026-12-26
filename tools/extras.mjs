@@ -14,7 +14,8 @@ const to = path.join(here, '../game/data');
 
 const all = Object.fromEntries(['animals', 'flora'].flatMap((f) => JSON.parse(readFileSync(path.join(from, `data/${f}.json`), 'utf8'))).map((a) => [a.id, a]));
 const HEARD = Object.values(PLACES).flatMap(({ chorus: { day, night } }) => [...day, ...night]); // some are heard but not seen
-const ids = [...new Set([...Object.values(FAUNA).flatMap((f) => Object.keys(f)), ...Object.values(PLACES).flatMap((p) => [...p.animals, p.lesson[2]].filter(Boolean)), ...HEARD, ...FLOWERS])].sort();
+const FOUND = ['american_bird_grasshopper']; // eaten by the jay you play, and no part of a place's list of animals
+const ids = [...new Set([...Object.values(FAUNA).flatMap((f) => Object.keys(f)), ...Object.values(PLACES).flatMap((p) => [...p.animals, p.lesson[2]].filter(Boolean)), ...HEARD, ...FLOWERS, ...FOUND])].sort();
 const grown = Object.values(PLACES).flatMap((p) => p.plants.map((q) => q.plant ?? q.id)); // trees and grasses, at the foot of the food web. Those that Floridamon does not know have no entry.
 ids.push(...new Set(grown.filter((id) => all[id] && !ids.includes(id))));
 ids.sort();
