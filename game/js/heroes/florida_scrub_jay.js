@@ -60,7 +60,7 @@ function sense(p) {
     if (d < reach && a < (d < 0.35 ? 3.2 : 1.1) && d + a * 0.3 < best) { best = d + a * 0.3; p.target = c; }
   });
   // an acorn in the sand: dug up when you stand by it, flown to when you sit above it
-  if (!p.target) { const q = p.known.filter((c) => life.full(c) && far(c, p) < (perch ? 6 : 0.5) && (!perch || Math.abs(around(p.yaw, way(p, c))) < 0.6)).sort((a, b) => far(a, p) - far(b, p))[0]; if (q) p.target = { ...q, s: ACORN, size: 0, alive: true, sand: true }; }
+  if (!p.target) { const q = p.known.filter((c) => life.full(c) && far(c, p) < (perch ? 6 : 0.9) && (!perch || Math.abs(around(p.yaw, way(p, c))) < 0.6)).sort((a, b) => far(a, p) - far(b, p))[0]; if (q) p.target = { ...q, s: ACORN, size: 0, alive: true, sand: true }; }
   if (p.target) p.target.glow = perch ? 0.5 : 1;
 }
 
@@ -126,7 +126,8 @@ function busy(p, dt) {
     }
     if (t > 0.46 && p.state === 'attack') p.state = 'free';
   } else if (state === 'dig') {
-    p.v = 0;
+    p.yaw = turnTo(p.yaw, way(p, prey), 14 * dt);
+    p.v = t < 0.6 && far(prey, p) > 0.2 ? 1.6 : 0; // hops up to it first
     if (!p.done && t > 1) { p.done = true; life.empty.set(prey.key, 1e9); take(p, prey, 9); }
     if (t > 1.3) { Object.assign(p, { state: 'hammer', t: 0 }); life.play(p, 'hammer', 0, true); }
   } else if (state === 'hammer') {
@@ -310,7 +311,7 @@ const close = ({ nest }, foe) => far(foe, nest) < (foe.s.id === 'red_tailed_hawk
 const over = (q, up) => q && { x: q.x, y: q.y + up, z: q.z };
 
 const goals = {
-  eat: { mark: ({ player: p, life }) => { const q = p.known.filter(life.full).sort((a, b) => far(a, p) - far(b, p))[0]; return q ? (far(q, p) > 0.5 ? over(q, 0.2) : null) : p.air ? null : over(p.next ?? p.nest.post, 0.25); } }, // eslint-disable-line no-nested-ternary
+  eat: { mark: ({ player: p, life }) => { const q = p.known.filter(life.full).sort((a, b) => far(a, p) - far(b, p))[0]; return q ? (far(q, p) > 0.8 ? over(q, 0.2) : null) : p.air ? null : over(p.next ?? p.nest.post, 0.25); } }, // eslint-disable-line no-nested-ternary
   feed: { step: help, mark: ({ player: p }) => (p.load ? over(p.nest, 0.3) : over(prey(p), 0.2)) },
   guard: { step: guard, mark: ({ player: p }) => { const { foe } = p.duty ?? {}; if (!p.guard) return over(p.nest.post, 0.3); return foe && close(p, foe) ? over(foe, 0.3) : null; } },
   bed: { step: ({ player: p }) => { p.wish = [p.nest.roost]; }, mark: ({ player: p }) => (p.perch?.bed ? null : over(p.nest.roost, 0.6)) },

@@ -353,7 +353,7 @@ function show(dt, p, game) {
     g.story.goal.text = 'Lead them to the deer';
     ui.goal(g.story.goal);
     ui.hint('Here they come! Lead them to the deer. They follow you, so do not hurry.', { long: 6000 });
-    p.kittens.forEach((c) => effects.signs('heart', c.x, c.y + 0.4, c.z, 0.08, 2));
+    p.kittens?.forEach((c) => effects.signs('heart', c.x, c.y + 0.4, c.z, 0.08, 2));
   }
   if (p.h < -0.05 && p.v > 0.3 && g.life.view.frame % 8 === 0) ring(p.x + Math.sin(p.yaw) * 0.6, p.z + Math.cos(p.yaw) * 0.6, 0.22, -0.02);
 }

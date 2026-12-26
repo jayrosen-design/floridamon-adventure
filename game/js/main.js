@@ -495,7 +495,8 @@ function onScreen(at, high, edge = 46) {
   const [w, h] = [canvas.clientWidth, canvas.clientHeight];
   let [x, y] = [spot.x, -spot.y];
   if (!ahead) { x = -x; y = 1; const k = 1 / Math.max(Math.abs(x), 0.3); x *= k; }
-  return { x: clamp((x * 0.5 + 0.5) * w, edge, w - edge), y: clamp((y * 0.5 + 0.5) * h, 150, h - 130) };
+  x = clamp((x * 0.5 + 0.5) * w, edge, w - edge);
+  return { x, y: clamp((y * 0.5 + 0.5) * h, 150, Math.max(150, h - (x > w - 160 ? 210 : 130))) }; // never over the buttons
 }
 
 function buttons() {
@@ -550,7 +551,7 @@ function live(dt, stick, night) {
   const dark = g.hour < rise || g.hour > fall;
   const share = dark ? ((g.hour - fall + 24) % 24) / (24 - fall + rise) : (g.hour - rise) / (fall - rise);
   ui.clock(g.hour, g.weather.name, share, dark);
-  if (stick && night > 0.9 && !threat) tell('night', `It is night. ${g.place.night ?? 'Moonlight, fireflies and frogs'}: many animals hunt now.`);
+  if (stick && night > 0.9 && !threat) tell('night', `It is night. ${g.place.night ?? (p.hero.breath ? 'The water turns black' : 'Moonlight, fireflies and frogs')}: many animals hunt now.`);
 }
 
 function frame(now) {

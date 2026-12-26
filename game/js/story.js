@@ -109,9 +109,9 @@ export default class Story {
 
   /** The nearest thing to eat, for whoever starves or has looked for long. */
   prey() {
-    const { player: p, life, hero: { deepest = -99 } } = this;
+    const { player: p, life, hero: { deepest = -99, shallow = 99 } } = this;
     let [best, far] = [null, 80];
-    life.all.forEach((c) => { const d = Math.hypot(c.x - p.x, c.z - p.z); if (d < far && p.can(c) && !(c.air && c.y > p.y + 1.5) && life.land.height(c.x, c.z) >= deepest) { far = d; best = c; } });
+    life.all.forEach((c) => { const d = Math.hypot(c.x - p.x, c.z - p.z); if (d > far || !p.can(c) || (c.air && c.y > p.y + 1.5)) return; const h = life.land.height(c.x, c.z); if (h >= deepest && h < shallow) { far = d; best = c; } });
     return best && { x: best.x, y: best.y + 0.3, z: best.z };
   }
 

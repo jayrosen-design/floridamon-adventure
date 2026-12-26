@@ -140,3 +140,16 @@ test('whoever finds no leaves is shown the nearest ones, and not before', () => 
   for (let i = 0; i < 16 * 30; i += 1) w.step(1 / 30);
   assert.ok(story.mark(), 'still no help');
 });
+
+test('the food web and the card of the rabbit name the hunters that come for it', async () => {
+  const { default: foodWeb, hardship } = await import('../game/js/web.js');
+  const { default: PLACES } = await import('../game/js/places.js');
+  const { readFileSync } = await import('node:fs');
+  const guide = JSON.parse(readFileSync(new URL('../game/data/guide.json', import.meta.url)));
+  ['everglades', 'paynes', 'cypress', 'pineland'].forEach((id) => {
+    const web = foodWeb(PLACES[id], guide);
+    ['barred_owl', 'bobcat'].forEach((h) => assert.ok(web.eaten.marsh_rabbit.includes(h), `${h} in ${id}`));
+    assert.equal(web.animals.includes('burmese_python'), id === 'everglades');
+    assert.ok(Number(/^\d+/.exec(hardship('marsh_rabbit', PLACES[id], web).why)) >= 3, `${id}: ${hardship('marsh_rabbit', PLACES[id], web).why}`);
+  });
+});

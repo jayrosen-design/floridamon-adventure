@@ -178,3 +178,16 @@ test('at bedtime no button calls for scrubbing, and on the beach the words say w
   n.run(17);
   assert.ok(n.p.nest || against(n.p) === null || n.story.mark(), 'nobody shows a good place');
 });
+
+test('a turtle that bites on and on still comes up for air by itself', () => {
+  const w = alone(reef);
+  const { p, life, land } = w;
+  const at = land.find(life.rnd, p.x, p.z, 0, 120, (h, x, z) => h < -7 && !p.shelves.some((s) => Math.hypot(s.x - x, s.z - z) < 12), 2000);
+  assert.ok(at, 'no deep water');
+  w.put(at.x, at.z, 0.2);
+  p.breath = 0.3;
+  life.add(SPECIES.moon_jelly ?? SPECIES.queen_conch, p.x + 0.6, p.z + 0.6, { keep: true });
+  for (let i = 0; i < 60 * 30; i += 1) { if (i % 8 === 0) w.press('main'); w.step(1 / 30, { x: 0.2, y: 0.3 }); }
+  assert.ok(!w.told.some((s) => /^hurt|^die/.test(s)) && p.hearts === 3, w.told.join(' ').slice(-200));
+  assert.ok(w.told.includes('blow'));
+});

@@ -64,7 +64,7 @@ function swim(p, dt, way, push) {
   if (push < 0.05 && p.v < 0.5) y = floor;
   if (chased?.alive) y = clamp(chased.y, floor, sea - 0.3);
   if (p.itch && h < (shelf(p, 5)?.y ?? -99) - 0.5) y = Math.min(y, h + 0.3); // low, so that it comes in below the rock
-  if (p.up || p.sigh > 0 || (p.breath < 0.07 && p.state === 'free')) y = top;
+  if (p.up || p.sigh > 0 || p.breath < 0.12) y = top; // also in the middle of a bite: the body decides
   // under a shelf there is a roof, and above it a floor
   const s = shelf(p, 1.7);
   if (s && p.y < s.y + 0.2 && !caught) {
