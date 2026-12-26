@@ -194,7 +194,7 @@ function water(dt, p, { g, view, sound }) {
   }
   f.show();
   own.twig.visible = Boolean(p.stick);
-  if (p.stick) { own.twig.position.set(p.x + Math.sin(p.yaw) * 0.02, p.y - 0.17, p.z + Math.cos(p.yaw) * 0.02); own.twig.rotation.set(0, p.yaw + 0.25, 0); }
+  if (p.stick) { own.twig.rotation.set(p.pitch, p.yaw, p.roll, 'YXZ'); own.twig.position.set(0, -0.155, -0.15).applyEuler(own.twig.rotation).add(p); }
 }
 
 /** Where the eye should be, seen from the bird: how far behind, how high, what it looks at (ahead, up), how wide, and how fast it gets there. */

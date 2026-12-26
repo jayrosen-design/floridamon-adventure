@@ -42,7 +42,7 @@ function drop(p) {
   if (p.y < 3.5) { p.on('low'); return; }
   const { life: { rnd } } = p;
   const ahead = p.y * 0.4;
-  const off = c ? (1 - p.focus) * (0.5 + p.y * 0.05) : 0; // a hasty aim is a poor one
+  const off = c ? (1 - p.focus) * (0.9 + p.y * 0.07) : 0; // a hasty aim is a poor one
   const a = rnd() * TAU;
   const at = c ?? { x: p.x + Math.sin(p.yaw) * ahead, z: p.z + Math.cos(p.yaw) * ahead };
   Object.assign(p, { state: 'dive', t: 0, prey: c, from: p.y, aimAt: { x: at.x + Math.sin(a) * off, z: at.z + Math.cos(a) * off }, vy: Math.min(p.vy, -1), wary: rnd(), keen: p.focus, landing: null });
@@ -57,14 +57,14 @@ function stoop(p, dt, way, push, input) {
   const c = p.prey?.alive && !p.prey.keep ? p.prey : null;
   if (input.took('second')) { pullOut(p); p.on('pull'); return; }
   // its eyes stay on the fish, and the stick helps
-  if (c) { const k = 1 - Math.exp(-(0.7 + 3 * p.keen) * dt); aimAt.x += (c.x - aimAt.x) * k; aimAt.z += (c.z - aimAt.z) * k; }
+  if (c) { const k = 1 - Math.exp(-(0.15 + 2.6 * p.keen ** 2) * dt); aimAt.x += (c.x - aimAt.x) * k; aimAt.z += (c.z - aimAt.z) * k; }
   if (way !== null) { aimAt.x += Math.sin(way) * push * 3 * dt; aimAt.z += Math.cos(way) * push * 3 * dt; }
   p.vy = Math.max(-24, p.vy - FALL * dt);
   const fall = Math.max(0.01, p.y - sea);
   const left = (p.vy + Math.sqrt(p.vy * p.vy + 2 * FALL * fall)) / FALL; // seconds to the water
   if (left < 0.75 && p.land.height(aimAt.x, aimAt.z) > -0.32) { pullOut(p); p.on('shallow'); return; }
   // some fish see it come: the slower the dive, the more of them
-  if (c && left < 0.5 && !p.seenAt) { p.seenAt = true; if (p.wary < 0.9 - 0.027 * -p.vy) life.flee(c, p); }
+  if (c && left < 0.5 && !p.seenAt) { p.seenAt = true; if (p.wary < 0.82 - 0.027 * -p.vy) life.flee(c, p); }
   const [dx, dz] = [aimAt.x - p.x, aimAt.z - p.z];
   const d = Math.hypot(dx, dz);
   p.v = damp(p.v, clamp(d / Math.max(left, 0.1), 0, 16), 9, dt);
@@ -119,18 +119,18 @@ function struggle(p, dt, input) {
   if (p.out < p.needed) return;
   Object.assign(p, { state: 'free', up: 1.4, rising: 1.5, vy: 1.6, v: 2.4 });
   p.on('lift');
-  if (p.fish && !p.thief?.alive && p.home && life.hour > 7.4 && life.hour < 18.6 && (p.caught === 2 || (p.caught > 2 && life.rnd() < 0.35))) p.due = life.rnd.range(1.5, 3);
+  if (p.fish && !p.thief?.alive && p.home && life.hour > 7.4 && life.hour < 18.6 && (p.caught === 2 || (p.caught > 2 && life.rnd() < 0.35))) p.due = life.rnd.range(0.3, 1.2);
 }
 
 // ---- on the wing ----
-/** What it could land on where it is steered: the nest first, else the nearest tree top. */
+/** What it could land on where it is steered: the nest first, else the nearest tree top. On the way home with a catch it passes the trees. */
 function roost(p, way) {
   const fits = (s) => {
     const gap = near(s, p);
-    if (gap > (s.nest ? 30 : 15) || s.y - p.y > 5 || p.y - s.y > 3.5 + gap * 0.9) return false;
-    return way === null ? p.landing === s && gap < 12 : Math.abs(around(way, Math.atan2(s.x - p.x, s.z - p.z))) < (gap < 3 ? 1.5 : 0.6);
+    if (gap > (s.nest ? 30 : 13) || s.y - p.y > 5 || p.y - s.y > (s.nest ? 3.5 + gap * 0.9 : 1.6 + gap * 0.45)) return false;
+    return way === null ? p.landing === s && gap < 12 : Math.abs(around(way, Math.atan2(s.x - p.x, s.z - p.z))) < (gap < 3 ? 1.5 : s.nest ? 0.6 : 0.35); // eslint-disable-line no-nested-ternary
   };
-  return [p.rim, p.tree].find((s) => s && fits(s)) ?? null;
+  return [p.rim, p.stick || (p.fish && p.task !== 'eat') ? null : p.tree].find((s) => s && fits(s)) ?? null;
 }
 
 function land(p, spot) {
@@ -305,12 +305,12 @@ function heard(what, data, p, game) {
     meal() { sound.burst({ from: 1900, to: 300, long: 0.1, loud: 0.3 }); },
     tear() { sound.burst({ from: 900, to: 260, long: 0.12, loud: 0.26 }); },
     eat() { sound.eat(); effects.signs('spark', p.x, p.y + 0.5, p.z, 0.05, 4); fed(data); },
-    fed() { sound.voice('osprey', 0.25, 0, { most: 2.4, rate: 1.3 }); effects.signs('heart', p.home.x, p.home.y + 0.6, p.home.z, 0.06, 4); ui.find(data.s.id, 'Shared with your young'); },
+    fed() { sound.voice('osprey', 0.25, 0, { most: 2.4, rate: 1.3 }); effects.signs('heart', p.home.x, p.home.y + 0.6, p.home.z, 0.06, 4); ui.find(data.s.id, 'Shared with your young'); tell(`home${g.place.id}`, HOME[g.place.id], { long: 6500 }); },
     beg() { const [far, pan] = side(data); sound.voice('osprey', clamp(far + 0.25), pan, { most: 1.3, rate: 1.36 }); },
     greet() { const [far, pan] = side(data); sound.voice('osprey', far, pan, { most: 2.6, rate: 0.96 }); },
     twig() { [0, 0.05].forEach((wait) => sound.burst({ from: 1500, to: 500, q: 2, long: 0.06, loud: 0.5, wait })); effects.puff(p.x, p.y - 0.2, p.z, 0.4, 5); ui.hint('Snapped off in flight. Carry it to the nest.', { long: 3500 }); },
     built() { sound.flap(0.5); sound.burst({ from: 900, to: 400, q: 1.6, long: 0.12, loud: 0.3 }); effects.signs('heart', p.home.x, p.home.y + 0.6, p.home.z, 0.06, 3); tell('line', 'A bit higher every year. Some nests hold old fishing line, and chicks get tangled in it. Taking line home saves them.', { long: 7500 }); },
-    eagle() { const [far, pan] = side(data); sound.voice('bald_eagle', far * 0.6, pan, { most: 3.4 }); ui.hint('A bald eagle wants your fish! Turn sharply when it is close, or race home.', { bad: true, long: 5200 }); },
+    eagle() { const [far, pan] = side(data); sound.voice('bald_eagle', far * 0.6, pan, { most: 3.4 }); const words = ['A bald eagle wants your fish! Turn sharply when it is close, or race home.', { bad: true, long: 5200 }]; tell('huntbald_eagle', ...words); ui.hint(...words); },
     dodge() { sound.flap(1); follow.shake = 0.5; ui.hint('A sharp turn. It shoots past!', { long: 2200 }); },
     robbed() { sound.hurt(); buzz(90); follow.shake = 1; effects.feathers(p.x, p.y, p.z, 0.8, 0); ui.hint('The eagle made you drop your fish. Eagles are bigger, but ospreys fish better. Go again.', { long: 5500 }); },
     guarded() { const [far, pan] = side(p.mate); sound.voice('osprey', far, pan, { most: 3, rate: 1.05 }); ui.hint('Your mate drives the eagle away.', { long: 3500 }); },
@@ -335,7 +335,7 @@ const icons = {
 function buttons(p) {
   let word = ['talons', 'Dive', { off: !p.air || p.y < 3.5 || p.state !== 'free', want: Boolean(p.target) && p.focus > 0.85 }];
   if (p.branch) word = ['twig', 'Grab', { want: true }]; else if (p.fish && p.air) word = ['open', 'Drop', { off: !p.thief || p.state !== 'free' }]; else if (p.fish) word = p.perch?.nest && p.task !== 'eat' ? ['feed', 'Feed', { want: p.state === 'free' }] : ['bite', 'Eat', { want: p.state === 'free' }]; // eslint-disable-line no-nested-ternary
-  const second = { dive: ['rise', 'Pull up'], wet: ['fly', 'Beat'] }[p.state] ?? ['fly', p.air ? p.push > 0.25 ? 'Climb' : 'Hover' : 'Fly']; // eslint-disable-line no-nested-ternary
+  const second = { dive: ['rise', 'Pull up'], wet: ['fly', 'Beat'] }[p.state] ?? (p.air ? ['fly', p.push > 0.25 ? 'Climb' : 'Hover'] : ['fly', 'Fly', { want: !p.fish && p.task !== 'bed' }]);
   return { main: word, second, ready: p.air && p.state === 'free' ? clamp(p.focus ?? 0) : 0 };
 }
 
@@ -349,7 +349,7 @@ export default {
   plan(n) {
     const [own, given, sticks] = [n > 4 ? 2 : 1, Math.min(n - 1, 4) - (n === 5 ? 1 : 0), n > 3 ? 2 : 1];
     return [
-      eat(own, own > 1 ? `Catch ${own} fish for yourself` : 'Catch a fish and eat it', 'Glide over the water and look for dark shapes. Hold Hover to take aim, then tap Dive. Eat on a tree top or at the nest.'),
+      eat(own, own > 1 ? `Catch ${own} fish for yourself` : 'Catch a fish and eat it', 'Tap Fly, glide over the water and look for dark shapes. Hold Hover over one to take aim, then tap Dive.'),
       { kind: 'feed', need: given, text: `Bring ${given} fish to your young`, hint: 'They are nearly grown and always hungry. Follow the mark home and land on the nest.', nice: 'Full bellies' },
       { kind: 'stick', need: sticks, text: sticks > 1 ? `Bring ${sticks} sticks to the nest` : 'Bring a stick to the nest', hint: 'Fly close to a tree top and tap Grab. Ospreys snap off dead branches in flight.', nice: 'A stronger nest' },
       bed('Sleep at the nest', 'When it gets dark, land on the nest or on a tree close by. Do not wait: owls hunt at night.'),
@@ -362,7 +362,7 @@ export default {
     bed: { step(story) { story.player.task = 'bed'; }, mark({ player: p }) { return p.perch && near(p, p.home) < 90 ? null : spotOf(p.rim); } },
   },
   rests: ({ player: p }) => Boolean(p.perch) && near(p, p.home) < 90,
-  ends: { eaten: (by) => (by?.s.id === 'great_horned_owl' ? ['A great horned owl took you', 'Owls see in the dark, and an osprey does not. Even grown ospreys are killed at their nests at night.'] : ['You were caught', 'Nothing is wasted in the food web.']), hunger: () => ['You ran out of food', 'About half of all dives miss. In murky water, in wind and in rain, fish are hard to see, and some days an osprey goes hungry.'] },
+  ends: { eaten: (by) => (by?.s.id === 'great_horned_owl' ? ['A great horned owl took you', 'Owls see in the dark, and an osprey does not. Even grown ospreys are killed at their nests at night.'] : ['You were caught', 'Nothing is wasted in the food web.']), people: () => ['You were shot', 'Ospreys are protected by law, and some are shot all the same. People who see it can report it to wildlife officers.'], hunger: () => ['You ran out of food', 'About half of all dives miss. In murky water, in wind and in rain, fish are hard to see, and some days an osprey goes hungry.'] },
   /** The day starts on the nest. */
   born(p) {
     const { life } = p;

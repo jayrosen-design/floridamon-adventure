@@ -96,12 +96,13 @@ export function settle(p) {
 
 // ---- fish in the claws ----
 /** Keeps a catch under the claws, head first. */
-export function hold(c, by, drop = 0.17, ahead = 0.02) {
+export function hold(c, by, drop = 0.15, ahead = -0.13) {
   const [s, k] = [Math.sin(by.yaw), Math.cos(by.yaw)];
   const low = drop + (c.wide ?? 0);
-  c.x = by.x + s * (ahead + Math.sin(by.pitch) * -low);
-  c.z = by.z + k * (ahead + Math.sin(by.pitch) * -low);
-  c.y = by.y - low * Math.cos(by.pitch);
+  const side = low * Math.sin(by.roll);
+  c.x = by.x + s * (ahead - Math.sin(by.pitch) * low) + k * side;
+  c.z = by.z + k * (ahead - Math.sin(by.pitch) * low) - s * side;
+  c.y = by.y - low * Math.cos(by.pitch) * Math.cos(by.roll);
   c.yaw = by.yaw;
   c.pitch = by.pitch * 0.7;
   c.roll = by.roll;
@@ -154,8 +155,8 @@ const ROB = {
         c.past = 1.9;
         if (p.swerve > 1.15 && c.tries > 0) { c.tries -= 1; p.on('dodge', c); if (c.tries <= 0) { c.state = 'leave'; p.on('gaveup', c); } } else { c.loot = release(p); c.loot.vy = -1; c.state = 'take'; c.prey = null; p.stolen = (p.stolen ?? 0) + 1; p.on('robbed', c); }
       }
-      if (c.age > 26 && c.state === 'hunt') { c.state = 'leave'; p.on('gaveup', c); }
-      if (near(p, p.home) < 17 && p.mate && c.state === 'hunt' && near(c, p.home) < 45) { c.state = 'leave'; Object.assign(p.mate, { air: true, chase: { eagle: c, t: 5 }, v: 6, vy: 2, clip: 'move', mix: 0 }); p.on('guarded', c); }
+      if (c.age > 30 && c.state === 'hunt') { c.state = 'leave'; p.on('gaveup', c); }
+      if (near(p, p.home) < 7 && p.mate && c.state === 'hunt' && near(c, p.home) < 26) { c.state = 'leave'; Object.assign(p.mate, { air: true, chase: { eagle: c, t: 5 }, v: 6, vy: 2, clip: 'move', mix: 0 }); p.on('guarded', c); }
       if (c.state !== 'hunt') c.prey = null;
       return;
     }
@@ -177,7 +178,7 @@ const ROB = {
     }
     // away with it, up and over the trees
     wing(life, c, { x: c.x + Math.sin(c.yaw) * 30, y: 30, z: c.z + Math.cos(c.yaw) * 30 }, 11, 1, dt);
-    if (loot?.taken) hold(loot, c, 0.2, -0.02);
+    if (loot?.taken) hold(loot, c, 0.18, -0.1);
     if (near(c, p) > 130) { life.all.splice(life.all.indexOf(c), 1); if (loot?.taken) life.eaten(loot, c); c.alive = false; }
   },
 };
@@ -185,10 +186,10 @@ const ROB = {
 export function eagle(p) {
   const { life } = p;
   if (!life.herd.kinds.bald_eagle) return;
-  // from the far side of the way home, so that home is where to go
-  const a = Math.atan2(p.x - p.home.x, p.z - p.home.z) + life.rnd.range(-0.9, 0.9);
-  p.thief = life.add({ ...SPECIES.bald_eagle, way: ROB, wings: undefined }, p.x + Math.sin(a) * 46, p.z + Math.cos(a) * 46, { keep: true, size: 1 });
-  Object.assign(p.thief, { state: 'hunt', prey: p, y: p.y + 14, yaw: a + Math.PI, v: 9, v0: 12.6, age: 0, past: 0, tries: 2, loot: null });
+  // it waits where the others have to pass on their way home
+  const a = Math.atan2(p.home.x - p.x, p.home.z - p.z) + life.rnd.range(-1.1, 1.1);
+  p.thief = life.add({ ...SPECIES.bald_eagle, way: ROB, wings: undefined }, p.x + Math.sin(a) * 42, p.z + Math.cos(a) * 42, { keep: true, size: 1 });
+  Object.assign(p.thief, { state: 'hunt', prey: p, y: p.y + 15, yaw: a + Math.PI, v: 9, v0: 13.8, age: 0, past: 0, tries: 2, loot: null });
   p.on('eagle', p.thief);
 }
 
