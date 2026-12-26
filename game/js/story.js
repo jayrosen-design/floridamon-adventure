@@ -146,7 +146,7 @@ export default class Story {
   /** Where the next thing to do is, if it has a place. */
   mark() {
     const { mate, player, hero, life } = this;
-    const hungry = player.food < 0.2 && !(this.goal?.kind === 'bed' && within(hero.bed, life.hour)) && !(hero.sea && player.h > -0.4);
+    const hungry = player.food < 0.2 && !(this.goal?.kind === 'feed' && player.load) && !(this.goal?.kind === 'bed' && within(hero.bed, life.hour)) && !(hero.sea && player.h > -0.4);
     const goal = hungry ? { kind: 'eat' } : this.goal;
     if (mate && !hungry) return mate.follow && Math.hypot(mate.x - player.x, mate.z - player.z) < mate.gap * 1.5 ? null : { x: mate.x, y: mate.y + hero.look + 0.4, z: mate.z };
     const own = hero.goals?.[goal?.kind]?.mark;
@@ -159,7 +159,7 @@ export default class Story {
     if (goal?.kind === 'bed' && !hero.home && !hero.sea) return this.covered || player.h > -0.9 ? null : this.bank();
     if (!hero.home || !['high', 'cover', 'bed'].includes(goal?.kind)) return null;
     const tree = hero.home === 'tree';
-    if (tree || hero.flits ? player.perch : this.covered) { this.spot = null; return null; }
+    if (tree ? player.perch : (player.perch || !hero.flits) && this.covered) { this.spot = null; return null; } // a butterfly on a bare leaf is not in bed yet
     // look again when the last answer is behind us
     if (!this.spot || Math.hypot(this.spot.x - player.x, this.spot.z - player.z) > this.near + 12) { this.spot = this.shelter(); this.near = this.spot ? Math.hypot(this.spot.x - player.x, this.spot.z - player.z) : 0; }
     return this.spot && { x: this.spot.x, y: this.spot.y + (tree ? 0.8 : 0.3), z: this.spot.z };

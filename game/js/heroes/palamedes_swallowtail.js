@@ -31,8 +31,10 @@ function flutter(p, dt, way, push, input) {
   }
   p.idle = push > 0.05 || climb ? 0 : p.idle + dt;
   const weak = (1 - 0.5 * p.rain) * (p.rest < 0.06 ? 0.45 : 1) * (p.food <= 0 ? 0.6 : 1);
-  const rests = p.idle > 0.8 && p.state === 'free' && (p.h > -0.03 || leaf > 0.12);
-  const low = ground + leaf;
+  const still = p.idle > 0.8 && p.state === 'free';
+  const reed = still && p.h <= -0.03 && leaf <= 0.12 ? life.blooms(p.x, p.z, 0.5)[0] : null; // over water only a flower holds it
+  const rests = still && (p.h > -0.03 || leaf > 0.12 || Boolean(reed));
+  const low = reed ? reed.y : ground + leaf;
   const wish = rests ? low : low + 0.34 + 0.07 * Math.sin(life.time * 1.9);
   let rise = clamp((wish - p.y) * 1.7, -1.0, 1.4);
   if (climb) rise = p.y > ground + 14 ? 0 : 1.7 * weak;

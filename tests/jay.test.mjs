@@ -234,3 +234,19 @@ test('the watch goes on when a hunter disappears on its way', () => {
   run(w, 20);
   assert.ok(p.duty.foe && life.all.includes(p.duty.foe), 'another one comes');
 });
+
+test('with food in the bill Fly calls for a tap until the nest is reached, also from a twig', () => {
+  const w = day(); const { p } = w;
+  skip(w, 'feed'); p.load = { s: SPECIES.american_bird_grasshopper, size: 1 };
+  const want = () => Boolean(p.hero.buttons(p, w.story).second[2].want);
+  p.air = false; p.perch = null; assert.ok(want(), 'from the ground');
+  p.perch = { x: p.x, y: p.y + 2, z: p.z }; assert.ok(want(), 'from a twig: the stick alone does not leave it');
+  p.perch.nest = true; assert.ok(!want(), 'at the nest it is time to feed');
+});
+
+test('whoever pushes the stick on a twig sees that only Fly leaves it, whatever the goal', () => {
+  const w = day(); const { p } = w;
+  p.air = false; p.goal = null; p.perch = { x: p.x, y: p.y + 2, z: p.z, told: true }; p.target = null; p.known.length = 0;
+  const want = () => Boolean(p.hero.buttons(p, { goal: { kind: 'feed' } }).second[2].want);
+  p.dir = null; assert.ok(!want(), 'sitting still is fine'); p.dir = 0; assert.ok(want());
+});

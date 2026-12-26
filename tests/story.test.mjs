@@ -263,3 +263,11 @@ test('a mate that stops just short of the player stays marked, and comes in the 
   assert.notEqual(story.goal.kind, 'mate', 'never met');
   assert.ok(mark, 'the words say go to the mark, so there is one');
 });
+
+test('a butterfly that sits where it cannot sleep is shown a better place, and none once it sits well', () => {
+  const { player, life, story } = day('palamedes_swallowtail');
+  while (story.goal.kind !== 'bed') story.did(story.goal.kind);
+  life.hour = 20; player.still = 2;
+  player.perch = {}; assert.ok(!story.bed && story.mark(), 'on a bare leaf it waits all night for nothing');
+  player.perch = { id: 'tickseed' }; assert.ok(story.bed && !story.mark(), 'a flower is a bed');
+});
