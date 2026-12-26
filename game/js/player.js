@@ -301,10 +301,16 @@ export default class Player {
     if (deep && high < 1.3) rise = Math.max(rise, (1.3 - high) * 2); // no landing on deep water
     if (this.y > 42) rise = Math.min(rise, 0);
     this.vy = damp(this.vy, rise, 1.8, dt);
-    const slow = !flap && high < 3 && !deep;
-    this.v = damp(this.v, slow ? 3.6 + high : hero.air * (0.82 + 0.18 * push), 1.4, dt);
+    // a tree top close by is a place to sit: steered at, the bird brakes and turns tighter, or it would circle it for ever
+    this.look = (this.look ?? 0) - dt;
+    if (this.look <= 0) { this.look = 0.35; this.tree = life.flora.perch(() => 0.5, this.x, this.z, 14); }
+    const [tx, tz] = this.tree ? [this.tree.x - this.x, this.tree.z - this.z] : [0, 0];
+    const gap = Math.hypot(tx, tz);
+    const aimed = this.tree && way !== null && this.y - this.tree.y < (flap ? 0 : 3.5) && this.tree.y - this.y < 5 && Math.abs(around(way, Math.atan2(tx, tz))) < 0.7;
+    const slow = aimed || (!flap && high < 3 && !deep);
+    this.v = damp(this.v, slow ? 3.6 + (aimed ? gap * 0.25 : high) : hero.air * (0.82 + 0.18 * push), aimed ? 2.6 : 1.4, dt);
     const before = this.yaw;
-    if (way !== null) this.yaw = turnTo(this.yaw, way, 1.35 * dt * (0.4 + 0.6 * push));
+    if (way !== null) this.yaw = turnTo(this.yaw, way, (aimed ? 2.6 : 1.35) * dt * (0.4 + 0.6 * push));
     const spin = around(before, this.yaw) / Math.max(dt, 0.001);
     this.roll = damp(this.roll, clamp(-spin * 0.62, -0.75, 0.75), 3.5, dt);
     this.pitch = damp(this.pitch, clamp(-this.vy * 0.13, -0.35, 0.3) - (slow ? 0.3 : 0), 3.5, dt);
@@ -316,9 +322,6 @@ export default class Player {
     life.advance(this, dt / life.herd.kinds[this.s.wings].head.clips[this.clip].seconds);
     if (beat && this.phase < this.lastBeat) this.on('flap');
     this.lastBeat = this.phase;
-    // a tree top close by is a place to sit
-    this.look = (this.look ?? 0) - dt;
-    if (this.look <= 0) { this.look = 0.35; this.tree = life.flora.perch(() => 0.5, this.x, this.z, 14); }
     if (this.tree && !flap && Math.hypot(this.tree.x - this.x, this.tree.z - this.z) < 2.4 && Math.abs(this.tree.y - this.y) < 2.2) { this.perch = this.tree; this.settle(); return; }
     if (!flap && !deep && high < 0.35 && this.vy <= 0) { this.y = this.h; this.settle(); }
   }
