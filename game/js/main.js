@@ -115,7 +115,7 @@ function settle(animal, day = 1) {
   g.player = new Player(animal, g.life, { x: at.x, z: at.z, yaw: place.yaw ?? 0.6 });
   g.player.on = heard;
   g.life.on = seen;
-  g.hour = HEROES[animal].begin;
+  g.hour = HEROES[animal].begins?.[place.id] ?? HEROES[animal].begin;
   g.life.hour = g.hour;
   g.life.stock(g.player, true);
   g.weather = new Weather(place, g.seed);
@@ -241,7 +241,7 @@ function human(what, data) {
   else if (what === 'wake' && data.soft) ring(data.x, data.z, 0.7, -0.02); else if (what === 'wake') { ring(data.x, data.z, 1.1, -0.06); effects.splash(data.x, 0, data.z, 0.8, 4); }
   else if (what === 'ram') { if (player.grace <= 0) player.lose('boat'); }
   else if (what === 'shot') { sound.shot(clamp(Math.hypot(data.x - player.x, data.z - player.z) / 200, 0.1, 0.8)); buzz(40); } else if (what === 'near') { if (player.grace <= 0 && !player.hero.flits) player.lose('people'); } else if (what === 'safe') ui.hint('It is quiet again. Poaching is illegal in every Florida park.');
-  else if (what === 'launch') { ui.hint('A rocket launch from Cape Canaveral, eight kilometres away.', { long: 6500 }); } else if (what === 'rumble') { sound.rumble(); follow.shake = 0.7; } else if (what === 'litter') {
+  else if (what === 'launch') { ui.hint('A rocket launch from Cape Canaveral, five miles away.', { long: 6500 }); } else if (what === 'rumble') { sound.rumble(); follow.shake = 0.7; } else if (what === 'litter') {
     player.sick = data.kind === 'line' ? 7 : 5;
     sound.burst({ type: 'highpass', from: 2400, to: 1200, long: 0.25, loud: 0.3 });
     buzz(60);

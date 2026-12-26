@@ -8,8 +8,8 @@ export default {
   site: 'Playalinda Beach, Canaveral National Seashore',
   line: 'Wild shore beside the rockets',
   at: [28.690, -80.658],
-  animals: ['american_alligator', 'great_blue_heron', 'pig_frog', 'palamedes_swallowtail', 'north_american_river_otter', 'bottlenose_dolphin'],
-  start: { american_alligator: [-127, 163], great_blue_heron: [64, 20], pig_frog: [-127, 161], palamedes_swallowtail: [46, -40], north_american_river_otter: [-127, 158], bottlenose_dolphin: [170, 20] },
+  animals: ['american_alligator', 'great_blue_heron', 'pig_frog', 'palamedes_swallowtail', 'north_american_river_otter', 'bottlenose_dolphin', 'loggerhead_sea_turtle'],
+  start: { american_alligator: [-127, 163], great_blue_heron: [64, 20], pig_frog: [-127, 161], palamedes_swallowtail: [46, -40], north_american_river_otter: [-127, 158], bottlenose_dolphin: [170, 20], loggerhead_sea_turtle: [154, -30] },
   notes: 'NOAA measured the sea floor here. Alligators, frogs and pond fish use the lagoon shore in the game. In truth that water is salty, and they live in the fresh marshes near it.', // what is special about the model of this place, for the page "How real is it?"
   seed: 37,
   yaw: 2.6, // which way an animal looks at first
@@ -26,7 +26,7 @@ export default {
   shore: 240, // east of this the sea floor stays the same for ever
   dune: 20, // the marsh and lagoon lie west of this line, the ocean beach east of it
   marsh: ['eastern_mosquitofish', 'bluegill', 'southern_leopard_frog', 'pig_frog', 'american_alligator', 'north_american_river_otter', 'roseate_spoonbill', 'sand_fiddler_crab'],
-  beach: ['atlantic_ghost_crab', 'sanderling', 'loggerhead_sea_turtle', 'spotted_eagle_ray', 'spotted_seatrout', 'bull_shark'],
+  beach: ['atlantic_ghost_crab', 'sanderling', 'loggerhead_sea_turtle', 'spotted_eagle_ray', 'spotted_seatrout', 'bull_shark', 'blue_crab', 'moon_jelly'],
   water: { deep: [0.020, 0.075, 0.075], absorb: [0.52, 0.20, 0.17], clear: 6, waves: 1, scum: 0 },
   ground: { dry: [1.0, 0.93, 0.76], sand: 1, moss: [0.40, 0.44, 0.22] },
   grass: { tall: 0.80, short: 0.30, low: [0.070, 0.085, 0.030], high: [0.290, 0.280, 0.130], turf: [0.130, 0.155, 0.065] },
@@ -46,7 +46,7 @@ export default {
     { id: 'smooth_cordgrass', gap: 1.2, size: [0.7, 1.1], at: (x, z, h) => (h > -0.34 && h < 0.10 && x < 0 ? 0.55 : 0) },
   ],
   /** How many of each live round the player. */
-  fauna: { striped_mullet: 12, spotted_seatrout: 8, eastern_mosquitofish: 14, bluegill: 5, spotted_eagle_ray: 1, bull_shark: 1, bottlenose_dolphin: 3, florida_manatee: 2, loggerhead_sea_turtle: 1, atlantic_ghost_crab: 6, sand_fiddler_crab: 12, common_green_darner: 9, palamedes_swallowtail: 4, gulf_fritillary: 6, eastern_lubber: 7, green_anole: 4, big_dipper_firefly: 10, southern_leopard_frog: 6, pig_frog: 3, american_alligator: 3, great_blue_heron: 2, great_egret: 3, roseate_spoonbill: 3, brown_pelican: 5, laughing_gull: 6, sanderling: 6, eastern_kingbird: 2, osprey: 2, turkey_vulture: 2, gopher_tortoise: 2, raccoon: 2, north_american_river_otter: 2, marsh_rabbit: 3 },
+  fauna: { striped_mullet: 12, spotted_seatrout: 8, eastern_mosquitofish: 14, bluegill: 5, spotted_eagle_ray: 1, bull_shark: 1, bottlenose_dolphin: 3, florida_manatee: 2, loggerhead_sea_turtle: 1, blue_crab: 5, moon_jelly: 4, atlantic_ghost_crab: 6, sand_fiddler_crab: 12, common_green_darner: 9, palamedes_swallowtail: 4, gulf_fritillary: 6, eastern_lubber: 7, green_anole: 4, big_dipper_firefly: 10, southern_leopard_frog: 6, pig_frog: 3, american_alligator: 3, great_blue_heron: 2, great_egret: 3, roseate_spoonbill: 3, brown_pelican: 5, laughing_gull: 6, sanderling: 6, eastern_kingbird: 2, osprey: 2, turkey_vulture: 2, gopher_tortoise: 2, raccoon: 2, north_american_river_otter: 2, marsh_rabbit: 3 },
   /** Who is heard by day and by night, near or far. */
   chorus: { day: ['laughing_gull', 'osprey', 'sanderling', 'laughing_gull', 'great_egret'], night: ['southern_leopard_frog', 'limpkin', 'southern_cricket_frog'] },
   /** What the place teaches at the end of a day: title, text, animal in the guide whose source is shown. */

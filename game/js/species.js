@@ -186,9 +186,12 @@ const ALSO = [
   ['north_american_river_otter', 'blue_crab', 'sheepshead'],
   ['osprey', 'sheepshead', 'common_snook'],
   ['bull_shark', 'common_snook', 'smalltooth_sawfish'],
+  ['loggerhead_sea_turtle', 'queen_conch', 'caribbean_spiny_lobster', 'long_spined_urchin', 'moon_jelly', 'blue_crab'],
+  ['bull_shark', 'loggerhead_sea_turtle'],
 ];
 /** Kinds named above that live by a way of their own as well. */
 SPECIES.gopher_tortoise.way = burrow;
+Object.assign(SPECIES.loggerhead_sea_turtle, { reach: 0.5, strike: 'crush', bite: [0, 0.3] });
 ALSO.forEach(([id, ...prey]) => { SPECIES[id].eats = [...(SPECIES[id].eats ?? []), ...prey]; });
 Object.values(SPECIES).forEach((s) => { if (s.zone[0] === -9) s.zone = [-12, s.zone[1]]; }); // -9 stands for as deep as it gets
 Object.entries(SPECIES).forEach(([id, s]) => { Object.assign(s, { id, eats: new Set(s.eats ?? []), size: s.size ?? [0.88, 1.06], like: s.like ?? s.zone, bite: s.bite ?? [0, 0.3], group: s.group ?? 1 }); });

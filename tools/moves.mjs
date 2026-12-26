@@ -112,6 +112,15 @@ function creep(rig, p, low) {
   rig.turn(p, 'tail3', -8 * low, 0, 0);
   stand(rig, p, spots);
 }
+/** Both front flippers of a sea turtle: up lifts them, back sweeps them along the shell, twist turns the blade. */
+function flippers(rig, p, up, back, twist = 0, bend = 0, lean = 0) {
+  [['L', 1], ['R', -1]].forEach(([s, q]) => {
+    const [u, b] = [up + q * lean, back];
+    rig.turn(p, `arm${s}`, twist, q * b, q * u);
+    rig.turn(p, `hand${s}`, 0, q * bend, q * u * 0.35);
+    rig.turn(p, `tip${s}`, 0, q * bend * 0.6, q * u * 0.25);
+  });
+}
 
 const MOVES = {
   gatorSwim: { seconds: 1.5, fps: 20, loop: true, at(rig, t) { const p = rig.pose(); gatorBody(rig, p, t, 1); return p; } },
@@ -199,6 +208,137 @@ const MOVES = {
       const gape = track(t, [0, 0], [0.34, 24], [0.46, 0], [0.62, 6], [0.72, 0], [1, 0]);
       rig.turn(p, 'jaw', gape, 0, 0);
       [0, 0, 2, 3, 4, 6, 8, 11, 14].forEach((a, i) => rig.turn(p, `spine${i}`, a * sin(TAU * t * 1.5 - i * 0.42) * (1 - t * 0.7), 0, 0));
+      return p;
+    },
+  },
+  /** One strong beat of the front flippers, like wings, and the glide after it. */
+  turtleStroke: {
+    seconds: 1.7,
+    fps: 24,
+    at(rig, t) {
+      const p = rig.pose();
+      const up = track(t, [0, 0], [0.20, 38], [0.50, -46], [0.72, -14], [1, 0]);
+      const back = track(t, [0, 0], [0.20, -16], [0.50, 34], [0.72, 44], [1, 0]);
+      flippers(rig, p, up, back, track(t, [0, 0], [0.2, -16], [0.34, 24], [0.6, 6], [1, 0]), track(t, [0, 0], [0.4, 12], [0.7, 22], [1, 0]));
+      rig.turn(p, 'neck', track(t, [0, 0], [0.24, 6], [0.5, -6], [1, 0]), 0, 0);
+      rig.turn(p, 'body', track(t, [0, 0], [0.22, 4], [0.48, -5], [1, 0]), 0, 0);
+      ['footL', 'footR'].forEach((n, i) => rig.turn(p, n, 5 * sin(TAU * t), i ? 8 : -8, 0));
+      return p;
+    },
+  },
+  /** Flippers held out and a little back: the water carries it. */
+  turtleGlide: { seconds: 5, fps: 6, loop: true, at(rig, t) { const p = rig.pose(); flippers(rig, p, 3 * sin(TAU * t), 20 + 2 * cos(TAU * t), 4, 8, 2 * sin(TAU * t + 1)); rig.turn(p, 'neck', 0, 4 * sin(TAU * t + 2), 0); return p; } },
+  /** Asleep on the bottom with the front flippers folded along the shell. */
+  turtleRest: { seconds: 8, fps: 4, loop: true, at(rig, t) { const p = rig.pose(); flippers(rig, p, -7, 50, 8, 26); rig.turn(p, 'neck', 7 + 1.5 * sin(TAU * t), 0, 0); rig.turn(p, 'throat', 3 * sin(TAU * t), 0, 0); ['footL', 'footR'].forEach((n, i) => rig.turn(p, n, -6, i ? -14 : 14, 0)); return p; } },
+  /** The head shoots forward, the jaws close, and then they crush twice more. */
+  turtleCrush: {
+    seconds: 1.5,
+    fps: 30,
+    at(rig, t) {
+      const p = rig.pose();
+      const reach = track(t, [0, 0], [0.18, 1], [0.3, 0.9], [0.55, 0.35], [1, 0]);
+      const gape = track(t, [0, 0], [0.15, 32], [0.23, 0], [0.36, 13], [0.45, 0], [0.58, 11], [0.67, 0], [1, 0]);
+      const side = track(t, [0, 0], [0.24, 0], [0.42, 7], [0.62, -7], [0.85, 0]);
+      const i = rig.index.neck;
+      p[i].t.z += 0.07 * reach;
+      p[i].t.y -= 0.02 * reach;
+      rig.turn(p, 'neck', 14 * reach - gape * 0.1, side, 0);
+      rig.turn(p, 'head', -10 * reach - gape * 0.28, side * 0.6, side * 0.5);
+      rig.turn(p, 'jaw', gape, 0, 0);
+      rig.turn(p, 'throat', gape * 0.3, 0, 0);
+      flippers(rig, p, 8 * sin(TAU * t), -8 * reach + 12 * (1 - reach), 0, 4);
+      return p;
+    },
+  },
+  /** Head up, throat full: a breath, in the sea or on the sand. */
+  turtleBreath: {
+    seconds: 2.4,
+    fps: 14,
+    at(rig, t) {
+      const p = rig.pose();
+      const up = track(t, [0, 0], [0.24, 1], [0.74, 1], [1, 0]);
+      const air = track(t, [0, 0], [0.26, 0], [0.36, 1], [0.6, 0.7], [0.74, 0]);
+      rig.turn(p, 'neck', -24 * up, 0, 0);
+      rig.turn(p, 'head', -8 * up - 5 * air, 0, 0);
+      rig.turn(p, 'jaw', 11 * air, 0, 0);
+      rig.turn(p, 'throat', 12 * air, 0, 0);
+      flippers(rig, p, -10 * up, 10, 0, 6);
+      return p;
+    },
+  },
+  /** A loggerhead walks on sand with opposite flippers in turn; both front ones at once is how a green turtle does it. */
+  turtleCrawl: {
+    seconds: 2.2,
+    fps: 20,
+    loop: true,
+    speed: 0.23, // body lengths a second
+    at(rig, t) {
+      const p = rig.pose();
+      [['L', 1, 0], ['R', -1, 0.5]].forEach(([s, q, lag]) => {
+        const u = (t + lag) % 1;
+        const back = track(u, [0, -30], [0.58, 34], [0.8, 8], [1, -30]); // on the sand and pushing, then lifted forward again
+        const up = track(u, [0, -13], [0.1, -20], [0.55, -17], [0.76, 14], [1, -13]);
+        rig.turn(p, `arm${s}`, 0, q * back, q * up);
+        rig.turn(p, `hand${s}`, 0, q * back * 0.25, q * (up < 0 ? 9 : -4));
+        rig.turn(p, `tip${s}`, 0, q * 6, q * 6);
+        const h = (t + lag + 0.5) % 1; // the hind flipper of the other side goes with it
+        rig.turn(p, `foot${s}`, track(h, [0, -10], [0.56, -12], [0.78, 12], [1, -10]), q * track(h, [0, 26], [0.58, -16], [1, 26]), 0);
+      });
+      const heave = Math.max(0, sin(TAU * 2 * t + 0.4)); // the body is lifted twice in each round, and drops
+      p[rig.index.body].t.y += 0.03 * heave;
+      rig.turn(p, 'body', -3 * heave, 3.5 * sin(TAU * t + 0.6), 3 * sin(TAU * t));
+      rig.turn(p, 'neck', -13 + 6 * sin(TAU * 2 * t + 1), -4 * sin(TAU * t + 0.6), 0);
+      return p;
+    },
+  },
+  /** The front flippers throw sand back: first to make a hollow for the body, at the end to hide the nest. */
+  turtleSweep: {
+    seconds: 2.4,
+    fps: 20,
+    loop: true,
+    at(rig, t) {
+      const p = rig.pose();
+      const back = track(t, [0, -30], [0.12, -34], [0.34, 58], [0.5, 50], [0.86, -28], [1, -30]);
+      const up = track(t, [0, 4], [0.12, -20], [0.30, -14], [0.44, 22], [0.7, 18], [1, 4]);
+      flippers(rig, p, up, back, track(t, [0, 0], [0.2, 26], [0.4, 0], [1, 0]), 6);
+      rig.turn(p, 'body', -2 + 3 * sin(TAU * t), 4 * sin(TAU * t), 0);
+      rig.turn(p, 'neck', -10 + 6 * sin(TAU * t + 2), 0, 0);
+      ['footL', 'footR'].forEach((n, i) => rig.turn(p, n, -8, (i ? -1 : 1) * 22 * sin(TAU * t), 0));
+      return p;
+    },
+  },
+  /** The hind flippers dig in turn. Each curls round a little sand, lifts it out and lays it aside, while the body rocks over to give it reach. */
+  turtleDig: {
+    seconds: 5.6,
+    fps: 14,
+    loop: true,
+    at(rig, t) {
+      const p = rig.pose();
+      [['L', 1, 0], ['R', -1, 0.5]].forEach(([s, q, lag]) => {
+        const u = (t + lag) % 1;
+        rig.turn(p, `foot${s}`, track(u, [0, -8], [0.12, 10], [0.24, -62], [0.33, -52], [0.44, 24], [0.52, 14], [0.6, -8], [1, -8]), q * track(u, [0, -10], [0.12, 34], [0.3, 40], [0.44, -34], [0.6, -20], [1, -10]), q * track(u, [0, 0], [0.24, 0], [0.34, 34], [0.46, 20], [0.58, 0], [1, 0]));
+      });
+      const rock = sin(TAU * (t - 0.06));
+      rig.turn(p, 'body', -8, 7 * rock, 4 * rock);
+      flippers(rig, p, -16, -12, 0, 0, 4 * rock);
+      rig.turn(p, 'neck', 5, -5 * rock, 0);
+      return p;
+    },
+  },
+  /** Laying: still, the hind flippers over the nest, and their edges curl up each time eggs drop. */
+  turtleLay: {
+    seconds: 4.6,
+    fps: 10,
+    loop: true,
+    at(rig, t) {
+      const p = rig.pose();
+      const push = track(t, [0, 0], [0.18, 1], [0.38, 0.9], [0.55, 0], [1, 0]);
+      rig.turn(p, 'body', -8, 0, 0);
+      flippers(rig, p, -15 - 2 * push, 14, 0, 4);
+      ['footL', 'footR'].forEach((n, i) => rig.turn(p, n, -20 + 24 * push, (i ? -1 : 1) * 16, 0));
+      rig.turn(p, 'neck', 9 - 12 * push, 0, 0);
+      rig.turn(p, 'head', -3 * push, 0, 0);
+      rig.turn(p, 'throat', 9 * push, 0, 0);
       return p;
     },
   },

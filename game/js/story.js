@@ -7,7 +7,7 @@ const within = ([a, b], h) => (a < b ? h >= a && h < b : h >= a || h < b);
 export default class Story {
   constructor(player, life, day, seed) {
     Object.assign(this, { player, life, day, hero: HEROES[player.id], rnd: random(seed + day * 17) });
-    this.plan = this.hero.plan(Math.min(3 + day - 1, 6));
+    this.plan = this.hero.plan(Math.min(3 + day - 1, 6), life.place);
     this.at = 0;
     this.eaten = {};
     this.on = () => {};

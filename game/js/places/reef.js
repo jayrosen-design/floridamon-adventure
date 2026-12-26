@@ -10,8 +10,8 @@ export default {
   site: 'Grecian Rocks, John Pennekamp Coral Reef State Park, Key Largo',
   line: 'A city built by tiny animals',
   at: [25.108, -80.306],
-  animals: ['bottlenose_dolphin'],
-  start: { bottlenose_dolphin: [122, 14] },
+  animals: ['bottlenose_dolphin', 'loggerhead_sea_turtle'],
+  start: { bottlenose_dolphin: [122, 14], loggerhead_sea_turtle: [122, 14] },
   seed: 53,
   yaw: -1.5, // towards the reef
   boats: true,

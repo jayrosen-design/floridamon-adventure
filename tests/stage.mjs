@@ -44,7 +44,7 @@ export function begin(view, animal, { day = 1, seed = 5 } = {}) {
   const fits = (h, px, pz) => HEROES[animal].flits || (h >= s.like[0] && h <= Math.min(s.like[1], 0.1) && !land.clearOf({ x: px, z: pz }, 0.5));
   const at = land.find(life.rnd, x, z, 0, 3, fits, 60) ?? land.find(life.rnd, x, z, 0, 20, fits, 400) ?? { x, z };
   const p = new Player(animal, life, { x: at.x, z: at.z, yaw: place.yaw ?? 0.6 });
-  const w = { view, place, land, life, p, day, hour: HEROES[animal].begin, time: 0, asleep: false, log: [] };
+  const w = { view, place, land, life, p, day, hour: HEROES[animal].begins?.[place.id] ?? HEROES[animal].begin, time: 0, asleep: false, log: [] };
   const say = (...a) => w.log.push(`${w.time.toFixed(0)}s ${w.hour.toFixed(1)}h ${a.filter((v) => v !== undefined && v !== '').join(' ')}`);
   life.hour = w.hour;
   life.stock(p, true);
