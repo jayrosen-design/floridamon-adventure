@@ -71,6 +71,23 @@ test('acorns lie only in open sand, and a dug up one is gone', () => {
   assert.ok(p.food > 0.7 && !p.load && !caches(p, -90, 40, 30).some((q) => q.key === c.key));
 });
 
+test('a held stick does not stop the digging, only danger or a wing beat does', () => {
+  const start = () => {
+    const w = day(); const { p, life } = w;
+    const [c] = caches(p, -90, 40, 30);
+    p.known.push(c);
+    Object.assign(p, { x: c.x - 0.2, z: c.z, y: c.y, yaw: Math.PI / 2, food: 0.5, perch: null, air: false, state: 'free' });
+    run(w, 0.1); tap(w, 'main'); assert.equal(p.state, 'dig');
+    return { w, p, life, c };
+  };
+  const a = start(); run(a.w, 4.5, { x: 0, y: 1 });
+  assert.ok(!a.life.full(a.c), 'eaten with the stick held');
+  const b = start(); b.p.shy = b.life.time + 5; b.w.step(1 / 30, { x: 0, y: 1 });
+  assert.equal(b.p.state, 'free', 'away at once when there is danger');
+  const c = start(); c.w.hold('second', true); c.w.step(1 / 30); c.w.hold('second', false);
+  assert.notEqual(c.p.state, 'dig', 'Fly always breaks it off');
+});
+
 test('insects go to the young, and the young get fed by turns', () => {
   const w = day();
   const { p, life } = w;
@@ -216,4 +233,53 @@ test('the watch goes on when a hunter disappears on its way', () => {
   life.all.splice(life.all.indexOf(p.duty.foe), 1);
   run(w, 20);
   assert.ok(p.duty.foe && life.all.includes(p.duty.foe), 'another one comes');
+});
+
+test('with food in the bill Fly calls for a tap until the nest is reached, also from a twig', () => {
+  const w = day(); const { p } = w;
+  skip(w, 'feed'); p.load = { s: SPECIES.american_bird_grasshopper, size: 1 };
+  const want = () => Boolean(p.hero.buttons(p, w.story).second[2].want);
+  p.air = false; p.perch = null; assert.ok(want(), 'from the ground');
+  p.perch = { x: p.x, y: p.y + 2, z: p.z }; assert.ok(want(), 'from a twig: the stick alone does not leave it');
+  p.perch.nest = true; assert.ok(!want(), 'at the nest it is time to feed');
+});
+
+test('whoever pushes the stick on a twig sees that only Fly leaves it, whatever the goal', () => {
+  const w = day(); const { p } = w;
+  p.air = false; p.goal = null; p.perch = { x: p.x, y: p.y + 2, z: p.z, told: true }; p.target = null; p.known.length = 0;
+  const want = () => Boolean(p.hero.buttons(p, { goal: { kind: 'feed' } }).second[2].want);
+  p.dir = null; assert.ok(!want(), 'sitting still is fine'); p.dir = 0; assert.ok(want());
+});
+
+test('it lands on a tree with a thick trunk at once, also while the stick is pushed the other way', () => {
+  [null, { x: 1, y: 0 }].forEach((stick) => {
+    const w = day(3); const { p, life } = w;
+    const q = life.tops(-52.4, -63.6, 2, (k) => k.id === 'southern_magnolia')[0];
+    Object.assign(p, { x: q.x + 2, z: q.z, y: q.y, perch: null, air: true, state: 'free', up: 0.4, v: 5, vy: 0, goal: { ...q, y: q.h + (q.y - q.h) * 0.88 } });
+    let t = 0;
+    while (p.air && t < 8) { w.step(1 / 30, stick ?? undefined); t += 1 / 30; }
+    assert.ok(!p.air && t < 4, `${stick ? 'pushed away' : 'left alone'}: ${p.air ? 'still in the air' : 'landed'} after ${t.toFixed(1)} s`);
+  });
+});
+
+test('a starving jay eats what it catches, also while it feeds the young', () => {
+  const eats = (food) => {
+    const w = day(); const { p, life } = w; skip(w, 'feed');
+    const g = life.add(SPECIES.american_bird_grasshopper, p.x, p.z + 0.2, { keep: true });
+    Object.assign(p, { perch: null, air: false, state: 'free', food, yaw: 0 }); w.step(1 / 30); // the goal sets what it does with a catch
+    Object.assign(g, { x: p.x, z: p.z + 0.2 }); Object.assign(p, { state: 'attack', t: 0, done: false, prey: g });
+    for (let i = 0; i < 12; i += 1) { Object.assign(g, { x: p.x + Math.sin(p.yaw) * 0.1, z: p.z + Math.cos(p.yaw) * 0.1 }); w.step(1 / 30); }
+    return p;
+  };
+  const hungry = eats(0.1); assert.ok(!hungry.load || hungry.load.own !== 0, 'it carries its own meal away'); assert.ok(hungry.food > 0.2, `food ${hungry.food.toFixed(2)}`);
+  const full = eats(0.8); assert.ok(full.load, 'otherwise the young get it');
+});
+
+test('while it digs, no button calls for a tap that would cost the acorn', () => {
+  const w = day(); const { p } = w; skip(w, 'feed');
+  const [c] = caches(p, -90, 40, 30); p.known.push(c);
+  Object.assign(p, { x: c.x - 0.2, z: c.z, y: c.y, yaw: Math.PI / 2, food: 0.1, perch: null, air: false, state: 'free' });
+  run(w, 0.1); tap(w, 'main'); assert.equal(p.state, 'dig');
+  for (let i = 0; i < 30 * 5 && p.state !== 'free'; i += 1) { w.step(1 / 30); if (p.state !== 'free') assert.ok(!p.hero.buttons(p, w.story).second[2].want, `Fly pulses at ${p.t.toFixed(1)} s of ${p.state}`); }
+  assert.ok(p.food > 0.2, 'eaten');
 });

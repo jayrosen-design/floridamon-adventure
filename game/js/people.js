@@ -231,6 +231,7 @@ export default class People {
       return;
     }
     if (player.hero?.sea) return; // nobody hunts dolphins, and in open water there is nothing to hide behind
+    if (this.turn % 4 !== 2) { if (this.turn % 2 === 0) this.events.some((e) => e.start?.(player, life, hour)); return; } // poachers are the rare danger: other animals and roads take far more
     const a = this.rnd() * 6.28;
     this.shots = { x: player.x + Math.sin(a) * 85, z: player.z + Math.cos(a) * 85, n: 3, wait: 0, t: 0, hit: 9 };
     this.on('people', this.shots);
@@ -298,6 +299,7 @@ export default class People {
       const far = Math.hypot(player.x - s.x, player.z - s.z);
       const safe = player.seen < 0.3 || far > 122;
       s.calm = safe ? (s.calm ?? 0) + dt : 0;
+      if (!safe && player.hero?.flies) this.threat = { x: s.x, y: 1.2, z: s.z }; // who can fly away should know from where
       if (!safe) { s.hit -= dt; if (s.hit <= 0) { s.hit = 99; this.on('near', s); } } // nine seconds to hide or leave, and one wound at most
       if ((s.calm > 3.5 && s.t > 8) || s.t > 40) { this.shots = null; this.on('safe'); }
     }

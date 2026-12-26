@@ -123,6 +123,6 @@ export default {
   press(p, input) { if (!p.target && input.took('main')) click(p); if (input.took('second')) p.rising = 1.6; },
   steer: cruise,
   needs: gasp,
-  buttons: (p) => ({ ...(!p.target && p.state === 'free' ? { main: ['click', 'Click'] } : {}), second: ['leap', 'Leap'] }),
+  buttons: (p, { goal }) => ({ ...(!p.target && p.state === 'free' ? { main: ['click', 'Click', { want: goal?.kind === 'eat' && !p.life.all.some((c) => c.echo > 0) }] } : {}), second: ['leap', 'Leap', { want: goal?.kind === 'leap' }] }),
   heard,
 };

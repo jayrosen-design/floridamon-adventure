@@ -20,7 +20,7 @@ export default function foodWeb(place, guide) {
   const rooted = [...new Set(place.plants.map((p) => p.plant ?? p.id))].filter((id) => guide[id]); // plant: the name in the guide, where a place has its own model of it
   const plants = rooted.filter((id) => !guide[id].eats);
   const flies = dance(place) ? Object.keys(SMALL) : [];
-  const animals = [...new Set([...Object.keys(place.fauna), ...place.animals, ...place.animals.flatMap((id) => HEROES[id].brings ?? []), ...flies, ...rooted.filter((id) => guide[id].eats)])]; // corals grow like plants, but they are animals
+  const animals = [...new Set([...Object.keys(place.fauna), ...place.animals, ...place.animals.flatMap((id) => [...(HEROES[id].brings ?? []), ...(HEROES[id].comes?.(place.id) ?? [])]), ...flies, ...rooted.filter((id) => guide[id].eats)])]; // corals grow like plants, but they are animals
   const heard = [...new Set([...place.chorus.day, ...place.chorus.night])].filter((id) => guide[id] && !animals.includes(id));
   const eats = Object.fromEntries(plants.map((id) => [id, []]));
   const young = new Set();
@@ -53,9 +53,9 @@ export default function foodWeb(place, guide) {
 
 /** How hard life is for an animal you can play here: 1 to 3, and why. */
 export function hardship(id, place, web) {
-  const hunters = web.hunters(id).filter((h) => place.fauna[h]);
+  const hunters = web.hunters(id).filter((h) => place.fauna[h] || HEROES[id].comes?.(place.id).includes(h));
   const prey = web.eats[id].filter((p) => place.fauna[p]);
-  const many = (list) => sum(list.map((a) => place.fauna[a]));
+  const many = (list) => sum(list.map((a) => place.fauna[a] ?? 1));
   const rare = Boolean(prey.length) && many(prey) < 10 && !web.eats[id].some((p) => SMALL[p]); // flies come in hundreds
   const level = Math.min(3, 1 + (hunters.length ? 1 : 0) + (many(hunters) > 6 ? 1 : 0) + (rare ? 1 : 0));
   const n = hunters.length;

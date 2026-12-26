@@ -241,7 +241,7 @@ function human(what, data) {
     if (data.bad) ui.hint(data.say, data); else if (!once.has(data.say)) { tell(data.say, data.say, data); if (data.good) sound.chime(2); }
   } else if (what === 'hear') sound.burst({ ...data, loud: data.loud * (1 - clamp(Math.hypot(data.x - player.x, data.z - player.z) / data.reach)) ** 1.5, pan: near(data).pan });
   else if (what === 'harm') { if (player.grace <= 0) player.lose(data); } else if (what === 'bubbles') for (let i = 0; i < 6; i += 1) effects.add('drop', data.x + Math.random() * 0.2, data.y + i * 0.07, data.z + Math.random() * 0.2, { size: 0.03 + Math.random() * 0.03, vy: 0.9, fall: 0, life: 2.4 });
-  else if (what === 'people') ui.hint(player.hero.flits ? 'Shots far off. The birds take flight.' : 'Shots far off. Hide or get away!', { bad: true, long: 6000 });
+  else if (what === 'people') ui.hint(player.hero.flits ? 'Shots far off. The birds take flight.' : player.hero.flies ? 'Shots! Fly away from the mark, or land and keep still.' : 'Shots! Stop and keep still until it is quiet.', { bad: true, long: 6000 }); // eslint-disable-line no-nested-ternary
   else if (what === 'boat') ui.hint('A motor boat! Keep swimming: under water you are safer.', { bad: true, long: 5000 });
   else if (what === 'motor') sound.burst({ type: 'lowpass', from: 210, to: 170, q: 1.4, long: 0.34, loud: 0.55 * (1 - clamp(data / 75)) ** 1.5, attack: 0.06 });
   else if (what === 'wake' && data.soft) ring(data.x, data.z, 0.7, -0.02); else if (what === 'wake') { ring(data.x, data.z, 1.1, -0.06); effects.splash(data.x, 0, data.z, 0.8, 4); }
@@ -256,7 +256,7 @@ function human(what, data) {
 }
 
 function tale(what, data) {
-  if (what === 'goal') { ui.goal(data); setTimeout(() => { if (g.story?.goal === data && g.mode === 'play') ui.hint(data.hint, { long: 6500 }); }, 1600); } else if (what === 'done') { ui.count(data); if (data.nice) { ui.done(); ui.cheer(data.nice); sound.chime(3); } } else if (what === 'far') ui.hint('Too far away. Fly to the mark first.'); else if (what === 'answer') { if (HEROES[data.s.id].flits) { ui.hint('It likes your dance. Stay close together.'); return; } sound.voice(data.s.id, 0.35, near(data).pan, { most: 4, rate: 1.08 }); effects.signs('note', data.x, data.y + HEROES[data.s.id].look + 0.1, data.z, HEROES[data.s.id].back * 0.05, 3); ui.hint(HEROES[data.s.id].sea || data.s.id === 'north_american_river_otter' ? 'An answer! They are on the way.' : 'An answer! Your mate is on the way.'); } else if (what === 'pair') effects.signs('heart', (data.x + g.player.x) / 2, g.player.y + HEROES[data.s.id].look + 0.1, (data.z + g.player.z) / 2, HEROES[data.s.id].back * 0.06, 5);
+  if (what === 'goal') { ui.goal(data); setTimeout(() => { if (g.story?.goal === data && g.mode === 'play' && !document.querySelector('#hint.bad.show')) ui.hint(data.hint, { long: 6500 }); }, 1600); } else if (what === 'done') { ui.count(data); if (data.nice) { ui.done(); ui.cheer(data.nice); sound.chime(3); } } else if (what === 'far') ui.hint('Too far away. Fly to the mark first.'); else if (what === 'answer') { if (HEROES[data.s.id].flits) { ui.hint('It likes your dance. Stay close together.'); return; } sound.voice(data.s.id, 0.35, near(data).pan, { most: 4, rate: 1.08 }); effects.signs('note', data.x, data.y + HEROES[data.s.id].look + 0.1, data.z, HEROES[data.s.id].back * 0.05, 3); ui.hint(HEROES[data.s.id].sea || data.s.id === 'north_american_river_otter' ? 'An answer! They are on the way.' : 'An answer! Your mate is on the way.'); } else if (what === 'pair') effects.signs('heart', (data.x + g.player.x) / 2, g.player.y + HEROES[data.s.id].look + 0.1, (data.z + g.player.z) / 2, HEROES[data.s.id].back * 0.06, 5);
 }
 
 // ---- screens ----
@@ -495,13 +495,14 @@ function onScreen(at, high, edge = 46) {
   const [w, h] = [canvas.clientWidth, canvas.clientHeight];
   let [x, y] = [spot.x, -spot.y];
   if (!ahead) { x = -x; y = 1; const k = 1 / Math.max(Math.abs(x), 0.3); x *= k; }
-  return { x: clamp((x * 0.5 + 0.5) * w, edge, w - edge), y: clamp((y * 0.5 + 0.5) * h, 150, h - 130) };
+  x = clamp((x * 0.5 + 0.5) * w, edge, w - edge);
+  return { x, y: clamp((y * 0.5 + 0.5) * h, 150, Math.max(150, h - (x > w - 160 ? 210 : 130))) }; // never over the buttons
 }
 
 function buttons() {
   const { player: p, story } = g;
   const { hero } = p;
-  const wants = story.goal?.kind === 'mate' && Boolean(story.mate) && !story.mate.follow;
+  const wants = story.goal?.kind === 'mate' && Boolean(story.mate) && !story.mate.follow && Math.hypot(story.mate.x - p.x, story.mate.z - p.z) < (hero.mate.heard ?? 1e9);
   const set = { main: [...hero.main, { off: p.air || Boolean(p.perch) }], extra: ['call', 'Call', { want: wants, hidden: p.air }] };
   if (hero.low) set.second = p.swims ? [p.under ? 'rise' : 'dive', p.under ? 'Rise' : 'Dive'] : ['run', 'Run'];
   else if (hero.flies) set.second = ['fly', p.air ? 'Climb' : 'Fly'];
@@ -535,11 +536,12 @@ function live(dt, stick, night) {
       if (d < 26 && Math.random() < 0.02) sound.speak(c, view.camera.position, follow.view);
     }
   }
-  const hunter = p.alive && p.grace <= 0 ? life.all.find((c) => c.prey === p && (c.state === 'hunt' || c.state === 'dive')) : null;
+  const hunter = p.alive && p.grace <= 0 ? life.all.find((c) => c.prey === p && ['hunt', 'dive', 'strike'].includes(c.state)) : null;
   const threat = hunter ?? (p.alive ? people.threat : null);
   ui.mark('danger', threat ? onScreen(threat, 0.5) : null);
   if (hunter) tell(`hunt${hunter.s.id}`, `The ${inText(guide[hunter.s.id].name)} has seen you. ${p.hero.flight}`, { bad: true });
   if (p.alive) p.hero.show?.(dt, p, game);
+  if (p.food < 0.2 && p.alive) tell(`food${g.day}`, 'You are very hungry. Eat soon, or you lose a heart. The mark shows food.', { bad: true, long: 6500 });
   if (p.breath < 0.25 && p.alive) tell(`air${g.day}`, 'You need air. Leap, or let go to float up.', { bad: true });
   const m = story.mark();
   ui.mark('mark', m ? onScreen(m, 0) : null, m ? `${Math.round(Math.hypot(m.x - p.x, m.z - p.z))} m` : '');
@@ -549,7 +551,7 @@ function live(dt, stick, night) {
   const dark = g.hour < rise || g.hour > fall;
   const share = dark ? ((g.hour - fall + 24) % 24) / (24 - fall + rise) : (g.hour - rise) / (fall - rise);
   ui.clock(g.hour, g.weather.name, share, dark);
-  if (stick && night > 0.9 && !threat) tell('night', `It is night. ${g.place.night ?? 'Moonlight, fireflies and frogs'}: many animals hunt now.`);
+  if (stick && night > 0.9 && !threat) tell('night', `It is night. ${g.place.night ?? (p.hero.breath ? 'The water turns black' : 'Moonlight, fireflies and frogs')}: many animals hunt now.`);
 }
 
 function frame(now) {

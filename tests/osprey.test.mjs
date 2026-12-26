@@ -133,3 +133,21 @@ test('an eagle takes the fish of a bird that flies straight on, and a sharp turn
   const sharp = await flee(true);
   assert.ok(sharp.gaveup && !sharp.robbed, JSON.stringify(sharp));
 });
+
+test('while it looks for a stick, the button brings it down on a tree and not into the nest', async () => {
+  const w = begin(await open('canaveral'), 'osprey', { seed: 2 });
+  const { p, story } = w;
+  story.at = story.plan.findIndex((g) => g.kind === 'stick'); story.begin();
+  Object.assign(p, { perch: null, air: true, x: p.rim.x + 4, z: p.rim.z + 4, y: p.rim.y + 3, v: 6 });
+  w.step(1 / 30);
+  let nest = 0;
+  for (let i = 0; i < 60; i += 1) { w.step(1 / 30, { x: 0.4, y: 0.4 }); if (p.seat?.nest) nest += 1; }
+  assert.equal(nest, 0);
+});
+
+test('low over the water without a fish, the button says climb, because a dive from there fails', async () => {
+  const { p, story } = begin(await view('mangrove'), 'osprey', { seed: 2 });
+  Object.assign(p, { air: true, perch: null, state: 'free', fish: null, stick: null, task: 'eat', y: 3, push: 1 });
+  const want = () => Boolean(p.hero.buttons(p, story).second[2]?.want);
+  assert.ok(want(), 'low'); p.y = 14; assert.ok(!want(), 'high enough');
+});

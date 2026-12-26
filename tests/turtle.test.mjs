@@ -109,6 +109,10 @@ test('it scrubs its shell and sleeps only under a ledge', () => {
   w.press('main');
   w.run(1.5);
   assert.ok(w.told.includes('scrub'));
+  w.press('main');
+  w.run(0.2);
+  w.put(s.x + 12, s.z); // a current carried it out from under the rock
+  w.run(1);
 });
 
 test('by day the beach is closed to it, at night it can crawl up', () => {
@@ -157,4 +161,50 @@ test('a flashlight turns it back to the sea, unless it lies still while the ligh
   s.p.lit = 0;
   s.run(18);
   assert.ok(!s.p.shy, 'the light has passed');
+});
+
+test('at bedtime no button calls for scrubbing, and on the beach the words say what to do there', () => {
+  const w = alone(reef);
+  const [s] = w.p.shelves;
+  w.story.at = w.story.plan.findIndex((g) => g.kind === 'bed'); w.story.begin();
+  w.hour = 21;
+  w.put(s.x, s.z, 0.2);
+  w.run(3);
+  assert.ok(!w.p.hero.buttons(w.p, w.story).main[2]?.want);
+  const n = ashore(70); // still damp from the tide
+  n.story.at = n.story.plan.findIndex((g) => g.kind === 'nest'); n.story.begin();
+  n.run(1);
+  assert.match(n.story.goal.hint, /crawl up/i);
+  n.run(17);
+  assert.ok(n.p.nest || against(n.p) === null || n.story.mark(), 'nobody shows a good place');
+});
+
+test('a turtle that bites on and on still comes up for air by itself', () => {
+  const w = alone(reef);
+  const { p, life, land } = w;
+  const at = land.find(life.rnd, p.x, p.z, 0, 120, (h, x, z) => h < -7 && !p.shelves.some((s) => Math.hypot(s.x - x, s.z - z) < 12), 2000);
+  assert.ok(at, 'no deep water');
+  w.put(at.x, at.z, 0.2);
+  p.breath = 0.3;
+  life.add(SPECIES.moon_jelly ?? SPECIES.queen_conch, p.x + 0.6, p.z + 0.6, { keep: true });
+  for (let i = 0; i < 60 * 30; i += 1) { if (i % 8 === 0) w.press('main'); w.step(1 / 30, { x: 0.2, y: 0.3 }); }
+  assert.ok(!w.told.some((s) => /^hurt|^die/.test(s)) && p.hearts === 3, w.told.join(' ').slice(-200));
+  assert.ok(w.told.includes('blow'));
+});
+
+test('after a scare the words and the mark lead back into the water', () => {
+  const w = ashore();
+  w.run(0.5); w.p.shy = true; w.run(0.5);
+  assert.match(w.story.goal.hint, /back into the water/);
+  const m = w.story.mark();
+  assert.ok(m && w.land.height(m.x, m.z) < -0.3, `mark at ${m && w.land.height(m.x, m.z).toFixed(2)} m`);
+});
+
+test('back in the sea after the nest, a mark leads out to where it can rest', () => {
+  const w = alone(cape); const { p, story } = w; w.hour = 5;
+  story.at = story.plan.findIndex((g) => g.kind === 'bed'); story.begin();
+  w.put(107, -9.5, 0.1); w.run(3);
+  assert.ok(p.h > -1.2 && !story.bed, 'too shallow to rest');
+  for (let t = 0; t < 40 && !story.bed; t += 1 / 30) { const m = story.mark(); assert.ok(m || story.bed || p.still < 1, 'no mark'); w.step(1 / 30, m && Math.hypot(m.x - p.x, m.z - p.z) > 2 ? w.to(m.x, m.z) : { x: 0, y: 0 }); }
+  assert.ok(story.bed, `no bed at ${p.h.toFixed(2)} m`);
 });

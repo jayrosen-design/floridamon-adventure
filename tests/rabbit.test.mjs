@@ -129,3 +129,27 @@ test('what it eats grows in each of its places', async () => {
     eaten.forEach((plant) => assert.ok(place.plants.some((k) => k.id === plant), `${plant} does not grow in ${id}`));
   }
 });
+
+test('whoever finds no leaves is shown the nearest ones, and not before', () => {
+  const w = rabbit((h) => h > 0 && h < 0.3, { seed: 5 });
+  const { p, story } = w;
+  p.life.hour = 20;
+  wait(w, 1);
+  assert.ok(p.around.length, 'no leaves near');
+  assert.equal(story.mark(), null);
+  for (let i = 0; i < 16 * 30; i += 1) w.step(1 / 30);
+  assert.ok(story.mark(), 'still no help');
+});
+
+test('the food web and the card of the rabbit name the hunters that come for it', async () => {
+  const { default: foodWeb, hardship } = await import('../game/js/web.js');
+  const { default: PLACES } = await import('../game/js/places.js');
+  const { readFileSync } = await import('node:fs');
+  const guide = JSON.parse(readFileSync(new URL('../game/data/guide.json', import.meta.url)));
+  ['everglades', 'paynes', 'cypress', 'pineland'].forEach((id) => {
+    const web = foodWeb(PLACES[id], guide);
+    ['barred_owl', 'bobcat'].forEach((h) => assert.ok(web.eaten.marsh_rabbit.includes(h), `${h} in ${id}`));
+    assert.equal(web.animals.includes('burmese_python'), id === 'everglades');
+    assert.ok(Number(/^\d+/.exec(hardship('marsh_rabbit', PLACES[id], web).why)) >= 3, `${id}: ${hardship('marsh_rabbit', PLACES[id], web).why}`);
+  });
+});
