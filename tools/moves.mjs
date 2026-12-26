@@ -1,5 +1,5 @@
 // Movements the Floridamon models do not have, posed on their own bones. t runs from 0 to 1.
-import { Quaternion } from 'three';
+import { Quaternion, Vector3 } from 'three';
 
 const { sin, cos, PI } = Math;
 const TAU = PI * 2;
@@ -71,7 +71,56 @@ function spread(rig, p, axis, up, span, chord) {
   });
 }
 
+/** One moment in the beat of a dragonfly's four wings. up: how far they swing. ahead: how much earlier the hind pair beats (half a beat ahead when it hovers). lift: where they stand between up and down. */
+function four(rig, p, beat, { up = 32, ahead = 0.25, lift = 6, twist = 16 } = {}) {
+  [['fore', 0], ['hind', ahead]].forEach(([pair, lag]) => [['L', 1], ['R', -1]].forEach(([s, q]) => {
+    const a = TAU * (beat + lag);
+    rig.turn(p, `${pair}${s}`, twist * cos(a), 0, q * (lift + up * sin(a)));
+  }));
+}
+/** The legs of a dragonfly out of its own meal (second s of the model's clip): 1.0 held forward as a basket, later at the mouth. */
+function basket(rig, p, s, k = 1) {
+  const eat = rig.sample('eat', s);
+  rig.names.forEach((n, i) => { if (/^(leg|shin)/.test(n)) p[i].r.slerp(eat[i].r, k); });
+  return eat;
+}
+/** A dragonfly holds on below, it does not stand: head up, belly to the stem, and the stem at the origin between its feet. */
+function hangs(rig, tilt = 66) {
+  const p = rig.pose();
+  ['L', 'R'].forEach((s) => { const q = s === 'L' ? 1 : -1; [[-48, 10], [-22, 4], [8, -4]].forEach(([x, z], i) => { rig.turn(p, `leg${s}${i}`, x, 0, q * z); rig.turn(p, `shin${s}${i}`, 14, 0, -q * 8); }); });
+  rig.turn(p, 'root', -tilt, 0, 0);
+  p[0].t.sub(rig.at(p, 'legL1').add(rig.at(p, 'legR1')).multiplyScalar(0.5)).add(new Vector3(0, 0, -0.007));
+  return p;
+}
+const nods = (rig, p, t, much = 1) => { rig.turn(p, 'head', 0, much * track(t, [0.1, 0], [0.14, 24], [0.3, 24], [0.34, 0], [0.6, 0], [0.65, -28], [0.8, -28], [0.85, 0]), 0); [0, 1, 2].forEach((i) => rig.turn(p, `ab${i}`, much * 1.6 * sin(TAU * t * 3 - i * 0.6), 0, 0)); };
+
 const MOVES = {
+  // ---- a dragonfly ----
+  darnerFly: { seconds: 1 / 30, fps: 300, loop: true, beats: 1, at(rig, t) { const p = rig.pose(); four(rig, p, t, { up: 30 }); return p; } },
+  darnerHover: { seconds: 1 / 30, fps: 300, loop: true, beats: 1, at(rig, t) { const p = rig.pose(); rig.turn(p, 'root', -9, 0, 0); four(rig, p, t, { up: 36, ahead: 0.5, twist: 24 }); return p; } },
+  darnerDash: { seconds: 1 / 36, fps: 360, loop: true, beats: 1, at(rig, t) { const p = rig.pose(); rig.turn(p, 'root', 5, 0, 0); four(rig, p, t, { up: 40, ahead: 0.12, twist: 20 }); return p; } },
+  darnerCatch: {
+    seconds: 0.3,
+    fps: 210,
+    beats: 9,
+    at(rig, t) { const p = rig.pose(); basket(rig, p, 1.0, track(t, [0, 0], [0.22, 1], [0.8, 1], [1, 0.7])); rig.turn(p, 'root', track(t, [0, 0], [0.3, -20], [0.7, -10], [1, 0]), 0, 0); four(rig, p, t * 9, { up: 36 }); return p; },
+  },
+  darnerEat: {
+    seconds: 0.6,
+    fps: 150,
+    loop: true,
+    beats: 18,
+    at(rig, t) { const p = rig.pose(); basket(rig, p, 2.5); rig.turn(p, 'head', 10 + 7 * sin(TAU * t * 2), 5 * sin(TAU * t), 0); rig.turn(p, 'lip', 9 + 9 * sin(TAU * t * 3), 0, 0); four(rig, p, t * 18, { up: 30 }); return p; },
+  },
+  darnerHang: { seconds: 6, fps: 6, loop: true, at(rig, t) { const p = hangs(rig); nods(rig, p, t); return p; } },
+  darnerShiver: { seconds: 0.2, fps: 120, loop: true, beats: 5, at(rig, t) { const p = hangs(rig); four(rig, p, t * 5, { up: 7, ahead: 0.5, twist: 4, lift: 9 }); return p; } },
+  darnerLay: {
+    seconds: 1.6,
+    fps: 10,
+    loop: true,
+    at(rig, t) { const p = hangs(rig, 74); [16, 20, 18].forEach((a, i) => rig.turn(p, `ab${i}`, -a - 5 * sin(TAU * t - i * 0.5), 0, 0)); return p; },
+  },
+
   gatorSwim: { seconds: 1.5, fps: 20, loop: true, at(rig, t) { const p = rig.pose(); gatorBody(rig, p, t, 1); return p; } },
   gatorFloat: { seconds: 5, fps: 6, loop: true, at(rig, t) { const p = rig.pose(); gatorBody(rig, p, t, 0.32); [['L', 1], ['R', -1]].forEach(([s, q]) => { rig.turn(p, `fleg${s}`, -36, 0, q * 22); rig.turn(p, `hleg${s}`, -30, 0, q * 18); }); return p; } },
   gatorBite: {

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { CHUNK, HALF } from './land.js';
 import { FLOWERS, SPECIES } from './species.js';
+import Swarms from './swarms.js';
 import { around, clamp, damp, lerp, random, smooth, TAU, turnTo } from './util.js';
 import { seaHeight } from './water.js';
 
@@ -27,6 +28,7 @@ export default class Life {
     this.hour = 8;
     this.empty = new Map(); // flowers the player drank from and leaves it ate, and when they are full again
     this.full = (f) => !(this.empty.get(f.key) > this.time);
+    this.swarms = place.animals.includes('common_green_darner') ? new Swarms(this, seed) : null; // where dragonflies hunt there are flies to hunt
   }
 
   // ---- who is here ----
@@ -324,6 +326,8 @@ export default class Life {
     const { rnd, land, flora } = this;
     const { s } = c;
     if (s.over !== 'flowers') {
+      const w = s.over === 'water' && this.swarms?.near(c.x, c.z, 9);
+      if (w && rnd() < 0.5) return { ...w.flies[Math.floor(rnd() * w.flies.length)], h: c.h }; // off to a cloud of flies
       const g = land.find(rnd, c.x, c.z, 0.5, 6, (h) => (s.over === 'water' ? h < 0.05 : h > -0.3 && h < 1.2), 8) ?? { x: c.x + rnd.range(-3, 3), z: c.z + rnd.range(-3, 3), h: c.h };
       return { ...g, y: Math.max(0, g.h) + rnd.range(...(s.high ?? [0.2, 1])) };
     }
@@ -341,7 +345,7 @@ export default class Life {
   /** The flowering plants round a spot, nearest first, each with the height of its blooms. */
   blooms(x, z, far) { return this.tops(x, z, far, (k) => FLOWERS.includes(k.id)); }
 
-  /** The highest points of the plants round a spot, nearest first. */
+  /** The highest points of the plants round a spot, nearest first, with their foot (fx, fz, and h: the ground there). */
   tops(x, z, far, fits) {
     const { land, flora } = this;
     const out = [];
@@ -349,7 +353,7 @@ export default class Life {
     for (let j = cell(z - far); j <= cell(z + far); j += 1) {
       for (let i = cell(x - far); i <= cell(x + far); i += 1) {
         const c = land.chunkAt(i, j);
-        if (c) land.chunks[c.index].forEach((p, n) => { const k = flora.kinds[p.kind]; if (!fits(k)) return; const [s, co] = [Math.sin(p.turn), Math.cos(p.turn)]; const [tx, ty, tz] = k.tip; const [px, pz] = [p.x * c.fx + c.ox + (tx * co + tz * s) * p.s, p.z * c.fz + c.oz + (tz * co - tx * s) * p.s]; const d = Math.hypot(px - x, pz - z); if (d < far) out.push({ key: `${i},${j},${n}`, id: k.id, x: px, y: p.y + ty * p.s, z: pz, h: p.y, d }); });
+        if (c) land.chunks[c.index].forEach((p, n) => { const k = flora.kinds[p.kind]; if (!fits(k)) return; const [s, co] = [Math.sin(p.turn), Math.cos(p.turn)]; const [tx, ty, tz] = k.tip; const [fx, fz] = [p.x * c.fx + c.ox, p.z * c.fz + c.oz]; const [px, pz] = [fx + (tx * co + tz * s) * p.s, fz + (tz * co - tx * s) * p.s]; const d = Math.hypot(px - x, pz - z); if (d < far) out.push({ key: `${i},${j},${n}`, id: k.id, x: px, y: p.y + ty * p.s, z: pz, h: p.y, fx, fz, d }); });
       }
     }
     return out.sort((a, b) => a.d - b.d);
@@ -626,6 +630,7 @@ export default class Life {
     if (player.alive && player.grace <= 0) { this.calm = (this.calm ?? 30) - dt; if (this.calm <= 0) { this.calm = this.rnd.range(22, 45); this.prowl(player); } }
     this.clock = (this.clock ?? 0) - dt;
     if (this.clock <= 0) { this.clock = 0.7; this.stock(player); }
+    this.swarms?.update(dt, player, hour);
     const list = [...this.all];
     for (let i = 0; i < list.length; i += 1) {
       const c = list[i];
@@ -655,7 +660,7 @@ export default class Life {
   }
 
   show(c, eye, frustum, focus, shade, level = null) {
-    const k = this.herd.kinds[c.air && c.s.wings ? c.s.wings : c.s.id];
+    const k = this.herd.kinds[c.skin ?? (c.air && c.s.wings ? c.s.wings : c.s.id)];
     if (!k) return;
     const { head } = k;
     const long = Math.max(head.size[0], head.size[1], head.size[2]) * c.size;
@@ -668,12 +673,13 @@ export default class Life {
     if (!seen && !cast) return;
     const clip = head.clips[c.clip] ?? head.clips.idle;
     const same = c.mix > 0 && c.old && c.oldAir === (c.air && Boolean(c.s.wings));
-    const first = this.herd.pose(k, clip, c.phase, same ? head.clips[c.old] ?? clip : clip, same ? c.oldPhase : 0, same ? c.mix : 0);
+    const pose = (t) => this.herd.pose(k, clip, t, same ? head.clips[c.old] ?? clip : clip, same ? c.oldPhase : 0, same ? c.mix : 0);
+    const first = pose(c.phase);
     c.shownAir = c.air && Boolean(c.s.wings);
     if (first < 0) return;
     euler.set(c.pitch, c.yaw, c.roll);
     quat.setFromEuler(euler);
     const mid = c.s.kind === 'fish' ? ((head.high + head.low) / 2) * c.size : 0;
-    this.herd.add(k, first, { x: c.x, y: c.y - mid, z: c.z, size: c.size, q: quat, bend: c.bend, tone: c.tone, glow: c.flash > 0 ? -c.flash : Math.max(c.glow, clamp(c.echo ?? 0)), level: level ?? (look > 0.05 ? 1 : 2), seen, cast });
+    this.herd.add(k, first, { x: c.x, y: c.y - mid, z: c.z, size: c.size, q: quat, bend: c.bend, tone: c.tone, glow: c.flash > 0 ? -c.flash : Math.max(c.glow, clamp(c.echo ?? 0)), level: level ?? (look > 0.05 ? 1 : 2), seen, cast, blur: clip.beats && seen && look > 0.03 ? [0.25, 0.5, 0.75].map((t) => pose((c.phase + t / clip.beats) % 1)).filter((f) => f >= 0) : [] });
   }
 }

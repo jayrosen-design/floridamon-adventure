@@ -12,6 +12,7 @@ import Player from './player.js';
 import Sound from './sound.js';
 import SPECIES, { FLOWERS } from './species.js';
 import Story from './story.js';
+import { Cloud, SMALL } from './swarms.js';
 import Ui from './ui.js';
 import { clamp, inText, smooth } from './util.js';
 import View, { QUALITY } from './view.js';
@@ -46,13 +47,15 @@ const input = new Input(canvas, $('stick'), { main: $('main'), second: $('second
 const effects = new Effects(view.quality);
 view.scene.add(effects.group);
 view.extras.push(effects.group);
+const cloud = new Cloud();
+view.scene.add(cloud.mesh);
 const follow = new Follow(view.camera);
 
 const g = { mode: 'title', place: null, life: null, player: null, people: null, story: null, weather: null, hour: 7.4, time: 0, day: 1, animal: 'american_alligator', ready: null, share: 1, blink: 0 };
 const spot = new THREE.Vector3();
 
 // ---- opening a place ----
-const idsOf = (place) => [...new Set([...Object.keys(FAUNA[place.id]), ...place.animals].flatMap((id) => [id, SPECIES[id].wings].filter(Boolean)))];
+const idsOf = (place) => [...new Set([...Object.keys(FAUNA[place.id]), ...place.animals].flatMap((id) => [id, SPECIES[id].wings, HEROES[id]?.also].filter(Boolean)))];
 
 /** Shows how far a place has loaded, but only to those who wait for it. */
 function bar() { if (g.mode === 'select' && g.share < 1) ui.busy(g.share, `Waking up ${g.place.name}`); else ui.busy(null); }
@@ -293,7 +296,7 @@ function report() {
   input.on = false;
   sound.music('home', 0.2);
   const n = life.stats.eaten;
-  ui.day({ title: day === 1 ? 'You lived through the day' : `Day ${day} is done`, line: `Near you, ${n === 1 ? 'one animal was' : `${n || 'no'} animals were`} eaten by others${life.stats.pairs ? ', and one new pair was formed' : ''}.`, fed: player.hero.flits ? 'You drank from' : 'You ate', eaten: story.eaten, meals: life.meals, fact: facts[(day - 1) % facts.length] });
+  ui.day({ title: day === 1 ? 'You lived through the day' : `Day ${day} is done`, line: `Near you, ${n === 1 ? 'one animal was' : `${n || 'no'} animals were`} eaten by others${life.stats.pairs ? ', and one new pair was formed' : ''}.`, fed: player.hero.fed ?? (player.hero.flits ? 'You drank from' : 'You ate'), eaten: story.eaten, meals: life.meals, fact: facts[(day - 1) % facts.length] });
 }
 
 function lost() {
@@ -310,7 +313,7 @@ function lost() {
 }
 
 const leave = () => { ['paused', 'day', 'lost'].forEach((d) => ui.close(d)); g.story = null; g.night = null; sound.music('home', 0.22); settle(g.animal); map(); };
-const book = (first) => ui.book(g.place && g.mode !== 'title' ? [...Object.keys(FAUNA[g.place.id]), ...g.place.plants.map((p) => p.id).filter((id) => FLOWERS.includes(id))] : Object.keys(guide), met, first);
+const book = (first) => ui.book(g.place && g.mode !== 'title' ? [...Object.keys(FAUNA[g.place.id]), ...(g.life?.swarms ? Object.keys(SMALL) : []), ...g.place.plants.map((p) => p.id).filter((id) => FLOWERS.includes(id))] : Object.keys(guide), met, first);
 
 ui.on('play', () => { sound.wake(); sound.music('home', 0.22); map(); });
 ui.on('openGuide', () => book());
@@ -492,6 +495,7 @@ function step(dt) {
   herd.begin();
   life.show(p, camera.position, view.frustum, view.focus, 60, 0);
   life.draw(camera.position, view.frustum, view.focus, view.quality.shadowReach);
+  cloud.draw(life.swarms, camera, canvas.height);
   herd.end();
   // eyes open after waking and close for sleep
   const shut = g.night !== null && g.night !== undefined ? smooth(1.2, 3.2, g.night) : 0;

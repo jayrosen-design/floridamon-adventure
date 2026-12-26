@@ -167,6 +167,8 @@ const ALSO = [
   ['raccoon', 'gopher_frog'],
   ['great_egret', 'gopher_frog', 'florida_scrub_lizard'],
   ['swallow_tailed_kite', 'florida_scrub_lizard'],
+  ['common_green_darner', 'blue_dasher', 'gulf_fritillary'],
+  ['six_spotted_fishing_spider', 'common_green_darner'],
 ];
 /** Kinds named above that live by a way of their own as well. */
 SPECIES.gopher_tortoise.way = burrow;

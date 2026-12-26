@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { FAUNA, PLACES } from '../game/js/places.js';
 import { FLOWERS } from '../game/js/species.js';
+import FLIES from './flies.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const from = path.join(process.env.FLORIDAMON ?? path.join(here, '../../floridamon'), 'public');
@@ -11,8 +12,9 @@ const to = path.join(here, '../game/data');
 ['sounds', 'pictures', 'music', 'fonts'].forEach((d) => mkdirSync(path.join(to, d), { recursive: true }));
 
 const all = Object.fromEntries(['animals', 'flora'].flatMap((f) => JSON.parse(readFileSync(path.join(from, `data/${f}.json`), 'utf8'))).map((a) => [a.id, a]));
+Object.assign(all, FLIES);
 const HEARD = Object.values(PLACES).flatMap(({ chorus: { day, night } }) => [...day, ...night]); // some are heard but not seen
-const ids = [...new Set([...Object.values(FAUNA).flatMap((f) => Object.keys(f)), ...Object.values(PLACES).flatMap((p) => [...p.animals, p.lesson[2]].filter(Boolean)), ...HEARD, ...FLOWERS])].sort();
+const ids = [...new Set([...Object.values(FAUNA).flatMap((f) => Object.keys(f)), ...Object.values(PLACES).flatMap((p) => [...p.animals, p.lesson[2]].filter(Boolean)), ...HEARD, ...FLOWERS, ...Object.keys(FLIES)])].sort();
 const guide = {};
 let bytes = 0;
 ids.forEach((id) => {

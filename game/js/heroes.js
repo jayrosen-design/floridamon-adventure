@@ -1,7 +1,7 @@
 // The animals you can play. Each file in heroes/ holds all that is special about one: body, camera, moves, words, and the goals of its day.
 // back, up, look: how far behind and above the animal the camera stands, and how high on it it looks (m). far, high: the same in the air. gap: how close the camera may come to the ground.
 // front: from its middle to its mouth. thick: how easily it is touched. wide: how big its splashes are. push: how far it bends the grass. mouth: where a catch hangs (ahead, up, for how long).
-// flits: a butterfly, always in the air or on a plant. sea: free in deep water. home: where its bed is.
+// flits: an insect, always in the air or on a plant. hold: how closely the camera keeps up, 1 for most. also: another body its day needs. fed: the words above what it ate. sea: free in deep water. home: where its bed is.
 //
 // What the shared code in player.js, story.js and main.js does for all can be changed by functions in the same file. All are optional.
 // born(p): at the start of a day. sense(p): finds p.target. press(p, input): what the buttons do; return true to leave out the bite. steer(p, dt, way, push, input): every movement.
@@ -11,6 +11,7 @@
 // Plant eaters take sense, show and the mark for their food from heroes/graze.js.
 import american_alligator from './heroes/american_alligator.js';
 import bottlenose_dolphin from './heroes/bottlenose_dolphin.js';
+import common_green_darner from './heroes/common_green_darner.js';
 import great_blue_heron from './heroes/great_blue_heron.js';
 import north_american_river_otter from './heroes/north_american_river_otter.js';
 import palamedes_swallowtail from './heroes/palamedes_swallowtail.js';
@@ -23,5 +24,6 @@ export const HEROES = {
   palamedes_swallowtail,
   north_american_river_otter,
   bottlenose_dolphin,
+  common_green_darner,
 };
 export default HEROES;

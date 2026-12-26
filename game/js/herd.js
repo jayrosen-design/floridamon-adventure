@@ -78,12 +78,21 @@ const FRAGMENT = /* glsl */`
     n = normalize(tx * k * b.x + ty * k * b.y + n * b.z);
     #endif
     vec3 c = t.rgb * vR.x;
+    #ifdef GLASS
+    // clear skin between dark veins, a little golden, brighter where the light grazes it; vR.y: a share of a beating wing
+    float veins = 1.0 - smoothstep(0.10, 0.34, dot(t.rgb, vec3(0.3, 0.6, 0.1)));
+    float clear = mix(mix(0.13, 0.34, smoothstep(0.15, 0.5, t.r - t.b)), 0.9, veins) + 0.4 * pow(1.0 - abs(dot(n, normalize(cameraPosition - vP))), 3.0);
+    #endif
     float bright = shadowAt(vP, n) * cloudShade(vP.xz);
     float wet = max(uWet * 0.5, smoothstep(0.05, -0.02, vP.y));
     vec3 plain = c;
     c = shade(c * (1.0 - 0.18 * wet), n, vP, mix(uGloss.x, 0.35, wet), uGloss.y + wet * 0.8, 1.0, 0.0, bright);
     if (!(dot(c, vec3(1.0)) < 90.0) || min(c.r, min(c.g, c.b)) < 0.0) c = plain * uUp; // a triangle seen edge on has no direction
     c += t.rgb * uNight;
+    #ifdef GLASS
+    gl_FragColor = vec4(veil(c, vP), min(1.0, clear) * vR.y);
+    return;
+    #endif
     // a soft rim marks what is within reach
     vec3 e = normalize(cameraPosition - vP);
     c += max(vR.y, 0.0) * (pow(1.0 - max(dot(n, e), 0.0), 2.0) * vec3(1.5, 1.1, 0.35) + 0.10 * vec3(1.0, 0.8, 0.3)) * (0.35 + uDay);
@@ -115,7 +124,7 @@ export default class Herd {
   keep(ids) {
     Object.keys(this.kinds).filter((id) => !ids.includes(id)).forEach((id) => {
       const k = this.kinds[id];
-      [...k.lods, k.cast].forEach((l) => { l.mesh.geometry.dispose(); l.mesh.removeFromParent(); });
+      [...k.lods, ...k.glass, k.cast].forEach((l) => { l.mesh.geometry.dispose(); l.mesh.removeFromParent(); });
       k.pictures.forEach((t) => t.dispose());
       delete this.kinds[id];
     });
@@ -133,7 +142,10 @@ export default class Herd {
     const pictures = [skin];
     const lods = head.lods.map((l, i) => this.body(l, { pos, nrm, uv, joint, weight, index }, material, this.group, [60, 60, 90][i + (head.hero ? 0 : 1)]));
     const cast = this.body(head.lods.at(-1), { pos, nrm, uv, joint, weight, index }, material.cast(), this.casters, 90);
-    const kind = { id, head, poses, lods, cast, material, uniforms, pictures, hero: head.hero, side, defines };
+    // clear wings are drawn after the water
+    const thin = head.glass && surface({ vertex: VERTEX, fragment: FRAGMENT, uniforms, defines: { ...defines, GLASS: 1 }, extra: { transparent: true, depthWrite: false } });
+    const glass = (head.glass ?? []).map((l) => { const b = this.body(l, { pos, nrm, uv, joint, weight, index }, thin, this.group, 100); b.mesh.renderOrder = 11; return b; });
+    const kind = { id, head, poses, lods, glass, cast, material, uniforms, pictures, hero: head.hero, side, defines };
     return kind;
   }
 
@@ -144,6 +156,7 @@ export default class Herd {
     k.dressed = true;
     const [skin, bumps] = await Promise.all([openPicture(`data/animals/${id}_hero.webp`), openPicture(`data/animals/${id}_bumps.webp`, { colour: false })]);
     k.pictures.push(skin, bumps);
+    if (k.glass[0]) k.glass[0].mesh.material = surface({ vertex: VERTEX, fragment: FRAGMENT, uniforms: { ...k.uniforms, tSkin: { value: skin } }, defines: { ...k.defines, GLASS: 1 }, extra: { transparent: true, depthWrite: false } });
     k.lods[0].mesh.material = surface({ vertex: VERTEX, fragment: FRAGMENT, uniforms: { ...k.uniforms, tSkin: { value: skin }, tBumps: { value: bumps } }, defines: { ...k.defines, BUMPS: 1 }, side: k.side });
   }
 
@@ -166,7 +179,7 @@ export default class Herd {
 
   begin() {
     this.used = 0;
-    Object.values(this.kinds).forEach((k) => { k.lods.forEach((l) => { l.n = 0; }); k.cast.n = 0; }); // eslint-disable-line no-param-reassign
+    Object.values(this.kinds).forEach((k) => { [...k.lods, ...k.glass, k.cast].forEach((l) => { l.n = 0; }); }); // eslint-disable-line no-param-reassign
   }
 
   /** Writes one animal's bones: clip a at time ta, blended with clip b. Returns the number of its first bone. */
@@ -196,24 +209,26 @@ export default class Herd {
     return first;
   }
 
-  /** Adds an animal to this frame. level: 0 full (played), 1 near, 2 far; cast: does it throw a shadow in view? */
-  add(k, first, { x, y, z, size, q, bend = 0, tone = 1, glow = 0, level, seen, cast }) {
-    const put = (l) => {
+  /** Adds an animal to this frame. level: 0 full (played), 1 near, 2 far; cast: does it throw a shadow in view? blur: more moments of the same beat, for wings too quick to see. */
+  add(k, first, { x, y, z, size, q, bend = 0, tone = 1, glow = 0, level, seen, cast, blur = [] }) {
+    const put = (l, from = first, last = glow) => {
       if (l.n >= l.most) return;
       const o = l.n * 4;
       const [i, t, r] = l.lists;
       i.array[o] = x; i.array[o + 1] = y; i.array[o + 2] = z; i.array[o + 3] = size;
       t.array[o] = q.x; t.array[o + 1] = q.y; t.array[o + 2] = q.z; t.array[o + 3] = q.w;
-      r.array[o] = first; r.array[o + 1] = bend; r.array[o + 2] = tone; r.array[o + 3] = glow;
+      r.array[o] = from; r.array[o + 1] = bend; r.array[o + 2] = tone; r.array[o + 3] = last;
       l.n += 1; // eslint-disable-line no-param-reassign
     };
-    if (seen) put(k.lods[k.hero ? level : Math.max(0, level - 1)]);
+    const at = k.hero ? level : Math.max(0, level - 1);
+    if (seen) put(k.lods[at]);
+    if (seen && k.glass.length) [first, ...blur].forEach((f) => put(k.glass[at], f, blur.length ? 0.36 : 1));
     if (cast) put(k.cast);
   }
 
   end() {
     this.count = 0;
-    Object.values(this.kinds).forEach((k) => [...k.lods, k.cast].forEach((l) => {
+    Object.values(this.kinds).forEach((k) => [...k.lods, ...k.glass, k.cast].forEach((l) => {
       l.mesh.visible = l.n > 0; // eslint-disable-line no-param-reassign
       l.mesh.geometry.instanceCount = l.n; // eslint-disable-line no-param-reassign
       if (l.n) l.lists.forEach((t) => { t.clearUpdateRanges(); t.addUpdateRange(0, l.n * 4); t.needsUpdate = true; }); // eslint-disable-line no-param-reassign
