@@ -33,6 +33,6 @@ def shape(s):
     mat = lake * smooth(.12, .42, nd.gaussian_filter(s.ndvi, 2))  # water lettuce, green from the air while the cypresses are bare
     open_ = smooth(8, 4, nd.gaussian_filter(top, 9))  # marsh and prairie, not the gaps between the giants
     tall = np.where(top < 2.4, .40 + .45 * smooth(.1, 1.0, low), .30) * open_ * ~lake * smooth(-.55, -.2, H)
-    short = smooth(-.02, .14, H) * (.3 + .6 * open_)
+    short = smooth(-.02, .14, H) * .9 * open_
     bare = np.zeros((N, N), 'f4')
     return dict(H=H, top=np.where(soft > .5, np.minimum(top, 1), top), tall=tall, short=short, bare=bare, mat=mat, keep=keep)

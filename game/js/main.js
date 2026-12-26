@@ -160,6 +160,7 @@ function seen(what, c, other) {
   if (far >= 1) return;
   const size = long(c);
   if (what === 'splash') { effects.splash(c.x, 0, c.z, size, 12); ring(c.x, c.z, size * 0.4, -0.05); sound.splash(size * 0.6, far, pan); } else if (what === 'wake') ring(c.x + Math.sin(c.yaw) * size * 0.3, c.z + Math.cos(c.yaw) * size * 0.3, Math.max(0.08, size * 0.12), -0.012);
+  else if (what === 'knock') [0, 0.16, 0.31].forEach((wait) => sound.burst({ from: 850, to: 420, q: 3, long: 0.07, loud: 0.5 * (1 - far), wait, pan })); // a woodpecker at work
   else if (what === 'fly') { sound.flap(0.7, far, pan); if (c.h < 0) { ring(c.x, c.z, 0.3, -0.04); effects.splash(c.x, 0, c.z, 0.4, 6); } } else if (what === 'blow') { effects.puff(c.x, 0.15, c.z, 0.7, 8, 1); sound.burst({ type: 'highpass', from: 1500, to: 900, long: 0.5, loud: 0.2 * (1 - far) }); } else if (what === 'flee') { if (c.h < -0.05 && !c.air) { ring(c.x, c.z, size * 0.3, -0.03); sound.splash(size * 0.3, far + 0.2, pan); } if (Math.random() < 0.35) sound.speak(c, view.camera.position, follow.view); } else if (what === 'catch') { if (other.h < 0) { effects.splash(other.x, 0, other.z, long(other), 10); ring(other.x, other.z, 0.3, -0.05); sound.splash(0.3, far, pan); } if (other.s.wings) effects.feathers(other.x, other.y + 0.4, other.z, 1, 0); }
 }
 

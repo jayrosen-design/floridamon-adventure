@@ -16,7 +16,7 @@ export default {
   line: 'Giants of the forest, 500 years old',
   at: [26.375, -81.608],
   animals: ['american_alligator', 'great_blue_heron', 'pig_frog', 'palamedes_swallowtail', 'north_american_river_otter'],
-  start: { american_alligator: [-76, -44], great_blue_heron: [-68, -128], pig_frog: [-78, -168], palamedes_swallowtail: [128, 100], north_american_river_otter: [-74, -112] },
+  start: { american_alligator: [-65, -49], great_blue_heron: [-68, -128], pig_frog: [-80, -170], palamedes_swallowtail: [128, 100], north_american_river_otter: [-74, -112] },
   seed: 37,
   boardwalk: true, // its paths stand on posts everywhere
   north: 0,
@@ -59,7 +59,7 @@ export default {
     { id: 'fire_flag', gap: 1.5, size: [0.65, 1.1], at: (x, z, h, n, veg) => (h > -0.75 && h < -0.03 && veg < 5 && x < 40 ? smooth(0.0, 0.35, n(x * 0.05 + 81, z * 0.05, 2)) * 0.6 : 0) },
     { id: 'sawgrass', gap: 1.7, size: [0.55, 0.9], at: (x, z, h, n, veg) => (h > -0.45 && h < 0.08 && veg < 3 && (x > 60 || marsh(x, z)) ? smooth(0, 0.4, n(x * 0.04 + 31, z * 0.04, 2)) * 0.6 : 0) },
     { id: 'pickerelweed', gap: 1.4, size: [0.8, 1.2], at: (x, z, h, n, veg) => (h > -0.5 && h < -0.03 && veg < 2.4 ? smooth(0.05, 0.4, n(x * 0.06 - 14, z * 0.06, 2)) * 0.55 : 0) },
-    { id: 'water_lettuce', gap: 0.9, size: [0.85, 1.35], float: true, reach: 2, at: (x, z, h, n, veg, mat) => (h < -0.12 ? mat * smooth(-0.3, -0.05, n(x * 0.06 - 50, z * 0.06 + 8, 2)) : 0) },
+    { id: 'water_lettuce', gap: 0.8, size: [0.95, 1.5], float: true, reach: 2, tint: [0.74, 0.9, 0.72], at: (x, z, h, n, veg, mat) => (h < -0.12 ? mat * smooth(-0.3, -0.05, n(x * 0.06 - 50, z * 0.06 + 8, 2)) : 0) },
     { id: 'muhly_grass', gap: 1.8, size: [0.7, 1.05], at: (x, z, h, n, veg) => (h > 0.02 && veg < 1.3 && x > 60 ? smooth(-0.1, 0.4, n(x * 0.03 + 60, z * 0.03, 2)) * 0.6 : 0) },
     { id: 'tickseed', gap: 1.8, size: [0.75, 1.05], at: (x, z, h, n, veg) => (h > 0.0 && veg < 1.5 && x > 60 ? smooth(0.05, 0.45, n(x * 0.04 + 22, z * 0.04, 2)) * 0.5 : 0) },
     { id: 'swamp_milkweed', gap: 2.4, size: [0.8, 1.1], at: (x, z, h, n, veg) => (h > -0.12 && h < 0.2 && veg < 2 && x > 40 ? smooth(0, 0.4, n(x * 0.05 - 80, z * 0.05, 2)) * 0.4 : 0) },
@@ -67,7 +67,7 @@ export default {
     { id: 'ghost_orchid', size: [1, 1.3], stiff: true, on: { old_cypress: 0.10 }, high: [1.7, 4], grip: [1.33, 0.05] },
   ],
   /** How many of each live round the player. */
-  fauna: { eastern_mosquitofish: 24, bluegill: 10, florida_bass: 3, florida_gar: 4, everglades_crayfish: 10, florida_apple_snail: 4, blue_dasher: 9, eastern_lubber: 7, palamedes_swallowtail: 4, zebra_longwing: 5, big_dipper_firefly: 16, pig_frog: 4, southern_leopard_frog: 5, green_anole: 4, american_alligator: 4, florida_softshell_turtle: 2, florida_cottonmouth: 2, great_blue_heron: 1, great_egret: 4, white_ibis: 5, wood_stork: 4, anhinga: 2, purple_gallinule: 2, swallow_tailed_kite: 2, turkey_vulture: 1, white_tailed_deer: 3, florida_panther: 1, marsh_rabbit: 3, raccoon: 2, north_american_river_otter: 2, common_green_darner: 4 },
+  fauna: { eastern_mosquitofish: 24, bluegill: 10, florida_bass: 3, florida_gar: 4, everglades_crayfish: 10, florida_apple_snail: 4, blue_dasher: 9, eastern_lubber: 7, palamedes_swallowtail: 4, zebra_longwing: 5, big_dipper_firefly: 16, pig_frog: 4, southern_leopard_frog: 5, green_anole: 4, american_alligator: 4, florida_softshell_turtle: 2, florida_cottonmouth: 2, great_blue_heron: 1, great_egret: 4, white_ibis: 5, wood_stork: 4, anhinga: 2, purple_gallinule: 2, swallow_tailed_kite: 2, turkey_vulture: 1, white_tailed_deer: 3, florida_panther: 1, marsh_rabbit: 3, raccoon: 2, north_american_river_otter: 2, common_green_darner: 4, barred_owl: 2, red_shouldered_hawk: 1, pileated_woodpecker: 2, american_green_treefrog: 6, florida_black_bear: 1, florida_box_turtle: 1, six_spotted_fishing_spider: 3 },
   /** Who is heard by day and by night, near or far. */
   chorus: { day: ['anhinga', 'purple_gallinule', 'great_egret', 'white_ibis', 'barred_owl'], night: ['barred_owl', 'pig_frog', 'southern_cricket_frog', 'southern_leopard_frog', 'limpkin'] },
   /** What the place teaches at the end of a day: title, text, animal in the guide whose source is shown. */

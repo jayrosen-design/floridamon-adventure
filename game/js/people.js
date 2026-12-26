@@ -192,6 +192,7 @@ export default class People {
   build() {
     const b = new Build();
     const { land } = this;
+    land.rails = []; // the tops of the posts, where owls and hawks like to sit
     this.bits = []; // each stretch of the walks: its first and last corner, and where it is
     this.lines.forEach(({ list }) => {
       for (let i = 1; i < list.length; i += 1) {
@@ -210,6 +211,7 @@ export default class People {
             m(s, 0.55, 0, 0.04, 0.09, d + 0.04, RAIL);
             const base = Math.min(land.height(p.x, p.z), 0) - 0.3;
             b.box(p.x + Math.cos(turn) * s, (p.y + 1 + base) / 2, p.z - Math.sin(turn) * s, 0.09, p.y + 1 - base, 0.09, WOOD, turn);
+            land.rails.push({ x: p.x + Math.cos(turn) * s, y: p.y + 1.03, z: p.z - Math.sin(turn) * s, rail: true });
           });
         }
         this.bits.push([this.bits.at(-1)?.[1] ?? 0, b.p.length / 3, mx, mz]);
@@ -238,17 +240,22 @@ export default class People {
     const material = surface({ vertex: PROP_VERTEX, fragment: PROP_FRAGMENT, defines: { PLANKS: 1 } });
     const g = b.done();
     g.setIndex(new THREE.BufferAttribute(new Uint32Array(b.p.length / 3), 1).setUsage(THREE.DynamicDrawUsage));
-    [material, material.cast()].forEach((m, i) => { const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; (i ? this.casters : this.group).add(mesh); });
-    this.walk = g;
+    const shade = new THREE.BufferGeometry().setIndex(g.index); // the same planks, but fewer of them cast a shadow
+    Object.entries(g.attributes).forEach(([k, a]) => shade.setAttribute(k, a));
+    this.walk = [g, shade];
+    [material, material.cast()].forEach((m, i) => { const mesh = new THREE.Mesh(this.walk[i], m); mesh.frustumCulled = false; (i ? this.casters : this.group).add(mesh); });
   }
 
-  /** Two kilometres of railings are too much to draw: only what stands within 130 m. */
+  /** Two kilometres of railings are too much to draw: only what stands within 130 m, with shadows within 70 m. */
   nearby(player) {
-    const { index } = this.walk;
+    const { index } = this.walk[0];
     let n = 0;
-    this.bits.forEach(([a, b, x, z]) => { if (Math.hypot(x - player.x, z - player.z) < 130) for (let i = a; i < b; i += 1) { index.array[n] = i; n += 1; } });
+    const add = (from, to) => this.bits.forEach(([a, b, x, z]) => { const d = Math.hypot(x - player.x, z - player.z); if (d >= from && d < to) for (let i = a; i < b; i += 1) { index.array[n] = i; n += 1; } });
+    add(0, 70);
+    this.walk[1].setDrawRange(0, n);
+    add(70, 130);
+    this.walk[0].setDrawRange(0, n);
     index.needsUpdate = true;
-    this.walk.setDrawRange(0, n);
     this.seenFrom = { x: player.x, z: player.z };
   }
 
