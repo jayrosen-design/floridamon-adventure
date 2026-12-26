@@ -261,7 +261,7 @@ async function select(id) {
   ui.view('select');
   ui.live(g.place?.id === id && Boolean(g.life));
   bar();
-  try { await open(id); } catch (e) { console.error(e); if (g.place === place) { g.ready = null; g.place = null; ui.busy(0, 'Could not load this place. Check your connection and try again.'); } return; }
+  try { await open(id); } catch (e) { console.error(e); if (g.place === place) { g.ready = null; ui.busy(0, 'Could not load this place. Check your connection and try again.'); } return; }
   if (g.mode === 'select' && g.place === place && g.player.id !== g.animal) settle(g.animal);
 }
 
@@ -601,4 +601,4 @@ await ui.map((id) => { select(id); enter('select'); });
 land();
 requestAnimationFrame(frame);
 window.game = { g, view, ui, step, start, settle, open, select, input, follow, sound, effects, book, school }; // for tests and for the curious
-if (!g.place) { const id = PLACES[ask.get('place')] ? ask.get('place') : first; open(id).catch((e) => { console.error(e); g.ready = null; g.place = null; }); }
+if (!g.place) { const id = PLACES[ask.get('place')] ? ask.get('place') : first; open(id).catch((e) => { console.error(e); g.ready = null; }); }
