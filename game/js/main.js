@@ -580,13 +580,19 @@ function step(dt) {
   else {
     const h = HEROES[p.id];
     const a = g.side + (g.mode === 'title' ? Math.sin(g.time * 0.05) * 0.3 : Math.sin(g.time * 0.12) * 0.25);
-    const far = h.back * (camera.aspect < 0.8 ? 1.05 : 0.86) * (g.mode === 'title' || camera.aspect < 0.6 ? 1.25 : 1);
+    let far = h.back * (camera.aspect < 0.8 ? 1.05 : 0.86) * (g.mode === 'title' || camera.aspect < 0.6 ? 1.25 : 1);
+    let down = camera.aspect < 0.8 ? 0.15 : 0; // on a tall screen the animal stands above its card, so we look at a point below it
+    let aside = camera.aspect > 1.1 ? 0.2 : 0; // and on a wide one to the right of it
+    if (g.mode === 'select') {
+      const [from, to, card] = ui.room();
+      const half = Math.tan((25 * Math.PI) / 180);
+      if (aside) aside = card * half * camera.aspect;
+      else if (down && to - from > 0.09) { far *= clamp(0.3 / (to - from), 1, 1.7); down = (1 - from - to) * half; }
+    }
     const [x, z] = [p.x + Math.sin(a) * far, p.z + Math.cos(a) * far];
     camera.fov = 50;
     camera.position.set(x, Math.max(p.y + h.up * 0.9, (h.below ? view.land.height(x, z) : Math.max(view.land.height(x, z), 0)) + h.up * 0.35), z);
-    // on a wide screen the animal stands to the right of its card, on a tall one above it
-    const side = far * (camera.aspect > 1.9 ? 0.4 : camera.aspect > 1.1 ? 0.2 : 0); // eslint-disable-line no-nested-ternary
-    camera.lookAt(p.x + Math.cos(a) * -side, p.y + h.look * 0.75 - (camera.aspect < 0.8 ? far * (camera.aspect < 0.6 && g.mode !== 'title' ? 0.24 : 0.15) : 0), p.z + Math.sin(a) * side);
+    camera.lookAt(p.x - Math.cos(a) * far * aside, p.y + h.look * 0.75 - far * down, p.z + Math.sin(a) * far * aside);
     view.under = Boolean(h.below);
     U.uGap.value.set(p.x, p.y + h.look * 0.6, p.z, h.back * 0.12);
   }
