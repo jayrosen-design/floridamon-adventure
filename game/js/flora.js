@@ -166,8 +166,8 @@ export default class Flora {
     const q = this.quality.flora;
     const far = tall || Boolean(rule?.far); // drawn as a flat picture in the distance
     const real = rule?.far && rule.size ? top * (rule.size[0] + rule.size[1]) * 0.5 : top; // shrubs that stand in thousands are kept to their real height
-    const nearTo = (tall ? 12 : 3.2 + real * 2.6) * q;
-    const midTo = (tall ? 36 : 11 + real * (rule?.far ? 11 : 17)) * q;
+    const nearTo = (tall ? 12 : 3.2 + real * (far ? 1.2 : 2.6)) * q;
+    const midTo = (tall ? 36 : far ? 8 + real * 8 : 11 + real * 17) * q; // eslint-disable-line no-nested-ternary
     const small = (rule?.gap ?? 3) < 3;
     return {
       id, head, uniforms, bodies, tall, far, top, tip, nearTo, midTo, wide: head.wide, float: rule?.float ?? false,

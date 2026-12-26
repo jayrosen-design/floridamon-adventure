@@ -28,7 +28,7 @@ export default {
     ...['sand_pine', 'slash_pine', 'southern_magnolia'].map((id) => ({ id })),
     { id: 'gopher_burrow', gap: 23, size: [0.85, 1.05], stiff: true, at: (x, z, h, n, veg, mat) => (mat > 0 && mat < 0.5 && h > 0.8 ? 0.9 : 0) },
     { id: 'florida_rosemary', gap: 1.6, size: [0.45, 1.0], far: true, at: (x, z, h, n, veg, mat) => (mat > 0.35 ? smooth(0.7, 1.4, h) * mat * (0.15 + smooth(-0.3, 0.05, n(x * 0.03, z * 0.03, 2))) : 0) },
-    { id: 'myrtle_oak', gap: 1.6, size: [0.2, 0.5], far: true, tint: [0.50, 0.46, 0.56], at: (x, z, h, n, veg, mat) => (mat > 0.35 ? smooth(0.35, 0.9, h) * mat * (0.1 + smooth(0.12, -0.2, n(x * 0.03, z * 0.03, 2)) * 0.8) : 0) },
+    { id: 'myrtle_oak', gap: 2.1, size: [0.25, 0.56], far: true, tint: [0.50, 0.46, 0.56], at: (x, z, h, n, veg, mat) => (mat > 0.35 ? smooth(0.35, 0.9, h) * mat * (0.1 + smooth(0.12, -0.2, n(x * 0.03, z * 0.03, 2)) * 0.8) : 0) },
     { id: 'saw_palmetto', gap: 2.0, size: [0.45, 0.85], far: true, tint: [0.72, 0.76, 0.86], at: (x, z, h, n, veg, mat) => (mat > 0.3 && h > 0.35 ? mat * (0.08 + smooth(1.5, 0.6, h) * smooth(-0.1, 0.25, n(x * 0.05 + 30, z * 0.05, 2)) * 0.8) : 0) },
     { id: 'powderpuff_lichen', gap: 1.15, size: [0.7, 1.25], stiff: true, at: (x, z, h, n, veg, mat) => (mat > 0 && mat < 0.55 && h > 0.9 ? smooth(0, 0.3, n(x * 0.09, z * 0.09 + 60, 2)) * 0.8 : 0) },
     { id: 'prickly_pear', gap: 4.5, size: [0.5, 0.9], at: (x, z, h, n, veg, mat) => (mat > 0 && mat < 0.6 && h > 0.9 ? 0.10 : 0) },
