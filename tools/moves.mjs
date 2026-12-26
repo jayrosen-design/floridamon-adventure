@@ -48,6 +48,23 @@ function otterBody(rig, p, t, power, dive = 0) {
   });
 }
 
+/** A rabbit in the water: the back low, the chin up and the ears folded down, while the feet paddle in turn like a dog's. sunk: 0 swims, 1 hangs still with only nose and eyes above the surface. */
+function rabbitBody(rig, p, t, power, sunk) {
+  const w = (k) => sin(TAU * t - k);
+  rig.turn(p, 'spine0', -6 - 20 * sunk + 1.5 * power * w(0.4), 0, 2.5 * power * w(0));
+  rig.turn(p, 'neck', -4 + 6 * sunk, 0, -2 * power * w(0));
+  rig.turn(p, 'head', 4 - 2 * sunk, 0, 0);
+  ['L', 'R'].forEach((s, i) => {
+    const q = i ? -1 : 1;
+    rig.turn(p, `arm${s}`, -8 + 26 * power * w(i * PI), 0, q * 6 * sunk);
+    rig.turn(p, `forearm${s}`, -20 * power * Math.max(0, cos(TAU * t - i * PI)), 0, 0);
+    rig.turn(p, `thigh${s}`, 34 + 30 * power * w((1 - i) * PI), 0, q * 8 * sunk);
+    rig.turn(p, `shin${s}`, 26 + 26 * power * Math.max(0, cos(TAU * t - (1 - i) * PI)), 0, 0);
+    rig.turn(p, `foot${s}`, 24 - 30 * power * cos(TAU * t - (1 - i) * PI), 0, 0);
+    rig.turn(p, `ear${s}`, -52 - 18 * sunk, 0, -q * 8);
+  });
+}
+
 /** Where the feet of a climbing bird hold the bark, in metres. */
 const grip = (rig) => { const p = rig.pose(); return rig.at(p, 'footL').add(rig.at(p, 'footR')).multiplyScalar(0.5); };
 /** A clip of a bird that was modelled on a piece of trunk: head up, back towards +z, and its feet at the origin, so the game can hang it on any trunk. */
@@ -536,6 +553,80 @@ const MOVES = {
     },
   },
   /** A bounding gallop: hind legs push together, the back flexes, the front legs reach and catch. */
+  rabbitSwim: { seconds: 0.62, fps: 26, loop: true, speed: 1.6, at(rig, t) { const p = rig.pose(); rabbitBody(rig, p, t, 1, 0); return p; } },
+  rabbitSunk: { seconds: 3.2, fps: 6, loop: true, at(rig, t) { const p = rig.pose(); rabbitBody(rig, p, t, 0.16, 1); return p; } },
+  /** Its own hop with every stretch and bend made larger, the head low and the ears laid back: the leaps of a rabbit that runs for its life. */
+  rabbitBound: {
+    seconds: 0.4,
+    fps: 40,
+    loop: true,
+    speed: 5.4,
+    at(rig, t) {
+      const p = rig.sample('move', t * rig.clips.move.seconds);
+      p.forEach((b, i) => { const { r } = rig.rest[i]; const d = r.clone().invert().multiply(b.r); if (d.w < 0) d.set(-d.x, -d.y, -d.z, -d.w); const a = 2 * Math.acos(Math.min(1, d.w)); if (a > 1e-4) b.r.copy(r).multiply(new Quaternion().setFromAxisAngle(new Vector3(d.x, d.y, d.z).normalize(), a * 1.55)); });
+      p[rig.index.spine0].t.y += 0.018 + 0.03 * sin(TAU * (t - 0.12));
+      rig.turn(p, 'spine0', -9 * cos(TAU * (t - 0.2)), 0, 0);
+      rig.turn(p, 'neck', 12, 0, 0);
+      rig.turn(p, 'head', -4, 0, 0);
+      ['L', 'R'].forEach((s) => rig.turn(p, `ear${s}`, -46 - 8 * sin(TAU * t), 0, 0));
+      return p;
+    },
+  },
+  /** Not a movement but a dial: the game sets t to where the sound comes from. 0 and 1: from behind, 0.25: from the left, 0.5: from ahead, 0.75: from the right. */
+  rabbitListen: {
+    seconds: 1,
+    fps: 24,
+    at(rig, t) {
+      const p = rig.pose();
+      const a = 180 - 360 * t;
+      const side = Math.min(1, Math.abs(a) / 90) * Math.sign(a);
+      rig.turn(p, 'spine1', -7, 0, 0);
+      rig.turn(p, 'neck', -10, 10 * side, 0);
+      rig.turn(p, 'head', 12, 14 * side, 0);
+      ['L', 'R'].forEach((s, i) => { const q = i ? -1 : 1; rig.turn(p, `arm${s}`, 3, 0, 0); rig.turn(p, `ear${s}`, 8, Math.max(-105, Math.min(105, a * 0.8)) + q * 14, 0); });
+      return p;
+    },
+  },
+  /** Pressed to the ground with folded ears: how it freezes, and how it sleeps in its form. */
+  rabbitFlat: {
+    seconds: 2.4,
+    fps: 6,
+    loop: true,
+    at(rig, t) {
+      const p = rig.pose();
+      p[rig.index.spine0].t.y -= 0.03;
+      rig.turn(p, 'spine0', 3 + 0.6 * sin(TAU * t), 0, 0);
+      rig.turn(p, 'spine1', 3 - 0.6 * sin(TAU * t), 0, 0);
+      rig.turn(p, 'neck', 30, 0, 0);
+      rig.turn(p, 'head', -27, 0, 0);
+      ['L', 'R'].forEach((s, i) => {
+        rig.turn(p, `arm${s}`, 40, 0, 0);
+        rig.turn(p, `forearm${s}`, -62, 0, 0);
+        rig.turn(p, `hand${s}`, 16, 0, 0);
+        rig.turn(p, `thigh${s}`, -18, 0, 0);
+        rig.turn(p, `shin${s}`, 27, 0, 0);
+        rig.turn(p, `foot${s}`, -15, 0, 0);
+        rig.turn(p, `ear${s}`, -64, 0, (i ? 1 : -1) * 6);
+      });
+      return p;
+    },
+  },
+  /** The mother pulls soft fur from her breast to line the nest. */
+  rabbitPluck: {
+    seconds: 1.5,
+    fps: 20,
+    at(rig, t) {
+      const p = rig.pose();
+      const down = track(t, [0, 0], [0.22, 1], [0.84, 1], [1, 0]);
+      const tug = down * Math.max(0, sin(TAU * 3 * t));
+      rig.turn(p, 'spine2', -12 * down, 0, 0);
+      rig.turn(p, 'neck', 24 * down - 9 * tug, 12 * down, 0);
+      rig.turn(p, 'head', 64 * down - 10 * tug, 10 * down, 8 * tug);
+      rig.turn(p, 'jaw', 7 * tug, 0, 0);
+      ['L', 'R'].forEach((s) => rig.turn(p, `ear${s}`, -28 * down, 0, 0));
+      return p;
+    },
+  },
   run: {
     seconds: 0.52,
     fps: 34,

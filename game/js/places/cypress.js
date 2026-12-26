@@ -15,8 +15,8 @@ export default {
   site: 'Audubon Corkscrew Swamp Sanctuary, near Naples',
   line: 'Giants of the forest, 500 years old',
   at: [26.375, -81.608],
-  animals: ['american_alligator', 'great_blue_heron', 'pig_frog', 'palamedes_swallowtail', 'north_american_river_otter', 'florida_panther', 'common_green_darner'],
-  start: { american_alligator: [-65, -49], great_blue_heron: [-68, -128], pig_frog: [-80, -170], palamedes_swallowtail: [128, 100], north_american_river_otter: [-74, -112], florida_panther: [185, -61], common_green_darner: [-75, -145] },
+  animals: ['american_alligator', 'great_blue_heron', 'pig_frog', 'palamedes_swallowtail', 'north_american_river_otter', 'florida_panther', 'common_green_darner', 'marsh_rabbit'],
+  start: { american_alligator: [-65, -49], great_blue_heron: [-68, -128], pig_frog: [-80, -170], palamedes_swallowtail: [128, 100], north_american_river_otter: [-74, -112], florida_panther: [185, -61], common_green_darner: [-75, -145], marsh_rabbit: [210, -70] },
   seed: 37,
   boardwalk: true, // its paths stand on posts everywhere
   north: 0,

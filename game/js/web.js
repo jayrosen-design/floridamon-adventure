@@ -29,7 +29,7 @@ export default function foodWeb(place, guide) {
     const prey = [...(s?.eats ?? []), ...(DRAGONFLIES.includes(id) ? flies : [])].filter((p) => animals.includes(grown(p)));
     prey.filter((p) => p !== grown(p) && !prey.includes(grown(p))).forEach((p) => young.add(`${id}>${grown(p)}`));
     const sips = s?.over === 'flowers';
-    eats[id] = [...new Set([...prey.map(grown), ...plants.filter((p) => guide[p].feeds?.[id] || (sips && FLOWERS.includes(p)))])];
+    eats[id] = [...new Set([...prey.map(grown), ...plants.filter((p) => guide[p].feeds?.[id] || HEROES[id]?.leaves?.[place.id]?.includes(p) || (sips && FLOWERS.includes(p)))])];
   });
   const eaten = Object.fromEntries([...animals, ...plants].map((id) => [id, animals.filter((a) => eats[a].includes(id))]));
   // An animal stands one step above the average of what it eats. Food that is not in the web counts as a plant or as a small animal, by its words in the guide.
