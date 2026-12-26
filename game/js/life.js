@@ -574,7 +574,7 @@ export default class Life {
       }
     }
     this.play(c, glide ? 'idle' : 'move');
-    const k = this.herd.kinds[s.id]?.head.clips[c.clip];
+    const k = this.herd.kinds[s.wings ?? s.id]?.head.clips[c.clip];
     if (k) this.advance(c, dt / k.seconds);
   }
 

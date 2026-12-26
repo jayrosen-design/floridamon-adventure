@@ -53,7 +53,8 @@ function build(bark, leaf, tris, top, tall, stems, trunk) {
     V.i.push(seen.get(v));
   });
   const room = tris - V.i.length / 3;
-  let groups = pieces(leaf);
+  const solid = stems === 1; // no plant with stems and leaves: keeps its shape and its own light
+  let groups = pieces(solid ? { p: leaf.p, index: leaf.index.subarray(0, leaf.index.length / 2) } : leaf); // the plant kit writes the back sides last
   const mid = [0, 1, 2].map((a) => { let s = 0; for (let i = a; i < leaf.p.length; i += 3) s += leaf.p[i]; return s / (leaf.p.length / 3); });
   let far = 0;
   for (let i = 0; i < leaf.p.length; i += 3) far = Math.max(far, Math.hypot(leaf.p[i] - mid[0], leaf.p[i + 1] - mid[1], leaf.p[i + 2] - mid[2]));
@@ -80,7 +81,7 @@ function build(bark, leaf, tris, top, tall, stems, trunk) {
     // stems that carry the plant always stay, and get thicker so that they can be seen
     const ys = g.map((v) => leaf.p[v * 3 + 1]);
     const [y0, y1] = [Math.min(...ys), Math.max(...ys)];
-    const stem = !tall && !card && y1 - y0 > top * 0.42;
+    const stem = !tall && !card && !solid && y1 - y0 > top * 0.42;
     const thin = card ? share[0] : few || stem ? 1 : share[1]; // eslint-disable-line no-nested-ternary
     if (rnd() > thin) return;
     const grow = Math.min(tall ? 2.0 : 1.9, thin ** -0.44);
@@ -89,7 +90,7 @@ function build(bark, leaf, tris, top, tall, stems, trunk) {
     verts.forEach((v) => { for (let a = 0; a < 3; a += 1) c[a] += leaf.p[v * 3 + a] / verts.length; });
     // blades and stalks that stand on the ground keep their length and only get wider
     const low = Math.min(...verts.map((v) => leaf.p[v * 3 + 1])) < top * 0.12 && !tall;
-    const [s, wide] = low ? [Math.min(grow, 1.12), Math.max(stems > 0.5 ? 2.2 : 1, Math.min(1.7, grow))] : [grow, 1];
+    const [s, wide] = low && !solid ? [Math.min(grow, 1.12), Math.max(stems > 0.5 ? 2.2 : 1, Math.min(1.7, grow))] : [grow, 1];
     const lucky = 0.88 + rnd() * 0.12;
     const map = new Map();
     const rows = Array.from({ length: 14 }, () => [0, 0, 0]);
@@ -104,9 +105,9 @@ function build(bark, leaf, tris, top, tall, stems, trunk) {
       const nx = leaf.n.subarray(v * 3, v * 3 + 3);
       const flip = d[0] * nx[0] + d[1] * nx[1] + d[2] * nx[2] < 0 ? -1 : 1;
       const n = new Vector3(d[0] * 1.2 + nx[0] * flip * 0.7, d[1] * 1.2 + nx[1] * flip * 0.7 + 0.45, d[2] * 1.2 + nx[2] * flip * 0.7).normalize();
-      V.n.push(n.x, n.y, n.z);
+      V.n.push(...(solid ? nx : [n.x, n.y, n.z]));
       V.uv.push(leaf.uv[v * 2], leaf.uv[v * 2 + 1]);
-      V.shade.push((0.42 + 0.58 * Math.min(1, Math.hypot(...d) * 1.35)) * (0.78 + 0.22 * Math.min(1, Math.max(0, d[1] + 0.6))) * lucky);
+      V.shade.push(solid ? lucky : (0.42 + 0.58 * Math.min(1, Math.hypot(...d) * 1.35)) * (0.78 + 0.22 * Math.min(1, Math.max(0, d[1] + 0.6))) * lucky);
       V.leaf.push(1);
     });
     g.forEach((v) => V.i.push(map.get(v)));

@@ -72,7 +72,7 @@ export default class Ground {
       uniforms: {
         ...(bed && { uSandy: { value: new THREE.Vector3(...bed.sand) }, uRock: { value: new THREE.Vector3(...bed.rock) }, uWeed: { value: new THREE.Vector3(...bed.weed) } }),
         tTurf: { value: pictures.grass }, tSoil: { value: pictures.soil }, tGravel: { value: pictures.gravel },
-        uDry: { value: new THREE.Vector3(...ground.dry) }, uSand: { value: ground.sand }, uMossy: { value: new THREE.Vector3(...ground.moss) },
+        uDry: { value: new THREE.Vector3(...ground.dry) }, uSand: { value: ground.sand }, uSandCol: { value: new THREE.Vector3(...(ground.white ?? [0.40, 0.355, 0.285])) }, uMossy: { value: new THREE.Vector3(...ground.moss) },
         uTurf: { value: new THREE.Vector3(...grass.turf) }, uLowG: { value: new THREE.Vector3(...grass.low) }, uHighG: { value: new THREE.Vector3(...grass.high) }, uTallG: { value: grass.tall }, uGrassFar: U.uGrassFar ??= { value: 100 },
       },
       vertex: /* glsl */`
@@ -95,7 +95,7 @@ export default class Ground {
         varying vec3 vP;
         varying float vTop;
         uniform sampler2D tTurf, tSoil, tGravel;
-        uniform vec3 uDry, uMossy, uTurf, uLowG, uHighG;
+        uniform vec3 uDry, uSandCol, uMossy, uTurf, uLowG, uHighG;
         uniform float uSand;
         #ifdef BED
         uniform vec3 uSandy, uRock, uWeed;
@@ -118,7 +118,7 @@ export default class Ground {
           vec3 soil = mix(texture(tSoil, q * 0.62).rgb, texture(tSoil, mat2(0.8, 0.6, -0.6, 0.8) * q * 0.17).rgb, 0.4);
           soil = mix(soil, vec3(lum0(soil)) * vec3(1.06, 1.0, 0.88), 0.6);
           vec4 grain = texture(uNoise, q * 1.7);
-          vec3 sand = vec3(0.40, 0.355, 0.285) * (0.86 + 0.20 * mid.g + 0.10 * grain.a) * (1.0 - 0.10 * smoothstep(0.45, 0.7, texture(uNoise, q * vec2(0.11, 0.42)).r));
+          vec3 sand = uSandCol * (0.86 + 0.20 * mid.g + 0.10 * grain.a) * (1.0 - 0.10 * smoothstep(0.45, 0.7, texture(uNoise, q * vec2(0.11, 0.42)).r));
           vec3 bare = mix(soil * uDry * 1.15, sand, clamp(uSand * 0.9 + (big.g - 0.5) * 0.4 * step(0.01, uSand), 0.0, 1.0));
           float lum = dot(turf, vec3(0.3, 0.6, 0.1));
           vec3 lawn = mix(uTurf, uLowG * 1.6, 0.35) * (0.35 + lum * 2.0) * mix(vec3(1.0), vec3(1.22, 1.06, 0.75), smoothstep(0.4, 0.7, big.r));

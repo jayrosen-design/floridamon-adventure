@@ -52,5 +52,10 @@ export const GARDEN = {
   beautyberry: { near: 1500, mid: 340, stems: 0.6 },
   cardinal_airplant: { near: 1000, mid: 200, stems: 0.6, bare: false },
   ghost_orchid: { near: 900, mid: 180, stems: 0.6, bare: false },
+  sand_pine: { near: 7000, mid: 1500 },
+  florida_rosemary: { near: 2600, mid: 560 },
+  wiregrass: { near: 900, mid: 220, stems: 0.6 },
+  powderpuff_lichen: { near: 1100, mid: 240, stems: 1 }, // these two are no plants with stems: 1 keeps the shape that tools/sculpt/sand.py gave them
+  gopher_burrow: { near: 2800, mid: 620, stems: 1 },
 };
 export default GARDEN;

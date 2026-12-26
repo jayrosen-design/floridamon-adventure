@@ -4,6 +4,10 @@
 import { DRIFT, REEF } from './ways/reef.js';
 import bask from './ways/bask.js';
 import { climber, sitter } from './ways/trees.js';
+import burrow from './ways/burrow.js';
+import lookout from './ways/lookout.js';
+import sandswim from './ways/sandswim.js';
+import treetop from './ways/treetop.js';
 
 const fish = (o) => ({ kind: 'fish', zone: [-9, -0.22], walk: 0.35, run: 2.4, sight: 2.2, far: 26, feed: 0.2, ...o });
 const wader = (o) => ({ kind: 'bird', zone: [-0.42, 0.7], like: [-0.36, 0.02], walk: 0.4, run: 1.1, sight: 11, far: 62, feed: 0.5, reach: 0.75, bite: [0.28, 0.45], day: [6, 19.7], ...o });
@@ -118,6 +122,16 @@ export const SPECIES = {
   florida_black_bear: beast({ zone: [-0.4, 9], like: [0.02, 9], walk: 0.8, run: 8, sight: 14, eats: [], grazes: true, day: [5, 21.5], far: 110, feed: 1 }),
   florida_box_turtle: { kind: 'walk', zone: [0.02, 9], like: [0.08, 9], walk: 0.05, run: 0.12, sight: 3, far: 36, feed: 0.4, reach: 0.15, eats: ['eastern_lubber'], grazes: true, day: [7, 19] },
   six_spotted_fishing_spider: { kind: 'walk', wet: true, afloat: true, zone: [-1.4, 0.12], like: [-0.7, -0.03], walk: 0.05, run: 0.9, swim: 0.05, dart: 1.1, sight: 1, far: 14, feed: 0.12, reach: 0.09, eats: ['eastern_mosquitofish', 'blue_dasher'], bite: [0.1, 0.3] },
+  florida_scrub_jay: { kind: 'bird', way: lookout, wings: 'florida_scrub_jay_flying', group: 6, zone: [0.1, 9], like: [0.6, 9], walk: 0.4, run: 1.3, sight: 15, far: 50, feed: 0.4, reach: 0.25, eats: ['florida_scrub_lizard', 'green_anole'], grazes: true, bite: [0.1, 0.25], day: [6, 20] },
+  northern_mockingbird: { kind: 'bird', way: lookout, wings: 'northern_mockingbird_flying', zone: [0.05, 9], like: [0.3, 9], walk: 0.4, run: 1.3, sight: 12, far: 50, feed: 0.35, reach: 0.2, grazes: true, day: [5.6, 20] },
+  red_tailed_hawk: soarer({ way: treetop, wings: 'red_tailed_hawk_flying', eats: ['eastern_cottontail', 'marsh_rabbit', 'florida_mouse', 'eastern_indigo_snake', 'florida_cottonmouth', 'florida_scrub_jay', 'northern_mockingbird'], alt: [14, 28] }),
+  bobcat: beast({ like: [0.2, 9], walk: 0.8, run: 8, sight: 20, eats: ['eastern_cottontail', 'marsh_rabbit', 'florida_mouse', 'florida_scrub_jay', 'northern_mockingbird'], day: [17, 9.5], reach: 0.9, far: 90 }),
+  eastern_cottontail: beast({ way: burrow, like: [0.3, 9], walk: 0.5, run: 6, eats: [], grazes: true, far: 46, sight: 9, feed: 0.55 }),
+  florida_mouse: beast({ way: burrow, like: [0.5, 9], walk: 0.3, run: 2.4, eats: [], grazes: true, far: 30, sight: 5, feed: 0.25, reach: 0.15, day: [19, 6.4] }),
+  eastern_indigo_snake: { kind: 'walk', way: burrow, zone: [0.0, 9], walk: 0.2, run: 1.1, sight: 6, far: 46, feed: 0.6, reach: 0.45, eats: [...FROGS, 'gopher_frog', 'florida_mouse', 'florida_cottonmouth'], day: [7.5, 18.6] },
+  florida_scrub_lizard: { kind: 'walk', way: burrow, zone: [0.3, 9], like: [0.6, 9], walk: 0.2, run: 2, sight: 2.2, far: 20, feed: 0.16, reach: 0.12, eats: [], grazes: true, day: [7.5, 19] },
+  florida_sand_skink: { kind: 'walk', way: sandswim, zone: [0.5, 9], like: [0.8, 9], walk: 0.05, run: 0.4, sight: 0.7, far: 14, feed: 0.12, eats: [], grazes: true },
+  gopher_frog: { kind: 'walk', way: burrow, wet: true, zone: [-0.6, 9], like: [0.4, 9], walk: 0.24, run: 1.5, swim: 0.3, dart: 1.2, sight: 2.4, far: 24, feed: 0.3, reach: 0.25, eats: BUGS, bite: [0.2, 0.4], day: [18.8, 7] },
 };
 /** New prey for hunters named above: [hunter, prey, …]. One line for each addition. */
 const ALSO = [
@@ -138,7 +152,14 @@ const ALSO = [
   ['florida_cottonmouth', 'american_green_treefrog'],
   ['raccoon', 'american_green_treefrog'],
   ['pig_frog', 'american_green_treefrog', 'six_spotted_fishing_spider'],
+  ['american_alligator', 'eastern_cottontail'],
+  ['florida_panther', 'eastern_cottontail'],
+  ['raccoon', 'gopher_frog'],
+  ['great_egret', 'gopher_frog', 'florida_scrub_lizard'],
+  ['swallow_tailed_kite', 'florida_scrub_lizard'],
 ];
+/** Kinds named above that live by a way of their own as well. */
+SPECIES.gopher_tortoise.way = burrow;
 ALSO.forEach(([id, ...prey]) => { SPECIES[id].eats = [...(SPECIES[id].eats ?? []), ...prey]; });
 Object.values(SPECIES).forEach((s) => { if (s.zone[0] === -9) s.zone = [-12, s.zone[1]]; }); // -9 stands for as deep as it gets
 Object.entries(SPECIES).forEach(([id, s]) => { Object.assign(s, { id, eats: new Set(s.eats ?? []), size: s.size ?? [0.88, 1.06], like: s.like ?? s.zone, bite: s.bite ?? [0, 0.3], group: s.group ?? 1 }); });

@@ -6,6 +6,7 @@ import everglades from './places/everglades.js';
 import paynes from './places/paynes.js';
 import reef from './places/reef.js';
 import spring from './places/spring.js';
+import scrub from './places/scrub.js';
 
 export const PLACES = {
   everglades,
@@ -14,6 +15,7 @@ export const PLACES = {
   reef,
   spring,
   cypress,
+  scrub,
 };
 export const FAUNA = Object.fromEntries(Object.values(PLACES).map((p) => [p.id, p.fauna]));
 export default PLACES;
