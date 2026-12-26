@@ -167,7 +167,7 @@ export default class Herd {
     const [skin, bumps] = await Promise.all([openPicture(`data/animals/${id}_hero.webp`), openPicture(`data/animals/${id}_bumps.webp`, { colour: false })]);
     k.pictures.push(skin, bumps);
     if (k.glass[0]) k.glass[0].mesh.material = surface({ vertex: VERTEX, fragment: FRAGMENT, uniforms: { ...k.uniforms, tSkin: { value: skin } }, defines: { ...k.defines, GLASS: 1 }, extra: { transparent: true, depthWrite: false } });
-    const { coat } = HEROES[id]; // a skin that can change
+    const coat = HEROES[id]?.coat; // a skin that can change; the body with open wings is no animal of its own
     const add = (text, own) => (own ? text.replace('void main() {', `${own}\n  void main() {`) : text);
     k.lods[0].mesh.material = surface({ vertex: add(VERTEX, coat?.vertex), fragment: add(FRAGMENT, coat?.fragment), uniforms: { ...k.uniforms, ...coat?.uniforms, tSkin: { value: skin }, tBumps: { value: bumps } }, defines: { ...k.defines, BUMPS: 1, ...(coat && { COAT: 1 }) }, side: k.side });
   }
