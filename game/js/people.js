@@ -1,112 +1,19 @@
-// The human side: the boardwalks that stand at the real places, a few visitors, litter, an oil slick, shots far off, motor boats and rocket launches.
+// The human side: the boardwalks that stand at the real places, a few visitors, litter, an oil slick, shots far off, motor boats and rocket launches. What belongs to one place only is in events/.
 import * as THREE from 'three';
-import { surface, U } from './light.js';
-import { seaHeight } from './water.js';
+import EVENTS from './events.js';
+import { U } from './light.js';
+import { at, Build, Many, paint, person, solid } from './props.js';
 import { clamp, damp, random, smooth, turnTo } from './util.js';
+import { seaHeight } from './water.js';
 
-const PROP_VERTEX = /* glsl */`
-  attribute vec3 tint;
-  attribute float part; // 0 fixed, 1 and -1 legs, 2 and -2 arms
-  #ifdef MANY
-  attribute vec4 spot; // place and size
-  attribute vec4 pose; // turn, step, swing, tone
-  #endif
-  varying vec3 vP, vN, vC;
-  #ifdef PLANKS
-  varying float vAlong;
-  #endif
-  void main() {
-    #ifdef PLANKS
-    vAlong = part;
-    #endif
-    vec3 p = position; vec3 n = normal; vC = tint;
-    #ifdef MANY
-    if (abs(part) > 0.5) { float a = sin(pose.y) * pose.z * sign(part) * (abs(part) > 1.5 ? -0.8 : 1.0); float top = abs(part) > 1.5 ? 1.38 : 0.86; float s = sin(a), c = cos(a); p.y -= top; p.yz = mat2(c, s, -s, c) * p.yz; p.y += top; }
-    float s = sin(pose.x), c = cos(pose.x);
-    p.xz = mat2(c, -s, s, c) * p.xz * spot.w; p.y *= spot.w; n.xz = mat2(c, -s, s, c) * n.xz;
-    p += spot.xyz;
-    if (part > -5.0 && tint.r > 0.98 && tint.g > 0.98) vC = mix(vec3(0.62, 0.16, 0.12), vec3(0.12, 0.28, 0.40), step(0.33, pose.w)) * (0.7 + pose.w * 0.6) + step(0.66, pose.w) * vec3(0.35, 0.28, 0.05);
-    #endif
-    #ifdef MOVES
-    p = (modelMatrix * vec4(p, 1.0)).xyz; n = mat3(modelMatrix) * n;
-    #endif
-    vP = p; vN = n;
-    gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
-  }`;
-const PROP_FRAGMENT = /* glsl */`
-  varying vec3 vP, vN, vC;
-  #ifdef PLANKS
-  varying float vAlong;
-  #endif
-  float dither(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
-  void main() {
-    #ifdef CAST
-    gl_FragColor = vec4(1.0);
-    #else
-    if (vP.y < uClip || inWay(vP) > dither(gl_FragCoord.xy + 3.0)) discard;
-    vec3 n = normalize(gl_FrontFacing ? vN : -vN);
-    vec3 c = vC;
-    #ifdef PLANKS
-    // weathered boards, 14 cm wide, with dark gaps
-    float board = vAlong / 0.145;
-    float soft = fwidth(board);
-    float gap = smoothstep(0.03 + soft, 0.03, abs(fract(board) - 0.5) * -1.0 + 0.5) * step(0.001, vAlong) * smoothstep(0.9, 0.3, soft);
-    float grain = texture(uNoise, vP.xz * vec2(0.9, 0.9) + vP.y).g;
-    c *= (0.72 + 0.5 * grain) * (0.88 + 0.24 * step(0.001, vAlong) * fract(sin(floor(board) * 12.9) * 43758.5));
-    c *= 1.0 - 0.8 * gap;
-    #endif
-    c = shade(c * (1.0 - 0.3 * uWet), n, vP, mix(0.8, 0.35, uWet), 0.4, 1.0, 0.0, shadowAt(vP, n) * cloudShade(vP.xz));
-    gl_FragColor = vec4(veil(c, vP), 1.0);
-    #endif
-  }`;
-
-/** Collects coloured boxes and other shapes into one body. */
-class Build {
-  constructor() { this.p = []; this.n = []; this.c = []; this.t = []; }
-
-  add(shape, colour, matrix, part = 0) {
-    const g = shape.index ? shape.toNonIndexed() : shape;
-    if (matrix) g.applyMatrix4(matrix);
-    this.p.push(...g.attributes.position.array);
-    this.n.push(...g.attributes.normal.array);
-    for (let i = 0; i < g.attributes.position.count; i += 1) { this.c.push(...colour); this.t.push(typeof part === 'function' ? part(i) : part); }
-  }
-
-  box(x, y, z, w, h, d, colour, turn = 0, part = 0) { this.add(new THREE.BoxGeometry(w, h, d), colour, new THREE.Matrix4().makeRotationY(turn).setPosition(x, y, z), part); }
-
-  done(Type = THREE.BufferGeometry) {
-    const g = new Type();
-    [['position', this.p, 3], ['normal', this.n, 3], ['tint', this.c, 3], ['part', this.t, 1]].forEach(([k, list, n]) => g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(list), n)));
-    return g;
-  }
-}
-
-const at = (x, y, z, rx = 0, ry = 0, rz = 0) => new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz)).setPosition(x, y, z);
 const WOOD = [0.30, 0.255, 0.20];
 const RAIL = [0.34, 0.29, 0.23];
-
-/** One grown-up visitor, 1.7 m tall: hat, shirt, shorts and a small pack. Pure white is replaced by a shirt colour. */
-function person() {
-  const b = new Build();
-  const skin = [0.36, 0.23, 0.16];
-  [1, -1].forEach((s) => {
-    b.add(new THREE.CapsuleGeometry(0.065, 0.36, 2, 7), [0.16, 0.15, 0.12], at(s * 0.095, 0.66, 0), s);
-    b.add(new THREE.CapsuleGeometry(0.047, 0.36, 2, 7), skin, at(s * 0.095, 0.28, 0), s);
-    b.box(s * 0.095, 0.045, 0.045, 0.085, 0.09, 0.25, [0.08, 0.07, 0.06], 0, s);
-    b.add(new THREE.CapsuleGeometry(0.045, 0.44, 2, 6), skin, at(s * 0.235, 1.13, 0.01, 0, 0, s * 0.1), s * 2);
-  });
-  b.add(new THREE.CapsuleGeometry(0.155, 0.36, 3, 9), [1, 1, 1], new THREE.Matrix4().makeScale(1.05, 1, 0.72).setPosition(0, 1.18, 0));
-  b.add(new THREE.SphereGeometry(0.105, 10, 8), skin, at(0, 1.6, 0.01));
-  b.add(new THREE.CylinderGeometry(0.095, 0.115, 0.09, 10), [0.52, 0.47, 0.34], at(0, 1.70, 0));
-  b.add(new THREE.CylinderGeometry(0.2, 0.21, 0.015, 12), [0.52, 0.47, 0.34], at(0, 1.66, 0));
-  b.box(0, 1.22, -0.17, 0.25, 0.36, 0.13, [0.07, 0.10, 0.08]);
-  return b.done(THREE.InstancedBufferGeometry);
-}
 
 const LITTER = {
   bottle: { name: 'Plastic bottle', size: 0.2, make: (b) => { b.add(new THREE.CylinderGeometry(0.17, 0.17, 0.62, 9), [0.62, 0.74, 0.78], at(0, 0.12, 0, Math.PI / 2)); b.add(new THREE.CylinderGeometry(0.07, 0.16, 0.2, 9), [0.62, 0.74, 0.78], at(0, 0.12, 0.41, Math.PI / 2)); b.add(new THREE.CylinderGeometry(0.08, 0.08, 0.08, 8), [0.05, 0.20, 0.55], at(0, 0.12, 0.54, Math.PI / 2)); b.add(new THREE.CylinderGeometry(0.175, 0.175, 0.22, 9), [0.62, 0.10, 0.07], at(0, 0.12, 0, Math.PI / 2)); } },
   can: { name: 'Drink can', size: 0.12, make: (b) => { b.add(new THREE.CylinderGeometry(0.27, 0.27, 0.95, 10), [0.10, 0.36, 0.55], at(0, 0.2, 0, Math.PI / 2)); b.add(new THREE.CylinderGeometry(0.22, 0.27, 0.06, 10), [0.55, 0.57, 0.58], at(0, 0.2, 0.5, Math.PI / 2)); } },
   bag: { name: 'Plastic bag', size: 0.34, make: (b) => { const g = new THREE.IcosahedronGeometry(0.5, 2); const p = g.attributes.position; const r = random(9); for (let i = 0; i < p.count; i += 1) { const k = 0.75 + 0.35 * Math.abs(Math.sin(p.getX(i) * 9 + p.getZ(i) * 7) * Math.cos(p.getY(i) * 8)) + r() * 0.05; p.setXYZ(i, p.getX(i) * k, Math.max(-0.06, p.getY(i) * k * 0.45), p.getZ(i) * k * 0.8); } g.computeVertexNormals(); b.add(g, [0.86, 0.87, 0.85]); } },
+  balloon: { name: 'Balloon', size: 0.3, make: (b) => { b.add(new THREE.SphereGeometry(0.5, 12, 8), [0.72, 0.10, 0.34], new THREE.Matrix4().makeScale(1, 0.55, 0.9).setPosition(0, 0.08, 0)); b.add(new THREE.ConeGeometry(0.09, 0.14, 7), [0.55, 0.07, 0.26], at(0.52, 0.06, 0, 0, 0, 1.57)); for (let i = 0; i < 9; i += 1) b.rod([0.55 + i * 0.16, 0.02 - i * 0.05, Math.sin(i * 1.3) * 0.08], [0.71 + i * 0.16, -0.03 - i * 0.05, Math.sin((i + 1) * 1.3) * 0.08], 0.012, [0.85, 0.84, 0.80]); } },
   line: { name: 'Old fishing line', size: 0.3, make: (b) => { for (let i = 0; i < 4; i += 1) b.add(new THREE.TorusGeometry(0.34 + i * 0.05, 0.007, 4, 22), [0.55, 0.72, 0.70], at(i * 0.05 - 0.08, 0.05 + i * 0.03, i * 0.04 - 0.05, 1.35 + i * 0.12, i * 0.2)); b.add(new THREE.SphereGeometry(0.06, 8, 6), [0.75, 0.12, 0.06], at(0.36, 0.06, 0)); } },
 };
 
@@ -129,27 +36,6 @@ function motorboat() {
   return b.done();
 }
 
-/** Many copies of one body. */
-class Many {
-  constructor(geometry, most, group, casters) {
-    this.most = most;
-    this.n = 0;
-    geometry.setAttribute('spot', new THREE.InstancedBufferAttribute(new Float32Array(most * 4), 4).setUsage(THREE.DynamicDrawUsage));
-    geometry.setAttribute('pose', new THREE.InstancedBufferAttribute(new Float32Array(most * 4), 4).setUsage(THREE.DynamicDrawUsage));
-    this.g = geometry;
-    const material = surface({ vertex: PROP_VERTEX, fragment: PROP_FRAGMENT, side: THREE.DoubleSide, defines: { MANY: 1 } });
-    this.mesh = new THREE.Mesh(geometry, material);
-    this.shade = new THREE.Mesh(geometry, material.cast());
-    [this.mesh, this.shade].forEach((m) => { m.frustumCulled = false; }); // eslint-disable-line no-param-reassign
-    group.add(this.mesh);
-    casters.add(this.shade);
-  }
-
-  put(x, y, z, size, turn, step, swing, tone) { if (this.n >= this.most) return; this.g.attributes.spot.array.set([x, y, z, size], this.n * 4); this.g.attributes.pose.array.set([turn, step, swing, tone], this.n * 4); this.n += 1; }
-
-  done() { this.g.instanceCount = this.n; this.mesh.visible = this.n > 0; this.shade.visible = this.n > 0; this.g.attributes.spot.needsUpdate = true; this.g.attributes.pose.needsUpdate = true; this.n = 0; }
-}
-
 export default class People {
   constructor(view, place, day, seed) {
     Object.assign(this, { view, place, day, land: view.land });
@@ -159,16 +45,19 @@ export default class People {
     this.on = () => {};
     this.lines = this.land.walks.map((w) => this.survey(w));
     this.build();
-    this.crowd = new Many(person(), 12, this.group, this.casters);
-    this.rubbish = Object.fromEntries(Object.entries(LITTER).map(([id, l]) => { const b = new Build(); l.make(b); return [id, new Many(b.done(THREE.InstancedBufferGeometry), 24, this.group, this.casters)]; }));
+    this.crowd = new Many(person(), 18, this);
+    this.rubbish = Object.fromEntries(Object.entries(LITTER).map(([id, l]) => { const b = new Build(); l.make(b); return [id, new Many(b.done(THREE.InstancedBufferGeometry), 24, this)]; }));
+    this.events = (place.events ?? []).map((id) => new EVENTS[id](this));
+    this.crew = []; // who stands somewhere for an event
+    this.threat = null; // what the player has to look out for just now
     this.walkers = [];
     this.lines.forEach((line, i) => { const n = Math.max(1, Math.round(line.long / 130)); for (let k = 0; k < n; k += 1) this.walkers.push({ line, d: (line.long * (k + this.rnd())) / n, way: this.rnd() < 0.5 ? 1 : -1, v: 0, wait: 0, step: 0, yaw: 0, tone: this.rnd(), size: this.rnd.range(0.88, 1.06), i }); });
     this.litter = [];
     this.next = 100 + this.rnd() * 60; // seconds to the next disturbance
     this.launch = null;
-    this.turn = 0; // which disturbance comes next
+    this.turn = Math.floor(this.rnd() * 4); // which disturbance comes next
     this.trail();
-    if (place.boats) { this.boat = new THREE.Mesh(motorboat(), surface({ vertex: PROP_VERTEX, fragment: PROP_FRAGMENT, side: THREE.DoubleSide, defines: { MOVES: 1 } })); this.boat.visible = false; this.group.add(this.boat); }
+    if (place.boats) this.boat = solid(motorboat(), this);
   }
 
   /** Follows a mapped path over the land and gives each step of it a height. */
@@ -237,7 +126,7 @@ export default class People {
       side(x - a, z - c, x + a, z - c); side(x - a, z + c, x + a, z + c); side(x - a, z - c, x - a, z + c); side(x + a, z - c, x + a, z + c);
       this.bits.push([from, b.p.length / 3, x, z]);
     });
-    const material = surface({ vertex: PROP_VERTEX, fragment: PROP_FRAGMENT, defines: { PLANKS: 1 } });
+    const material = paint({ PLANKS: 1 }, { side: THREE.FrontSide });
     const g = b.done();
     g.setIndex(new THREE.BufferAttribute(new Uint32Array(b.p.length / 3), 1).setUsage(THREE.DynamicDrawUsage));
     const shade = new THREE.BufferGeometry().setIndex(g.index); // the same planks, but fewer of them cast a shadow
@@ -304,14 +193,19 @@ export default class People {
     let guard = 0;
     while (this.litter.length < want && guard < 30) {
       guard += 1;
-      const s = land.find(rnd, player.x, player.z, 7, 46, (h) => h > (player.hero?.sea ? -4 : -1.6) && h < 0.7, 8);
-      if (s) { const kind = rnd.pick(['bottle', 'can', 'bag', 'line']); this.litter.push({ ...s, kind, yaw: rnd() * 6.28, size: LITTER[kind].size * rnd.range(0.85, 1.15), used: 0 }); }
+      const { sea } = player.hero ?? {};
+      const s = land.find(rnd, player.x, player.z, 7, 46, (h) => h > (sea ? -12 : -1.6) && h < 0.7, 8);
+      if (s) { const kind = rnd.pick(['bottle', sea ? 'balloon' : 'can', 'bag', 'line']); this.litter.push({ ...s, kind, yaw: rnd() * 6.28, size: LITTER[kind].size * rnd.range(0.85, 1.15), used: 0 }); }
     }
   }
 
-  /** Shots, or a launch at the Cape: everything takes flight. */
+  /** Puts somebody there for this frame. Animals keep away from them as they do from visitors. */
+  stand(x, z, yaw, { y = this.land.height(x, z), step = 0, swing = 0, tone = 0.5 } = {}) { this.crowd.put(x, y, z, 1, yaw, step, swing, tone); this.crew.push({ x, y, z }); }
+
+  /** What belongs to the place takes turns with a motor boat, a launch at the Cape, or shots, at which everything takes flight. */
   disturb(player, life, hour) {
     this.turn += 1;
+    if (this.turn % 2 && this.events.some((e) => e.start?.(player, life, hour))) return;
     if (this.boat && player.hero?.sea && (this.turn % 2 || this.place.open) && hour > 7 && hour < 20) { // it comes from the side and passes close by
       const a = player.yaw + (this.rnd() < 0.5 ? 1 : -1) * this.rnd.range(1.2, 1.9);
       this.trip = { x: player.x - Math.sin(a) * 85, z: Math.cos(a) * -85 + player.z, a, t: 0, sound: 0 };
@@ -320,6 +214,8 @@ export default class People {
     }
     if (this.place.open) return; // nobody hunts out here
     if (this.place.launch) {
+      if (this.launched) return; // once a day is more than enough
+      this.launched = true;
       this.launch = { t: 0 };
       const d = 1700;
       const [dx, dz] = [-0.17, 0.985]; // towards pad 39B, 7.7 km down the beach
@@ -333,6 +229,7 @@ export default class People {
       this.hour = hour;
       return;
     }
+    if (player.hero?.sea) return; // nobody hunts dolphins, and in open water there is nothing to hide behind
     const a = this.rnd() * 6.28;
     this.shots = { x: player.x + Math.sin(a) * 85, z: player.z + Math.cos(a) * 85, n: 3, wait: 0, t: 0, hit: 9 };
     this.on('people', this.shots);
@@ -368,11 +265,16 @@ export default class People {
       p.step += p.v * dt * 4.3;
       this.crowd.put(p.x + Math.cos(p.yaw) * 0.3 * p.way, p.y, p.z - Math.sin(p.yaw) * 0.3 * p.way, p.size, p.yaw, p.step, clamp(p.v) * 0.5, p.tone);
     });
+    this.crew.length = 0;
+    this.threat = null;
+    this.events.forEach((e) => e.update(dt, time, hour, player, life));
     this.crowd.done();
-    life.people = this.walkers.filter((w) => !w.away && w.x !== undefined); // eslint-disable-line no-param-reassign
+    life.people = [...this.walkers.filter((w) => !w.away && w.x !== undefined), ...this.crew]; // eslint-disable-line no-param-reassign
     this.litter.forEach((l) => {
       const wet = l.h < -0.02;
-      const y = wet ? -0.02 + Math.sin(time * 1.3 + l.yaw * 5) * 0.008 : l.h;
+      const top = wet && this.place.water.waves ? seaHeight(l.x, l.z, -l.h) : 0;
+      const sunk = l.kind === 'bag' && l.h < -1.8 ? 0.5 + 0.25 * Math.sin(time * 0.3 + l.yaw) : 0; // in the sea a bag hangs in the water like a jellyfish
+      const y = wet ? top - sunk - 0.02 + Math.sin(time * 1.3 + l.yaw * 5) * 0.008 : l.h;
       this.rubbish[l.kind].put(l.x, y, l.z, l.size, l.yaw + (wet ? Math.sin(time * 0.4 + l.yaw) * 0.2 : 0), 0, 0, 0);
       l.used = Math.max(0, l.used - dt); // eslint-disable-line no-param-reassign
       if (player.alive && !player.air && !player.hero?.flits && l.used <= 0 && Math.abs(player.y - y) < 0.8 && Math.hypot(l.x - player.x, l.z - player.z) < l.size * 0.6 + player.reachable) { l.used = 30; this.on('litter', { ...l, name: LITTER[l.kind].name }); } // eslint-disable-line no-param-reassign
@@ -395,7 +297,7 @@ export default class People {
       const far = Math.hypot(player.x - s.x, player.z - s.z);
       const safe = player.seen < 0.3 || far > 122;
       s.calm = safe ? (s.calm ?? 0) + dt : 0;
-      if (!safe) { s.hit -= dt; if (s.hit <= 0) { s.hit = 8; this.on('near', s); } }
+      if (!safe) { s.hit -= dt; if (s.hit <= 0) { s.hit = 99; this.on('near', s); } } // nine seconds to hide or leave, and one wound at most
       if ((s.calm > 3.5 && s.t > 8) || s.t > 40) { this.shots = null; this.on('safe'); }
     }
   }
@@ -408,14 +310,16 @@ export default class People {
     b.x += Math.sin(b.a) * 8.5 * dt;
     b.z += Math.cos(b.a) * 8.5 * dt;
     const sea = seaHeight(b.x, b.z, -land.height(b.x, b.z));
-    boat.visible = true;
-    boat.position.set(b.x, sea + 0.05, b.z);
-    boat.rotation.set(-0.07 + Math.sin(time * 2.1) * 0.02, b.a, Math.sin(time * 1.3) * 0.03, 'YXZ');
     const d = Math.hypot(b.x - player.x, b.z - player.z);
+    boat.show(true, d < 40);
+    boat.mesh.position.set(b.x, sea + 0.05, b.z);
+    boat.mesh.rotation.set(-0.07 + Math.sin(time * 2.1) * 0.02, b.a, Math.sin(time * 1.3) * 0.03, 'YXZ');
+    const ahead = (player.x - b.x) * Math.sin(b.a) + (player.z - b.z) * Math.cos(b.a);
+    if (d < 60 && ahead > -2) this.threat = { x: b.x, y: 0.8, z: b.z };
     b.sound -= dt;
     if (b.sound <= 0) { b.sound = 0.12; this.on('motor', d); this.on('wake', { x: b.x - Math.sin(b.a) * 2.6, z: b.z - Math.cos(b.a) * 2.6 }); }
     if (player.alive && d < 1.9 && player.y > sea - 0.85 && player.y < sea + 0.9) this.on('ram');
-    if (b.t > 24) { this.trip = null; boat.visible = false; }
+    if (b.t > 24) { this.trip = null; boat.show(false); }
   }
 
   /** An oil slick on the water near the player, from the third day on. */
@@ -428,5 +332,5 @@ export default class People {
 
   oiled(player) { const s = this.slick; return Boolean(s && player.swims && smooth(s.r, s.r * 0.7, Math.hypot(player.x - s.x, player.z - s.z)) > 0.2); }
 
-  close() { U.uSpill.value.w = 0; this.group.removeFromParent(); this.casters.removeFromParent(); [this.group, this.casters].forEach((g) => g.traverse((m) => { m.geometry?.dispose(); m.material?.dispose(); })); }
+  close() { this.events.forEach((e) => e.close?.()); U.uSpill.value.w = 0; this.group.removeFromParent(); this.casters.removeFromParent(); [this.group, this.casters].forEach((g) => g.traverse((m) => { m.geometry?.dispose(); m.material?.dispose(); })); }
 }

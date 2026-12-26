@@ -13,6 +13,8 @@ export default {
   seed: 11,
   north: 0,
   city: [0.72, -0.69], // towards Homestead and Miami
+  events: ['helper'],
+  post: [-8, 115], // on the old road, where teams look for pythons
   water: { deep: [0.030, 0.040, 0.018], absorb: [0.62, 0.50, 0.86], waves: 0, scum: 1 },
   ground: { dry: [0.62, 0.62, 0.50], sand: 0, moss: [0.36, 0.43, 0.17] },
   grass: { tall: 1.35, short: 0.34, low: [0.050, 0.064, 0.022], high: [0.185, 0.215, 0.088], turf: [0.110, 0.155, 0.046] },

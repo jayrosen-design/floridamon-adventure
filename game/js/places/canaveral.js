@@ -14,6 +14,12 @@ export default {
   yaw: 2.6, // which way an animal looks at first
   boats: true, // motor boats on the open water
   launch: true, // rockets rise from pad 39B
+  events: ['road', 'helper', 'skiff'],
+  road: [[10, -256], [6, -196], [0, -126], [-9, -56], [-16, 14], [-21, 84], [-22, 164], [-22, 255]], // Playalinda Beach Road, behind the dune
+  gate: 20, // the gate closes in the evening, so the beach stays dark for the turtles
+  post: [57, -14], // a marked turtle nest on the upper beach
+  lane: [[-250, 40], [-206, 66], [-176, 30], [-158, -30], [-150, -110], [-168, -180], [-190, -250]], // through the lagoon
+  traps: [[-148, 60], [-139, 40], [-132, 18]], // floats of crab traps
   north: -0.612, // the map is turned by 35 degrees so that the beach runs straight
   city: [-0.96, 0.28], // towards Titusville
   shore: 240, // east of this the sea floor stays the same for ever

@@ -57,6 +57,7 @@ export const U = {
   uPush: { value: Array.from({ length: PUSHERS }, () => new THREE.Vector4(0, -99, 0, 0)) },
   uGap: { value: new THREE.Vector4(0, 0, 0, 0) }, // the animal you play, and how wide the view of it is kept free of leaves
   uSpill: { value: new THREE.Vector4(0, 0, 1, 0) }, // an oil spill: where, how wide, how strong
+  uBurn: v(null), uBurnAt: { value: new THREE.Vector4(0, 0, 1, 0) }, // a planned fire: when it reaches each spot; its corner, 1 / width, and the seconds since it was lit (0: none)
 };
 U.uNoise.value = makeNoise();
 
@@ -64,8 +65,8 @@ export const COMMON = /* glsl */`
 precision highp sampler2DShadow;
 uniform float uTime, uWet, uFog, uMist, uCloud, uClip, uUnder, uDay, uSwell, uShadowTexel, uRain;
 uniform vec3 uSun, uSunCol, uUp, uDown, uZenith, uHorizon, uGlow, uDeep, uAbsorb, uDeepLit, uDisk;
-uniform vec4 uWind, uMap, uGap;
-uniform sampler2D uLand, uCover, uNoise, uAerial;
+uniform vec4 uWind, uMap, uGap, uBurnAt;
+uniform sampler2D uLand, uCover, uNoise, uAerial, uBurn;
 uniform mat4 uShadowMat;
 vec2 mapAt(vec2 p) { p.x = min(p.x, uMap.z); return p * uMap.x + 0.5; }
 // 1 where a leaf stands between the eye and the animal you play
@@ -85,6 +86,12 @@ float seaAt(vec2 p, float depth) {
   float a = sin(p.x * 0.20 + p.y * 0.03 + uTime * 1.05) * 0.30 + sin(p.x * 0.31 - p.y * 0.07 + uTime * 1.5 + 1.0) * 0.16 + sin(p.x * 0.11 + p.y * 0.13 + uTime * 0.8 + 2.0) * 0.18;
   float wash = sin(uTime * 0.55 + sin(p.y * 0.05) * 1.6) * 0.10 * smoothstep(20.0, 50.0, p.x) * (1.0 - open);
   return (a * open + wash) * uSwell;
+}
+// seconds since a fire passed here; below 0 where it has yet to come
+float burntAt(vec2 p) {
+  if (uBurnAt.w <= 0.0) return -999.0;
+  vec2 q = (p + (textureLod(uNoise, p * 0.09, 0.0).rg - 0.5) * 3.0 - uBurnAt.xy) * uBurnAt.z;
+  return min(q.x, q.y) < 0.0 || max(q.x, q.y) > 1.0 ? -999.0 : uBurnAt.w - textureLod(uBurn, q, 0.0).r;
 }
 // the height of the water over a spot
 float topAt(vec2 p) { return uSwell < 0.01 ? 0.0 : seaAt(p, -landAt(p)); }

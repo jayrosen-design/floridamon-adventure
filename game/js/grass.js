@@ -46,6 +46,11 @@ export default class Grass {
           float tone = textureLod(uNoise, root * 0.07, 0.0).r;
           float tall = isTall * uSize.x * (0.45 + 0.75 * id2) * (0.75 + tone * 0.5) + isShort * uSize.y * (0.35 + 0.95 * id) * (0.6 + tone * 0.8);
           tall *= on * (1.0 - cover.a * 0.45);
+          // a fire leaves short black stubble, and fresh green comes back
+          float ash = burntAt(root);
+          float burnt = smoothstep(0.0, 1.6, ash);
+          float fresh = smoothstep(40.0, 120.0, ash + (id2 - 0.5) * 40.0);
+          tall *= mix(1.0, 0.14 + 0.24 * fresh, burnt);
           tall *= 1.0 - 0.9 * inWay(vec3(root.x, max(ground, uGap.y) + min(tall, 0.3) * 0.5, root.y));
           if (tall < 0.02) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
           float t = position.y;
@@ -65,6 +70,7 @@ export default class Grass {
           top = mix(top, vec3(0.52, 0.42, 0.22), step(0.86, id2) * 0.75 * isTall);
           top = mix(top, vec3(0.30, 0.17, 0.07), isTall * step(0.72, id) * smoothstep(0.80, 0.94, t));
           vec3 c = mix(isTall > 0.5 ? uLowG : uTurf * 0.45, top, smoothstep(0.0, 0.85, t)) * (0.72 + tone * 0.55) * tintAt(root, 0.7);
+          c = mix(c, mix(vec3(0.018, 0.016, 0.014), vec3(0.120, 0.230, 0.045) * (0.4 + t), fresh), burnt);
           vec3 at = vec3(root.x, ground + tall * 0.6, root.y);
           float bright = shadowAt(at, vec3(0.0, 1.0, 0.0)) * cloudShade(root);
           float ao = mix(0.30, 1.0, smoothstep(0.0, 0.8, t));

@@ -19,7 +19,9 @@ const PLANT_VERTEX = /* glsl */`
   uniform float uReachP, uUvs, uLayer, uTop, uBare, uSoft;
   varying vec3 vP, vN, vUv3;
   varying vec4 vX; // shade, leaf, tone, share
+  varying vec2 vAsh; // burnt, and fresh again
   void main() {
+    vAsh = vec2(0.0);
     float leaf = step(0.5, nrm4.w);
     vec3 p = pos4.xyz * uReachP * inst.w;
     float c = cos(more.x), s = sin(more.x);
@@ -30,6 +32,12 @@ const PLANT_VERTEX = /* glsl */`
     vec3 root = inst.xyz;
     #ifndef BAKE
     float tall = uTop * inst.w;
+    // a low fire takes the leaves of herbs and bushes and blackens the foot of a tree
+    if (uBurnAt.w > 0.0 && uSoft > 0.0 && root.y > 0.0) {
+      float ash = burntAt(root.xz);
+      vAsh = vec2(smoothstep(0.0, 2.0, ash), smoothstep(45.0, 120.0, ash));
+      if (tall < 2.6) p *= 1.0 - vAsh.x * (leaf > 0.5 ? 0.97 - 0.42 * vAsh.y : 0.25);
+    }
     // whole plant sways, leaves tremble
     float bend = uSoft * t * t * tall * 0.30;
     p += windAt(root, bend) + leaf * windAt(root + p * 2.0, 0.045 * min(tall, 2.5)) * (0.3 + t);
@@ -49,6 +57,7 @@ const PLANT_FRAGMENT = /* glsl */`
   uniform vec3 uTint;
   varying vec3 vP, vN, vUv3;
   varying vec4 vX;
+  varying vec2 vAsh;
   ${DITHER}
   #ifdef BAKE
   layout(location = 1) out vec4 outNormal;
@@ -88,6 +97,7 @@ const PLANT_FRAGMENT = /* glsl */`
     if (vX.y < 0.5) { float up = dot(t.rgb, vec3(0.4)); n = normalize(n + vec3(dFdx(up), 0.0, dFdy(up)) * 0.5); }
     // bark is darker and greener where the water has stood
     if (vX.y < 0.5 && uBare > 0.5) c *= mix(vec3(0.42, 0.44, 0.32), vec3(1.0), smoothstep(0.02, 0.42, vP.y));
+    if (vAsh.x > 0.0) c = vX.y < 0.5 ? c * mix(1.0, 0.16, vAsh.x * smoothstep(1.8, 0.5, vP.y - landAt(vP.xz))) : mix(c, c * vec3(0.9, 1.35, 0.6), vAsh.y);
     float bright = shadowAt(vP, n) * cloudShade(vP.xz);
     c = shade(c, n, vP, 0.55, vX.y * 0.22 + uWet * 0.5, vX.x, vX.y * uThin, bright);
     gl_FragColor = vec4(veil(c, vP), 1.0);
