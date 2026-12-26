@@ -8,6 +8,7 @@
 // born(p): at the start of a day. sense(p): finds p.target. press(p, input): what the buttons do; return true to leave out the bite. steer(p, dt, way, push, input): every movement.
 // needs(p, dt): wants besides food and rest. buttons(p, story): { main, second, extra: [icon, word, { off, want, hidden }] }. icons: { name: SVG paths }.
 // heard(what, data, p, game): sounds, splashes and words for what p.on() reports; return true when nothing more is to be said. show(dt, p, game): every frame.
+// leaves: { place: [plants] }: which plants of a place a plant eater eats there, for the food web.
 // lessons: { place: [title, text, picture] }: what a day there teaches this animal, in place of the lesson of the place.
 // goals: { kind: { step(story, dt, sun), mark(story) } } for a goal that only this animal has. rests(story): can it sleep here? ends: { why: (by) => [title, line] }.
 // Plant eaters take sense, show and the mark for their food from heroes/graze.js.

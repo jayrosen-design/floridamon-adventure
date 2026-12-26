@@ -19,8 +19,8 @@ const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const awake = ({ day }, hour) => !day || (day[0] < day[1] ? hour >= day[0] && hour <= day[1] : hour >= day[0] || hour <= day[1]);
 
 // ---- the ground ----
-/** What it eats there: [at the edge of the water, on dry ground]. Cattails, sedges, grasses and water plants. */
-const TENDER = { everglades: ['southern_cattail', 'sawgrass'], paynes: ['southern_cattail', 'muhly_grass'], cypress: ['pickerelweed', 'sawgrass'], pineland: ['pickerelweed', 'wiregrass'] };
+/** What it eats in each place: [at the edge of the water, on dry ground]. Of the plants there, these are the ones that sources name: cattails, duck potato and grasses. */
+const TENDER = { everglades: ['duck_potato', 'southern_cattail'], paynes: ['southern_cattail', 'muhly_grass'], cypress: ['muhly_grass', 'muhly_grass'], pineland: ['wiregrass', 'wiregrass'] };
 /** The best leaves grow low and moist, at the edge of cover: never quite in it. */
 export const fresh = (land, x, z, h) => (h < -0.12 || h > 1.6 ? 0 : clamp(1.15 - Math.abs(land.coverAt(x, z, 0) - 0.28) * 2.6 + land.coverAt(x, z, 1) * 0.25 - land.coverAt(x, z, 2)) * 0.8 * (1 - 0.5 * smooth(0.4, 1.4, h)));
 
@@ -384,7 +384,7 @@ export default {
   changed: 'Hunters come by more often than in a real night, and the young are born as soon as the nest is ready.',
   begin: 18.2, bed: [4.4, 17], mate: { far: [9, 18], gap: 0.5, size: 0.96 },
   plan, goals, press, steer, needs, heard, show,
-  sense: (p) => p.graze(p),
+  sense: (p) => p.graze(p), leaves: TENDER,
   rests: ({ player: p }) => p.still > 1 && p.cover > 0.5 && !p.swims && apart(p),
   icons: {
     bolt: '<path d="M4 16c2.500-5 6-6.500 10-5.500l2-5M14 10.500l4.500-3.500M18.500 7c1.500 1 2 2.500 1.500 4-2 1.500-4 1.500-5 4l1.500 3M4 16l-1.500 2.500M7 14.500l-1 4"/>',
