@@ -314,7 +314,7 @@ function report() {
   saved.days += 1;
   finish(null);
   const own = guide[player.id];
-  const facts = [[`Protecting the ${inText(own.name)}`, `${own.risk} ${own.help}`, player.id], place.lesson];
+  const facts = [[`Protecting the ${inText(own.name)}`, `${own.risk} ${own.help}`, player.id], player.hero.lessons?.[place.id] ?? place.lesson];
   const eaten = Object.keys(story.eaten);
   if (eaten.length) { const id = eaten[eaten.length - 1]; facts.push([`About the ${inText(guide[id].name)}`, `${guide[id].about} ${guide[id].help}`, id]); }
   g.mode = 'report';
