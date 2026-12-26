@@ -24,7 +24,7 @@ function hide(life, c, from) {
 function high(life, home) {
   const list = life.tops(home.x, home.z, life.rnd() < 0.3 ? 40 : 15, bush).filter((q) => q.y < q.h + 9 && !life.all.some((p) => p.perch && far(p.perch, q) < 1)); // one bird to a twig
   const q = list.sort((a, b) => b.y - a.y)[Math.floor(life.rnd() * Math.min(3, list.length))];
-  return q && { ...q, y: q.y - 0.08 }; // with its feet between the last leaves
+  return q && { ...q, y: q.h + (q.y - q.h) * 0.88 }; // the highest leaf of all is too thin to carry a bird
 }
 
 /** From its twig the guard sees hunters long before the others do. A hawk that only circles is reported once and then left alone for a while. */

@@ -8,7 +8,7 @@ function think(life, c, player) {
   if (c.state === 'dive' || c.tree) return true;
   const up = awake(c.s, life.hour);
   if (c.air) { // time for a rest
-    if (!up || rnd() < 0.012) { const t = rnd.pick(life.tops(c.x, c.z, 70, (k) => k.top > 4)); if (t) Object.assign(c, { tree: { x: t.x, y: t.y - 0.04, z: t.z }, t: 25 }); }
+    if (!up || rnd() < 0.012) { const t = rnd.pick(life.tops(c.x, c.z, 70, (k) => k.top > 4)); if (t) Object.assign(c, { tree: { x: t.x, y: t.h + (t.y - t.h) * 0.95, z: t.z }, t: 25 }); }
     return true;
   }
   if (!up) return true;
