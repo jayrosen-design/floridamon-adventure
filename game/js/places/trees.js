@@ -18,6 +18,9 @@ export const TALL = {
   old_cypress: 29.8,
   pond_cypress: 23.3,
   sand_pine: 8.9,
+  longleaf_pine: 25.0,
+  cavity_pine: 25.0,
+  titi: 3.6,
 };
 /** Trunks so wide at the foot that they stop walkers further out than the usual 0.32 m. */
 export const STOUT = { old_cypress: 1.1 };

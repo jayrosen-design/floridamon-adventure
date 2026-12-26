@@ -5,6 +5,7 @@ const usual = (idle = 8, eat = 12, move = 20) => [['idle', 'idle', 0, null, idle
 const runner = (...more) => [...usual(6, 8), ['run', 'run'], ...more];
 const flyer = [['idle', 'idle', 0, null, 8], ['move', 'move', 0, null, 40]];
 const soarer = [['idle', 'idle', 0, 6, 6], ['eat', 'eat', 0, null, 8], ['move', 'move', 0, null, 20]];
+const climber = [['idle', 'peckerIdle'], ['eat', 'peckerEat'], ['fly', 'peckerFly']];
 const fish = [['idle', 'idle', 0, 4, 8], ['move', 'move', 0, null, 20]];
 
 export const CAST = {
@@ -124,5 +125,12 @@ export const CAST = {
   florida_sand_skink: { near: 1300, far: 240, pic: 256, clips: usual(6, 8) },
   florida_scrub_lizard: { near: 1700, far: 300, pic: 256, clips: usual(6, 10, 24) },
   gopher_frog: { near: 1900, far: 340, pic: 256, clips: usual(6, 10) },
+  red_cockaded_woodpecker: { bare: true, near: 1800, far: 340, pic: 256, clips: climber },
+  red_headed_woodpecker: { bare: true, near: 1800, far: 340, pic: 256, clips: climber },
+  pine_warbler: { bare: true, near: 1400, far: 260, pic: 256, clips: climber },
+  northern_bobwhite: { near: 1900, far: 360, pic: 256, clips: [...usual(6, 8), ['fly', 'quailFly']] },
+  gray_fox: { near: 2800, far: 560, clips: runner() },
+  shermans_fox_squirrel: { near: 2200, far: 420, pic: 256, clips: usual(6, 8) },
+  eastern_diamondback_rattlesnake: { near: 2400, far: 500, clips: usual(6, 8) },
 };
 export default CAST;

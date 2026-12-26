@@ -1,0 +1,49 @@
+// Longleaf Pines: open old pines over wiregrass, a cypress dome, and wet savannas full of pitcher plants.
+import { smooth } from '../util.js';
+import { choose } from './trees.js';
+
+export default {
+  id: 'pineland',
+  name: 'Longleaf Pines',
+  site: 'Wet savannas near Post Office Bay, Apalachicola National Forest',
+  line: 'Tall pines, waves of grass and plants that eat insects',
+  at: [30.115, -85.024],
+  animals: ['palamedes_swallowtail', 'pig_frog', 'great_blue_heron'],
+  start: { palamedes_swallowtail: [-172, 60], pig_frog: [60, 150], great_blue_heron: [64, 146] },
+  seed: 61,
+  north: -0.035,
+  city: [0.89, -0.45], // towards Tallahassee, 80 km away
+  water: { deep: [0.040, 0.026, 0.011], absorb: [0.55, 0.95, 1.7], waves: 0, scum: 0.25, clear: 1.6 },
+  ground: { dry: [0.86, 0.70, 0.50], sand: 0.20, moss: [0.40, 0.44, 0.19] },
+  grass: { tall: 0.64, short: 0.30, low: [0.066, 0.088, 0.026], high: [0.320, 0.315, 0.125], turf: [0.150, 0.170, 0.058] },
+  weather: { clear: 5, cloudy: 3, mist: 3, rain: 2, storm: 2 },
+  tree(h, t, x, z, r) {
+    if (t > 21 && r < 0.55 && Math.hypot(x - 168, z + 48) < 17) return 'cavity_pine'; // the home of one woodpecker family
+    if (h > 0.39) return choose(r, [['longleaf_pine', 0.96], ['slash_pine', 0.04]]);
+    if (h > 0.1) return t > 9 ? choose(r, [['longleaf_pine', 0.6], ['slash_pine', 0.25], ['bald_cypress', 0.15]]) : choose(r, [['titi', 0.55], ['bald_cypress', 0.45]]);
+    return t > 5 ? choose(r, [['bald_cypress', 0.95], ['slash_pine', 0.05]]) : choose(r, [['titi', 0.5], ['bald_cypress', 0.5]]);
+  },
+  plants: [
+    ...['longleaf_pine', 'cavity_pine', 'slash_pine', 'bald_cypress', 'titi'].map((id) => ({ id })),
+    { id: 'longleaf_seedling', gap: 2.6, size: [0.6, 1.2], at: (x, z, h, n, veg) => (h > 0.45 && veg < 4 ? smooth(0.0, 0.4, n(x * 0.03 + 12, z * 0.03, 2)) * 0.5 : 0) },
+    { id: 'saw_palmetto', gap: 3.4, size: [0.45, 0.75], at: (x, z, h, n) => (h > 0.6 ? smooth(0.15, 0.5, n(x * 0.022 - 40, z * 0.022, 2)) * 0.45 : 0) },
+    { id: 'wiregrass', gap: 1.5, size: [0.7, 1.05], at: (x, z, h, n) => (h > 0.1 ? smooth(-0.35, 0.25, n(x * 0.05 + 5, z * 0.05, 2)) * 0.6 : 0) },
+    { id: 'yellow_pitcher_plant', gap: 1.0, size: [0.75, 1.15], at: (x, z, h, n, veg) => (h > -0.02 && h < 0.38 && veg < 2 ? smooth(0.05, 0.42, n(x * 0.035 + 31, z * 0.035, 2)) * 0.6 : 0) },
+    { id: 'white_topped_pitcher_plant', gap: 1.0, size: [0.8, 1.15], at: (x, z, h, n, veg) => (h > 0 && h < 0.38 && veg < 2 ? smooth(0.42, 0.56, n(x * 0.021 - 77, z * 0.021 + 5, 2)) * 0.6 : 0) },
+    { id: 'hatpins', gap: 1.1, size: [0.8, 1.15], at: (x, z, h, n, veg) => (h > -0.06 && h < 0.45 && veg < 2 ? smooth(-0.1, 0.35, n(x * 0.05 - 9, z * 0.05, 2)) * 0.5 : 0) },
+    { id: 'meadow_beauty', gap: 1.4, size: [0.8, 1.1], at: (x, z, h, n, veg) => (h > 0.02 && h < 0.5 && veg < 2 ? smooth(0.12, 0.45, n(x * 0.045 + 90, z * 0.045, 2)) * 0.55 : 0) },
+    { id: 'orange_milkwort', gap: 1.5, size: [0.9, 1.3], at: (x, z, h, n, veg) => (h > 0.02 && h < 0.7 && veg < 2 ? smooth(0, 0.4, n(x * 0.06 - 33, z * 0.06, 2)) * 0.3 : 0) },
+    { id: 'tickseed', gap: 2.0, size: [0.8, 1.1], at: (x, z, h, n, veg) => (h > 0.15 && veg < 1.5 ? smooth(0.15, 0.5, n(x * 0.04 + 22, z * 0.04, 2)) * 0.4 : 0) },
+    { id: 'purple_thistle', gap: 4.5, size: [0.8, 1.1], at: (x, z, h, n, veg) => (h > 0.15 && veg < 1 ? 0.10 : 0) },
+    { id: 'pickerelweed', gap: 1.6, size: [0.8, 1.1], at: (x, z, h, n) => (h > -0.4 && h < -0.03 ? smooth(0, 0.35, n(x * 0.05 - 14, z * 0.05, 2)) * 0.5 : 0) },
+    { id: 'white_water_lily', gap: 1.4, size: [0.6, 1.0], float: true, at: (x, z, h, n) => (h < -0.25 ? smooth(0.2, 0.45, n(x * 0.045 - 50, z * 0.045 + 8, 2)) * 0.45 : 0) },
+  ],
+  /** How many of each live round the player. */
+  fauna: { eastern_mosquitofish: 14, eastern_lubber: 9, blue_dasher: 6, common_green_darner: 5, palamedes_swallowtail: 4, gulf_fritillary: 4, big_dipper_firefly: 14, southern_leopard_frog: 6, pig_frog: 3, green_anole: 5, american_alligator: 1, florida_cottonmouth: 1, gopher_tortoise: 2, great_blue_heron: 1, eastern_kingbird: 2, turkey_vulture: 2, swallow_tailed_kite: 2, white_tailed_deer: 3, marsh_rabbit: 3, raccoon: 1, red_cockaded_woodpecker: 4, red_headed_woodpecker: 2, pine_warbler: 3, northern_bobwhite: 6, florida_black_bear: 1, gray_fox: 1, shermans_fox_squirrel: 2, eastern_diamondback_rattlesnake: 1 },
+  /** Who is heard by day and by night, near or far. */
+  chorus: { day: ['northern_bobwhite', 'bachmans_sparrow', 'pine_warbler', 'red_cockaded_woodpecker', 'red_headed_woodpecker'], night: ['chuck_wills_widow', 'southern_cricket_frog', 'pine_woods_treefrog', 'southern_leopard_frog', 'barred_owl'] },
+  events: ['fire', 'helper'],
+  post: [172, -40], // under the nest trees, where biologists watch the woodpeckers
+  /** What the place teaches at the end of a day: title, text, animal in the guide whose source is shown. */
+  lesson: ['A forest that needs fire', 'Longleaf pine, wiregrass and the red-cockaded woodpecker need a low, quick fire every few years. Fire keeps the brush away and lets light reach the ground. Longleaf forest once covered much of the South. About three percent is left, so foresters light careful fires here.', null],
+};

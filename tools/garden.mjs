@@ -57,5 +57,14 @@ export const GARDEN = {
   wiregrass: { near: 900, mid: 220, stems: 0.6 },
   powderpuff_lichen: { near: 1100, mid: 240, stems: 1 }, // these two are no plants with stems: 1 keeps the shape that tools/sculpt/sand.py gave them
   gopher_burrow: { near: 2800, mid: 620, stems: 1 },
+  longleaf_pine: { near: 8000, mid: 1700 },
+  cavity_pine: { near: 8000, mid: 3600, stems: 0.6 },
+  longleaf_seedling: { near: 590, mid: 200 },
+  titi: { near: 3400, mid: 900 },
+  yellow_pitcher_plant: { near: 2400, mid: 420 },
+  white_topped_pitcher_plant: { near: 2400, mid: 420 },
+  hatpins: { near: 900, mid: 240, stems: 0.6 },
+  meadow_beauty: { near: 1300, mid: 260, stems: 0.6 },
+  orange_milkwort: { near: 900, mid: 200, stems: 0.6 },
 };
 export default GARDEN;

@@ -8,6 +8,8 @@ import burrow from './ways/burrow.js';
 import lookout from './ways/lookout.js';
 import sandswim from './ways/sandswim.js';
 import treetop from './ways/treetop.js';
+import covey from './ways/covey.js';
+import pecker from './ways/pecker.js';
 
 const fish = (o) => ({ kind: 'fish', zone: [-9, -0.22], walk: 0.35, run: 2.4, sight: 2.2, far: 26, feed: 0.2, ...o });
 const wader = (o) => ({ kind: 'bird', zone: [-0.42, 0.7], like: [-0.36, 0.02], walk: 0.4, run: 1.1, sight: 11, far: 62, feed: 0.5, reach: 0.75, bite: [0.28, 0.45], day: [6, 19.7], ...o });
@@ -132,6 +134,14 @@ export const SPECIES = {
   florida_scrub_lizard: { kind: 'walk', way: burrow, zone: [0.3, 9], like: [0.6, 9], walk: 0.2, run: 2, sight: 2.2, far: 20, feed: 0.16, reach: 0.12, eats: [], grazes: true, day: [7.5, 19] },
   florida_sand_skink: { kind: 'walk', way: sandswim, zone: [0.5, 9], like: [0.8, 9], walk: 0.05, run: 0.4, sight: 0.7, far: 14, feed: 0.12, eats: [], grazes: true },
   gopher_frog: { kind: 'walk', way: burrow, wet: true, zone: [-0.6, 9], like: [0.4, 9], walk: 0.24, run: 1.5, swim: 0.3, dart: 1.2, sight: 2.4, far: 24, feed: 0.3, reach: 0.25, eats: BUGS, bite: [0.2, 0.4], day: [18.8, 7] },
+  // the longleaf forest: woodpeckers and warblers that live on trunks, quail that burst into the air, and who hunts there
+  red_cockaded_woodpecker: { kind: 'bird', way: pecker, zone: [-9, 9], like: [0.3, 9], group: 4, sight: 6, far: 60, feed: 0.3, trunks: ['longleaf_pine', 'cavity_pine'], roost: 'cavity_pine', eats: [], day: [6.3, 20] },
+  red_headed_woodpecker: { kind: 'bird', way: pecker, zone: [-9, 9], like: [0.3, 9], group: 2, sight: 6, far: 60, feed: 0.35, trunks: ['longleaf_pine', 'slash_pine'], eats: [], day: [6.2, 19.9] },
+  pine_warbler: { kind: 'bird', way: pecker, zone: [-9, 9], like: [0.2, 9], sight: 4, far: 40, feed: 0.2, trunks: ['longleaf_pine', 'slash_pine'], eats: [], day: [6, 19.8] },
+  northern_bobwhite: { kind: 'walk', way: covey, zone: [0.1, 9], like: [0.2, 9], group: 2, walk: 0.35, run: 2.2, sight: 7, far: 44, feed: 0.4, eats: [], grazes: true, day: [5.8, 19.8] },
+  gray_fox: beast({ zone: [0.02, 9], like: [0.3, 9], walk: 0.8, run: 7.5, sight: 14, far: 80, eats: ['marsh_rabbit', 'northern_bobwhite', 'eastern_lubber'], day: [18, 8.5], reach: 0.6, bite: [0.1, 0.4], feed: 0.7 }),
+  shermans_fox_squirrel: beast({ zone: [0.12, 9], like: [0.4, 9], walk: 0.6, run: 5, sight: 8, far: 50, feed: 0.45, eats: [], grazes: true, day: [6.5, 19.3] }),
+  eastern_diamondback_rattlesnake: { kind: 'walk', zone: [0.1, 9], like: [0.3, 9], walk: 0.1, run: 0.9, sight: 5, far: 50, feed: 0.6, reach: 0.5, eats: ['marsh_rabbit', 'shermans_fox_squirrel'], fearless: true, day: [7, 21] },
 };
 /** New prey for hunters named above: [hunter, prey, …]. One line for each addition. */
 const ALSO = [
