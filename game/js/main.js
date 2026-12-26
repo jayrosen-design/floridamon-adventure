@@ -256,7 +256,7 @@ function human(what, data) {
 }
 
 function tale(what, data) {
-  if (what === 'goal') { ui.goal(data); setTimeout(() => { if (g.story?.goal === data && g.mode === 'play') ui.hint(data.hint, { long: 6500 }); }, 1600); } else if (what === 'done') { ui.count(data); if (data.nice) { ui.done(); ui.cheer(data.nice); sound.chime(3); } } else if (what === 'far') ui.hint('Too far away. Fly to the mark first.'); else if (what === 'answer') { if (HEROES[data.s.id].flits) { ui.hint('It likes your dance. Stay close together.'); return; } sound.voice(data.s.id, 0.35, near(data).pan, { most: 4, rate: 1.08 }); effects.signs('note', data.x, data.y + HEROES[data.s.id].look + 0.1, data.z, HEROES[data.s.id].back * 0.05, 3); ui.hint(HEROES[data.s.id].sea || data.s.id === 'north_american_river_otter' ? 'An answer! They are on the way.' : 'An answer! Your mate is on the way.'); } else if (what === 'pair') effects.signs('heart', (data.x + g.player.x) / 2, g.player.y + HEROES[data.s.id].look + 0.1, (data.z + g.player.z) / 2, HEROES[data.s.id].back * 0.06, 5);
+  if (what === 'goal') { ui.goal(data); setTimeout(() => { if (g.story?.goal === data && g.mode === 'play' && !document.querySelector('#hint.bad.show')) ui.hint(data.hint, { long: 6500 }); }, 1600); } else if (what === 'done') { ui.count(data); if (data.nice) { ui.done(); ui.cheer(data.nice); sound.chime(3); } } else if (what === 'far') ui.hint('Too far away. Fly to the mark first.'); else if (what === 'answer') { if (HEROES[data.s.id].flits) { ui.hint('It likes your dance. Stay close together.'); return; } sound.voice(data.s.id, 0.35, near(data).pan, { most: 4, rate: 1.08 }); effects.signs('note', data.x, data.y + HEROES[data.s.id].look + 0.1, data.z, HEROES[data.s.id].back * 0.05, 3); ui.hint(HEROES[data.s.id].sea || data.s.id === 'north_american_river_otter' ? 'An answer! They are on the way.' : 'An answer! Your mate is on the way.'); } else if (what === 'pair') effects.signs('heart', (data.x + g.player.x) / 2, g.player.y + HEROES[data.s.id].look + 0.1, (data.z + g.player.z) / 2, HEROES[data.s.id].back * 0.06, 5);
 }
 
 // ---- screens ----
@@ -540,6 +540,7 @@ function live(dt, stick, night) {
   ui.mark('danger', threat ? onScreen(threat, 0.5) : null);
   if (hunter) tell(`hunt${hunter.s.id}`, `The ${inText(guide[hunter.s.id].name)} has seen you. ${p.hero.flight}`, { bad: true });
   if (p.alive) p.hero.show?.(dt, p, game);
+  if (p.food < 0.2 && p.alive) tell(`food${g.day}`, 'You are very hungry. Eat soon, or you lose a heart. The mark shows food.', { bad: true, long: 6500 });
   if (p.breath < 0.25 && p.alive) tell(`air${g.day}`, 'You need air. Leap, or let go to float up.', { bad: true });
   const m = story.mark();
   ui.mark('mark', m ? onScreen(m, 0) : null, m ? `${Math.round(Math.hypot(m.x - p.x, m.z - p.z))} m` : '');

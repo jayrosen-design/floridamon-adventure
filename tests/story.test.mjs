@@ -167,3 +167,48 @@ test('a grazer finds leaves before its mouth, and a patch it ate is empty until 
   p.yaw = -Math.PI / 2; p.target = null; sense(p);
   assert.equal(p.target, null, 'ate behind its back');
 });
+
+test('whoever gets no further is told again what to do, and shown where', () => {
+  const { life, player, story } = day('american_alligator');
+  const said = [];
+  story.on = (what, d) => said.push([what, d.kind]);
+  wait(story, 20);
+  assert.deepEqual(said, [], 'nagged too early');
+  wait(story, 10);
+  assert.deepEqual(said, [['goal', 'bask']]);
+  // in the water the bank is the place to go to
+  player.h = -1;
+  life.land.height = (x) => (x > 5 ? 0.3 : -1);
+  assert.ok(story.mark().x > 5);
+  // food that nobody found by themselves gets a mark, and so does food for the very hungry
+  story.at = 1; story.begin();
+  player.can = (c) => c.s.id === 'bluegill';
+  life.all.push({ s: { id: 'bluegill' }, x: 12, y: -0.3, z: 0 }, { s: { id: 'bluegill' }, x: 7, y: -0.3, z: 0 }, { s: { id: 'raccoon' }, x: 1, y: 0, z: 0 });
+  assert.equal(story.mark(), null, 'help came before the eyes had a chance');
+  wait(story, 16);
+  assert.equal(story.mark().x, 7);
+  story.at = 3; story.begin();
+  assert.equal(story.mark(), null);
+  player.food = 0.1;
+  assert.equal(story.mark().x, 7);
+});
+
+test('a good place to sleep is recognized before the time has come, and the wait there is short', () => {
+  const { life, player, story } = day('great_blue_heron');
+  story.at = 3; story.begin();
+  const said = [];
+  story.on = (what, d) => said.push(d.hint);
+  life.hour = 12;
+  wait(story, 1);
+  const slow = story.pace(12, 6, 19);
+  player.perch = {};
+  wait(story, 1);
+  assert.match(said[0] ?? '', /good place/i);
+  assert.ok(story.goal.have > 0 && story.goal.have < 0.5, 'the ring shows how long it still takes');
+  assert.ok(story.pace(12, 6, 19) > slow * 1.5);
+  assert.equal(story.bed, false);
+  player.perch = null;
+  wait(story, 1);
+  assert.equal(story.pace(12, 6, 19), slow);
+  assert.doesNotMatch(story.goal.hint, /good place/i);
+});

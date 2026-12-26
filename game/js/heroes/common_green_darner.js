@@ -351,7 +351,7 @@ function show(dt, p, { g, follow, ui, tell, sound }) {
   if (goal?.kind === 'eggs' && goal.phase !== goal.told) {
     goal.told = goal.phase;
     const [text, hint] = PHASES[goal.phase];
-    goal.text = text;
+    Object.assign(goal, { text, hint });
     ui.goal(goal);
     if (goal.phase) setTimeout(() => { if (g.story?.goal === goal && goal.told === goal.phase) ui.hint(hint, { long: 6000 }); }, goal.phase === 1 ? 4300 : 500);
   }

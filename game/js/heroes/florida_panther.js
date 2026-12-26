@@ -374,7 +374,7 @@ export default {
     const near = p.kill && flat(p.kill, p) < 2;
     const done = near && p.kill.meals >= FULL;
     const main = !near || (done && p.kill.rakes >= FULL) ? ['bite', 'Pounce'] : done ? ['leaf', 'Cover', { want: true }] : ['bite', 'Eat', { want: true }]; // eslint-disable-line no-nested-ternary
-    return { main, second: p.low && p.target ? ['leap', 'Leap', { want: p.target.glow === 1 }] : ['creep', 'Crouch'], extra: ['call', 'Call', { want: story.goal?.kind === 'family' && !p.led && flat(p, p.den) < 12 }], ready: 0 };
+    return { main, second: p.low && p.target ? ['leap', 'Leap', { want: p.target.glow === 1 }] : ['creep', 'Crouch', { want: story.goal?.kind === 'deer' && !p.low && p.life.all.some((c) => c.s.id === 'white_tailed_deer' && c.alive && !c.keep && flat(c, p) < 20) }], extra: ['call', 'Call', { want: story.goal?.kind === 'family' && !p.led && flat(p, p.den) < 12 }], ready: 0 };
   },
   rests: ({ player: p }) => p.still > 1 && p.cover > 0.5,
   ends: {

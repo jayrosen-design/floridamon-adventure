@@ -15,4 +15,5 @@ export default {
     mate('Call your family', 'Otters chirp and whistle to keep in touch.', 'Together again'),
     bed('Curl up in thick plants', 'When it is dark, lie still among tall plants on the bank.'),
   ],
+  buttons: (p, { goal }) => (goal?.kind === 'slide' && !p.swims ? { second: ['run', 'Run', { want: true }] } : {}),
 };

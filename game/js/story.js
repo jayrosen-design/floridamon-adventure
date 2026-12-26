@@ -20,9 +20,7 @@ export default class Story {
     const { goal, player, life, hero } = this;
     if (!goal) return;
     goal.have = 0;
-    this.mate = null;
-    this.spot = null;
-    this.near = 0;
+    Object.assign(this, { mate: null, spot: null, near: 0, idle: 0, say: 25, sign: 0, good: false, from: life.hour, own: goal.hint });
     if (goal.kind === 'mate') {
       const s = player.s;
       const { far, size } = hero.mate;
@@ -61,9 +59,12 @@ export default class Story {
   }
 
   /** Can the animal lie down here now? */
-  get bed() {
-    const { player, life, hero } = this;
-    if (this.goal?.kind !== 'bed' || !within(hero.bed, life.hour) || player.air || player.state !== 'free') return false;
+  get bed() { return this.goal?.kind === 'bed' && within(this.hero.bed, this.life.hour) && this.cozy; }
+
+  /** A fit place to sleep, whatever the hour. */
+  get cozy() {
+    const { player, hero } = this;
+    if (player.air || player.state !== 'free') return false;
     if (hero.rests) return hero.rests(this);
     if (hero.home === 'tree') return Boolean(player.perch);
     if (player.still < 1) return false;
@@ -79,6 +80,12 @@ export default class Story {
     if (goal.kind === 'cover') { if (player.still > 0.5 && this.covered) { goal.have += dt; if (goal.have >= goal.need) this.done(); } }
     if (goal.kind === 'high' && player.perch) this.done();
     this.hero.goals?.[goal.kind]?.step?.(this, dt, sun);
+    if (goal.kind === 'bed') this.wait(goal);
+    // whoever gets no further is told again what to do
+    this.idle += dt;
+    if (goal.have > this.sign || this.good || mate?.follow) Object.assign(this, { idle: 0, say: 25 });
+    this.sign = goal.kind === 'bed' ? 1 : goal.have;
+    if (this.idle > this.say) { this.say += 25; this.on('goal', goal); }
     if (mate) {
       if (mate.answer > 0) { mate.answer -= dt; if (mate.answer <= 0) this.on('answer', mate); }
       let d = Math.hypot(mate.x - player.x, mate.z - player.z);
@@ -86,6 +93,25 @@ export default class Story {
       if (mate.follow && d > mate.gap * 2) { mate.lost = (mate.lost ?? 0) + dt; if (mate.lost > 28) { mate.lost = 0; const at = life.land.find(this.rnd, player.x, player.z, mate.gap * 1.6, mate.gap * 3, (h) => h >= mate.s.zone[0] && h <= mate.s.zone[1], 80) ?? { x: player.x + mate.gap, z: player.z }; mate.x = at.x; mate.z = at.z; d = Math.hypot(at.x - player.x, at.z - player.z); } }
       if (mate.follow && d < mate.gap * 1.5) { mate.near = (mate.near ?? 0) + dt; if (mate.near > 3.2) { mate.keep = false; mate.mate = false; mate.follow = null; life.stats.pairs = (life.stats.pairs ?? 0) + 1; this.on('pair', mate); this.mate = null; this.done(); } }
     }
+  }
+
+  /** The time until it can sleep: the ring fills, and whoever lies well already hears that it is right. */
+  wait(goal) {
+    const { life: { hour }, hero, good } = this;
+    const [late] = hero.bed;
+    const now = within(hero.bed, hour);
+    goal.have = now ? 1 : ((hour - this.from + 24) % 24) / ((late - this.from + 24) % 24);
+    this.good = this.cozy;
+    goal.hint = this.good && !now ? `A good place. Stay here until ${late > 12 ? 'it gets dark' : 'the sun comes up'}.` : this.own;
+    if (this.good && !good && !now) this.on('goal', goal);
+  }
+
+  /** The nearest thing to eat, for whoever starves or has looked for long. */
+  prey() {
+    const { player: p, life, hero: { deepest = -99 } } = this;
+    let [best, far] = [null, 80];
+    life.all.forEach((c) => { const d = Math.hypot(c.x - p.x, c.z - p.z); if (d < far && p.can(c) && !(c.air && c.y > p.y + 1.5) && life.land.height(c.x, c.z) >= deepest) { far = d; best = c; } });
+    return best && { x: best.x, y: best.y + 0.3, z: best.z };
   }
 
   /** The nearest tree top for a heron, a leafy plant for a butterfly, or tall plants for a frog. */
@@ -118,16 +144,17 @@ export default class Story {
 
   /** Where the next thing to do is, if it has a place. */
   mark() {
-    const { mate, player, goal, hero, life } = this;
-    if (mate) return mate.follow ? null : { x: mate.x, y: mate.y + hero.look + 0.4, z: mate.z };
+    const { mate, player, hero, life } = this;
+    const hungry = player.food < 0.2 && !(this.goal?.kind === 'bed' && within(hero.bed, life.hour)) && !(hero.sea && player.h > -0.4);
+    const goal = hungry ? { kind: 'eat' } : this.goal;
+    if (mate && !hungry) return mate.follow ? null : { x: mate.x, y: mate.y + hero.look + 0.4, z: mate.z };
     const own = hero.goals?.[goal?.kind]?.mark;
     if (own) return own(this);
     if (goal?.kind === 'eat') {
-      if (hero.sea) return life.all.find((c) => c.echo > 0 && c.first) ?? null;
-      const f = hero.flits && !player.perch && life.blooms(player.x, player.z, 40).find(life.full);
-      return f && f.d > 1.6 ? { x: f.x, y: f.y + 0.2, z: f.z } : null;
+      if (hero.flits) { const f = !player.perch && life.blooms(player.x, player.z, 40).find(life.full); return f && f.d > 1.6 ? { x: f.x, y: f.y + 0.2, z: f.z } : null; }
+      return life.all.find((c) => c.echo > 0 && c.first) ?? (hungry || this.idle > 15 ? this.prey() : null); // its own eyes and ears first
     }
-    if (goal?.kind === 'slide') return this.bank();
+    if (goal?.kind === 'slide' || (goal?.kind === 'bask' && player.h < -0.12 && !hero.flits)) return this.bank();
     if (!hero.home || !['high', 'cover', 'bed'].includes(goal?.kind)) return null;
     const tree = hero.home === 'tree';
     if (tree || hero.flits ? player.perch : this.covered) { this.spot = null; return null; }
@@ -139,7 +166,7 @@ export default class Story {
   /** Game hours for each real second. Slow at dawn and dusk, quick once only the wait for bed is left. */
   pace(hour, rise, fall) {
     const edge = Math.min(Math.abs(hour - rise), Math.abs(hour - fall));
-    const wait = this.goal?.kind === 'bed' && !within(this.hero.bed, hour) ? 3.4 : 1;
+    const wait = this.goal?.kind === 'bed' && !within(this.hero.bed, hour) ? (this.good ? 6 : 3.4) : 1; // eslint-disable-line no-nested-ternary
     return (1 / 27) * (0.55 + 0.45 * clamp(edge / 1.4)) * wait;
   }
 }

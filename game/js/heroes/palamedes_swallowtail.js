@@ -127,7 +127,7 @@ export default {
   steer: flutter,
   buttons: (p, story) => {
     const wants = story.goal?.kind === 'mate' && Boolean(story.mate) && !story.mate.follow;
-    return { main: ['sip', 'Sip', { off: !p.bloom || p.state === 'sip' }], second: ['fly', p.perch ? 'Fly' : 'Climb'], extra: ['dance', 'Dance', { want: wants, hidden: !wants || !p.air }] };
+    return { main: ['sip', 'Sip', { off: !p.bloom || p.state === 'sip', want: Boolean(p.bloom) && p.state !== 'sip' && (story.goal?.kind === 'eat' || p.food < 0.4) }], second: ['fly', p.perch ? 'Fly' : 'Climb'], extra: ['dance', 'Dance', { want: wants, hidden: !wants || !p.air }] };
   },
   heard,
   show: sparkle,
