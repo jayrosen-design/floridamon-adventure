@@ -225,7 +225,7 @@ function human(what, data) {
     player.sick = data.kind === 'line' ? 7 : 5;
     sound.burst({ type: 'highpass', from: 2400, to: 1200, long: 0.25, loud: 0.3 });
     buzz(60);
-    ui.hint({ line: `Tangled in old fishing line! It slows you down for a while. Thousands of ${player.hero.sea ? 'sea animals' : 'birds'} die this way.`, bag: 'A plastic bag. It is not food, but turtles and birds swallow bags every day.', bottle: 'A plastic bottle. It breaks into crumbs, but it does not rot away for hundreds of years.', balloon: 'A balloon. Sea turtles take it for a jellyfish and swallow it. In Florida nobody may let balloons fly any more.', can: 'A drink can. Small animals crawl in and cannot get out.' }[data.kind], { bad: true, long: 6500 });
+    ui.hint({ line: `Tangled in old fishing line! It slows you down for a while. Thousands of ${player.hero.sea ? 'sea animals' : 'birds'} die this way.`, bag: 'A plastic bag. It is not food, but turtles and birds swallow bags every day.', bottle: 'A plastic bottle. It breaks into crumbs, but it does not rot away for hundreds of years.', balloon: 'A balloon. Sea turtles take it for a jellyfish and swallow it. In Florida it is now against the law to let balloons fly away.', can: 'A drink can. Small animals crawl in and cannot get out.' }[data.kind], { bad: true, long: 6500 });
   }
 }
 

@@ -16,7 +16,7 @@ export default {
   launch: true, // rockets rise from pad 39B
   events: ['road', 'helper', 'skiff'],
   road: [[10, -256], [6, -196], [0, -126], [-9, -56], [-16, 14], [-21, 84], [-22, 164], [-22, 255]], // Playalinda Beach Road, behind the dune
-  gate: 20, // the gate closes in the evening, so the beach stays dark for the turtles
+  gate: 20, // the park closes in the evening
   post: [57, -14], // a marked turtle nest on the upper beach
   lane: [[-250, 40], [-206, 66], [-176, 30], [-158, -30], [-150, -110], [-168, -180], [-190, -250]], // through the lagoon
   traps: [[-148, 60], [-139, 40], [-132, 18]], // floats of crab traps
