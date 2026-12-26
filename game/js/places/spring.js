@@ -19,6 +19,7 @@ export default {
   at: [29.216, -82.053],
   animals: ['north_american_river_otter', 'american_alligator', 'great_blue_heron', 'pig_frog', 'palamedes_swallowtail', 'florida_manatee', 'common_green_darner', 'osprey'],
   start: { american_alligator: [59, -82], great_blue_heron: [-208, -103], pig_frog: [-206, -98], palamedes_swallowtail: [-219, -94], north_american_river_otter: [-151, -124], florida_manatee: [-105, -61], common_green_darner: [-219, -94], osprey: [-127, -102] },
+  notes: 'A count in 2021 found that most of the fish here, by weight, were blue tilapia. They come from Africa and the Middle East, and people let them loose. The game shows only native fish.',
   seed: 41,
   north: 0,
   city: [-0.93, 0.36], // towards Ocala
@@ -47,7 +48,7 @@ export default {
     { id: 'cypress_log', gap: 4, size: [0.85, 1.35], float: true, stiff: true, at: (x, z, h) => (h < -0.35 && h > -1.7 ? 0.06 : 0) },
   ],
   /** How many of each live round the player. */
-  fauna: { bluegill: 14, redear_sunfish: 8, eastern_mosquitofish: 14, striped_mullet: 11, florida_bass: 6, florida_gar: 4, florida_manatee: 1, peninsula_cooter: 7, florida_red_bellied_cooter: 3, loggerhead_musk_turtle: 4, florida_softshell_turtle: 2, everglades_crayfish: 6, florida_apple_snail: 5, blue_dasher: 9, common_green_darner: 3, palamedes_swallowtail: 4, big_dipper_firefly: 14, pig_frog: 5, green_anole: 4, american_alligator: 3, florida_cottonmouth: 1, great_blue_heron: 2, great_egret: 3, white_ibis: 4, limpkin: 2, anhinga: 2, double_crested_cormorant: 3, wood_duck: 4, eastern_kingbird: 2, swallow_tailed_kite: 2, osprey: 1, white_tailed_deer: 3, raccoon: 2, marsh_rabbit: 3, north_american_river_otter: 2 },
+  fauna: { bluegill: 14, redear_sunfish: 8, eastern_mosquitofish: 14, striped_mullet: 5, florida_bass: 6, florida_gar: 4, florida_manatee: 1, peninsula_cooter: 7, florida_red_bellied_cooter: 3, loggerhead_musk_turtle: 4, florida_softshell_turtle: 2, everglades_crayfish: 6, florida_apple_snail: 5, blue_dasher: 9, common_green_darner: 3, palamedes_swallowtail: 4, big_dipper_firefly: 14, pig_frog: 5, green_anole: 4, american_alligator: 3, florida_cottonmouth: 1, great_blue_heron: 2, great_egret: 3, white_ibis: 4, limpkin: 2, anhinga: 2, double_crested_cormorant: 3, wood_duck: 4, eastern_kingbird: 2, swallow_tailed_kite: 2, osprey: 1, white_tailed_deer: 3, raccoon: 2, marsh_rabbit: 3, north_american_river_otter: 2 },
   /** Who is heard by day and by night, near or far. */
   chorus: { day: ['red_shouldered_hawk', 'limpkin', 'wood_duck', 'carolina_wren', 'northern_cardinal', 'osprey'], night: ['barred_owl', 'limpkin', 'american_green_treefrog', 'southern_cricket_frog', 'pig_frog'] },
   /** What the place teaches at the end of a day: title, text, animal in the guide whose source is shown. */

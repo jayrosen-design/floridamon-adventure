@@ -10,6 +10,7 @@ export default {
   at: [27.170, -81.359],
   animals: ['florida_scrub_jay', 'palamedes_swallowtail', 'pig_frog', 'common_green_darner'],
   start: { florida_scrub_jay: [-90, 40], palamedes_swallowtail: [-30, 40], pig_frog: [-21, 70], common_green_darner: [-40, 0] },
+  notes: 'The trees of the wet hollows are bays, such as loblolly bay and sweetbay. The game shows southern magnolias in their place, close relatives of the sweetbay.',
   seed: 53,
   yaw: -1.9, // from the shore towards the white sand
   north: 0,
@@ -44,5 +45,5 @@ export default {
   events: ['fire', 'helper'], // land managers burn the scrub in turns; biologists have followed its jay families for decades
   post: [156, -160], // where the biologists stand, beside the sand track
   /** What the place teaches at the end of a day: title, text, animal in the guide whose source is shown. */
-  lesson: ['Scrub needs fire', 'When the sea was higher, this ridge was a chain of islands, and some of its plants and animals still live nowhere else. They need a fire about every 5 to 20 years, or the bushes close over the white sand. By 1990 about 85 percent of the scrub on this ridge was gone, most of it turned into citrus groves and homes.', 'florida_scrub_jay'],
+  lesson: ['Scrub needs fire', 'When the sea was higher, this ridge was a chain of islands, and some of its plants and animals still live nowhere else. The oak scrub needs a fire about every 5 to 20 years, or the bushes close over the white sand. About 85 percent of the scrub on this ridge is gone, most of it turned into citrus groves and homes.', 'florida_scrub_jay'],
 };
