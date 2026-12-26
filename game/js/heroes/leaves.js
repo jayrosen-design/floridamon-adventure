@@ -3,8 +3,8 @@ import * as THREE from 'three';
 import { surface } from '../light.js';
 import { clamp, damp, random, smooth, TAU } from '../util.js';
 
-const LEAVES = 520;
-const [LONG, WIDE, HIGH] = [1.15, 0.72, 0.46]; // half its length and width, and its height (m)
+const LEAVES = 1100;
+const [LONG, WIDE, HIGH] = [1.3, 0.8, 0.62]; // half its length and width, and its height (m)
 
 const VERTEX = /* glsl */`
   attribute vec3 tint;
@@ -37,7 +37,7 @@ function shape(rnd) {
     const [round, far] = [rnd() * TAU, Math.sqrt(rnd()) * (1.12 - 0.3 * t)];
     const [x, z] = [Math.cos(round) * far * WIDE, Math.sin(round) * far * LONG];
     const y = HIGH * smooth(1.1, 0.1, far) * (0.35 + 0.65 * t) + 0.01;
-    const s = rnd.range(0.07, 0.135);
+    const s = rnd.range(0.045, 0.095);
     turn.makeRotationFromEuler(new THREE.Euler(rnd.range(-0.5, 0.5) + z * 0.4, rnd() * TAU, rnd.range(-0.5, 0.5) - x * 0.6)).setPosition(x, y, z);
     const colour = rnd.pick([[0.27, 0.17, 0.085], [0.34, 0.225, 0.11], [0.20, 0.13, 0.075], [0.38, 0.28, 0.14], [0.24, 0.20, 0.09]]).map((v) => v * rnd.range(0.8, 1.15));
     [1, -1].forEach((side) => {
@@ -59,7 +59,7 @@ export default class Heap {
     this.high = { value: 0 };
     this.share = 0;
     this.mesh = new THREE.Mesh(shape(random(23)), surface({ vertex: VERTEX, fragment: FRAGMENT, uniforms: { uHigh: this.high }, side: THREE.DoubleSide }));
-    this.mesh.position.set(x, h, z);
+    this.mesh.position.set(x + Math.sin(yaw) * 0.25, h, z + Math.cos(yaw) * 0.25); // the head lies further out than the tail
     this.mesh.rotation.y = yaw;
     this.mesh.frustumCulled = false; // it is drawn only while it is near, see update
     group.add(this.mesh);

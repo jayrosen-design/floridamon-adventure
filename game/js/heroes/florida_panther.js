@@ -117,20 +117,24 @@ function spring(p) {
   const d = Math.min(SPRING, Math.max(1.2, flat(c, p) - 0.7));
   const time = 0.36 + 0.055 * d;
   Object.assign(p, { state: 'leap', t: 0, prey: c, span: time, v: d / time, vy: 4.9 * time + 0.5, yaw: Math.atan2(c.x - p.x, c.z - p.z), rest: Math.max(0, p.rest - 0.1) });
-  if (!c.stare && c.state !== 'flee') c.brain = Math.max(c.brain, time * 0.8); // surprised: it needs a moment before it runs
+  if (c.stare) p.life.flee(c, p); else if (c.state !== 'flee') c.brain = Math.max(c.brain, time * 0.8); // one that saw it coming runs at once, a surprised one needs a moment
   p.life.play(p, 'leap', 0, true);
   p.on('leap');
 }
 
-/** The deer falls and stays where it is: too much to swallow. */
+/** The deer falls over its feet, so that its body comes to lie at x, z. It is too much to swallow and stays there. */
+function lay(p, c, x, z, yaw, t = 0) {
+  const high = 0.75 * c.size;
+  Object.assign(c, { keep: true, alive: false, yaw, pitch: 0, glow: 0, v: 0, bend: 0 });
+  p.kill = { c, x, z, h: p.land.height(x, z), yaw, t, from: { x: c.x, z: c.z }, to: { x: x - Math.cos(yaw) * high, z: z + Math.sin(yaw) * high }, meals: 0, rakes: 0 };
+}
+
 function fell(p) {
   const { p: c } = p.held;
   p.held = null;
-  const [x, z] = [p.x + Math.sin(p.yaw) * 1.05, p.z + Math.cos(p.yaw) * 1.05];
-  Object.assign(c, { keep: true, x, z, h: p.land.height(x, z), yaw: p.yaw + 1.35, pitch: 0, glow: 0, v: 0, bend: 0 });
+  lay(p, c, p.x + Math.sin(p.yaw) * 1.05, p.z + Math.cos(p.yaw) * 1.05, p.yaw + 1.35);
   p.life.play(c, 'run', 0.3);
   p.life.all.push(c);
-  p.kill = { c, t: 0, meals: 0, rakes: 0 };
 }
 
 function grab(p) {
@@ -212,12 +216,12 @@ function press(p, input) {
     if (p.target) { spring(p); return true; }
     if (p.lowFor < 0.3 && p.rest > 0.25) { p.run = 1.6; p.on('run'); }
   }
-  if (!kill || flat(kill.c, p) > 2 || (p.target?.glow === 1)) return false;
+  if (!kill || flat(kill, p) > 2 || (p.target?.glow === 1)) return false;
   const next = kill.meals < FULL ? 'meal' : kill.rakes < FULL && 'rake';
   if (!next) return false;
   if (!input.took('main')) return true;
   if (next === 'meal') kill.rakes = 0; // what lay under leaves is laid open again
-  Object.assign(p, { state: next, t: 0, low: false, yaw: Math.atan2(kill.c.x - p.x, kill.c.z - p.z) });
+  Object.assign(p, { state: next, t: 0, low: false, yaw: Math.atan2(kill.x - p.x, kill.z - p.z) });
   life.play(p, next === 'meal' ? 'eat' : 'rake', next === 'meal' ? 0.16 : 0);
   p.on(next, kill.c);
   return true;
@@ -231,9 +235,13 @@ function needs(p, dt) {
   if (!kill) return;
   if (kill.meals) p.food = Math.min(1, p.food + dt * p.hero.hunger * 0.6); // a big kill lasts for days
   kill.t += dt;
-  const { c } = kill;
-  c.roll = 1.5 * smooth(0, 0.45, kill.t);
-  c.y = c.h + 0.13 * c.size * smooth(0, 0.45, kill.t);
+  const { c, from, to } = kill;
+  const down = smooth(0, 0.45, kill.t);
+  c.roll = -1.5 * down;
+  c.x = from.x + (to.x - from.x) * down;
+  c.z = from.z + (to.z - from.z) * down;
+  c.h = kill.h;
+  c.y = c.h + 0.13 * c.size * down;
 }
 
 // ---- the night's work ----
@@ -251,14 +259,14 @@ const goals = {
       const { player: p, life, goal, rnd } = story;
       if (!p.kill) { // what was left last night
         const at = life.land.find(rnd, p.x, p.z, 30, 50, (h) => h > 0.1, 200) ?? p;
-        const c = life.add(SPECIES.white_tailed_deer, at.x, at.z, { alive: false, keep: true, clip: 'run', phase: 0.3 });
-        p.kill = { c, t: 9, meals: 0, rakes: FULL };
+        lay(p, life.add(SPECIES.white_tailed_deer, at.x, at.z, { clip: 'run', phase: 0.3 }), at.x, at.z, rnd() * 6, 9);
+        p.kill.rakes = FULL;
       }
       const { meals, rakes } = p.kill;
       goal.have = meals + (meals < FULL ? 0 : rakes);
       if (goal.have >= goal.need) story.done();
     },
-    mark: ({ player: p, player: { kill } }) => (kill && flat(kill.c, p) > 3 ? { x: kill.c.x, y: kill.c.y + 0.9, z: kill.c.z } : null),
+    mark: ({ player: p, player: { kill } }) => (kill && flat(kill, p) > 1.8 ? { x: kill.x, y: kill.h + 0.9, z: kill.z } : null),
   },
   family: {
     step(story, dt) {
@@ -268,13 +276,13 @@ const goals = {
       kittens.forEach((c, i) => {
         c.lost = flat(c, p) > 16 ? (c.lost ?? 0) + dt : 0; // eslint-disable-line no-param-reassign
         if (c.lost > 8) { const at = life.land.find(rnd, p.x, p.z, 7, 11, (h) => h > 0, 80) ?? p; Object.assign(c, { x: at.x, z: at.z, lost: 0 }); }
-        if (flat(c, kill.c) < 5 && flat(p, kill.c) < 5) { const a = kill.c.yaw + (i ? 1.1 : -1.1); c.food = kill.c; c.at = { x: kill.c.x + Math.sin(a) * 0.75, z: kill.c.z + Math.cos(a) * 0.75 }; } // eslint-disable-line no-param-reassign
+        if (flat(c, kill) < 5 && flat(p, kill) < 5) { const a = kill.yaw + (i ? 1.1 : -1.1); c.food = kill; c.at = { x: kill.x + Math.sin(a) * 0.85, z: kill.z + Math.cos(a) * 0.85 }; } // eslint-disable-line no-param-reassign
       });
       const fed = kittens.every((c) => c.at && c.state === 'eat');
       if (fed) goal.have = Math.min(1, goal.have + dt * 0.12);
       if (goal.have >= 1) { kittens.forEach((c) => { c.at = null; }); story.done(); } // eslint-disable-line no-param-reassign
     },
-    mark({ player: p }) { const at = p.led ? p.kill.c : p.den; return flat(at, p) > 3 ? { x: at.x, y: p.land.height(at.x, at.z) + 0.9, z: at.z } : null; },
+    mark({ player: p }) { const at = p.led ? p.kill : p.den; return flat(at, p) > 3 ? { x: at.x, y: p.land.height(at.x, at.z) + 0.9, z: at.z } : null; },
   },
   bed: { mark: ({ player: p }) => (p.cover > 0.5 ? null : { x: p.den.x, y: p.land.height(p.den.x, p.den.z) + 0.9, z: p.den.z }) },
 };
@@ -283,25 +291,28 @@ const plan = (n) => [
   ...(n > 3 ? [eat(n - 2, `Catch ${n - 2} snacks`, 'Raccoons and rabbits are only a bite, but they are quick to catch.')] : []),
   n === 4
     ? { kind: 'cache', need: FULL * 2, text: 'Go back to your deer', hint: 'It still lies under the leaves. Eat, then cover the rest again.', nice: 'Hidden again' }
-    : { kind: 'deer', need: 1, text: 'Stalk a deer', hint: 'Hold Creep and stay in the grass. When the deer looks up, freeze. Let go to leap.', nice: 'Caught' },
+    : { kind: 'deer', need: 1, text: 'Stalk a deer', hint: 'Hold Crouch and stay in the grass. When the deer looks up, freeze. Let go to leap.', nice: 'Caught' },
   ...(n === 4 ? [] : [{ kind: 'cache', need: FULL * 2, text: 'Eat, then cover the rest', hint: 'Eat your fill beside the deer. Then rake leaves over it and come back later.', nice: 'Hidden under leaves' }]),
   { kind: 'family', need: 1, text: 'Fetch your kittens', hint: 'They wait hidden in the den. Go there and call.', nice: 'Everyone is fed' },
   bed('Sleep in a thicket', 'Day is for sleeping. When the sky turns light, lie still in palmetto, ferns or tall grass.'),
 ];
 
 // ---- what is seen and heard ----
+/** Bits of dry leaves and grass fly up. */
+const crumbs = (effects, x, y, z, n) => { for (let i = 0; i < n; i += 1) effects.add('dust', x + (Math.random() - 0.5) * 0.6, y + 0.05, z + (Math.random() - 0.5) * 0.6, { size: 0.02 + Math.random() * 0.025, vx: (Math.random() - 0.5) * 1.4, vy: 1 + Math.random() * 1.2, vz: (Math.random() - 0.5) * 1.4, fall: 5, life: 0.4 + Math.random() * 0.4, tone: -0.6, strong: 2.6 }); };
+
 function heard(what, data, p, game) {
   const { sound, effects, follow, ui, tell, meet, buzz } = game;
   const [x, z] = [p.x + Math.sin(p.yaw) * 0.7, p.z + Math.cos(p.yaw) * 0.7];
   const rustle = (wait, loud) => sound.burst({ type: 'highpass', from: 2600, to: 1500, long: 0.24, loud, wait, attack: 0.03 });
   if (what === 'kittens') meet(KITTEN.id); // they are its own, not a find
   else if (what === 'attack') sound.burst({ from: 700, to: 240, long: 0.14, loud: 0.3 });
-  else if (what === 'leap') { sound.burst({ type: 'lowpass', from: 500, to: 160, long: 0.3, loud: 0.45 }); effects.puff(p.x, p.h, p.z, 0.4); } else if (what === 'stare') {
+  else if (what === 'leap') { sound.burst({ type: 'lowpass', from: 500, to: 160, long: 0.3, loud: 0.45 }); crumbs(effects, p.x, p.h, p.z, 8); } else if (what === 'stare') {
     sound.tone(140, 90, 0.12, 0.12);
     tell('stare', `The ${data.s.id === 'white_tailed_deer' ? 'deer' : 'animal'} looks up. Freeze until it looks away!`, { long: 4200 });
-  } else if (what === 'miss') { effects.puff(p.x, p.h, p.z, 0.5); if (data) ui.hint(p.rest < 0.4 ? 'Missed, and out of breath. Lie low for a while.' : 'Missed. Now it is gone. Creep closer next time.'); } else if (what === 'meal') { [0, 0.7, 1.4].forEach((wait) => setTimeout(() => sound.eat(), wait * 1000)); buzz(20); } else if (what === 'rake') {
+  } else if (what === 'miss') { crumbs(effects, p.x, p.h, p.z, 10); if (data) ui.hint(p.rest < 0.4 ? 'Missed, and out of breath. Lie low for a while.' : 'Missed. Now it is gone. Creep closer next time.'); } else if (what === 'meal') { [0.2, 0.32, 0.9, 1.02, 1.6, 1.74].forEach((wait) => sound.burst({ from: 760, to: 260, long: 0.1, loud: 0.3, wait })); buzz(20); } else if (what === 'rake') {
     [0.1, 0.72, 1.36].forEach((wait) => rustle(wait, 0.3));
-    for (let i = 0; i < 16; i += 1) effects.add('dust', x + (Math.random() - 0.5) * 0.7, p.h + 0.1, z + (Math.random() - 0.5) * 0.7, { size: 0.09, vx: Math.sin(p.yaw) * 0.5, vy: 0.5 + Math.random() * 0.6, vz: Math.cos(p.yaw) * 0.5, fall: 1.4, grow: 0.12, life: 0.5 + Math.random() * 1.2 });
+    crumbs(effects, x, p.h, z, 24);
   } else if (what === 'call') { sound.voice(p.id, 0.15, 0, { most: 3 }); effects.signs('note', x, p.y + 0.8, z, 0.1, 3); } else return false;
   if (what === 'leap') follow.shake = 0.2;
   return true;
@@ -315,9 +326,9 @@ function show(dt, p, game) {
   U.uSunCol.value.multiplyScalar(1 + 0.5 * night);
   if (night > 0.9) tell('night', 'It is night. Your eyes gather light that people cannot see by.');
   if (p.kill) {
-    const { c, rakes } = p.kill;
-    if (p.kill.heap?.mesh.parent !== g.people.group) p.kill.heap = new Heap(g.people.group, c);
-    p.kill.heap.update(dt, rakes / FULL + (p.state === 'rake' ? (p.t / 1.95) / FULL : 0), flat(c, p));
+    const { kill } = p;
+    kill.heap ??= new Heap(g.people.group, kill);
+    kill.heap.update(dt, (kill.rakes + (p.state === 'rake' ? p.t / 1.95 : 0)) / FULL, flat(kill, p));
   }
   if (p.led && g.story.goal?.kind === 'family' && !p.told) {
     p.told = true;
@@ -336,7 +347,7 @@ export default {
   clip: 'bite', hit: 0.2, over: 0.62, meal: 0.3, hunger: 1 / 290, near: { all: 1, soar: 1 },
   front: 0.7, thick: 0.18, wide: 0.5, push: 0.42, mouth: () => [0.72, 0.42, 1.5], call: 'call',
   fears: 'Cars, lost forest and hunger', flight: 'Leap away into the thicket.',
-  begin: 19.3, bed: [6.5, 17], plan, goals, sense, press, steer, needs, heard, show,
+  begin: 19.3, bed: [6.5, 17], night: true, plan, goals, sense, press, steer, needs, heard, show,
   icons: {
     creep: '<path d="M2.500 15c2-4 5-5.500 9-5.200 3 .2 5.500-1.800 7.500-1.600 2 .2 2.700 2 2 3.300-.8 1.500-3 1.700-4.500 2.500M5.500 13v4.500M9.500 14v3.500M14 14v3.500M17 14v3.500M2.500 15c-.8 1.500-.6 2.800.5 3.500"/>',
     leaf: '<path d="M4 19c1-8 6-13.500 16-15 0 9.500-5 15-12.500 14.500M4 21c2-6 5.500-9.500 10-12"/>',
@@ -348,10 +359,10 @@ export default {
     litter(p);
   },
   buttons(p, story) {
-    const near = p.kill && flat(p.kill.c, p) < 2;
+    const near = p.kill && flat(p.kill, p) < 2;
     const done = near && p.kill.meals >= FULL;
     const main = !near || (done && p.kill.rakes >= FULL) ? ['bite', 'Pounce'] : done ? ['leaf', 'Cover', { want: true }] : ['bite', 'Eat', { want: true }]; // eslint-disable-line no-nested-ternary
-    return { main, second: p.low && p.target ? ['leap', 'Leap', { want: p.target.glow === 1 }] : ['creep', 'Creep'], extra: ['call', 'Call', { want: story.goal?.kind === 'family' && !p.led && flat(p, p.den) < 12 }], ready: 0 };
+    return { main, second: p.low && p.target ? ['leap', 'Leap', { want: p.target.glow === 1 }] : ['creep', 'Crouch'], extra: ['call', 'Call', { want: story.goal?.kind === 'family' && !p.led && flat(p, p.den) < 12 }], ready: 0 };
   },
   rests: ({ player: p }) => p.still > 1 && p.cover > 0.5,
   ends: {
