@@ -14,7 +14,7 @@ const near = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 export const weight = (life, c) => (c.s.id === 'florida_gar' ? 4 : 10.5) * (Math.max(...life.herd.kinds[c.s.id].head.size) * c.size) ** 3;
 
 // ---- finding ----
-/** The fish it would drop on: near the spot it looks at, close to the surface, and not too heavy. */
+/** The fish it would drop on: near the spot it looks at, close to the surface, not too heavy, and over water deep enough to plunge into. */
 function sense(p) {
   if (!p.air || p.fish || p.y < 3) { p.last = null; return; }
   const ahead = clamp(p.y * 0.5, 3, 14) * (1 - 0.45 * (p.steady ?? 0));
@@ -24,7 +24,7 @@ function sense(p) {
   p.life.all.forEach((c) => {
     if (!p.can(c)) return;
     const d = near(c, eye);
-    if (d > far || c.y < -1.15) return;
+    if (d > far || c.y < -1.15 || p.land.height(c.x, c.z) > -0.4) return;
     const v = visible(p, c);
     if (v > 0.2) p.blind = 0;
     if (v < 0.2 || weight(p.life, c) > MOST) return;
@@ -221,7 +221,7 @@ function meal(p) {
   if (p.t < long) return;
   life.eaten(c, p);
   Object.assign(p, { fish: null, state: 'free', bites: 0, food: Math.min(1, p.food + (eats ? clamp(0.34 + kg * 0.42, 0.36, 0.8) : 0.18)) }); // a parent often eats the head before it gives the rest away
-  if (eats) p.on('eat', c); else { p.given = (p.given ?? 0) + 1; p.young?.forEach((y) => { y.meal = 3; }); p.on('fed', c); } // eslint-disable-line no-param-reassign
+  if (eats) p.on('eat', c); else { p.given = (p.given ?? 0) + 1; p.brought = (p.brought ?? 0) + 1; p.young?.forEach((y) => { y.meal = 3; }); p.on('fed', c); } // eslint-disable-line no-param-reassign
 }
 
 function sit(p, dt, way, push) {
@@ -311,7 +311,7 @@ function heard(what, data, p, game) {
     meal() { sound.burst({ from: 1900, to: 300, long: 0.1, loud: 0.3 }); },
     tear() { sound.burst({ from: 900, to: 260, long: 0.12, loud: 0.26 }); },
     eat() { sound.eat(); effects.signs('spark', p.x, p.y + 0.5, p.z, 0.05, 4); fed(data); },
-    fed() { sound.voice('osprey', 0.25, 0, { most: 2.4, rate: 1.3 }); effects.signs('heart', p.home.x, p.home.y + 0.6, p.home.z, 0.06, 4); ui.find(data.s.id, 'Shared with your young'); tell(`home${g.place.id}`, HOME[g.place.id], { long: 6500 }); },
+    fed() { sound.voice('osprey', 0.25, 0, { most: 2.4, rate: 1.3 }); effects.signs('heart', p.home.x, p.home.y + 0.6, p.home.z, 0.06, 4); ui.find(data.s.id, 'Shared with your young'); if (p.brought > 1) tell('ddt', 'In the 1960s a poison called DDT made osprey eggs break. It was banned in 1972, and the ospreys came back.', { long: 7000 }); else tell(`home${g.place.id}`, HOME[g.place.id], { long: 6500 }); },
     beg() { const [far, pan] = side(data); sound.voice('osprey', clamp(far + 0.25), pan, { most: 1.3, rate: 1.36 }); },
     greet() { const [far, pan] = side(data); sound.voice('osprey', far, pan, { most: 2.6, rate: 0.96 }); },
     twig() { [0, 0.05].forEach((wait) => sound.burst({ from: 1500, to: 500, q: 2, long: 0.06, loud: 0.5, wait })); effects.puff(p.x, p.y - 0.2, p.z, 0.4, 5); ui.hint('Snapped off in flight. Carry it to the nest.', { long: 3500 }); },

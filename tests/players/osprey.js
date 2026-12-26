@@ -26,6 +26,6 @@ export default (w) => {
   if (p.target && off(p.target) && p.y > 9) { w.hold('second'); if (p.focus > 0.9) w.press('main'); return STILL; }
   let best = null;
   let most = 0.24;
-  life.all.forEach((c) => { if (c.s.kind === 'fish' && p.can(c) && c.y > -1 && off(c)) { const v = visible(p, c) - w.away(c) * 0.004; if (v > most) { most = v; best = c; } } });
+  life.all.forEach((c) => { if (c.s.kind === 'fish' && p.can(c) && c.y > -1 && off(c) && w.land.height(c.x, c.z) < -0.4) { const v = visible(p, c) - w.away(c) * 0.004; if (v > most) { most = v; best = c; } } });
   return go(best ?? { x: p.home.water[0], z: p.home.water[1] }, 14);
 };
