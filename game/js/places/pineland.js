@@ -42,6 +42,8 @@ export default {
   fauna: { eastern_mosquitofish: 14, eastern_lubber: 9, blue_dasher: 6, common_green_darner: 5, palamedes_swallowtail: 4, gulf_fritillary: 4, big_dipper_firefly: 14, southern_leopard_frog: 6, pig_frog: 3, green_anole: 5, american_alligator: 1, florida_cottonmouth: 1, gopher_tortoise: 2, great_blue_heron: 1, eastern_kingbird: 2, turkey_vulture: 2, swallow_tailed_kite: 2, white_tailed_deer: 3, marsh_rabbit: 3, raccoon: 1, red_cockaded_woodpecker: 4, red_headed_woodpecker: 2, pine_warbler: 3, northern_bobwhite: 6, gray_fox: 1, shermans_fox_squirrel: 2, eastern_diamondback_rattlesnake: 1 },
   /** Who is heard by day and by night, near or far. */
   chorus: { day: ['northern_bobwhite', 'bachmans_sparrow', 'pine_warbler', 'red_cockaded_woodpecker', 'red_headed_woodpecker'], night: ['chuck_wills_widow', 'southern_cricket_frog', 'pine_woods_treefrog', 'southern_leopard_frog', 'barred_owl'] },
+  events: ['fire', 'helper'],
+  post: [172, -40], // under the nest trees, where biologists watch the woodpeckers
   /** What the place teaches at the end of a day: title, text, animal in the guide whose source is shown. */
   lesson: ['A forest that needs fire', 'Longleaf pine, wiregrass and the red-cockaded woodpecker need a low, quick fire every few years. Fire keeps the brush away and lets light reach the ground. Longleaf forest once covered much of the South. About three percent is left, so foresters light careful fires here.', null],
 };
