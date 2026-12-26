@@ -64,14 +64,15 @@ function watch(p, dt) {
     if (!c.alive || c.keep || c.s.kind !== 'walk' || c.s.sight < 8 || !p.s.eats.has(c.s.id)) return;
     const d = flat(c, p);
     if (c.state === 'flee') {
-      if (!c.gone && d < c.s.sight * 2) { // it is lost for a while, and the others run with it
+      if (!c.gone && d < c.s.sight * 2) { // it runs far and is lost for a while, and the others run with it
         const a = Math.atan2(c.x - p.x, c.z - p.z) + life.rnd.range(-0.4, 0.4);
-        Object.assign(c, { gone: true, stare: false, wary: 0.4, t: life.rnd.range(4, 6), goal: { x: c.x + Math.sin(a) * 55, z: c.z + Math.cos(a) * 55 } });
+        Object.assign(c, { gone: { x: c.x + Math.sin(a) * 55, z: c.z + Math.cos(a) * 55, t: life.rnd.range(4, 6) }, stare: false, wary: 0.4 });
         life.all.forEach((o) => { if (o !== c && o.alive && !o.keep && o.s === c.s && o.state !== 'flee' && flat(o, c) < 14) life.flee(o, p); });
       }
+      if (c.gone?.t > 0) { c.gone.t -= dt; c.goal = c.gone; c.t = Math.max(c.t, c.gone.t); } // a new fright would send it only a short way
       return;
     }
-    c.gone = false;
+    c.gone = null;
     const far = c.s.sight * p.seen * 1.8;
     c.wary = clamp((c.wary ?? 0) + dt * (d < far ? 0.15 + 0.9 * (1 - d / far) : -0.35));
     if (c.wary >= 1) { life.flee(c, p); return; }
