@@ -201,7 +201,7 @@ function fly(p, dt, dir, push) {
     p.over = life.tops(a.x, a.z, 2, (k) => k.top > 0.9).reduce((m, q) => Math.max(m, tall(q) < 6 ? q.y : 0), land.height(a.x, a.z));
     if (on) p.goal = twig(p, p.yaw, 3, 16, 8);
     else if (!p.goal) p.goal = twig(p, dir ?? (p.up < 0.3 ? p.view : null) ?? p.yaw) ?? sand(p, 6);
-    else if (dir !== null && push > 0.5 && p.up > 0.3 && !p.goal.deep && Math.abs(around(dir, way(p, p.goal))) > 0.9 && far(p, p.goal) > 1) { p.turn += 1; if (p.turn > 1) Object.assign(p, { turn: 0, up: 0.31, goal: twig(p, dir) ?? p.goal }); } else p.turn = 0;
+    else if (dir !== null && push > 0.5 && p.up > 0.3 && !p.goal.deep && Math.abs(around(dir, way(p, p.goal))) > 0.9 && far(p, p.goal) > 1) { p.turn += 1; if (p.turn > 1) { const other = twig(p, dir); p.turn = 0; if (other) Object.assign(p, { up: 0.31, goal: other }); } } else p.turn = 0;
   }
   if (p.goal?.prey?.alive) Object.assign(p.goal, { x: p.goal.prey.x, z: p.goal.prey.z });
   const g = p.goal;
@@ -222,7 +222,7 @@ function fly(p, dt, dir, push) {
   const go = on || !g ? p.v * dt : Math.min(p.v * dt, flat);
   p.x += Math.sin(p.yaw) * go;
   p.z += Math.cos(p.yaw) * go;
-  land.clearOf(p, 0.15);
+  const trunk = land.clearOf(p, 0.15);
   p.h = land.height(p.x, p.z);
   p.vy = damp(p.vy, clamp((aim - p.y) * 3.4, -4, 4), 8, dt);
   p.y = Math.max(Math.max(p.h, 0) + 0.03, p.y + p.vy * dt);
@@ -235,7 +235,7 @@ function fly(p, dt, dir, push) {
   life.advance(p, dt / (clip?.seconds ?? 0.2));
   if (beat && p.phase < (p.beat ?? 0)) p.on('flap');
   p.beat = p.phase;
-  if (on || !g || ((flat > 0.16 || Math.abs(y - p.y) > 0.2) && p.up < 9)) return;
+  if (on || !g || ((flat > (trunk ? 0.9 : 0.16) || Math.abs(y - p.y) > 0.2) && p.up < 9)) return; // a thick trunk keeps it off the middle of the crown
   const perch = g.y === undefined ? null : g;
   Object.assign(p, { x: g.x, y, z: g.z, h: land.height(g.x, g.z), air: false, perch, goal: null, vy: 0, v: perch ? 0 : 0.5, clip: 'idle', phase: 0, mix: 0, still: 0 });
   p.on(perch ? 'perch' : 'land', perch);

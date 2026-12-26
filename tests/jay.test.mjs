@@ -250,3 +250,14 @@ test('whoever pushes the stick on a twig sees that only Fly leaves it, whatever 
   const want = () => Boolean(p.hero.buttons(p, { goal: { kind: 'feed' } }).second[2].want);
   p.dir = null; assert.ok(!want(), 'sitting still is fine'); p.dir = 0; assert.ok(want());
 });
+
+test('it lands on a tree with a thick trunk at once, also while the stick is pushed the other way', () => {
+  [null, { x: 1, y: 0 }].forEach((stick) => {
+    const w = day(3); const { p, life } = w;
+    const q = life.tops(-52.4, -63.6, 2, (k) => k.id === 'southern_magnolia')[0];
+    Object.assign(p, { x: q.x + 2, z: q.z, y: q.y, perch: null, air: true, state: 'free', up: 0.4, v: 5, vy: 0, goal: { ...q, y: q.h + (q.y - q.h) * 0.88 } });
+    let t = 0;
+    while (p.air && t < 8) { w.step(1 / 30, stick ?? undefined); t += 1 / 30; }
+    assert.ok(!p.air && t < 4, `${stick ? 'pushed away' : 'left alone'}: ${p.air ? 'still in the air' : 'landed'} after ${t.toFixed(1)} s`);
+  });
+});
