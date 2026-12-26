@@ -127,7 +127,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round
 /* the map: an old chart with names on paper tags, and the same places as cards beside it */
 .map { background: #a9cdd0; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1.05fr); gap: 10px 22px; overflow: auto; }
 .map header { grid-column: 1 / -1; } .map h2 { font-size: clamp(1.5rem, 4.4 * var(--vw), 2.6rem); }
-.chart { position: relative; min-width: 0; border-radius: 6px; box-shadow: 0 0 0 2px var(--teal), 0 0 0 5px #a9cdd0, 0 0 0 6px var(--teal); background: #a9cdd0; overflow: hidden; margin: 6px; }
+.chart { position: relative; container-type: inline-size; min-width: 0; border-radius: 6px; box-shadow: 0 0 0 2px var(--teal), 0 0 0 5px #a9cdd0, 0 0 0 6px var(--teal); background: #a9cdd0; overflow: hidden; margin: 6px; }
 .chart.hand { cursor: pointer; }
 .chart svg { position: absolute; inset: 0; width: 100%; height: 100%; stroke: var(--teal); stroke-width: 1.5; }
 .chart path { vector-effect: non-scaling-stroke; }
@@ -138,10 +138,10 @@ svg { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round
 .chart .land { fill: #eceed3; stroke-width: 1.8; } .chart .north { fill: var(--teal); }
 .spot path { stroke: var(--ink); stroke-width: 1.6; } .spot circle { fill: var(--red); stroke: #fff; stroke-width: 2.5; }
 .spot.on path { stroke-width: 3; } .spot.on circle { fill: var(--sun); stroke: var(--ink); r: 9px; }
-.name { position: absolute; translate: -100% -50%; min-height: 44px; min-width: 44px; padding: 4px 11px; border-radius: 3px; background: var(--paper); box-shadow: 0 0 0 1.5px var(--ink), inset 0 0 0 3px var(--paper), inset 0 0 0 4px var(--line); font: 700 min(1rem, max(15px, 4.2 * var(--vw)))/1.05 var(--sign); white-space: nowrap; }
+.name { position: absolute; translate: -100% -50%; min-height: 44px; min-width: 44px; padding: 4px 11px; border-radius: 3px; background: var(--paper); box-shadow: 0 0 0 1.5px var(--ink), inset 0 0 0 3px var(--paper), inset 0 0 0 4px var(--line); font: 700 min(1rem, max(15px, 3.6cqi))/1.05 var(--sign); white-space: nowrap; } /* large letters may not hide the map: the cards beside it grow without limit */
 .name.east { translate: 0 -50%; } .name.on, .name:hover { background: var(--sun); }
 #places { display: grid; gap: 12px; align-content: start; grid-auto-rows: minmax(min-content, 230px); grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); overflow-y: auto; padding: 6px; }
-.place { width: 100%; height: 100%; display: grid; grid-template-columns: 30% 1fr; text-align: left; border-radius: 14px; overflow: hidden; background: var(--paper); box-shadow: 0 0 0 3px var(--ink); padding: 0; }
+.place { width: 100%; height: 100%; display: grid; grid-template-columns: 30% minmax(0, 1fr); text-align: left; border-radius: 14px; overflow: hidden; background: var(--paper); box-shadow: 0 0 0 3px var(--ink); padding: 0; }
 .place > img { width: 100%; height: 100%; min-height: 112px; object-fit: cover; }
 .place > span { padding: 9px 12px; display: grid; gap: 3px; align-content: center; }
 .place b { font: 800 1.25rem/1 var(--sign); } .place em { font-style: normal; font-weight: 600; line-height: 1.2; } .place small { font-size: .8125rem; line-height: 1.2; color: #3b5a55; }
@@ -219,7 +219,7 @@ dialog h1 { font-size: 2.2rem; margin-bottom: 14px; } dialog h2 { font-size: 1.1
 #about { width: min(840px, 100% - 24px); }
 .text { flex: 1; padding: 2px 6px 28px; } .text > * { max-width: 72ch; } .text p + p { margin-top: 10px; } .text h2 { font-size: 1.4rem; margin: 26px 0 8px; } .text > h2:first-child { margin-top: 8px; }
 .dots, #tasks { padding-left: 1.3em; list-style: disc; } #tasks { list-style: decimal; } .text li { margin-bottom: 8px; } #tasks li::marker { font: 800 1.125rem var(--sign); }
-.pickPlace { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; font-weight: 700; } .pickPlace select { font-weight: 400; } .onPaper { display: none; }
+.pickPlace { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; font-weight: 700; } .pickPlace label { display: flex; align-items: center; gap: 8px; max-width: 100%; } .pickPlace select { font-weight: 400; } .onPaper { display: none; }
 summary { cursor: pointer; font-weight: 700; padding: 11px 0; width: max-content; max-width: 100%; }
 .scroll { overflow-x: auto; margin: 12px 0; } .text > div, .scroll { max-width: 100%; } table { border-collapse: collapse; } th, td { text-align: left; padding: 7px 16px 7px 0; border-bottom: 1.5px solid var(--line); vertical-align: top; } td { font-variant-numeric: tabular-nums; }
 
@@ -277,6 +277,6 @@ summary { cursor: pointer; font-weight: 700; padding: 11px 0; width: max-content
 @media print {
   html, body { height: auto; background: #fff; }
   body > :not(#about), #about > header, #school > :not(.onPaper, #tasks), details:not([open]) { display: none !important; }
-  #about { position: static; display: block; width: auto; height: auto; overflow: visible; box-shadow: none; padding: 0; } .text { overflow: visible; } .onPaper { display: block; font-size: 1.6rem !important; }
+  #about { position: static; display: block; width: auto; height: auto; overflow: visible; box-shadow: none; border-radius: 0; background: #fff; padding: 0; zoom: 1; } .text { overflow: visible; } .onPaper { display: block; font-size: 1.6rem !important; }
   #tasks li { break-inside: avoid; margin-bottom: 90px; }
 }
