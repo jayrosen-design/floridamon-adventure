@@ -248,8 +248,8 @@ function steer(p, dt, way, push, input) {
 function main(p) {
   if (p.branch) { p.stick = true; p.branch = null; p.on('twig'); return; }
   if (p.air) {
-    if (p.fish) { const c = release(p); if (p.thief?.alive) p.thief.loot = c; p.on('let', c); return; }
-    p.stick = false;
+    if (p.stick || (p.fish && !p.thief)) { p.on('full'); return; } // a second tap must not cost the catch
+    if (p.fish) { const c = release(p); if (p.thief.alive) p.thief.loot = c; p.on('let', c); return; }
     drop(p);
   } else if (p.fish) { Object.assign(p, { state: p.perch?.nest && p.task !== 'eat' ? 'feed' : 'eat', t: 0, bites: 0 }); p.on('meal'); } else p.on('no');
 }
@@ -316,6 +316,7 @@ function heard(what, data, p, game) {
     guarded() { const [far, pan] = side(p.mate); sound.voice('osprey', far, pan, { most: 3, rate: 1.05 }); ui.hint('Your mate drives the eagle away.', { long: 3500 }); },
     gaveup() { ui.hint('The eagle gives up. The fish is yours.', { long: 3000 }); },
     let() { sound.flap(0.4); },
+    full() { const where = p.task === 'eat' ? 'Land on a tree top or at the nest and eat.' : 'Take the fish home to the nest.'; ui.hint(`Your feet are full. ${p.stick ? 'Take the stick to the nest.' : where}`, { long: 2800 }); },
     low() { ui.hint('Too low to dive. Climb to ten meters or more.', { long: 2600 }); },
     shallow() { sound.flap(1); ui.hint('Too shallow there. You pull up just in time.', { long: 2800 }); },
     hoot() { sound.voice('great_horned_owl', 0.35, 0.4, { most: 5 }); ui.hint('A great horned owl hoots. It hunts ospreys in the dark. Get to your nest and sleep.', { bad: true, long: 6500 }); },
@@ -334,7 +335,7 @@ const icons = {
 
 function buttons(p) {
   let word = ['talons', 'Dive', { off: !p.air || p.y < 3.5 || p.state !== 'free', want: Boolean(p.target) && p.focus > 0.85 }];
-  if (p.branch) word = ['twig', 'Grab', { want: true }]; else if (p.fish && p.air) word = ['open', 'Drop', { off: !p.thief || p.state !== 'free' }]; else if (p.fish) word = p.perch?.nest && p.task !== 'eat' ? ['feed', 'Feed', { want: p.state === 'free' }] : ['bite', 'Eat', { want: p.state === 'free' }]; // eslint-disable-line no-nested-ternary
+  if (p.branch) word = ['twig', 'Grab', { want: true }]; else if ((p.fish || p.stick) && p.air) word = ['open', 'Drop', { off: !p.thief || p.stick || p.state !== 'free' }]; else if (p.fish) word = p.perch?.nest && p.task !== 'eat' ? ['feed', 'Feed', { want: p.state === 'free' }] : ['bite', 'Eat', { want: p.state === 'free' }]; // eslint-disable-line no-nested-ternary
   const second = { dive: ['rise', 'Pull up'], wet: ['fly', 'Beat'] }[p.state] ?? (p.air ? ['fly', p.push > 0.25 ? 'Climb' : 'Hover'] : ['fly', 'Fly', { want: !p.fish && p.task !== 'bed' }]);
   return { main: word, second, ready: p.air && p.state === 'free' ? clamp(p.focus ?? 0) : 0 };
 }

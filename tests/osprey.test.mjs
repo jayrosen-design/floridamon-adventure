@@ -52,6 +52,20 @@ test('it never dives into the shallows, and a fish that is too heavy pulls free'
   assert.ok(big.seen.includes('big') && !big.p.fish);
 });
 
+test('a second tap does not cost the catch or the stick, and with an eagle behind it the fish can be let go', async () => {
+  const { p } = await dive({ deep: 0.3, high: 16 });
+  Object.assign(p, { state: 'free', air: true, y: 12 });
+  const tap = () => p.hero.press(p, { took: (k) => k === 'main' });
+  tap();
+  assert.ok(p.fish);
+  p.thief = { alive: true };
+  tap();
+  assert.ok(!p.fish && p.thief.loot);
+  Object.assign(p, { thief: null, stick: true, target: null });
+  tap();
+  assert.ok(p.stick && p.state === 'free');
+});
+
 test('in every place its family waits at the nest, and home can be reached from any side', async () => {
   for (const id of PLACES) {
     for (let n = 0; n < 8; n += 1) {
