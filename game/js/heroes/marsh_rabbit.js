@@ -42,13 +42,13 @@ function seek({ land }, { x, z }, near, far, fits) {
   return null;
 }
 const water = (p, far = 60) => seek(p.life, p, 0.5, far, ({ x, z, h }) => h < DEEP - 0.04 && h > -1.6 && !p.land.clearOf({ x, z }, 0.3));
-/** She never sleeps beside her young: her smell would lead a hunter to them. */
+/** She comes to the nest only to nurse, a few times a day, and rests somewhere else. */
 const apart = ({ nest, x, z }) => !nest || flat(nest, { x, z }) > NEAR;
 const thicket = (life, from, near, far, fits = () => true) => seek(life, from, near, far, ({ x, z, h }) => fits({ x, z }) && h > 0.09 && h < 1.4 && life.land.coverAt(x, z, 0) > 0.45 && cover(life, x, z) > 0.6 && !life.land.clearOf({ x, z }, 0.3));
 
 // ---- the nest ----
 const STILL = { think: () => true, step(life, c, dt) { life.play(c, 'flat'); life.advance(c, dt / 2); } };
-/** Three young, born with fur and with closed eyes. Nobody finds them: they are hidden well and hardly smell. */
+/** Three young, born with fur and with closed eyes. No hunter in the game finds them. */
 function litter(p) {
   const { life, nest } = p;
   nest.young = [0, 1, 2].map((i) => {
@@ -148,7 +148,7 @@ function bolt(p) {
   p.on('run');
 }
 
-const LAND = { gather: ['nibble', 0.9], lay: ['nibble', 0.9], fur: ['pluck', 2.4] }; // what it does with its mouth, and for how long
+const WORK = { gather: ['nibble', 0.9], lay: ['nibble', 0.9], fur: ['pluck', 2.4] }; // what it does with its mouth, and for how long
 
 function steer(p, dt, way, push) {
   const { hero, life, land } = p;
@@ -161,7 +161,7 @@ function steer(p, dt, way, push) {
     want = p.t < hero.hit ? p.dash : 0;
     if (!p.done && p.t >= hero.hit) { p.strike(); p.chew = 1.6; }
     if (p.t > hero.over) p.state = 'free';
-  } else if (LAND[p.state]) { if (p.t > LAND[p.state][1]) finish(p); } else if (p.state === 'free' && (way !== null || quick)) {
+  } else if (WORK[p.state]) { if (p.t > WORK[p.state][1]) finish(p); } else if (p.state === 'free' && (way !== null || quick)) {
     const zig = quick && !wet ? 0.62 * p.side * Math.sign(Math.sin(p.run * 9)) : 0;
     const to = (way ?? p.away) + zig;
     p.yaw = turnTo(p.yaw, to, hero.turn * (quick ? 2.2 : 0.5 + 0.5 * push) * dt);
@@ -183,7 +183,7 @@ function steer(p, dt, way, push) {
   if (p.swims) { p.pitch = damp(p.pitch, 0, 6, dt); p.roll = damp(p.roll, 0, 6, dt); } else life.lean(p, dt);
   // what its body does
   if (p.state === 'attack') { life.advance(p, dt / clips.nibble.seconds); return; }
-  if (LAND[p.state]) { life.advance(p, dt / clips[p.clip].seconds); return; }
+  if (WORK[p.state]) { life.advance(p, dt / clips[p.clip].seconds); return; }
   let clip = 'idle';
   if (p.state === 'sleep' || !p.alive) clip = p.swims ? 'float' : 'flat'; else if (p.swims) clip = p.v > 0.12 ? 'swim' : 'float'; else if (p.v > 0.07) clip = quick ? 'run' : p.v > 0.58 ? 'move' : 'walk'; else if (p.chew > 0) clip = 'eat'; else if (p.still > 0.35 && (p.foe || p.heard)) clip = p.foe || p.heard.d < 6 ? 'flat' : 'listen'; // eslint-disable-line no-nested-ternary
   if (clip === 'listen') { // its ears point at the sound
@@ -218,7 +218,7 @@ function work(p) {
   if (!what) return false;
   Object.assign(p, { state: what, t: 0, v: 0 });
   if (what !== 'gather') p.yaw = Math.atan2(p.nest.x - p.x, p.nest.z - p.z);
-  p.life.play(p, LAND[what][0], 0, true);
+  p.life.play(p, WORK[what][0], 0, true);
   p.on(what);
   return true;
 }
@@ -267,7 +267,7 @@ const goals = {
     /** She comes only when nobody watches, stands over them to nurse, and covers them again. */
     step(story, dt) {
       const { player: p, goal } = story;
-      if (flat(p.nest, p) > 0.6) { p.nest.shut = true; return; }
+      if (flat(p.nest, p) > 0.6) return;
       const watched = p.foe || (p.heard && p.heard.d < 5);
       if (watched) { if (!p.hushed) { p.hushed = true; p.on('hush', p.heard?.c ?? p.foe); } return; }
       p.hushed = false;
@@ -278,7 +278,7 @@ const goals = {
     mark: ({ player: p }) => (flat(p.nest, p) > 0.45 ? above(p.nest, 0.3) : null),
   },
   mate: {
-    /** A nose finds the other one in the dark; no call is needed. */
+    /** No call is needed: they meet where both feed. */
     step({ player: p, mate: other, hero }) { if (other && !other.follow && flat(other, p) < 2.6) { Object.assign(other, { follow: p, gap: hero.mate.gap }); p.on('met', other); } },
   },
   slip: {
@@ -302,12 +302,12 @@ const plan = (n) => {
       { kind: 'nest', need: LOADS + 1, text: 'Build a nest', hint: `Bring ${LOADS} mouthfuls of dry grass to the mark, then line the nest with your own fur.`, nice: 'Three young are born' },
       form];
   }
-  return [food, n % 2 ? { kind: 'slip', need: 1, text: 'Shake off a hunter', hint: 'Hunters come by themselves. When one is after you, bolt for the water or freeze in thick plants.', nice: 'It has lost you' } : mate('Find a mate', 'Follow the scent to the mark and stay close together.'), young, form];
+  return [food, n % 2 ? { kind: 'slip', need: 1, text: 'Shake off a hunter', hint: 'Hunters come by themselves. When one is after you, bolt for the water or freeze in thick plants.', nice: 'It has lost you' } : mate('Find a mate', 'Another marsh rabbit is feeding at the mark. Go there and stay close together.'), young, form];
 };
 
 function needs(p, dt) {
   p.peek = (p.peek ?? 0) - dt;
-  if (p.peek <= 0) { p.peek = 0.2; p.cover = p.state === 'sleep' ? 1 : cover(p.life, p.x, p.z); listen(p); }
+  if (p.peek <= 0) { p.peek = 0.2; p.cover = p.state === 'sleep' ? 1 : cover(p.life, p.x, p.z); listen(p); if (p.nest?.young && flat(p.nest, p) > 0.6) p.nest.shut = true; }
   hide(p, dt);
   lose(p);
   prowl(p, dt, p.wanted);
@@ -335,7 +335,7 @@ function heard(what, data, p, game) {
     sound.chime(1);
     if (story?.goal?.kind !== 'slip') ui.cheer('It has lost you');
   } else if (what === 'gather') { rustle(0.1); rustle(0.45); } else if (what === 'lay') { rustle(0.1, 0.14); rustle(0.5, 0.12); } else if (what === 'fur') [0.5, 1, 1.5].forEach((wait) => rustle(wait, 0.08));
-  else if (what === 'born') { effects.signs('heart', p.nest.x, p.nest.h + 0.2, p.nest.z, 0.05, 4); ui.hint('Three young, born with soft fur and closed eyes. You cover them and leave, so that no hunter follows you here.', { long: 8000 }); } else if (what === 'hush') ui.hint('Not now. Somebody is near, and must not find the nest. Lie still.', { bad: true });
+  else if (what === 'born') { effects.signs('heart', p.nest.x, p.nest.h + 0.2, p.nest.z, 0.05, 4); ui.hint('Three young, born with soft fur and closed eyes. You cover them, and come back only to nurse.', { long: 8000 }); } else if (what === 'hush') ui.hint('Not now. Somebody is near, and must not find the nest. Lie still.', { bad: true });
   else if (what === 'met') { effects.signs('heart', data.x, data.y + 0.25, data.z, 0.05, 2); ui.hint('Nose to nose. Stay close together for a moment.'); } else return false;
   return true;
 }
@@ -405,8 +405,8 @@ export default {
     return { second: ['bolt', 'Bolt', { want: Boolean(p.foe) && p.seen > HIDDEN }], extra: word ?? ['grass', 'Gather', { hidden: !building, off: true }], ready: 0 };
   },
   ends: {
-    eaten: (by) => (by.s.id === 'burmese_python' ? ['The Burmese python caught you', 'Pythons do not belong here: pets were let go and their young spread. In a study in this park, they caught most of the rabbits that scientists followed.'] : ['It was quicker this time', 'Almost every hunter in the marsh lives on marsh rabbits. That is why a mother raises six or seven litters a year.']),
+    eaten: (by) => (by.s.id === 'burmese_python' ? ['The Burmese python caught you', 'Pythons do not belong here. Pets escaped or were let go, and their young spread. In a study in this park, they caused about three of every four rabbit deaths.'] : ['It was quicker this time', 'Almost every hunter in the marsh eats rabbits. A mother can have six or seven litters a year, so there are always new ones.']),
     hunger: () => ['You ran out of strength', 'Leaves hold little energy, so a rabbit has to eat again and again. The best ones grow where it can be seen.'],
   },
-  lessons: { everglades: ['Why rabbits became rare here', 'Until the 1980s marsh rabbits were among the mammals people saw most in this park. Then pet pythons that were let go spread. In 2012 scientists brought 31 rabbits back, and pythons caused three of every four deaths. Never let a pet go in the wild.', 'burmese_python'] },
+  lessons: { everglades: ['Why rabbits became rare here', 'Until the 1980s marsh rabbits were among the mammals people saw most in this park. Then pythons that were pets escaped or were let go, and spread. In 2012 scientists brought 31 rabbits back, and pythons caused about three of every four deaths. Never let a pet go in the wild.', 'burmese_python'] },
 };
