@@ -8,6 +8,7 @@ import { HEROES } from './heroes.js';
 import Input from './input.js';
 import Life from './life.js';
 import { PUSHERS, U } from './light.js';
+import { drop, get } from './load.js';
 import People from './people.js';
 import PLACES, { FAUNA } from './places.js';
 import Player from './player.js';
@@ -31,7 +32,7 @@ try { Object.assign(saved, JSON.parse(localStorage.getItem('floridamon-adventure
 const [met, ate] = [new Set(saved.met), new Set(saved.ate)];
 const keep = () => { try { localStorage.setItem('floridamon-adventures', JSON.stringify({ ...saved, met: [...met], ate: [...ate] })); } catch { /* storage is off */ } };
 
-const guide = await (await fetch('data/guide.json')).json();
+const [guide, coast] = await Promise.all(['guide', 'map'].map((name) => get(`data/${name}.json`, 'json')));
 const ui = new Ui(guide);
 const sound = new Sound(saved.sound, guide);
 const book = new Book(guide, met, ate);
@@ -73,6 +74,7 @@ function open(id) {
   if (g.place?.id === id && g.ready) return g.ready;
   const place = PLACES[id];
   Object.assign(g, { place, life: null, share: 0.02 });
+  drop();
   if (!place.animals.includes(g.animal)) [g.animal] = place.animals;
   ui.live(false);
   ui.photo(id);
@@ -87,7 +89,7 @@ function open(id) {
     await Promise.all([view.open(place, step), view.herd.open(ids, step)]);
     view.herd.keep(ids);
     if (g.place !== place) return;
-    await dress(g.animal);
+    await dress(g.animal).catch(() => {}); // it can be played with the plain picture
     if (g.place !== place) return;
     settle(g.animal);
     g.share = 1;
@@ -103,7 +105,7 @@ function open(id) {
 function settle(animal, day = 1) {
   const { place } = g;
   g.animal = animal;
-  dress(animal).catch(() => {}); // it stays playable with the plain picture
+  dress(animal).catch(() => {});
   view.post.keen = HEROES[animal].keen ?? 1;
   g.day = day;
   g.seed = Math.floor(Math.random() * 1e6);
@@ -430,7 +432,7 @@ ui.on('openSchool', () => { school.tab('school'); card('about'); });
 ui.on('openAbout', () => { school.tab('real'); card('about'); });
 ui.on('mapBack', () => back('title'));
 ui.on('selectBack', () => back('map'));
-$('pick').addEventListener('submit', (e) => { e.preventDefault(); start(1); });
+$('pick').addEventListener('submit', (e) => { e.preventDefault(); if (g.life) start(1); else if (!g.ready) select(g.place.id); }); // or tries again to load the place
 ui.on('pause', pause);
 ui.on('resume', () => ui.close('paused'));
 $('paused').addEventListener('close', resume);
@@ -619,7 +621,7 @@ function step(dt) {
   sound.update(dt, { hour: g.hour, weather, under: view.under, place, night, coast: place.water.waves * smooth(-90, 40, p.x), still: !playing });
 }
 
-await ui.map((id) => { select(id); enter('select'); });
+ui.map(coast, (id) => { select(id); enter('select'); });
 land();
 requestAnimationFrame(frame);
 window.game = { g, view, ui, step, start, settle, open, select, input, follow, sound, effects, book, school }; // for tests and for the curious

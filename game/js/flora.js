@@ -110,14 +110,13 @@ const PLANT_FRAGMENT = /* glsl */`
   }`;
 
 export default class Flora {
-  static async open(place, land, quality, step = () => {}) {
-    const list = place.plants.map((p) => p.id);
-    const parts = await Promise.all(list.map(async (id) => {
+  /** Fetches the plants of a place. */
+  static async parts(place, step = () => {}) {
+    return Promise.all(place.plants.map(async ({ id }) => {
       const [pack, picture] = await Promise.all([openPack(`data/plants/${id}.txt`), openPixels(`data/plants/${id}.webp`)]);
       step();
       return { id, ...pack, picture };
     }));
-    return new Flora(place, land, quality, parts);
   }
 
   constructor(place, land, quality, parts) {

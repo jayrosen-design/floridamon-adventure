@@ -74,8 +74,7 @@ export default class Ui {
   }
 
   // ---- map and choice ----
-  async map(act) {
-    const coast = await (await fetch('data/map.json')).json();
+  map(coast, act) {
     const all = Object.values(PLACES);
     const chart = new Chart($('chart'), coast, all, act);
     const light = (id) => { chart.light(id); $('places').querySelectorAll('.place').forEach((e) => e.classList.toggle('on', e.dataset.place === id)); };

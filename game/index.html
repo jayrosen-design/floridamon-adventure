@@ -12,6 +12,7 @@
 <link rel="preload" href="data/fonts/Atkinson.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+<link rel="modulepreload" href="js/main.js">
 </head>
 <body data-view="title">
 <canvas id="world" role="img" aria-label="A living 3D model of a wild place in Florida"></canvas>
@@ -161,6 +162,12 @@
   </div>
 </dialog>
 <noscript>Floridamon Adventures needs JavaScript and WebGL 2.</noscript>
-<script type="module" src="js/main.js"></script>
+<script type="module">
+import('./js/main.js').catch((e) => {
+  const box = document.getElementById('loading');
+  if (box.hidden) { box.hidden = false; document.getElementById('loadText').textContent = 'Could not load the game. Check your connection and open this page again.'; }
+  throw e;
+});
+</script>
 </body>
 </html>

@@ -168,7 +168,8 @@ export default class Herd {
     const k = this.kinds[id];
     if (!k?.hero || k.dressed) return;
     k.dressed = true;
-    const [skin, bumps] = await Promise.all([openPicture(`data/animals/${id}_hero.webp`), openPicture(`data/animals/${id}_bumps.webp`, { colour: false })]);
+    const [skin, bumps] = await Promise.all([openPicture(`data/animals/${id}_hero.webp`), openPicture(`data/animals/${id}_bumps.webp`, { colour: false })]).catch((e) => { k.dressed = false; throw e; }); // next time then
+    if (this.kinds[id] !== k) { skin.dispose(); bumps.dispose(); return; }
     k.pictures.push(skin, bumps);
     if (k.glass[0]) k.glass[0].mesh.material = surface({ vertex: VERTEX, fragment: FRAGMENT, uniforms: { ...k.uniforms, tSkin: { value: skin } }, defines: { ...k.defines, GLASS: 1 }, extra: { transparent: true, depthWrite: false } });
     const coat = HEROES[id]?.coat; // a skin that can change; the body with open wings is no animal of its own

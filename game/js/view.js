@@ -49,7 +49,8 @@ export default class View {
   async open(place, step) {
     this.close();
     this.pictures ??= Object.fromEntries(await Promise.all(['grass', 'soil', 'gravel'].map(async (n) => [n, await openPicture(`data/${n}.webp`, { repeat: true })])));
-    const [survey, tint] = await Promise.all([openSurvey(`data/places/${place.id}.txt`), openPicture(`data/places/${place.id}.webp`, { colour: false })]);
+    // first everything is fetched, then the place is built in one go: if a file fails, nothing stands half finished
+    const [survey, tint, plants] = await Promise.all([openSurvey(`data/places/${place.id}.txt`), openPicture(`data/places/${place.id}.webp`, { colour: false }), Flora.parts(place, step)]);
     step?.();
     const land = new Land(place, survey);
     Object.assign(tint, { wrapS: THREE.MirroredRepeatWrapping, wrapT: THREE.MirroredRepeatWrapping, generateMipmaps: false, minFilter: THREE.LinearFilter });
@@ -72,7 +73,7 @@ export default class View {
     this.ground = new Ground(place, this.pictures);
     this.grass = new Grass(place, land, this.quality);
     this.water = new Water(place, land, this.quality);
-    this.flora = await Flora.open(place, land, this.quality, step);
+    this.flora = new Flora(place, land, this.quality, plants);
     this.flora.bake(this.renderer);
     this.scene.add(this.ground.mesh, this.grass.group, this.flora.group, this.water.mesh);
     this.dark.add(this.flora.casters);
