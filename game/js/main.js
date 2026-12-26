@@ -13,6 +13,7 @@ import People from './people.js';
 import PLACES, { FAUNA } from './places.js';
 import Player from './player.js';
 import School, { SIGNS } from './school.js';
+import Sharp from './sharp.js';
 import Sound from './sound.js';
 import SPECIES from './species.js';
 import Story from './story.js';
@@ -455,17 +456,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { pau
 
 // ---- one frame ----
 let last = performance.now();
-let slow = 0;
-let calm = 0;
-
-/** Fewer pixels while frames take too long, more once there is room again. */
-function adapt(ms) {
-  if (ms > 200) return;
-  slow = ms > 25 ? slow + ms : Math.max(0, slow - ms * 0.7);
-  calm = ms < 18.5 ? calm + ms : 0;
-  if (slow > 900 && view.scale > 0.55) { view.scale = Math.max(0.55, view.scale - 0.12); slow = 0; calm = 0; }
-  if (calm > 9000 && view.scale < 1) { view.scale = Math.min(1, view.scale + 0.08); calm = 0; }
-}
+const sharp = new Sharp();
 
 /** The Big Dipper firefly gives one long yellow flash while it swoops up, then waits about six seconds. */
 function fireflies(dt) {
@@ -561,7 +552,7 @@ function frame(now) {
   last = now;
   const busy = !g.life || g.mode === 'map' || g.mode === 'paused' || g.mode === 'report';
   if (busy) { if (g.mode === 'report' && g.life) sound.update(real / 1000, { hour: g.hour, weather: g.weather, under: false, place: g.place, night: 1, still: true }); return; }
-  adapt(real);
+  view.scale = sharp.next(real);
   step(Math.min(real / 1000, 0.05));
 }
 
