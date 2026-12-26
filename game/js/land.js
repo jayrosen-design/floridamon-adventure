@@ -100,13 +100,14 @@ export default class Land {
           const x = (i + 0.1 + rnd() * 0.8) * p.gap - HALF;
           const z = (j + 0.1 + rnd() * 0.8) * p.gap - HALF;
           const roll = rnd();
-          const [s, turn, t] = [rnd.range(...p.size), p.turn ? rnd.range(...p.turn) : rnd() * 6.2832, rnd()];
+          const [s, any, t] = [rnd.range(...p.size), p.turn ? rnd.range(...p.turn) : rnd() * 6.2832, rnd()];
+          const turn = p.flow ? p.flow(x, z) + (any - 3.1416) * 0.12 : any; // leaves in a river lie with the current and end at the surface
           const tone = p.dead?.(x, z) > t ? 2 + t : t; // over 2: a dead coral, overgrown
           if (Math.abs(x) < HALF - 1 && Math.abs(z) < HALF - 1) {
             const h = this.height(x, z);
             const cell = Math.floor(z + HALF) * SIZE + Math.floor(x + HALF);
             const bare = this.cover[cell * 4 + 2] > 200 && h < 0.9 && !p.float; // paths stay clear
-            if (!bare && roll < p.at(x, z, h, this.noise, this.veg[cell] / 10, this.mat[cell] / 255) && !(taken[cell] && !p.float)) { this.put(kind, x, z, s, turn, tone, Boolean(p.float), p.gap); taken[cell] = 1; }
+            if (!bare && roll < p.at(x, z, h, this.noise, this.veg[cell] / 10, this.mat[cell] / 255) && !(taken[cell] && !p.float)) { this.put(kind, x, z, p.flow ? Math.min(s, 0.12 - h * 1.1) : s, turn, tone, Boolean(p.float), p.gap); taken[cell] = 1; }
           }
         }
       }

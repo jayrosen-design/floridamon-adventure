@@ -4,12 +4,14 @@ import canaveral from './places/canaveral.js';
 import everglades from './places/everglades.js';
 import paynes from './places/paynes.js';
 import reef from './places/reef.js';
+import spring from './places/spring.js';
 
 export const PLACES = {
   everglades,
   paynes,
   canaveral,
   reef,
+  spring,
 };
 export const FAUNA = Object.fromEntries(Object.values(PLACES).map((p) => [p.id, p.fauna]));
 export default PLACES;

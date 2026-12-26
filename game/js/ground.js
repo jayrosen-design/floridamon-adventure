@@ -68,7 +68,7 @@ export default class Ground {
     const { ground, grass } = place;
     const { bed } = ground; // the floor of a clear sea: sand, reef rock and the ground under seagrass, each as a colour
     const material = surface({
-      defines: bed ? { BED: 1 } : {},
+      defines: { ...(bed && { BED: 1 }), ...(ground.spring && { SPRING: 1 }) },
       uniforms: {
         ...(bed && { uSandy: { value: new THREE.Vector3(...bed.sand) }, uRock: { value: new THREE.Vector3(...bed.rock) }, uWeed: { value: new THREE.Vector3(...bed.weed) } }),
         tTurf: { value: pictures.grass }, tSoil: { value: pictures.soil }, tGravel: { value: pictures.gravel },
@@ -142,6 +142,15 @@ export default class Ground {
           vec3 rock = uRock * (0.25 + rough * 1.6) * mix(vec3(1.0), vec3(1.25, 0.86, 0.98), smoothstep(0.50, 0.66, mid.g)) * mix(vec3(1.0), vec3(0.62, 0.72, 0.42), smoothstep(0.44, 0.62, texture(uNoise, q * 0.19).r));
           vec3 floor1 = mix(rock, uSandy * (0.86 + 0.14 * grain.a + 0.07 * mark + 0.16 * (mid.g - 0.5)), pale);
           c = mix(c, mix(floor1, uWeed * (0.6 + rough * 0.8), weed) * seen, wet);
+          #elif defined(SPRING)
+          // a spring: brown silt and green leaves far off, white sand and pale limestone where the current sweeps
+          float swept = clamp(cover.b * 1.5 - 0.25 + (mid.g - 0.5) * 0.9 + (big.g - 0.5) * 0.5, 0.0, 1.0);
+          vec3 leaves = mix(vec3(0.050, 0.070, 0.022), vec3(0.120, 0.150, 0.050), mid.g) * (0.7 + grain.g * 0.6);
+          vec3 wall = texture(uNoise, vec2((q.x - q.y) * 0.09, vP.y * 0.31)).rgb;
+          vec3 rock = vec3(0.36, 0.34, 0.27) * (0.25 + 1.1 * wall.r) * (0.7 + 0.5 * wall.g) * (0.8 + 0.3 * grain.g);
+          swept = max(swept, smoothstep(0.86, 0.70, n.y) * smoothstep(-2.0, -3.2, vP.y));
+          vec3 bottom = mix(mix(mud * 1.2, leaves, smoothstep(6.0, 24.0, far) * smoothstep(-0.3, -0.8, vP.y) * smoothstep(-5.6, -4.2, vP.y)), mix(sand * 1.05, rock, smoothstep(0.90, 0.72, n.y)), swept) * mix(1.0, 0.22, smoothstep(-8.0, -9.4, vP.y));
+          c = mix(c, bottom, wet);
           #else
           c = mix(c, mix(mud, sand * 0.62, max(sea, uSand * 0.75)), wet);
           #endif
@@ -169,5 +178,5 @@ export default class Ground {
     this.mesh = this.tiles.mesh;
   }
 
-  fill(eye, frustum) { return this.tiles.fill(eye, frustum); }
+  fill(eye, frustum) { return this.tiles.fill(eye, frustum, { low: -10 }); }
 }

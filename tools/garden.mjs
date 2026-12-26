@@ -4,7 +4,7 @@
 export const GARDEN = {
   bald_cypress: { near: 8600, mid: 1900 },
   slash_pine: { near: 8000, mid: 1700 },
-  cabbage_palm: { near: 5200, mid: 1300 },
+  cabbage_palm: { near: 5200, mid: 4400 },
   pond_apple: { near: 4200, mid: 1100 },
   coastal_plain_willow: { near: 3400, mid: 950 },
   strangler_fig: { near: 7600, mid: 1700 },
@@ -40,5 +40,7 @@ export const GARDEN = {
   halimeda: { near: 700, mid: 180, solid: 'front' },
   turtle_grass: { near: 1000, mid: 260, stems: 1 },
   sargassum: { near: 1300, mid: 320 },
+  tape_grass: { near: 1500, mid: 300 },
+  cypress_log: { near: 1100, mid: 320 },
 };
 export default GARDEN;
