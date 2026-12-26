@@ -111,7 +111,7 @@ function crown() {
         vUv = uv; float a = uv.x * 6.2832;
         vTop = 0.45 + 0.75 * texture2D(uNoise, vec2(cos(a), sin(a)) * 0.13 + uBig).r + 0.35 * sin(a * 7.0 + uBig * 9.0) * texture2D(uNoise, vec2(sin(a), cos(a)) * 0.4).g;
         float up = uBig * 1.55 * vTop * 4.0 * uAge * (1.0 - uAge) * uv.y;
-        float out_ = uBig * (0.22 + 0.75 * sqrt(uAge) + uv.y * uv.y * 0.65 * uAge);
+        float out_ = uBig * (0.22 + 0.75 * sqrt(uAge) + uv.y * uv.y * 1.5 * uAge);
         vP = (modelMatrix * vec4(sin(a) * out_, up - 0.03, cos(a) * out_, 1.0)).xyz;
         gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0);
       }`,
@@ -159,7 +159,7 @@ function water(dt, p, { g, view, sound }) {
     m.position.set(own.burst.x, life.sea(own.burst.x, own.burst.z), own.burst.z);
     m.material.uniforms.uAge.value = age; // eslint-disable-line no-param-reassign
     m.material.uniforms.uBig.value = own.burst.big * (i ? 0.62 : 1); // eslint-disable-line no-param-reassign
-    if (i) m.scale.y = 1.9; // eslint-disable-line no-param-reassign
+    if (i) m.scale.y = 1.3; // eslint-disable-line no-param-reassign
   });
   for (let i = rings.length - 1; i >= 0; i -= 1) {
     const r = rings[i];
