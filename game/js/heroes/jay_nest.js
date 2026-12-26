@@ -29,6 +29,9 @@ export function thing(life, body, at, more = {}, way = STILL) {
   return c;
 }
 
+/** A place on the edge of the nest, looking in. */
+const rim = (nest, a) => ({ x: nest.x + Math.sin(a) * 0.085, y: nest.y + 0.066, z: nest.z + Math.cos(a) * 0.085, h: nest.h, nest: true, yaw: a + Math.PI });
+
 /** Nest, young, brothers, sisters and parents, and the oaks where all of them sleep. */
 export function settle(p) {
   const { life, land } = p;
@@ -38,7 +41,7 @@ export function settle(p) {
   const at = { x: oak.x + Math.sin(a) * 0.6, y: oak.h + Math.min(1.3, tall(oak) * 0.58), z: oak.z + Math.cos(a) * 0.6 }; // on the side that is open to the sand
   const nest = thing(life, `${JAY}_nest`, at, { h: oak.h, calm: 0, hidden: 0, watch: 0, perch: { x: oak.x, z: oak.z } }); // taken: no other bird sits on this oak
   nest.young = [0, 1, 2].map((i) => { const b = a + (i - 1) * 1.5; return thing(life, `${JAY}_young`, { x: at.x + Math.sin(b) * 0.018, y: at.y + 0.022, z: at.z + Math.cos(b) * 0.018 }, { yaw: b, phase: i * 0.31, size: 0.92 + i * 0.05, lead: nest }, CHICK); });
-  nest.rim = { x: at.x + Math.sin(a) * 0.085, y: at.y + 0.066, z: at.z + Math.cos(a) * 0.085, h: oak.h, nest: true, yaw: a + Math.PI };
+  nest.rim = rim(nest, a);
   // the thickest group of oaks near the nest is where the family sleeps
   const near = oaks.filter((q) => q !== oak && far(q, at) < 26 && far(q, at) > 5 && tall(q) > 1);
   const thick = (q) => near.reduce((n, o) => n + (far(o, q) < 3.5 ? tall(o) : 0), 0);
@@ -58,8 +61,16 @@ export function settle(p) {
   return nest;
 }
 
-/** The family stays one family: whoever comes in from beyond belongs to it. */
-export function gather({ life, nest }) { life.all.forEach((c) => { if (c.s === SPECIES[JAY] && !c.keep && c.lead !== nest) c.lead = nest; }); } // eslint-disable-line no-param-reassign
+/** The family stays one family: whoever comes in from beyond belongs to it. Now and then one of them brings something to the nest. */
+export function gather(p) {
+  const { life, nest } = p;
+  const family = life.all.filter((c) => c.s === SPECIES[JAY] && !c.keep);
+  family.forEach((c) => { c.lead = nest; }); // eslint-disable-line no-param-reassign
+  if (life.time < (nest.next ?? 8) || nest.hidden > life.time || nest.scold?.until > life.time || life.hour > 18.8 || p.perch?.nest) return;
+  nest.next = life.time + life.rnd.range(16, 30);
+  const c = family.find((q) => !q.air && !q.perch && q !== nest.guard && far(q, nest) < 45);
+  if (c) Object.assign(c, { air: true, prey: null, state: 'fly', t: 12, brain: far(c, nest) / 6 + 5, v: 1.5, goal: rim(nest, Math.atan2(c.x - nest.x, c.z - nest.z)) }); // stays for some seconds before it thinks of something else
+}
 
 // ---- acorns ----
 /** Last autumn's acorns round a spot. They lie only in open sand: under bushes and litter a jay cannot bury or find them. */

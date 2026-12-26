@@ -175,3 +175,19 @@ test('at dusk the family sleeps in the same oaks as the player', () => {
   const family = life.all.filter((c) => c.s === SPECIES.florida_scrub_jay && !c.keep);
   assert.ok(family.length >= 3 && family.every((c) => c.perch?.deep && far(c, p) < 7), family.map((c) => far(c, p).toFixed(1)).join(' '));
 });
+
+test('the others bring food to the nest as well', () => {
+  const w = day();
+  const { p, life } = w;
+  let [visits, was, begged] = [0, false, false];
+  for (let i = 0; i < 30 * 150; i += 1) {
+    w.step(1 / 30);
+    p.food = 1;
+    const c = life.all.find((q) => q.s === SPECIES.florida_scrub_jay && !q.keep && q.perch?.nest);
+    if (c && !was) visits += 1;
+    if (c && p.nest.young.some((y) => y.clip === 'eat')) begged = true;
+    was = Boolean(c);
+  }
+  assert.ok(visits >= 3 && visits <= 12, `${visits} visits in 150 s`);
+  assert.ok(begged, 'and the young beg for it');
+});
