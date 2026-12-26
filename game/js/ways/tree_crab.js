@@ -2,8 +2,8 @@
 import { HALF, CHUNK } from '../land.js';
 import { around, clamp, turnTo } from '../util.js';
 
-const TRUNK = [[0, 0.72, 0], [0.03, 1.3, 0.03], [-0.05, 1.9, 0.06], [0.02, 2.5, 0]]; // the middle of the trunk in the model, from where the roots meet up to the first boughs
-const THICK = 0.092; // and how far its bark lies from there
+const TRUNK = [[0, 0.72, 0], [0.03, 1.3, 0.03], [-0.05, 1.9, 0.06], [0.02, 2.5, 0]]; // the middle of the trunk in the model. Crabs keep to its even part, from 1.2 to 2.05
+const THICK = 0.076; // and how far its bark lies from there
 const REDS = ['shore_mangrove', 'red_mangrove'];
 
 /** The nearest red mangrove, or null. */
@@ -44,7 +44,7 @@ function hold(c) {
 function settle(life, c) {
   c.tree = trunk(life, c.x, c.z);
   if (!c.tree) { c.alive = false; life.all.splice(life.all.indexOf(c), 1); return false; }
-  Object.assign(c, { up: life.rnd.range(0.75, 2.2), round: life.rnd() * 6.283, head: life.rnd() * 6.283 });
+  Object.assign(c, { up: life.rnd.range(1.2, 2.05), round: life.rnd() * 6.283, head: life.rnd() * 6.283 });
   Object.assign(c, { toUp: c.up, toRound: c.round });
   hold(c);
   return true;
@@ -57,12 +57,12 @@ export default {
     const danger = life.scared(c, player);
     if (danger) {
       if (c.state !== 'flee') life.on('flee', c, danger);
-      Object.assign(c, { state: 'flee', t: 3, toUp: clamp(c.up + 0.2, 0.75, 2.45), toRound: Math.atan2(c.tree.x - danger.x, c.tree.z - danger.z) });
+      Object.assign(c, { state: 'flee', t: 3, toUp: clamp(c.up + 0.2, 1.2, 2.05), toRound: Math.atan2(c.tree.x - danger.x, c.tree.z - danger.z) });
     } else if (c.t <= 0) {
       const roll = rnd();
       if (roll < 0.4) Object.assign(c, { state: 'graze', t: life.length(c, 'eat') });
       else if (roll < 0.65) Object.assign(c, { state: 'idle', t: rnd.range(2, 7) });
-      else Object.assign(c, { state: 'go', t: 9, toUp: rnd.range(0.75, 2.3), toRound: c.round + rnd.range(-1.6, 1.6) });
+      else Object.assign(c, { state: 'go', t: 9, toUp: rnd.range(1.2, 2.05), toRound: c.round + rnd.range(-1.6, 1.6) });
     }
     return true;
   },

@@ -12,16 +12,17 @@ export default {
   start: { great_blue_heron: [-8, -52], north_american_river_otter: [88, 36], bottlenose_dolphin: [110, 60] },
   seed: 53,
   yaw: 2.2,
-  events: ['skiff', 'helper'], // flats boats pole and motor through here, crab traps line the channel, and biologists net and tag young sawfish
+  events: ['skiff', 'helper'], // flats boats fish along the roots, and biologists count and tag young sawfish. Traps left alone on a line are not allowed in this park
   lane: [[-250, -238], [-190, -214], [-120, -200], [-60, -190], [-4, -164], [24, -146], [48, -125], [66, -106], [84, -82], [96, -50], [110, -22], [122, 30], [128, 90], [126, 150], [126, 205], [128, 250]], // the middle of the channel
   post: [18, -52], // on the oyster bar
   north: 0,
-  city: [0.97, -0.24], // Miami, beyond the whole width of the Everglades
+  city: [1, 0.03], // towards Miami, beyond the whole width of the Everglades
   glow: 0.12,
   // The tide is out. High water comes 0.86 m higher and leaves its dark line on roots and trunks.
   water: { deep: [0.060, 0.062, 0.036], absorb: [1.05, 0.88, 1.35], waves: 0, scum: 0, clear: 2.5, mark: 0.86 },
   ground: { dry: [0.50, 0.50, 0.48], mud: [0.76, 0.80, 0.98], sand: 0, shell: 1.25, moss: [0.36, 0.38, 0.20] },
   grass: { tall: 0.2, short: 0.1, low: [0.070, 0.060, 0.042], high: [0.150, 0.130, 0.100], turf: [0.100, 0.092, 0.062] }, // not grass but the breathing roots of the black mangroves
+  night: 'Moonlight, herons and raccoons',
   weather: { clear: 5, cloudy: 3, mist: 1, rain: 2, storm: 3 },
   /** Red mangroves stand where every tide comes in, black ones behind them, white ones on the highest ground. */
   tree(h, t, x, z, r) {

@@ -432,7 +432,7 @@ function live(dt, stick, night) {
   const dark = g.hour < rise || g.hour > fall;
   const share = dark ? ((g.hour - fall + 24) % 24) / (24 - fall + rise) : (g.hour - rise) / (fall - rise);
   ui.clock(g.hour, g.weather.name, share, dark);
-  if (stick && night > 0.9) tell('night', 'It is night. Moonlight, fireflies and frogs: many animals hunt now.');
+  if (stick && night > 0.9) tell('night', `It is night. ${g.place.night ?? 'Moonlight, fireflies and frogs'}: many animals hunt now.`);
 }
 
 function frame(now) {
