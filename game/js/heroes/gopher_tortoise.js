@@ -213,7 +213,7 @@ function opened(p) {
 function sprout({ land, life: { flora } }, { x, z, turn }, s = 0.3) {
   const c = land.chunkAt(Math.floor((x + 256) / 32), Math.floor((z + 256) / 32));
   const kind = flora.kinds.findIndex((k) => k.id === 'gopher_burrow');
-  const plant = { kind, x: (x - c.ox) * c.fx, y: land.sit(x, z, s), z: (z - c.oz) * c.fz, s, turn, tone: 0.5, float: false, set: true };
+  const plant = { kind, x: (x - c.ox) * c.fx, y: land.sit(x, z, s), z: (z - c.oz) * c.fz, s, turn, tone: 0.5, float: false, set: true, dug: true };
   land.chunks[c.index].push(plant);
 }
 
@@ -406,6 +406,7 @@ export default {
   born(p) {
     const { life } = p;
     Object.assign(p, { known: new Map(), guests: [], met: new Set(), around: [], down: 0, den: null, straight: false });
+    p.land.chunks.forEach((c, i) => { p.land.chunks[i] = c.filter((q) => !q.dug); }); // the holes of earlier days have fallen in, or there would soon be no room for a new one
     const [first] = burrows(life, p.x, p.z, 60).filter((b) => roomy(p, b));
     if (!first) sprout(p, { x: p.x, z: p.z, turn: p.yaw }, 0.95);
     p.home = burrow(p, first ?? burrows(life, p.x, p.z, 1)[0]);
