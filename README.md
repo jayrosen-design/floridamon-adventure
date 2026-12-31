@@ -90,7 +90,7 @@ The buttons on the panels can be pointed at or touched. For comfort, only your o
 | Barred owl | Everglades, Silver Springs, Corkscrew Swamp | Hunts by ear at night, feeds its young and sings with its mate |
 | Eastern indigo snake | Cape Canaveral, Florida Scrub, Longleaf Pines | Follows trails with its tongue, wrestles a rattlesnake, shares burrows with tortoises |
 | Mexican free-tailed bat | Lake Alice | Flies out at dusk with thousands of others, hunts insects by echo, rides the high wind |
-| Atlantic sand fiddler crab | St. Marks | … |
+| Atlantic sand fiddler crab | St. Marks | Sifts sand for food, waves its giant claw in rhythm, and shuts its door before the tide |
 
 ## The places
 
@@ -149,7 +149,7 @@ Each world is a square of 512 by 512 m at 1 m detail.
 - Young are born, plants grow back and lost arms return within a day or less.
 - At the Cape, alligators, frogs and pond fish use the lagoon shore. In truth that water is salty, and they live in the fresh marshes near it.
 - In the scrub, red-tailed hawks stand in for the smaller hawks that hunt jays. On the reef and at the Cape, bull sharks stand in for tiger sharks.
-- The tide in the Ten Thousand Islands stays low, and at St. Marks it stands halfway. The dark line on the roots and the banks shows high water.
+- The tide in the Ten Thousand Islands stays low. At St. Marks it rises and falls only for the fiddler crab, and stands halfway for all others. A claw the crab has lost grows back in seconds. The dark line on the roots and the banks shows high water.
 - Fish and turtles can pass through corals.
 - Raccoons and marsh rabbits are now rare in the Everglades. The game shows more of them.
 - Most fish in Silver Springs, by weight, are now blue tilapia from abroad. The game shows only native fish.
