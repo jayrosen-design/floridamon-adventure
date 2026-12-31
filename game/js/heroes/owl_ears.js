@@ -11,9 +11,9 @@ const MOST = 60;
 /** How well it can hear at all, 0 to 1: wind in the leaves and rain cover every small noise. */
 export const quiet = (p) => (1 - 0.5 * smooth(0.45, 1.15, U.uWind.value.z)) * (1 - 0.6 * smooth(0.05, 0.6, p.rain));
 
-/** Where it takes a sound to come from. As long as it is not sure, that is some way off the true place. */
+/** Where it takes a sound to come from. As long as it is not sure, that is some way off the true place, and in a strike only a new noise can put it right. */
 export function guess(p, c) {
-  const off = (1 - c.sure) * clamp(near(c.said, p) * 0.27, 0.5, 6);
+  const off = (1 - c.sure) * clamp((p.state === 'swoop' ? p.gap : near(c.said, p)) * 0.27, 0.5, 6);
   const a = c.seed * 7;
   return { x: c.said.x + Math.sin(a) * off, y: c.said.y, z: c.said.z + Math.cos(a) * off };
 }
@@ -41,7 +41,8 @@ export function listen(p, dt) {
     const off = Math.abs(around(face, Math.atan2(c.x - p.x, c.z - p.z)));
     const front = smooth(1.7, 0.25, off);
     const reach = (calls ? CALLS[c.s.id] : SOUND * (moves ? 1 : 0.8) * (c.s.id === 'everglades_crayfish' ? 0.8 : 1)) * ears * (0.72 + 0.28 * front);
-    if (d > reach) return;
+    if (d > reach || (life.time - (p.ear ?? -9) < 0.36 && c !== p.last)) return; // one small noise at a time, or nobody could tell them apart
+    p.ear = life.time;
     const kind = calls ? 'call' : wet ? 'splash' : 'rustle'; // eslint-disable-line no-nested-ternary
     Object.assign(c, { said: { x: c.x, y: Math.max(c.y, wet ? 0 : c.y) + 0.04, z: c.z }, heard: life.time, sure: Math.min(1, (c.sure ?? 0) + (0.12 + 0.3 * front) * (0.55 + 0.45 * ears) * smooth(1.15, 0.35, d / reach)) });
     p.on('noise', { c, kind, d, off, loud: 1 - d / reach });

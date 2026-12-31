@@ -33,6 +33,7 @@ function sense(p) {
 function strike(p) {
   const c = p.target;
   if (!c) { p.on('deaf'); return; }
+  p.gap = near(c.said, p);
   Object.assign(p, { state: 'swoop', t: 0, prey: c, aimAt: guess(p, c), lean: { x: 0, z: 0 }, yaw: p.air ? p.yaw : p.face, twist: 0, v: Math.max(p.v, 2.6), vy: p.air ? p.vy : 0.5, air: true, perch: null, down: null, bold: c.sure });
   if (still(p) || p.clip !== 'idle') Object.assign(p, { clip: 'move', mix: 0, phase: 0 });
   p.on('swoop', c);

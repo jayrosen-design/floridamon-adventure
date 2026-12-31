@@ -196,6 +196,7 @@ const HUNTER = {
   think: () => true,
   step(life, c, dt, p) {
     c.age += dt;
+    c.here += dt;
     c.past = Math.max(0, c.past - dt);
     if (p.state === 'sleep' || !p.alive || !dark(life.hour)) { if (c.state !== 'leave') { c.state = 'leave'; c.prey = null; } }
     const d = near(c, p);
@@ -219,7 +220,7 @@ const HUNTER = {
     }
     // it listens
     const loud = p.state === 'call' ? 0.9 : p.air ? 0.4 : clamp(p.v / 0.4) * 0.3; // eslint-disable-line no-nested-ternary
-    c.eye = clamp(c.eye + dt * (loud > 0.05 ? loud * smooth(75, 25, d) : -0.14));
+    c.eye = clamp(c.eye + dt * (loud > 0.05 ? loud * smooth(75, 25, d) * smooth(3.5, 6, c.here) : -0.14));
     if (c.eye >= 1 && p.grace <= 0) { Object.assign(c, { state: 'hunt', prey: p, age: 0, air: true, v: 7, vy: 1.2, clip: 'move', mix: 0 }); p.on('owl', c); return; }
     if (c.goal) {
       const far = Math.hypot(near(c, c.goal), c.y - c.goal.y);
@@ -248,11 +249,11 @@ function horned(p, dt) {
   const { life } = p;
   if (p.foe) { if (!p.foe.alive) p.foe = null; return; }
   if (!dark(life.hour) || p.state === 'sleep' || !life.herd.kinds.great_horned_owl_flying) return;
-  p.dread = (p.dread ?? life.rnd.range(26, 60)) - dt;
+  p.dread = (p.dread ?? life.rnd.range(9, 22)) - dt;
   if (p.dread > 0 || p.coon?.alive) return;
   p.dread = life.rnd.range(75, 120) - Math.min(p.night, 5) * 6;
   const s = roost(p, p, 34, 50) ?? { x: p.x + 40, y: 9, z: p.z };
-  p.foe = Object.assign(life.add({ ...SPECIES.barred_owl, id: 'great_horned_owl', kind: 'walk', wings: 'great_horned_owl_flying', eats: NONE, way: HUNTER }, s.x, s.z, { keep: true, hiss: true, size: 1 }), { y: s.y, state: 'idle', age: 0, past: 0, tries: 2, eye: 0, hoots: 0, hoot: 0 });
+  p.foe = Object.assign(life.add({ ...SPECIES.barred_owl, id: 'great_horned_owl', kind: 'walk', wings: 'great_horned_owl_flying', eats: NONE, way: HUNTER }, s.x, s.z, { keep: true, hiss: true, size: 1 }), { y: s.y, state: 'idle', age: 0, here: 0, past: 0, tries: 3, eye: 0, hoots: 0, hoot: 0 });
 }
 
 // ---- the small birds of the day ----
