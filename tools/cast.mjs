@@ -123,7 +123,6 @@ export const CAST = {
   barred_owl: { hero: true, made: true, near: 2600, far: 420, pic: 512, clips: [['idle', 'owlIdle'], ['eat', 'eat', 0, null, 12], ['move', 'move', 0, null, 20], ['call', 'owlCall'], ['sleep', 'owlSleep']] },
   barred_owl_flying: { hero: true, made: true, near: 2400, far: 420, pic: 512, clips: [['idle', 'owlGlide'], ['move', 'owlFlap'], ['carry', 'owlCarry'], ['haul', 'owlHaul'], ['brake', 'owlBrake'], ['strike', 'owlStrike']] },
   barred_owl_young: { made: true, near: 2400, far: 420, clips: [...usual(6, 10), ['beg', 'owlBeg'], ['climb', 'owlClimb'], ['sleep', 'owlSleep']] },
-  owl_hollow: { made: true, near: 2600, far: 500, pic: 512, clips: [['idle', 'idle', 0, null, 2]] },
   marsh_rice_rat: { near: 1500, far: 280, pic: 256, clips: runner() },
   red_shouldered_hawk: { near: 2200, far: 420, pic: 256, clips: usual(8, 10) },
   red_shouldered_hawk_flying: { made: true, near: 2000, far: 420, pic: 256, clips: flyer },

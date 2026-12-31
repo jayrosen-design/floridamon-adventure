@@ -420,7 +420,7 @@ export default {
   front: 0.16, thick: 0.3, wide: 0.4, push: 0, wake: 0, home: 'tree', flies: true, icons, brings: [RAT],
   fears: 'Great horned owls, cars and rat poison', flight: 'Turn sharply, or hide in your hollow!',
   begin: 19.7, bed: [5.7, 17], meets: ['great_horned_owl', 'northern_mockingbird', 'raccoon'],
-  bodies: () => ['owl_hollow', 'barred_owl_young', 'great_horned_owl', 'great_horned_owl_flying', 'northern_mockingbird', 'northern_mockingbird_flying', 'raccoon'],
+  bodies: () => ['barred_owl_young', 'great_horned_owl', 'great_horned_owl_flying', 'northern_mockingbird', 'northern_mockingbird_flying', 'raccoon'],
   changed: 'It hears its prey as rings of light, because a phone has no owl ears. One night takes a few minutes. The young that fell climbs back in seconds; a real one may need an hour.',
   plan(n) {
     const [own, given] = [n > 4 ? 3 : 2, Math.min(n - 1, 4) - (n > 4 ? 1 : 0)];
