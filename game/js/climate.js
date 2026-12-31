@@ -48,7 +48,7 @@ export const BODIES = {
   great_hammerhead: { best: [20, 31], slow: 12, worst: 35, sun: 0, pace: 60, cool: 'Dive. Deep water is cooler.', warm: 'Swim to warmer water.' },
   marsh_rabbit: { ease: 31, full: 46, pace: 22, cool: 'Sit still in the shade, or go into the water.' },
   osprey: { ease: 33.5, full: 53, pace: 30, cool: 'Glide high up, or rest with open wings.' },
-  gopher_tortoise: { best: [26, 35], slow: 13, worst: 40.5, sun: 12, pace: 55, cool: 'Go down into a burrow, or lie in the shade.', warm: 'Lie in the sun.', night: 'It is warmer in your burrow.' },
+  gopher_tortoise: { best: [26, 35], slow: 13, worst: 40.5, sun: 15, pace: 50, cool: 'Go down into a burrow, or lie in the shade.', warm: 'Lie in the sun.', night: 'It is warmer in your burrow.' },
   eastern_indigo_snake: { best: [26, 34], slow: 12, worst: 40, sun: 11, pace: 55, cool: 'Go down into a burrow, or lie in the shade.', warm: 'Lie in the sun.', night: 'It is warmer in a burrow.' },
 };
 const SIGNS = { hot: ['Getting hot', 'Too hot'], cold: ['Getting cold', 'Too cold'], dry: ['Skin is drying', 'Skin too dry'] };
