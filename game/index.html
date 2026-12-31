@@ -43,6 +43,11 @@
   <p class="hint" id="hint" role="status"></p>
 </div>
 
+<div class="spot" id="room" hidden>
+  <p id="roomText" role="status"></p>
+  <div class="row"><button class="big" id="roomPut" type="button">Put it here</button><button class="plain" id="roomLeave" type="button">Leave</button></div>
+</div>
+
 <main>
 <section class="screen title" id="title">
   <h1><span>Floridamon</span> <span>Adventures</span></h1>
@@ -50,6 +55,8 @@
     <p class="lead">Live a day as a wild animal, in real places mapped from the air.</p>
     <div class="row">
       <button class="big" id="play" type="button">Play</button>
+      <button class="plain" data-xr="room" type="button" hidden>Play in your room</button>
+      <button class="plain" data-xr="vr" type="button" hidden>Play in VR</button>
       <button class="plain" id="openGuide" type="button">Field guide</button>
       <button class="plain" id="openSchool" type="button">For teachers</button>
       <button class="plain" id="openAbout" type="button">How real is it?</button>
@@ -71,7 +78,7 @@
     <p class="hard"><b>Life here: <span id="selectHard"></span></b> <span id="selectWhy"></span></p>
     <dl><div><dt>Size</dt><dd id="selectSize"></dd></div><div><dt>Eats</dt><dd id="selectEats"></dd></div><div><dt>Watch out for</dt><dd id="selectFears"></dd></div></dl>
   </div>
-  <form class="pick" id="pick"><fieldset id="animals"><legend class="hide">Your animal</legend></fieldset><button class="plain nerve" type="button">Hunters: wild</button><button class="big" id="go" type="submit">Start</button></form>
+  <form class="pick" id="pick"><fieldset id="animals"><legend class="hide">Your animal</legend></fieldset><button class="plain nerve" type="button">Hunters: wild</button><button class="plain" data-xr="room" type="button" hidden>Play in your room</button><button class="plain" data-xr="vr" type="button" hidden>Play in VR</button><button class="big" id="go" type="submit">Start</button></form>
 </section>
 </main>
 
@@ -84,10 +91,23 @@
     <button class="plain" id="pausedGuide" type="button">Field guide</button>
     <button class="plain" id="sound" type="button" aria-pressed="true">Sound on</button>
     <button class="plain nerve" type="button">Hunters: wild</button>
+    <button class="plain" data-xr="room" type="button" hidden>Play in your room</button>
+    <button class="plain" data-xr="vr" type="button" hidden>Play in VR</button>
+    <button class="plain" id="xrMove" type="button" hidden>Move the model</button>
+    <button class="plain" id="xrEdges" type="button" hidden>Dark edges when moving: on</button>
     <button class="plain" id="restart" type="button">Start this day over</button>
     <button class="plain" id="quit" type="button">Back to the map</button>
+    <button class="plain" id="xrLeave" type="button" hidden>Leave your room</button>
   </div>
   <p class="keys">Keys: WASD or arrows to move, Q and E to look, Space for the big button, Shift for the second, F to call or sleep, C to creep.</p>
+</dialog>
+
+<dialog id="camera" aria-labelledby="cameraTitle">
+  <h1 id="cameraTitle">Play in your room</h1>
+  <p>The animals will stand on your floor, on top of the picture from your camera. The picture stays on this device. It is not recorded and not sent.</p>
+  <p>This device feels how you turn it, but it cannot follow your steps. Use two fingers instead: spread them to come closer, twist them to go round, slide them up or down to look from higher or lower.</p>
+  <p id="cameraSaid" role="status"></p>
+  <div class="row end"><button class="big" id="cameraGo" type="button" autofocus>Open the camera</button><button class="plain" id="cameraNo" type="button">Not now</button></div>
 </dialog>
 
 <dialog id="day" class="report" closedby="none" aria-labelledby="dayTitle">
