@@ -48,19 +48,18 @@ export default {
     { id: 'cypress_log', gap: 4, size: [0.85, 1.35], float: true, stiff: true, at: (x, z, h) => (h < -0.35 && h > -1.7 ? 0.06 : 0) },
   ],
   /** How many of each live round the player. */
-  fauna: { bluegill: 14, redear_sunfish: 8, eastern_mosquitofish: 14, striped_mullet: 5, florida_bass: 6, florida_gar: 4, florida_manatee: 1, peninsula_cooter: 7, florida_red_bellied_cooter: 3, loggerhead_musk_turtle: 4, florida_softshell_turtle: 2, everglades_crayfish: 6, florida_apple_snail: 5, blue_dasher: 9, common_green_darner: 3, palamedes_swallowtail: 4, big_dipper_firefly: 14, pig_frog: 5, green_anole: 4, american_alligator: 3, florida_cottonmouth: 1, great_blue_heron: 2, great_egret: 3, white_ibis: 4, limpkin: 2, anhinga: 2, double_crested_cormorant: 3, wood_duck: 4, eastern_kingbird: 2, swallow_tailed_kite: 2, osprey: 1, white_tailed_deer: 3, raccoon: 2, marsh_rabbit: 3, north_american_river_otter: 2, eastern_pondhawk: 5, southern_carpenter_bee: 3, lovebug: 6, water_strider: 4, whirligig_beetle: 5, turkey_vulture: 2 },
+  fauna: { bluegill: 14, redear_sunfish: 8, eastern_mosquitofish: 14, striped_mullet: 5, florida_bass: 6, florida_gar: 4, florida_manatee: 1, peninsula_cooter: 7, florida_red_bellied_cooter: 3, loggerhead_musk_turtle: 4, florida_softshell_turtle: 2, everglades_crayfish: 6, florida_apple_snail: 5, blue_dasher: 9, common_green_darner: 3, palamedes_swallowtail: 4, big_dipper_firefly: 14, pig_frog: 5, green_anole: 4, american_alligator: 3, florida_cottonmouth: 1, great_blue_heron: 2, great_egret: 3, white_ibis: 4, limpkin: 2, anhinga: 2, double_crested_cormorant: 3, wood_duck: 4, eastern_kingbird: 2, swallow_tailed_kite: 2, osprey: 1, white_tailed_deer: 3, raccoon: 2, marsh_rabbit: 3, north_american_river_otter: 2, eastern_pondhawk: 5, southern_carpenter_bee: 3, lovebug: 6, water_strider: 4, whirligig_beetle: 5, turkey_vulture: 2, snowy_egret: 2 },
   /** The many: schools, flocks and insects, see crowd.js. */
   crowd: [
     { id: 'white_ibis', way: 'fleet', n: 13, away: [13, 45] },
     { id: 'turkey_vulture', way: 'fleet', n: 9, circles: true, away: [30, 75] },
-    { id: 'purple_martin', way: 'fleet', n: 10, loose: true, glides: true, away: [8, 30], pace: 7 },
+    { id: 'swallow_tailed_kite', way: 'fleet', n: 4, circles: true, away: [14, 40] },
     { id: 'white_ibis', way: 'flock', n: 12, of: 2, away: [7, 28] },
     { id: 'great_egret', way: 'flock', n: 5, apart: 2.4, away: [10, 31] },
     { id: 'snowy_egret', way: 'flock', n: 7, away: [8, 28] },
-    { id: 'boat_tailed_grackle', way: 'flock', n: 9, away: [7, 22] },
     { id: 'great_egret', way: 'sitters', trees: true, n: 5, away: [10, 37], stay: [15, 60] },
     { id: 'white_ibis', way: 'sitters', trees: true, n: 7, away: [10, 37], stay: [15, 60] },
-    { id: 'red_winged_blackbird', way: 'sitters', n: 10, tall: 0.8 },
+    { id: 'anhinga', way: 'sitters', trees: true, n: 6, away: [7, 30], stay: [15, 60] },
     { id: 'blue_dasher', way: 'bugs', n: 24, over: 'water', darts: true, high: [0.1, 0.8] },
     { id: 'eastern_pondhawk', way: 'bugs', n: 24, over: 'grass', darts: true, sits: [3, 10] },
     { id: 'palamedes_swallowtail', way: 'bugs', n: 14, over: 'flowers', flutters: 0.7 },

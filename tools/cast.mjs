@@ -189,6 +189,6 @@ export const CAST = {
   boat_tailed_grackle_flying: { made: true, near: 1200, far: 200, pic: 256, clips: swarm(52) },
   snowy_egret: { near: 1500, far: 220, pic: 256, mark: [[/^(foot|toe|tip)/, 24]], tidy: true, eyes: true, keep: ['root', 'body', 'neck1', 'neck3', 'neck5', 'neck7', 'head', 'bib', 'legL', 'shinL', 'footL', 'legR', 'shinR', 'footR'], clips: usual() },
   snowy_egret_flying: { made: true, near: 1400, far: 200, pic: 256, clips: swarm(30) },
-  purple_martin_flying: { made: true, near: 1200, far: 200, pic: 256, clips: swarm(50) },
+  purple_martin: { made: true, near: 1200, far: 200, pic: 256, clips: swarm(50) },
 };
 export default CAST;

@@ -39,12 +39,12 @@ export default {
     { id: 'purple_thistle', gap: 4, size: [0.8, 1.15], at: (x, z, h, n, veg, mat) => (h > 0.12 && h < 0.7 ? smooth(0, 0.35, n(x * 0.04 + 12, z * 0.04, 2)) * 0.25 : mat > 0 && mat < 0.6 && h > 0.7 ? 0.05 : 0) }, // a few out in the sand, or a butterfly that strays there would starve
   ],
   /** How many of each live round the player. */
-  fauna: { eastern_mosquitofish: 10, blue_dasher: 6, common_green_darner: 5, palamedes_swallowtail: 3, gulf_fritillary: 5, big_dipper_firefly: 10, eastern_lubber: 3, green_anole: 3, florida_scrub_lizard: 5, florida_sand_skink: 5, southern_leopard_frog: 5, pig_frog: 3, gopher_frog: 2, gopher_tortoise: 4, eastern_indigo_snake: 1, florida_mouse: 4, eastern_cottontail: 3, florida_scrub_jay: 6, northern_mockingbird: 2, eastern_kingbird: 2, great_blue_heron: 1, great_egret: 2, sandhill_crane: 2, swallow_tailed_kite: 1, red_tailed_hawk: 1, turkey_vulture: 2, white_tailed_deer: 3, raccoon: 2, bobcat: 1, halloween_pennant: 5, southern_carpenter_bee: 3, lovebug: 6, water_strider: 4, american_bird_grasshopper: 4 },
+  fauna: { eastern_mosquitofish: 10, blue_dasher: 6, common_green_darner: 5, palamedes_swallowtail: 3, gulf_fritillary: 5, big_dipper_firefly: 10, eastern_lubber: 3, green_anole: 3, florida_scrub_lizard: 5, florida_sand_skink: 5, southern_leopard_frog: 5, pig_frog: 3, gopher_frog: 2, gopher_tortoise: 4, eastern_indigo_snake: 1, florida_mouse: 4, eastern_cottontail: 3, florida_scrub_jay: 6, northern_mockingbird: 2, eastern_kingbird: 2, great_blue_heron: 1, great_egret: 2, sandhill_crane: 2, swallow_tailed_kite: 1, red_tailed_hawk: 1, turkey_vulture: 2, white_tailed_deer: 3, raccoon: 2, bobcat: 1, halloween_pennant: 5, southern_carpenter_bee: 3, lovebug: 6, water_strider: 4, american_bird_grasshopper: 4, boat_tailed_grackle: 1 },
   /** The many: schools, flocks and insects, see crowd.js. */
   crowd: [
     { id: 'turkey_vulture', way: 'fleet', n: 9, circles: true, away: [30, 75] },
     { id: 'sandhill_crane', way: 'fleet', n: 6, away: [13, 45], pace: 11 },
-    { id: 'purple_martin', way: 'fleet', n: 12, loose: true, glides: true, away: [8, 30], pace: 7 },
+    { id: 'eastern_kingbird', way: 'fleet', n: 6, loose: true, away: [8, 30], pace: 6 },
     { id: 'northern_mockingbird', way: 'sitters', n: 8, tall: 0.7 },
     { id: 'eastern_kingbird', way: 'sitters', n: 6, tall: 1 },
     { id: 'boat_tailed_grackle', way: 'flock', n: 9, away: [7, 22], ground: [0.1, 9] },

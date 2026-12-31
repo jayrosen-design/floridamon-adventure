@@ -44,10 +44,11 @@ export default {
   crowd: [
     { id: 'turkey_vulture', way: 'fleet', n: 9, circles: true, away: [30, 75] },
     { id: 'white_ibis', way: 'fleet', n: 11, away: [13, 45] },
-    { id: 'purple_martin', way: 'fleet', n: 12, loose: true, glides: true, away: [8, 30], pace: 7 },
+    { id: 'eastern_kingbird', way: 'fleet', n: 6, loose: true, away: [8, 30], pace: 6 },
+    { id: 'swallow_tailed_kite', way: 'fleet', n: 4, circles: true, away: [16, 45] },
     { id: 'eastern_kingbird', way: 'sitters', n: 8, tall: 0.7 },
     { id: 'northern_mockingbird', way: 'sitters', n: 8, tall: 0.7 },
-    { id: 'boat_tailed_grackle', way: 'flock', n: 8, away: [7, 22], ground: [0.1, 9] },
+    { id: 'white_ibis', way: 'flock', n: 8, away: [8, 26], ground: [-0.1, 9] },
     { id: 'american_bird_grasshopper', way: 'hoppers', n: 24 },
     { id: 'gulf_fritillary', way: 'bugs', n: 20, over: 'flowers', flutters: 0.9 },
     { id: 'palamedes_swallowtail', way: 'bugs', n: 12, over: 'flowers', flutters: 0.7 },
