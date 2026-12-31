@@ -44,6 +44,7 @@ export default class View {
     this.frame = 0;
     this.focus = new THREE.Vector3();
     this.extras = []; // things that leave the mirror alone
+    this.xr = null; // set while the game is played in a room or in a headset, see xr.js
   }
 
   async open(place, step) {
@@ -98,6 +99,7 @@ export default class View {
 
   /** Works out what is in view. Call before adding animals. */
   look(focus) {
+    if (this.xr) { this.xr.look(focus); return; }
     this.resize();
     const { camera, frustum } = this;
     this.focus.copy(focus);
@@ -111,7 +113,7 @@ export default class View {
     const { renderer, camera, frustum, scene, quality, water, grass, flora, ground, shadow } = this;
     renderer.info.reset();
     this.frame += 1;
-    const eye = camera.position;
+    const eye = this.xr?.eye ?? camera.position;
     const under = this.under ? 1 : 0;
     U.uUnder.value = under;
     const sun = U.uSun.value;
@@ -126,8 +128,8 @@ export default class View {
     U.uNear.value.set(near, Math.min(1, 0.35 / Math.max(0.01, near * Math.min(U.uSight.value.y, U.uSight.value.z))));
     this.sky.mesh.visible = true;
     // shadows reach further when the eye is high
-    const reach = quality.shadowReach * clamp(0.75 + (eye.distanceTo(this.focus)) * 0.05, 0.8, 1.7);
-    const ahead = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion).setY(0).normalize().multiplyScalar(reach * 0.55).add(this.focus);
+    const reach = this.xr?.reach || quality.shadowReach * clamp(0.75 + (eye.distanceTo(this.focus)) * 0.05, 0.8, 1.7);
+    const ahead = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion).setY(0).normalize().multiplyScalar(this.xr?.reach ? 0 : reach * 0.55).add(this.focus);
     ground.fill(eye, frustum);
     const shore = water.fill(eye, frustum); // from below its surface is seen too, but nothing is mirrored
     const wet = under ? 1e9 : shore * 0.8; // a little less, because waves bend the mirror
@@ -138,6 +140,7 @@ export default class View {
     renderer.clear();
     renderer.render(this.dark, shadow.camera);
     water.step(renderer, dt, this.focus);
+    if (this.xr) { this.xr.render(dt); return; } // straight to the glass, with no mirror and no finish
     if (!under && water.mesh.visible) {
       const parts = [grass, flora];
       const gap = U.uGap.value.w;

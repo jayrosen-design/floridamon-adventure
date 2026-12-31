@@ -198,8 +198,12 @@ export default class Water {
           f *= mix(1.0, 0.82, clamp(wind * 5.0, 0.0, 1.0));
           vec4 m = uMirror * vec4(vP.x, 0.0, vP.z, 1.0);
           vec2 uv = m.xy / m.w + n.xz * vec2(0.55, 0.9) * (0.35 + 0.65 * smoothstep(0.0, 12.0, far));
-          vec3 mirror = texture(tMirror, clamp(uv, 0.002, 0.998)).rgb;
           vec3 r = reflect(-e, n);
+          #ifdef XR
+          vec3 mirror = skyBase(vec3(r.x, abs(r.y), r.z)); // a mirror picture for each eye would cost too much
+          #else
+          vec3 mirror = texture(tMirror, clamp(uv, 0.002, 0.998)).rgb;
+          #endif
           if (sea > 0.01) mirror = mix(mirror, skyBase(vec3(r.x, abs(r.y), r.z)), 0.65 * sea);
           vec3 c = mirror;
           float a = f;
