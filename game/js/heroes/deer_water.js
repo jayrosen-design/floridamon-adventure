@@ -69,3 +69,6 @@ export function crust(p, { g, view }) {
   p.holes.filter((h) => !sweet(h) && flat(h, p) < h.r + RIM).sort((a, b) => flat(a, p) - flat(b, p)).slice(0, 2).flatMap((h) => rim(p, h)).forEach((q) => s.many.put(q.x, q.h + 0.012, q.z, q.size, q.turn, 0, 0, 1));
   s.many.done();
 }
+
+/** Takes the rims out of the scene. */
+export function sweep(p) { if (p.salt) { p.salt.many.mesh.removeFromParent(); p.salt.many.g.dispose(); p.salt = null; } }

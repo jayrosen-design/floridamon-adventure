@@ -5,7 +5,7 @@ import { U } from '../light.js';
 import { around, clamp, smooth, turnTo } from '../util.js';
 import { apart, lie, stand } from '../ways/bison.js';
 import { FAWN, bed as pick, drop, fawn, heel, hide, unleash } from '../ways/deer.js';
-import { BLUE, crust, fill, hole, holes, next, shore, sweet } from './deer_water.js';
+import { BLUE, crust, fill, hole, holes, next, shore, sweep, sweet } from './deer_water.js';
 import { bed } from './goals.js';
 import { patches, shine } from './graze.js';
 import { cover, seek } from './marsh_rabbit.js';
@@ -369,6 +369,7 @@ function heard(what, data, p, { sound, effects, follow, ring, ui, tell, meet, bu
     const [text, opts] = WORDS[what];
     ui.hint(text, opts);
     if (what === 'gator' || what === 'dog') sound.sting();
+    if (what === 'dog') meet(data.s.id); // it is somebody's dog, not a find
     if (what === 'dog' || what === 'chase') [0.1, 0.42, 1.0].forEach((w) => sound.burst({ from: 760, to: 420, q: 2.4, long: 0.13, loud: 0.5 * clamp(1.3 - flat(data, p) / 60), wait: w, pan }));
     return true;
   }
@@ -429,6 +430,7 @@ export default {
   leaves: { keys: ['red_mangrove', 'white_mangrove', 'gumbo_limbo', 'key_thatch_palm', 'silver_palm', 'locustberry', GRASS] },
   rests: ({ player: p }) => p.still > 2 && p.h > 0.2 && p.leaves > 0.25 && p.fawn?.mode === 'heel' && p.fawn.away < 8,
   bodies: () => [FAWN.id, 'dog'],
+  frees: sweep, // the rims go with her, and a new day lays new ones
   icons: {
     flag: '<path d="M6 20c0-5 1-8 3-10M9 10c-2-3-1-6 2-7 3 1 5 4 3 8-1 2-3 2-5-1zM15 14l4-2M15.500 17.500h4.500"/>',
     drop: '<path d="M12 3.500c3 4 5.500 7 5.500 10.500a5.500 5.500 0 0 1-11 0C6.500 10.500 9 7.500 12 3.500z"/>',
@@ -461,5 +463,5 @@ export default {
     hunger: () => ['You ran out of strength', 'Key deer eat more than 160 kinds of plants. Each gives a little, so they walk and browse all day.'],
     heat: () => ['It got too hot', 'At noon Key deer rest in the shade. They feed most in the early morning and in the evening.'],
   },
-  lessons: { keys: ['An island is the whole world', 'In the 1940s fewer than 50 Key deer were left. In 1957 people made this refuge for them, and today there are about 700 to 800, on a few low islands and nowhere else. In 2016 a fly called screwworm killed 135 of them before it was stopped. Now the sea is rising, and it turns their water holes salty.', 'key_deer'] },
+  lessons: { keys: ['An island is the whole world', 'In the 1940s fewer than 50 Key deer were left. In 1957 people made this refuge for them, and in 2020 there were about 750, on a few low islands and nowhere else. In 2016 a fly called screwworm killed 135 of them before it was stopped. Now the sea is rising, and it turns their water holes salty.', 'key_deer'] },
 };

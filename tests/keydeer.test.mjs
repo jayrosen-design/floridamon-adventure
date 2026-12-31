@@ -166,3 +166,12 @@ test('a player who does nothing dies of thirst or hunger', () => {
   w.run(700);
   assert.ok(!w.p.alive && ['dry', 'hunger', 'heat', 'people'].includes(w.p.end.why), JSON.stringify(w.p.end?.why));
 });
+
+test('the guide does not take her fawn or the dog for a find, because they have no page of their own', () => {
+  const { p } = deer();
+  const met = [];
+  const nothing = () => {};
+  p.hero.heard('fawn', p.fawn, p, { follow: {}, meet: (id) => met.push(id) });
+  p.hero.heard('dog', { s: { id: 'dog' }, x: p.x + 9, z: p.z }, p, { follow: { view: 0 }, ui: { hint: nothing }, sound: { sting: nothing, burst: nothing }, meet: (id) => met.push(id) });
+  assert.deepEqual(met, ['key_deer_fawn', 'dog']);
+});
