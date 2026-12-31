@@ -12,7 +12,7 @@ export const BLUE = 0; // the Blue Hole, an old quarry: always sweet, and an all
 const EAST = [18, 22]; // on the other side of the road
 export const GOOD = 9; // up to here deer drank, see Svejkovsky and others 2025
 const RIM = 46; // m: from here on one sees the white rim of a salty hole
-const FLAKES = 260;
+const FLAKES = 700;
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 /** What the holes are like today. day: how long the game has gone on, 3 for the first. */
@@ -55,9 +55,21 @@ function flake() {
   return b.done(THREE.InstancedBufferGeometry);
 }
 
-/** Dry salt on the edge of the water: small flakes, close together. */
+/** Dry salt on the edge of the water: from the middle outward to the first dry ground, all the way round. */
 function rim(p, h) {
-  h.rim ??= Array.from({ length: Math.min(150, Math.round(h.r * 26)) }, () => p.land.find(p.life.rnd, h.x, h.z, 0, h.r * 1.5 + 3, (y, x, z) => y > 0.004 && y < 0.06 && hole(p, x, z) === h, 60)).filter(Boolean).map((q) => ({ ...q, size: 0.07 + 0.15 * p.life.rnd(), turn: p.life.rnd() * 6 })); // eslint-disable-line no-param-reassign
+  if (h.rim) return h.rim;
+  const { land, life: { rnd } } = p;
+  const n = Math.min(FLAKES / 2, Math.round(h.r * 48));
+  h.rim = Array.from({ length: n }, (_, i) => { // eslint-disable-line no-param-reassign
+    const a = ((i + rnd()) / n) * Math.PI * 2;
+    const up = 0.006 + 0.04 * rnd() ** 2; // most of it close to the water
+    for (let d = 0.5; d < h.r * 1.6 + 3; d += 0.12) {
+      const [x, z] = [h.x + Math.sin(a) * d, h.z + Math.cos(a) * d];
+      const y = land.height(x, z);
+      if (y > up) return y < 0.12 && hole(p, x, z) === h ? { x, z, h: y, size: 0.13 + 0.24 * rnd(), turn: rnd() * 6 } : null;
+    }
+    return null;
+  }).filter(Boolean);
   return h.rim;
 }
 
