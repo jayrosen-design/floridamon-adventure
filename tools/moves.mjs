@@ -1,5 +1,5 @@
 // Movements the Floridamon models do not have, posed on their own bones. t runs from 0 to 1.
-import { Quaternion, Vector3 } from 'three';
+import { Euler, Quaternion, Vector3 } from 'three';
 
 const { sin, cos, PI } = Math;
 const TAU = PI * 2;
@@ -93,22 +93,21 @@ const LEGS = [['armL', 'forearmL', 'pawL'], ['armR', 'forearmR', 'pawR'], ['thig
 const turnOf = (m) => new Quaternion().setFromRotationMatrix(m.clone().extractRotation(m));
 /** Where the four feet are in a pose: each foot's joint and how it is turned. */
 const feet = (rig, p) => { const w = rig.world(p); return LEGS.map(([, , foot]) => { const m = w[rig.index[foot]]; return { at: new Vector3().setFromMatrixPosition(m), turn: turnOf(m) }; }); };
-/** Bends the legs so that the feet stand where they are told to, however low the body is. */
-function stand(rig, p, spots) {
+/** Bends one leg so that its foot stands where it is told to. */
+function reach(rig, p, [upper, lower, foot], { at, turn }) {
   const about = (name, q) => { const up = rig.parents[rig.index[name]]; const w = turnOf(rig.world(p)[up]); p[rig.index[name]].r.premultiply(w.clone().invert().multiply(q).multiply(w)); };
-  LEGS.forEach(([upper, lower, foot], i) => {
-    const { at, turn } = spots[i];
-    const [s, e, h] = [upper, lower, foot].map((n) => rig.at(p, n));
-    const [a, b] = [s.distanceTo(e), e.distanceTo(h)];
-    const d = Math.min(s.distanceTo(at), (a + b) * 0.995);
-    const [u, v] = [s.clone().sub(e), h.clone().sub(e)];
-    const want = Math.acos(Math.min(1, Math.max(-1, (a * a + b * b - d * d) / (2 * a * b))));
-    about(lower, new Quaternion().setFromAxisAngle(u.clone().cross(v).normalize(), want - u.angleTo(v)));
-    about(upper, new Quaternion().setFromUnitVectors(rig.at(p, foot).sub(s).normalize(), at.clone().sub(s).normalize()));
-    const w = turnOf(rig.world(p)[rig.index[lower]]);
-    p[rig.index[foot]].r.copy(w.invert().multiply(turn));
-  });
+  const [s, e, h] = [upper, lower, foot].map((n) => rig.at(p, n));
+  const [a, b] = [s.distanceTo(e), e.distanceTo(h)];
+  const d = Math.min(s.distanceTo(at), (a + b) * 0.995);
+  const [u, v] = [s.clone().sub(e), h.clone().sub(e)];
+  const want = Math.acos(Math.min(1, Math.max(-1, (a * a + b * b - d * d) / (2 * a * b))));
+  about(lower, new Quaternion().setFromAxisAngle(u.clone().cross(v).normalize(), want - u.angleTo(v)));
+  about(upper, new Quaternion().setFromUnitVectors(rig.at(p, foot).sub(s).normalize(), at.clone().sub(s).normalize()));
+  const w = turnOf(rig.world(p)[rig.index[lower]]);
+  p[rig.index[foot]].r.copy(w.invert().multiply(turn));
 }
+/** Bends the legs so that the feet stand where they are told to, however low the body is. */
+const stand = (rig, p, spots) => LEGS.forEach((leg, i) => reach(rig, p, leg, spots[i]));
 /** A cat with its belly near the ground, made from another pose of the same cat, whose toes stay where they are. low: 0 to 1. */
 function creep(rig, p, low) {
   const spots = feet(rig, p);
@@ -192,6 +191,38 @@ function claws(rig, p, second) {
 const osprey = (rig, clip, second) => { const p = rig.sample(clip, second); p[rig.index.body].t.copy(rig.rest[rig.index.body].t); return p; };
 /** One wing beat out of the film, which closes into a loop. */
 const beatOf = (clip, from, to, legs) => ({ seconds: to - from, fps: 40, loop: true, at(rig, t) { const p = osprey(rig, clip, from + (to - from) * t); return legs === undefined ? p : claws(rig, p, legs); } });
+
+/** A gopher tortoise: where its feet stand (x to the side, y, z ahead) and how each is turned (nods down, points outward). front, hind: [left, right]. pull: how far the head is drawn in (0 to 1). fold: how far the elbows are turned in before the head (degrees). */
+function tortoise(rig, p, { front, hind, low = 0, tilt = [0, 0, 0], pull = 0, nod = 0, look = 0, fold = 0 }) {
+  const ground = rig.pose();
+  p[rig.index.body].t.y -= low;
+  rig.turn(p, 'body', ...tilt);
+  [['neck0', 0.044], ['neck1', 0.026], ['head', 0.026]].forEach(([n, z]) => { p[rig.index[n]].t.z -= z * pull; });
+  rig.turn(p, 'neck0', nod, look, 0);
+  rig.turn(p, 'head', -nod * 0.8, look * 0.5, 0);
+  [[front, 'f'], [hind, 'h']].forEach(([list, k]) => ['L', 'R'].forEach((s, i) => {
+    const q = i ? -1 : 1;
+    if (k === 'f') rig.turn(p, `fleg${s}`, 0, -q * fold, 0);
+    const [x, y, z, toes = 0, out = 0] = list[i];
+    const turn = new Quaternion().setFromEuler(new Euler((toes * PI) / 180, (q * out * PI) / 180, 0, 'YXZ')).multiply(turnOf(rig.world(ground)[rig.index[`${k}foot${s}`]]));
+    reach(rig, p, [`${k}leg${s}`, `${k}shin${s}`, `${k}foot${s}`], { at: new Vector3(q * x, y, z), turn });
+  }));
+  return p;
+}
+const FORE = [0.103, 0.034, 0.128];
+const REAR = [0.082, 0.024, -0.100];
+/** Its walk: one leg after the other, the shell rolling over the feet that stand. long: how far a foot goes on the ground (m). high: how far it lifts itself. */
+function plod(rig, t, { long, high, stretch }) {
+  const step = (lag, [x, y, z]) => {
+    const u = (t + lag) % 1;
+    const [on, off] = [u / 0.68, (u - 0.68) / 0.32];
+    return u < 0.68 ? [x, y, z + long * (0.5 - on), 10 * Math.max(0, on * 2 - 1), 0] : [x + 0.008 * sin(PI * off), y + 0.026 * sin(PI * off), z + long * (ease(off) - 0.5), 34 * sin(PI * off), 0];
+  };
+  const w = sin(TAU * t);
+  return tortoise(rig, rig.pose(), {
+    front: [step(0, [FORE[0], FORE[1], 0.092]), step(0.5, [FORE[0], FORE[1], 0.092])], hind: [step(0.58, [REAR[0], REAR[1], -0.092]), step(0.08, [REAR[0], REAR[1], -0.092])], low: -high - 0.003 * cos(2 * TAU * t), tilt: [-1.5, 2.6 * w, 3 * cos(TAU * t)], nod: 5 * stretch + 2 * sin(2 * TAU * t), look: -2.6 * w, pull: -0.35 * stretch,
+  });
+}
 
 const MOVES = {
   // ---- a dragonfly ----
@@ -843,6 +874,46 @@ const MOVES = {
   },
   /** A calf at its mother's armpit: the head up and to one side, small sucks, and a paddle that hardly moves. */
   manateeNurse: { seconds: 2.4, fps: 10, loop: true, at(rig, t) { const p = rig.pose(); const suck = 0.5 + 0.5 * sin(TAU * t * 3); cow(rig, p, { nod: -14 + 2.5 * suck, turn: 24, tail: 7 * sin(TAU * t), flips: [[24, 0, 8], [10, 0, 8]] }); lips(rig, p, 0.18 * suck, 3 * suck); return p; } },
+  tortoiseWalk: { seconds: 1.2, fps: 20, loop: true, speed: 0.139, at: (rig, t) => plod(rig, t, { long: 0.105, high: 0.004, stretch: 0.3 }) },
+  /** The dash for the hole: high on its legs, the neck stretched out. */
+  tortoiseRun: { seconds: 0.62, fps: 34, loop: true, speed: 0.274, at: (rig, t) => plod(rig, t, { long: 0.108, high: 0.013, stretch: 1 }) },
+  /** Shut: the head drawn in, the armored forelegs folded before it, the soles of the hind feet closing the back. */
+  tortoiseShell: { seconds: 5, fps: 4, loop: true, at: (rig, t) => { const b = 0.0012 * sin(TAU * t); const p = tortoise(rig, rig.pose(), { front: [[0.036, 0.046 + b, 0.138, 22, -26], [0.031, 0.044 + b, 0.144, 22, -26]], hind: [[0.064, 0.034, -0.108, 66, 6], [0.064, 0.034, -0.108, 66, 6]], low: 0.0205, pull: 1.25, nod: 6, fold: 78 }); rig.turn(p, 'tail', 20, 74, 0); return p; } },
+  /** Flat in the warm sand, legs and neck stretched out. */
+  tortoiseBask: { seconds: 8, fps: 4, loop: true, at: (rig, t) => { const w = sin(TAU * t); return tortoise(rig, rig.pose(), { front: [[0.132, 0.039, 0.092, 14, 46], [0.128, 0.039, 0.104, 14, 38]], hind: [[0.094, 0.036, -0.140, 66, 30], [0.092, 0.036, -0.134, 66, 30]], low: 0.0205, pull: -0.5, nod: 15 + 1.5 * w, look: 7 }); } },
+  /** The front legs are its spades: two scoops with one, two with the other, while the shell leans over to give it reach. */
+  tortoiseDig: {
+    seconds: 2.6,
+    fps: 20,
+    loop: true,
+    at(rig, t) {
+      const scoop = (lag) => {
+        const u = ((t + lag) % 1) * 2;
+        if (u >= 1) return [0.100, 0.034, 0.112, 0, 0];
+        const v = (u * 2) % 1;
+        return [track(v, [0, 0.100], [0.3, 0.052], [0.5, 0.060], [0.78, 0.128], [1, 0.100]), track(v, [0, 0.034], [0.2, 0.066], [0.42, 0.018], [0.62, 0.022], [0.8, 0.052], [1, 0.034]), track(v, [0, 0.112], [0.26, 0.158], [0.42, 0.150], [0.74, 0.030], [1, 0.112]), track(v, [0, 0], [0.24, -30], [0.44, 34], [0.76, 62], [1, 0]), track(v, [0, 0], [0.3, -30], [0.76, 40], [1, 0])];
+      };
+      const side = track(t, [0, 0], [0.08, 1], [0.44, 1], [0.56, -1], [0.92, -1], [1, 0]);
+      return tortoise(rig, rig.pose(), { front: [scoop(0), scoop(0.5)], hind: [[...REAR.slice(0, 2), -0.112], [...REAR.slice(0, 2), -0.112]], low: 0.006, tilt: [5 + 1.6 * sin(TAU * 4 * t), -5 * side, -5 * side], pull: 0.55, nod: 12, look: 8 * side });
+    },
+  },
+  /** How a male greets: quick nods that grow. */
+  tortoiseBob: { seconds: 1.9, fps: 24, at: (rig, t) => { const much = track(t, [0, 0], [0.5, 1], [0.82, 1], [1, 0]); const w = sin(TAU * 4 * t); return tortoise(rig, rig.pose(), { front: [FORE, FORE], hind: [REAR, REAR], low: -0.008 * much, tilt: [-3 * much, 0, 0], pull: -0.3 * much, nod: -8 * much + 24 * much * w }); } },
+  /** On its back: the legs row in the air, the neck pushes. The game turns the body over. */
+  tortoiseBack: { seconds: 1.8, fps: 16, loop: true, at: (rig, t) => { const w = (lag) => sin(TAU * (t + lag)); const fore = (lag) => [0.112 + 0.012 * w(lag), 0.052 + 0.016 * w(lag + 0.25), 0.105 + 0.045 * w(lag), 20 * w(lag), 10]; const rear = (lag) => [0.088, 0.036 + 0.012 * w(lag + 0.25), -0.105 + 0.03 * w(lag), 24 * w(lag), 8]; return tortoise(rig, rig.pose(), { front: [fore(0), fore(0.45)], hind: [rear(0.6), rear(0.1)], tilt: [0, 0, 6 * w(0.2)], pull: -0.6, nod: -34 + 10 * w(0.1), look: 22 * w(0.05) }); } },
+  /** The hind feet dig in turn. Each lowers itself into the hole behind the shell, turns, and lifts a little sand out to its side. */
+  tortoiseScoop: {
+    seconds: 4,
+    fps: 14,
+    loop: true,
+    at(rig, t) {
+      const scoop = (lag) => { const u = (t + lag) % 1; return [track(u, [0, 0.082], [0.14, 0.046], [0.34, 0.040], [0.5, 0.098], [0.62, 0.082], [1, 0.082]), track(u, [0, 0.024], [0.1, 0.030], [0.24, -0.004], [0.34, 0.002], [0.44, 0.040], [0.56, 0.024], [1, 0.024]), track(u, [0, -0.100], [0.14, -0.120], [0.34, -0.124], [0.5, -0.112], [0.62, -0.100], [1, -0.100]), track(u, [0, 0], [0.2, 52], [0.4, 70], [0.6, 0], [1, 0]), track(u, [0, 0], [0.2, -20], [0.46, 44], [0.62, 0], [1, 0])]; };
+      const side = sin(TAU * (t - 0.02));
+      return tortoise(rig, rig.pose(), { front: [FORE, FORE], hind: [scoop(0), scoop(0.5)], low: 0.004, tilt: [-5, 3 * side, 3 * side], pull: 0.25, nod: 4 });
+    },
+  },
+  /** Laying: still, half in its shell, and a slow push for every egg. */
+  tortoiseLay: { seconds: 4, fps: 8, loop: true, at: (rig, t) => { const push = track(t, [0, 0], [0.2, 1], [0.42, 0.9], [0.6, 0], [1, 0]); return tortoise(rig, rig.pose(), { front: [FORE, FORE], hind: [[0.088, 0.020, -0.112, 30, 20], [0.088, 0.020, -0.112, 30, 20]], low: 0.008 + 0.003 * push, tilt: [-6 - 2 * push, 0, 0], pull: 0.5 + 0.3 * push, nod: 6 }); } },
   ospreyHover: beatOf('eat', 2.992, 3.377),
   ospreyFlap: beatOf('move', 0.925, 1.258),
   ospreyHaul: beatOf('move', 0.925, 1.258, 7.5),

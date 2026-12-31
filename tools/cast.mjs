@@ -84,7 +84,7 @@ export const CAST = {
   moon_jelly: { near: 2200, far: 420, pic: 256, clips: [['idle', 'idle', 0, null, 12], ['move', 'move', 0, null, 12]] },
 
   florida_softshell_turtle: { near: 2200, far: 420, pic: 256, clips: usual(6, 8) },
-  gopher_tortoise: { near: 2200, far: 420, pic: 256, clips: usual(6, 8) },
+  gopher_tortoise: { hero: true, near: 2200, far: 420, pic: 256, clips: [...usual(6, 8), ['bite', 'eat', 1, 2, 24], ['walk', 'tortoiseWalk'], ['run', 'tortoiseRun'], ['shell', 'tortoiseShell'], ['bask', 'tortoiseBask'], ['dig', 'tortoiseDig'], ['bob', 'tortoiseBob'], ['back', 'tortoiseBack'], ['scoop', 'tortoiseScoop'], ['lay', 'tortoiseLay']] },
   florida_cottonmouth: { near: 2400, far: 500, clips: usual(6, 8) },
   green_anole: { near: 1500, far: 280, pic: 256, clips: usual(6, 10) },
   southern_leopard_frog: { near: 1900, far: 340, pic: 256, clips: usual(6, 10) },
