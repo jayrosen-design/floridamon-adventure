@@ -127,7 +127,7 @@ export default class Ground {
           float close = smoothstep(7.0, 2.5, far) * step(deep, 0.02);
           if (close > 0.0) {
             vec3 e = normalize(cameraPosition - vP);
-            vec2 slant = e.xz / max(e.y, 0.30) * 0.022 * close;
+            vec2 slant = e.xz / max(e.y, 0.30) * 0.022 * close * smoothstep(0.15, 0.4, cameraPosition.y - vP.y); // an eye as low as a crab's looks along the ground, and there the relief would tear into blocks
             float leafy = step(0.45, cover.a * 0.9 + uStrewn);
             for (int i = 0; i < 4; i += 1) { float high = leafy > 0.5 ? textureLod(tLitter, q * 0.62, 0.0).a : textureLod(tSoil, q * 0.62, 0.0).a; q -= slant * (0.62 - high) * 0.4; }
           }

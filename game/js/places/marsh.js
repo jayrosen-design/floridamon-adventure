@@ -10,7 +10,7 @@ export default {
   at: [30.074, -84.177],
   notes: 'NOAA measured the floor of the bay here. The game has no tide. Its water stands halfway between low and high, and at high tide it would come 17 inches higher, up to the dark line on the banks. The pool behind the road lies a foot higher in truth, and how deep it is was estimated.',
   animals: ['american_alligator', 'great_blue_heron', 'north_american_river_otter', 'marsh_rabbit', 'osprey'],
-  start: { american_alligator: [-40, 246], great_blue_heron: [-160, -196], north_american_river_otter: [-160, -196], marsh_rabbit: [-126, 180], osprey: [150, 120] },
+  start: { american_alligator: [-40, 246], great_blue_heron: [-160, -196], north_american_river_otter: [-160, -196], marsh_rabbit: [-144, 182], osprey: [150, 120] },
   night: 'The lighthouse flashes over the dark rushes',
   seed: 71,
   yaw: 2.2,

@@ -8,7 +8,7 @@ import { inText } from './util.js';
 /** Signs of people that a day report counts. */
 export const SIGNS = {
   line: 'Old fishing line', bag: 'Plastic bag', bottle: 'Plastic bottle', can: 'Drink can', oil: 'Spilled oil', boat: 'Motor boat close by', ram: 'Hit by a motor boat', people: 'Shots by poachers', near: 'Poachers too close', launch: 'Rocket launch',
-  balloon: 'Balloon', fire: 'Planned fire', fireHit: 'Burned by a planned fire', road: 'Road with cars', roadHit: 'Hit by a car', skiff: 'Fishing boat or trap', glassboat: 'Glass-bottom boat', divers: 'Snorkelers', helper: 'People who help wild animals',
+  balloon: 'Balloon', fire: 'Planned fire', fireHit: 'Burned by a planned fire', road: 'Road with cars', roadHit: 'Hit by a car', skiff: 'Fishing boat or trap', glassboat: 'Glass-bottom boat', divers: 'Snorkelers', helper: 'People who help wild animals', lighthouse: 'Lighthouse',
 };
 const TABS = [['tabSchool', 'school'], ['tabReal', 'real'], ['tabCredits', 'credits']];
 const total = (counts) => Object.values(counts).reduce((a, b) => a + b, 0);
