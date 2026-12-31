@@ -18,6 +18,7 @@
 // comes(place): hunters that are there only while it is played, loaded when the day begins.
 // bodies(place): bodies that are loaded only when it is played there, such as its young. meets: animals the guide must know for it, though they do not live in its places.
 // gone(p, game): in free roam the visitor leaves its body.
+// frees(p): in free roam its life as a player ends, by night, by death or because the visitor leaves: what it holds comes free.
 // Plant eaters take sense, show and the mark for their food from heroes/graze.js.
 import american_alligator from './heroes/american_alligator.js';
 import american_bison from './heroes/american_bison.js';

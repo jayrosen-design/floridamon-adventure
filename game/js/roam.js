@@ -314,7 +314,7 @@ export default class Roam {
   morning() {
     const { mind, life, game: { g } } = this;
     const { p, c } = mind;
-    p.hero.leaves?.(p);
+    p.hero.frees?.(p);
     life.all = life.all.filter((k) => !mind.kin.includes(k) && k.kin !== p && k !== mind.story.mate); // its young are born again with the new day
     Object.assign(c, { x: p.x, y: p.y, z: p.z, h: p.h, yaw: p.yaw, food: Math.max(0.35, p.food - 0.2), air: false, size: p.size });
     const { hearts } = p;
@@ -336,7 +336,7 @@ export default class Roam {
     Object.assign(c, { x: p.x, y: p.y, z: p.z, h: p.h, yaw: p.yaw, pitch: 0, roll: 0, bend: 0, v: p.v, size: p.size, tone: p.tone, food: p.food, air: p.air, under: p.under, clip: 'idle', old: null, mix: 0, state: 'idle', t: 2, goal: null, prey: null, follow: null, lead: null, pace: undefined, hunts: null, rest: 0, alive: true, own: true, glow: 0 });
     if (p.target) p.target.glow = 0;
     p.jaws = null;
-    p.hero.leaves?.(p);
+    p.hero.frees?.(p);
     p.on = () => {};
     const load = life.all.filter((k) => k.state === 'held'); // what it carried, it eats
     if (load.length) { life.all = life.all.filter((k) => !load.includes(k)); p.fish = null; c.food = Math.min(1, c.food + 0.4); }
@@ -366,7 +366,7 @@ export default class Roam {
   lost() {
     const { mind, life } = this;
     const { p, c } = mind;
-    p.hero.leaves?.(p);
+    p.hero.frees?.(p);
     c.alive = false;
     this.minds.splice(this.minds.indexOf(mind), 1);
     this.mind = null;
