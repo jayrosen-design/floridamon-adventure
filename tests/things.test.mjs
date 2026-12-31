@@ -72,7 +72,7 @@ Object.keys(PLACES).forEach((id) => test(`${id}: every thing can be put down, dr
 
 test('a strange thing changes nothing for animals that are not beside it', async () => {
   let [met, same] = [0, 0];
-  for (const [id, seed] of [['paynes', 11], ['spring', 11], ['everglades', 4], ['spring', 7]]) { // eslint-disable-line no-restricted-syntax
+  for (const [id, seed] of [['paynes', 11], ['spring', 11], ['everglades', 4], ['spring', 7], ['paynes', 5], ['cypress', 4], ['mangrove', 5]]) { // eslint-disable-line no-restricted-syntax
     const plain = await day(id, seed); // eslint-disable-line no-await-in-loop
     const first = [];
     plain.run(70, () => { first.push(plain.life.all.map((c) => [c.x, c.y, c.z])); });
@@ -96,7 +96,7 @@ test('a strange thing changes nothing for animals that are not beside it', async
     same += k;
     things.close();
   }
-  assert.ok(same > 2000, `the days were the same for ${same} steps in all`);
+  assert.ok(same > 3000, `the days were the same for ${same} steps in all`);
   assert.ok(met > 0, 'at least one animal did stop at a thing');
 });
 
