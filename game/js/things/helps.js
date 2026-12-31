@@ -147,7 +147,7 @@ export default class Helps {
       if (at && w.plants.fits({ native: p.id }, at.x, at.z) === true) t.fresh.push({ e: w.plants.add(p.id, at.x, at.z, w.rnd() * TAU, 1, 0), k: 0 });
     }
     w.count('grown', 'burn');
-    w.tell('grown', t, null, 'The fire is out. Fresh green shoots come up from the ash, and grazing animals like them best.');
+    w.tell('grown', t, null, 'The fire is out. Fresh green shoots come up from the ash, good food for many animals.');
   }
 
   // ---- the helper with the bag ----
@@ -216,7 +216,7 @@ export function fed(w, t, c) {
     w.later(20, () => {
       if (!c.alive || !w.life.all.includes(c)) return;
       w.count('hurt', c.s.id);
-      w.tell('gone', t, c, `Somebody called for help: ${the(c).toLowerCase()} came too close to people. A trapper had to take it away, and it will not come back.`);
+      w.tell('gone', t, c, `Somebody called for help: t${the(c).slice(1)} came too close to people. A trapper had to take it away, and it will not come back.`);
       c.alive = false;
       w.life.all.splice(w.life.all.indexOf(c), 1);
     });
