@@ -117,11 +117,15 @@ People press on wild Florida, and people help. Each place lists its events in `p
 | `game/js/people.js`, `events` | Human traces, and one file for each thing people do |
 | `game/js/land.js`, `ground.js`, `water.js`, `grass.js`, `flora.js`, `herd.js` | The surveyed land and everything drawn on it |
 | `game/js/light.js`, `view.js`, `post.js`, `sharp.js` | Light, the order of drawing, the finish, and the sharpness that adapts to the machine |
+| `game/js/gpu.js`, `gpu_data.js`, `meadow.js` | Drawing with WebGPU where the browser offers it, and the dense grass that only WebGPU can do |
+| `tools/shaders.mjs` | Translates the shaders for WebGPU into `game/data/shaders.json` |
 | `tools/survey` | Turns public survey data into a place, with one file per site |
 | `tools/animals.mjs`, `plants.mjs`, `extras.mjs` | Pack models, facts, voices and pictures from a copy of Floridamon next to this folder |
-| `tests` | `npm test` checks the food web, the land and the goals. `npm run days` lives whole days as every animal in every place, without a screen |
+| `tests` | `npm test` checks the food web, the land and the goals. `npm run days` lives whole days as every animal in every place, without a screen. `npm run gpu` draws the same moments with WebGL and WebGPU and compares the pictures |
 
-Add `?quality=low`, `mid` or `high` to the address to choose the detail by hand.
+Add `?quality=low`, `mid` or `high` to the address to choose the detail by hand. `?quality=ultra` adds several times as much grass, only with WebGPU and for strong graphics cards.
+
+The game draws with WebGPU where it works, and otherwise with WebGL 2. `?gpu=webgl` or `?gpu=webgpu` chooses by hand. All shaders are written once, in GLSL. After changing one, run `npm run shaders`, or `npm test` will remind you. It needs `glslangValidator` and `spirv-opt` (Debian packages `glslang-tools` and `spirv-tools`), [naga](https://crates.io/crates/naga-cli) (`cargo install naga-cli`) and Playwright with Chromium.
 
 Under water, light behaves as it does in Florida: red fades first, shafts and nets of light move with the waves, and from below the sky is a round window in a mirror. Each place sets how clear its water is with `water.clear`.
 
