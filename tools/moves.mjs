@@ -182,6 +182,70 @@ function hangs(rig, tilt = 66) {
   return p;
 }
 const nods = (rig, p, t, much = 1) => { rig.turn(p, 'head', 0, much * track(t, [0.1, 0], [0.14, 24], [0.3, 24], [0.34, 0], [0.6, 0], [0.65, -28], [0.8, -28], [0.85, 0]), 0); [0, 1, 2].forEach((i) => rig.turn(p, `ab${i}`, much * 1.6 * sin(TAU * t * 3 - i * 0.6), 0, 0)); };
+// ---- the crane ----
+/** The model's own way down to the ground, 0 upright, 1 with the bill in the grass. Its feet stay where they are. */
+const stoop = (rig, k) => rig.sample('eat', 0.25 + 0.8 * k);
+/** The neck as tall as it goes. */
+function upright(rig, p, k) { [[0, -7], [1, -5], [2, -2], [3, 3], [4, 5], [5, 4], [6, 3], [7, 0]].forEach(([i, x]) => rig.turn(p, `neck${i}`, x * k, 0, 0)); }
+/** The neck drawn into an S, the bill level and pointed ahead. */
+function draw(rig, p, k) { [[0, 34], [1, 16], [2, -10], [3, -30], [4, -26], [5, -6], [6, 14], [7, 14]].forEach(([i, x]) => rig.turn(p, `neck${i}`, x * k, 0, 0)); }
+/** Open wings. open: 0 folded, 1 spread. lift: how high they are held, hand: the outer half against it, fold: how far elbow and wrist are bent, twist: front edge down (+) or up. */
+function wings(rig, p, open, { lift = 0, hand = 0, fold = 0, twist = 0 }) {
+  [['L', 1], ['R', -1]].forEach(([s, q]) => {
+    p[rig.index[`wing${s}`]].s.setScalar(Math.max(0.01, 1 - 1.25 * open));
+    p[rig.index[`open${s}0`]].s.setScalar(Math.max(0.01, open));
+    rig.turn(p, `open${s}0`, twist, q * 46 * fold, q * lift);
+    rig.turn(p, `open${s}1`, 0, -q * 104 * fold, q * hand * 0.4);
+    rig.turn(p, `open${s}2`, 0, q * 116 * fold, q * hand);
+  });
+}
+/** Bends the legs so that the feet stay on the ground under a body that has moved. tilt: how far the body leans forward. */
+function plant(rig, p, tilt = 0) {
+  const rest = rig.pose();
+  const RAD = PI / 180;
+  ['L', 'R'].forEach((s) => {
+    const [h0, k0, a0] = ['leg', 'shin', 'foot'].map((n) => rig.at(rest, `${n}${s}`));
+    const h = rig.at(p, `leg${s}`);
+    const flat = (v) => Math.atan2(v.z, -v.y);
+    const [up, down, whole] = [k0.clone().sub(h0), a0.clone().sub(k0), a0.clone().sub(h)];
+    const [a, b, d] = [Math.hypot(up.y, up.z), Math.hypot(down.y, down.z), Math.min(Math.hypot(whole.y, whole.z), 0.9995 * (Math.hypot(up.y, up.z) + Math.hypot(down.y, down.z)))];
+    const bend = Math.acos(Math.min(1, Math.max(-1, (a * a + d * d - b * b) / (2 * a * d)))); // the joint in the middle of a bird's leg points back
+    const thigh = flat(whole) - bend;
+    const knee = h.clone(); knee.y -= a * cos(thigh); knee.z += a * sin(thigh);
+    const shank = Math.atan2(a0.z - knee.z, knee.y - a0.y);
+    const one = -(thigh - flat(up)) / RAD;
+    const two = -(shank - flat(down)) / RAD;
+    rig.turn(p, `leg${s}`, one - tilt, 0, 0);
+    rig.turn(p, `shin${s}`, two - one, 0, 0);
+    rig.turn(p, `foot${s}`, -two, 0, 0);
+  });
+}
+/** Legs that hang loose in the air. */
+function dangle(rig, p, k, tilt) { ['L', 'R'].forEach((s, i) => { rig.turn(p, `leg${s}`, 14 * k - tilt * 0.6 + 8 * i * k, 0, 0); rig.turn(p, `shin${s}`, (-26 - 16 * i) * k, 0, 0); rig.turn(p, `foot${s}`, 46 * k, 0, 0); }); }
+/** One call or two, with the head thrown up. back: how far. notes: from when to when the bill is open. */
+function bugle(rig, t, back, notes) {
+  const p = rig.sample('idle', 0);
+  const up = track(t, [0, 0], [0.16, 1], [0.78, 1], [1, 0]);
+  const note = notes.reduce((most, [a, b]) => Math.max(most, track(t, [a - 0.03, 0], [a, 1], [b, 0.8], [b + 0.05, 0])), 0);
+  upright(rig, p, up);
+  rig.turn(p, 'body', -5 * up, 0, 0);
+  plant(rig, p, -5 * up);
+  rig.turn(p, 'neck7', -12 * back * up, 0, 0);
+  rig.turn(p, 'head', (-14 - 40 * back) * up - 7 * note + 1.6 * note * sin(TAU * t * 14), 0, 0);
+  rig.turn(p, 'jaw', 17 * note, 0, 0);
+  return p;
+}
+function threat(rig, p, t, sway) {
+  const w = sin(TAU * t);
+  draw(rig, p, 1);
+  rig.turn(p, 'neck0', 3 * w * sway, 5 * w * sway, 0);
+  rig.turn(p, 'head', 10, 0, 0);
+  rig.turn(p, 'jaw', 13 + 5 * w, 0, 0);
+  rig.turn(p, 'tail', -14, 0, 0);
+  wings(rig, p, 1, { lift: -4 + 5 * w * sway, hand: -16 + 4 * sin(TAU * t - 0.7), fold: 0.05, twist: -46 });
+  return p;
+}
+
 /** The osprey's legs from another moment of its hunt: both feet around a fish, one ahead of the other, or tucked away (null). */
 function claws(rig, p, second) {
   const from = second === null ? rig.rest : rig.sample('eat', second);
@@ -865,5 +929,137 @@ const MOVES = {
   /** The feet are thrown forward and open, wings back out of the way, then they clench. */
   ospreyStrike: { seconds: 0.5, fps: 36, at: (rig, t) => osprey(rig, 'eat', 3.95 + 0.72 * t) },
   ospreyShake: { seconds: 0.95, fps: 40, at: (rig, t) => osprey(rig, 'eat', 6.65 + 0.95 * t) },
+  /** A crane takes an insect off the grass: one quick stab. */
+  cranePeck: { seconds: 0.62, fps: 32, at: (rig, t) => stoop(rig, track(t, [0, 0], [0.34, 1], [0.5, 1], [1, 0])) },
+  /** The bill goes deep into the ground, again and again, until it feels something. */
+  craneProbe: {
+    seconds: 1.5,
+    fps: 24,
+    at(rig, t) {
+      if (t > 0.18 && t < 0.78) return rig.sample('eat', 1.5 + (t - 0.18) * 3.4);
+      const p = t < 0.5 ? rig.sample('eat', 0.25 + 1.25 * track(t, [0, 0], [0.18, 1])) : rig.sample('eat', 3.54 + 3.96 * track(t, [0.78, 0.5], [1, 1]));
+      return p;
+    },
+  },
+  /** Bends down to a colt and holds still while it takes the food out of the bill. */
+  craneGive: {
+    seconds: 1.5,
+    fps: 24,
+    at(rig, t) {
+      const p = stoop(rig, 0.62 * track(t, [0, 0], [0.28, 1], [0.74, 1], [1, 0]) + 0.03 * sin(TAU * t * 3) * track(t, [0.28, 0], [0.36, 1], [0.6, 1], [0.7, 0]));
+      rig.turn(p, 'jaw', 9 * track(t, [0.3, 0], [0.42, 1], [0.66, 1], [0.8, 0]), 0, 0);
+      return p;
+    },
+  },
+  /** The unison call. He throws his head far back and calls once, long; she holds hers lower and calls twice, short. */
+  craneCall: { seconds: 1.5, fps: 24, at: (rig, t) => bugle(rig, t, 1, [[0.2, 0.74]]) },
+  craneAnswer: { seconds: 1.5, fps: 24, at: (rig, t) => bugle(rig, t, 0.55, [[0.18, 0.4], [0.52, 0.74]]) },
+  /** On its guard: the neck as tall as it goes, looking about. */
+  craneWatch: {
+    seconds: 5,
+    fps: 12,
+    loop: true,
+    at(rig, t) {
+      const p = rig.sample('idle', 0);
+      const side = track(t, [0, 0], [0.06, 1], [0.3, 1], [0.36, -1], [0.62, -1], [0.7, 0.4], [0.9, 0.4], [1, 0]);
+      upright(rig, p, 1);
+      rig.turn(p, 'neck6', 0, 14 * side, 0);
+      rig.turn(p, 'head', 0, 32 * side, 0);
+      return p;
+    },
+  },
+  /** Asleep in the water: on one leg, the head laid back over a wing. */
+  craneSleep: {
+    seconds: 6,
+    fps: 6,
+    loop: true,
+    at(rig, t) {
+      const p = rig.sample('idle', 0);
+      const air = sin(TAU * t);
+      p[rig.index.body].t.y += 0.004 * air;
+      p[rig.index.body].t.x += 0.03;
+      [[0, 26], [1, -14], [2, -34], [3, -40], [4, -34], [5, -22], [6, 0], [7, 34]].forEach(([i, x]) => rig.turn(p, `neck${i}`, x + 0.6 * air, i > 3 ? 26 : 8, 0));
+      rig.turn(p, 'head', 40, 30, 0);
+      rig.turn(p, 'legR', 34, 0, 4);
+      rig.turn(p, 'shinR', -112, 0, 0);
+      ['footR', 'toeR0', 'toeR1', 'toeR2'].forEach((n) => rig.turn(p, n, n === 'footR' ? 74 : 12, 0, 0));
+      rig.turn(p, 'legL', 0, 0, 3);
+      rig.turn(p, 'footL', 0, 0, -3);
+      return p;
+    },
+  },
+  /** The body with open wings, while they are folded away: the other body takes over from this one, and the wings grow out of it. */
+  craneFolded: { seconds: 10, fps: 5, loop: true, at: (rig, t) => { const p = rig.sample('idle', 10 * t); wings(rig, p, 0, {}); return p; } },
+  // With open wings (the body of sculpt/open.mjs). Each begins and ends with the wings folded away, so that the other body can take over.
+  /** The dance: a deep bow with open wings, then the head comes up high. */
+  craneBow: {
+    seconds: 1.7,
+    fps: 24,
+    at(rig, t) {
+      const p = stoop(rig, track(t, [0.08, 0], [0.36, 0.86], [0.5, 0.94], [0.76, 0], [1, 0]));
+      const up = track(t, [0.64, 0], [0.8, 1], [0.9, 1], [1, 0]);
+      upright(rig, p, up);
+      wings(rig, p, track(t, [0, 0], [0.13, 1], [0.86, 1], [1, 0]), { lift: track(t, [0, -10], [0.36, 34], [0.52, 30], [0.72, -6], [0.84, 24], [1, 4]), hand: track(t, [0, -10], [0.36, 12], [0.7, -20], [0.84, 6], [1, -8]), fold: track(t, [0, 1], [0.2, 0.12], [0.8, 0.12], [1, 1]), twist: -18 });
+      return p;
+    },
+  },
+  /** The dance: up into the air with beating wings and dangling legs. The middle of the leap is at 0.5. */
+  craneLeap: {
+    seconds: 1.35,
+    fps: 30,
+    at(rig, t) {
+      const p = rig.sample('idle', 0);
+      const fly = Math.min(1, Math.max(0, (t - 0.24) / 0.52));
+      const high = 0.86 * 4 * fly * (1 - fly);
+      const low = track(t, [0, 0], [0.2, 0.17], [0.27, 0], [0.76, 0.02], [0.84, 0.13], [1, 0]);
+      const tilt = track(t, [0, 0], [0.2, 16], [0.32, -20], [0.6, -14], [0.78, 6], [1, 0]);
+      const body = p[rig.index.body];
+      body.t.y += high - low;
+      rig.turn(p, 'body', tilt, 0, 0);
+      if (fly > 0 && fly < 1) dangle(rig, p, sin(PI * fly), tilt); else plant(rig, p, tilt);
+      upright(rig, p, track(t, [0.1, 0], [0.34, 1], [0.7, 0.8], [0.9, 0]));
+      rig.turn(p, 'neck2', -tilt * 0.6, 0, 0);
+      const beat = track(t, [0, 0], [0.18, 60], [0.36, -28], [0.5, 50], [0.64, -18], [0.8, 42], [1, 6]);
+      wings(rig, p, track(t, [0, 0], [0.12, 1], [0.88, 1], [1, 0]), { lift: beat, hand: track(t, [0, 0], [0.2, 10], [0.28, 26], [0.42, -24], [0.56, 24], [0.68, -20], [0.86, 10], [1, 0]), fold: track(t, [0, 1], [0.16, 0.05], [0.84, 0.1], [1, 1]), twist: track(t, [0, 0], [0.26, 14], [0.4, -16], [0.55, 12], [1, 0]) });
+      return p;
+    },
+  },
+  /** The dance: a tuft of grass, thrown over the head. It leaves the bill at 0.56. */
+  craneToss: {
+    seconds: 1.5,
+    fps: 24,
+    at(rig, t) {
+      const p = stoop(rig, track(t, [0.04, 0], [0.26, 1], [0.38, 1], [0.56, 0], [1, 0]));
+      const back = track(t, [0.42, 0], [0.58, 1], [0.72, 0.8], [0.9, 0]);
+      upright(rig, p, back);
+      rig.turn(p, 'neck6', -16 * back, 0, 0);
+      rig.turn(p, 'head', -44 * back, 0, 0);
+      rig.turn(p, 'jaw', 20 * track(t, [0.18, 0], [0.24, 1], [0.32, 0.2], [0.5, 0.2], [0.58, 1], [0.8, 0]), 0, 0);
+      wings(rig, p, track(t, [0.24, 0], [0.4, 1], [0.86, 1], [1, 0]), { lift: track(t, [0.24, 0], [0.56, 46], [0.7, 8], [0.82, 30], [1, 0]), hand: track(t, [0.3, -14], [0.56, 14], [0.7, -14], [1, 0]), fold: track(t, [0.24, 1], [0.5, 0.2], [0.84, 0.3], [1, 1]), twist: -10 });
+      return p;
+    },
+  },
+  /** Face to face with a hunter: wings wide with the tips to the ground, the neck drawn in, the bill pointed at it, hissing. */
+  craneStand: { seconds: 1.6, fps: 16, loop: true, at: (rig, t) => threat(rig, rig.sample('idle', 0), t, 1) },
+  craneMarch: { seconds: 1.3, fps: 20, loop: true, speed: 0.5444 / 2.23, at: (rig, t) => threat(rig, rig.sample('move', 1.3 * t), t, 0.8) },
+  /** A jump with both feet forward. They strike at 0.45. */
+  craneKick: {
+    seconds: 0.95,
+    fps: 30,
+    at(rig, t) {
+      const p = rig.sample('idle', 0);
+      const fly = Math.min(1, Math.max(0, (t - 0.16) / 0.62));
+      const kick = track(t, [0.18, 0], [0.42, 1], [0.54, 1], [0.76, 0]);
+      const tilt = track(t, [0, 0], [0.14, 14], [0.42, -34], [0.56, -30], [0.8, 8], [1, 0]);
+      p[rig.index.body].t.y += 0.5 * 4 * fly * (1 - fly) - track(t, [0, 0], [0.14, 0.13], [0.2, 0], [0.8, 0], [0.88, 0.1], [1, 0]);
+      rig.turn(p, 'body', tilt, 0, 0);
+      if (fly > 0 && fly < 1) [['L', 1], ['R', -1]].forEach(([s, q]) => { rig.turn(p, `leg${s}`, 18 * (1 - kick) - 46 * kick, 0, q * 4); rig.turn(p, `shin${s}`, -46 * (1 - kick) - 6 * kick, 0, 0); rig.turn(p, `foot${s}`, 40 * (1 - kick) - 34 * kick, 0, 0); }); else plant(rig, p, tilt);
+      draw(rig, p, 0.7);
+      rig.turn(p, 'neck2', -tilt * 0.7, 0, 0);
+      rig.turn(p, 'jaw', 16, 0, 0);
+      wings(rig, p, 1, { lift: track(t, [0, -4], [0.14, 58], [0.42, -20], [0.62, 44], [0.86, 4], [1, -4]), hand: track(t, [0, -16], [0.22, 24], [0.5, -20], [0.7, 14], [1, -16]), fold: 0.05, twist: track(t, [0, -46], [0.2, 0], [0.8, -10], [1, -46]) });
+      return p;
+    },
+  },
 };
 export default MOVES;
