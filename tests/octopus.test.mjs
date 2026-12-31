@@ -16,6 +16,7 @@ function octopus(where = 'rock', seed = 5) {
   const [x, z] = SPOT[where];
   Object.assign(p, { x, z, y: p.land.height(x, z), heads: null, calm: 1e9 });
   w.life.all.length = 0;
+  w.life.crowd.bands.length = 0;
   w.life.stock = () => {};
   p.arms.settle(p.x, p.y, p.z, p.yaw);
   run(3.5);
@@ -43,7 +44,7 @@ test('a hunter finds an octopus that crawls and swims past one that holds still'
     const c = hunter(w, seed % 2 ? 'green_moray' : 'nurse_shark', p.x + 4, p.z + 3, { side: 0.7, told: false, past: false });
     Object.assign(p, { by: c, calm: 30, grace: 0 });
     let hunted = false;
-    for (let i = 0; i < 30 && !hunted; i += 1) { run(0.5, stick); hunted = c.prey === p || p.hearts < 3; }
+    for (let i = 0; i < 30 && !hunted; i += 1) { run(0.5, stick); hunted = (c.prey === p || p.hearts < 3) && Math.hypot(c.x - p.x, c.z - p.z) > 0.4; if (c.prey === p) break; } // one that swims right into it is not fooled
     return hunted;
   };
   const seeds = [1, 2, 3, 4, 5, 6];

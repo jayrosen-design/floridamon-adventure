@@ -27,7 +27,7 @@ export function count(w, camera) {
   const look = (c, id, long) => {
     const d = Math.hypot(c.x - eye.x, c.y - eye.y, c.z - eye.z);
     if (!Number.isFinite(d)) throw new Error(`${id} is nowhere`);
-    if ((long / d) * pixel < (BIRDS.test(id) ? 10 : 4)) return; // a bird of a few pixels is a speck
+    if ((long / d) * pixel < (BIRDS.test(id) ? 10 : 4) && !(/firefly/.test(id) && d < 25)) return; // a bird of a few pixels is a speck, but a firefly shines
     if (c.y < -0.6 && d > (place.water.clear ?? 3) * (under ? 1 : 0.6)) return;
     if (!frustum.containsPoint(point.set(c.x, c.y, c.z))) return;
     if (d > 6 && !c.air && c.y > -0.02 && life.crowd.hides(c.x, c.z, Math.max(0, c.y - 1))) return; // behind trees or tall grass

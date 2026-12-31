@@ -489,13 +489,14 @@ const sharp = new Sharp();
 
 /** The Big Dipper firefly gives one long yellow flash while it swoops up, then waits about six seconds. */
 function fireflies(dt) {
-  g.life.all.forEach((c) => {
-    if (!c.s.glows) return;
+  const flash = (c) => {
     c.dark = (c.dark ?? Math.random() * 6) - dt; // eslint-disable-line no-param-reassign
     if (c.dark > 0) return;
     c.dark = 5 + Math.random() * 1.6; // eslint-disable-line no-param-reassign
     effects.add('glow', c.x, c.y, c.z, { size: 0.075, vx: Math.sin(c.yaw) * 0.2, vy: -0.12, vz: Math.cos(c.yaw) * 0.2, fall: -1.3, life: 0.6 });
-  });
+  };
+  g.life.all.forEach((c) => { if (c.s.glows) flash(c); });
+  g.life.crowd.bands.forEach((b) => { if (b.s.glows) b.list.forEach((m) => { if (m.show > 0.5) flash(m); }); });
 }
 
 /** The grass bends for whatever is near: us first, then the biggest neighbours. */

@@ -54,10 +54,11 @@ export default class Hunt {
     const all = this.hunters(player);
     const up = all.filter((c) => c.s.kind === 'soar' && c.air);
     const twig = all.filter((c) => c.s.kind === 'hawk' && !c.air);
-    const walk = all.filter((c) => !['soar', 'hawk'].includes(c.s.kind) && !c.air && !c.spot && !c.s.way?.think && life.canReach(c, player));
+    const off = player.hero.flies && (player.air || player.perch); // up there only birds can get us
+    const walk = off ? [] : all.filter((c) => !['soar', 'hawk'].includes(c.s.kind) && !c.air && !c.spot && !c.s.way?.think && life.canReach(c, player));
     const perched = all.filter((c) => c.spot && !c.air && c.s.kind === 'bird'); // an owl or a hawk on a branch
-    const sorts = [[walk, 1], [perched, player.under || player.air ? 0 : 0.7], [up, player.seen > 0.45 && !player.under && !player.air ? 0.7 : 0], [twig, 1]].filter(([l, k]) => l.length && k > 0);
-    if (!sorts.length) { this.bring(player); return; }
+    const sorts = [[walk, 1], [perched, player.under || player.air ? 0 : 0.7], [up, (player.seen > 0.45 || player.perch) && !player.under && !player.air ? 0.7 : 0], [twig, 1]].filter(([l, k]) => l.length && k > 0);
+    if (!sorts.length) { if (!off) this.bring(player); return; }
     let roll = rnd() * sorts.reduce((a, [, k]) => a + k, 0);
     const [list] = sorts.find(([, k]) => { roll -= k; return roll <= 0; }) ?? sorts[0];
     const other = list.filter((c) => c.s.id !== this.last); // not always the same kind
@@ -153,12 +154,12 @@ export default class Hunt {
       Object.assign(c, { hunts: 'stalk', since: 0, prey: player });
     }
     const see = this.sight(c, player, d);
-    const reachable = life.canReach(c, player) && !player.perch;
-    if (see > 0.16 && reachable) { c.sure = { x: player.x, z: player.z }; c.hid = 0; } else c.hid += dt;
+    const reachable = life.canReach(c, player) && (!player.perch || player.hero.flits);
+    if (reachable && !player.air && see > 0.16) { c.sure = { x: player.x, z: player.z }; c.hid = 0; } else c.hid += dt;
     const go = Math.max(s.walk, life.swims(c) ? s.swim ?? 0 : 0);
     const size = s.kind === 'fish' ? c.size : 1;
     if (c.hunts === 'search' || c.hunts === 'lost') {
-      c.eye = clamp(c.eye + dt * (see * 1.7 * level.eye - (c.hunts === 'lost' ? 0.09 : 0.17)));
+      c.eye = clamp(c.eye + dt * ((reachable && !player.air ? see * 1.7 * level.eye : 0) - (c.hunts === 'lost' ? 0.09 : 0.17)));
       if (c.eye >= 1 && reachable && player.grace <= 0) { this.notice(c, player); return; }
       if (!c.told && d < own.from[0] * 0.9) { c.told = true; life.on('near', c); }
       if (c.since > (c.hunts === 'lost' ? 8 : 24)) { this.leave(player, c.hunts === 'lost'); return; }
@@ -173,7 +174,13 @@ export default class Hunt {
       return;
     }
     // it has seen us
-    if (player.grace > 0.3 || !reachable || c.hid > (c.hunts === 'rush' ? 0.7 : 1.3)) { Object.assign(c, { hunts: 'lost', since: 0, eye: 0.55, prey: null, state: 'go', goal: { ...c.sure } }); life.on('lost', c); return; }
+    if (player.grace > 0.3 || c.hid > (c.hunts === 'rush' ? 0.7 : 1.3)) {
+      c.tries -= 1;
+      if (c.tries < 0) { this.leave(player, true); return; } // too often: it gives up
+      Object.assign(c, { hunts: 'lost', since: 0, eye: 0.55, prey: null, state: 'go', goal: { ...c.sure } });
+      life.on('lost', c);
+      return;
+    }
     Object.assign(c, { state: 'hunt', prey: player, t: 5 });
     const flee = Math.max(1.1, (player.swims ? player.hero.water : player.hero.land) ?? 1); // never so fast that nothing helps
     const quick = Math.min((life.swims(c) ? s.dart ?? s.run : s.run) * size, flee * (player.hero.low || player.hero.sea ? 2.2 : 2.6)) * level.fast;

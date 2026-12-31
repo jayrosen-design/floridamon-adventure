@@ -10,7 +10,7 @@ export const SMALL = {
   mosquito: { id: 'mosquito', n: 13, wide: 0.85, tall: 0.22, rush: 0.8, over: [0.3, 0.55], feed: 0.1 },
 };
 /** Who lives on them. */
-export const DRAGONFLIES = ['common_green_darner', 'blue_dasher'];
+export const DRAGONFLIES = ['common_green_darner', 'blue_dasher', 'halloween_pennant', 'eastern_pondhawk'];
 /** They dance everywhere on land. */
 export const dance = (place) => !place.open;
 const FAR = 30; // how far from the player they are kept

@@ -333,12 +333,26 @@ WAYS.bugs = {
     const c = from ?? player;
     const [x, z] = [c.x + Math.sin(a) * d, c.z + Math.cos(a) * d];
     const h = life.land.height(x, z);
-    if (rule.over === 'water' ? h > 0.05 && rnd() < 0.8 : h < -0.5 && !life.leafAt(x, z) && rnd() < 0.9) return null; // butterflies keep to the plants
+    if (rule.over === 'water' ? h > 0.05 && rnd() < 0.8 : !rule.darts && h < -0.5 && !life.leafAt(x, z)) return null; // over open water there are only dragonflies
     return { x, z, y: Math.max(h, 0) + life.leafAt(x, z) + rnd.range(...(rule.high ?? [0.15, 1.1])), sit: false };
+  },
+  /** Between the eye and the animal, where even a small insect is easy to see. */
+  close(crowd, band) {
+    const { rnd, rule } = band;
+    const { life, player, view } = crowd;
+    const { back, up, look } = player.hero;
+    const d = rnd.range(Math.max(0.3, back * 0.25), Math.max(0.5, back * 1.1));
+    const side = rnd.range(-0.65, 0.65) * d;
+    const [x, z] = [player.x - Math.sin(view) * (back - d) + Math.cos(view) * side, player.z - Math.cos(view) * (back - d) - Math.sin(view) * side];
+    const h = life.land.height(x, z);
+    if (!rule.darts && h < -0.5 && !life.leafAt(x, z)) return null;
+    return { x, z, y: Math.max(Math.max(h, 0) + 0.06, player.y + lerp(up, look, Math.min(1, d / back)) + rnd.range(-0.32, 0.28) * d), sit: false };
   },
   step(crowd, band, dt) {
     const { rnd, rule, s, list } = band;
-    const { player, time, reach } = crowd;
+    const { player, time, reach, view } = crowd;
+    const { back } = player.hero ?? { back: 2 };
+    const [fx, fz] = [Math.sin(view), Math.cos(view)];
     const day = !s.day || awake(s.day, crowd.life.hour);
     const many = list.length * clamp(reach / 11, 0.45, 1); // round a small animal the same few fill the picture
     const high = player.y - Math.max(player.h ?? 0, 0) > 14; // up there are none
@@ -347,8 +361,11 @@ WAYS.bugs = {
       const on = day && !high && !(player.rain > 0.5) && i < many;
       m.show = clamp(m.show + (on && m.at && m.out <= 0 ? dt : -dt) * 1.6);
       m.out = Math.max(0, m.out - dt);
-      if (on && m.out <= 0 && (!m.at || flat(m, player) > reach * 1.35)) {
-        const g = m.show <= 0.05 ? WAYS.bugs.goal(crowd, band, null, m.at ? reach * 0.3 : 0.6, reach) : null;
+      const close = i % 3 === 0 && player.hero && !player.air;
+      const gone = close ? (m.x - player.x) * fx + (m.z - player.z) * fz < 0.1 - back || flat(m, player) > back * 1.5 + 1 : flat(m, player) > reach * 1.35; // behind the eye, or left behind
+      if (on && m.out <= 0 && (!m.at || gone)) {
+        const g = m.show > 0.05 && !close ? null : (close && WAYS.bugs.close(crowd, band)) || WAYS.bugs.goal(crowd, band, null, m.at ? reach * 0.3 : 0.6, reach);
+        if (g && close) m.show = 0;
         if (g) Object.assign(m, { at: g, x: g.x + rnd.range(-0.3, 0.3), y: g.y + 0.2, z: g.z + rnd.range(-0.3, 0.3), t: rnd.range(1, 5), sits: 0, v: 0 }); else if (m.at) m.show = Math.max(0, m.show - dt * 3); // leaves
       }
       if (m.at) {
@@ -361,7 +378,7 @@ WAYS.bugs = {
           if (m.sits <= 0) { m.t = 0; m.vy = 0.6; }
         } else {
           m.t -= dt;
-          if (m.t <= 0) { const g = WAYS.bugs.goal(crowd, band, m, 0.3, rule.roam ?? 2.6); if (g) m.at = g; m.t = rnd.range(...(rule.stay ?? [1.5, 4.5])); }
+          if (m.t <= 0) { const g = (close && WAYS.bugs.close(crowd, band)) || WAYS.bugs.goal(crowd, band, m, 0.3, rule.roam ?? 2.6); if (g) m.at = g; m.t = rnd.range(...(rule.stay ?? [1.5, 4.5])); }
           const [dx, dy, dz] = [m.at.x - m.x, m.at.y - m.y, m.at.z - m.z];
           const d = Math.hypot(dx, dz);
           const w = time * 3 * m.k + m.p;

@@ -39,7 +39,7 @@ export default {
     { id: 'white_water_lily', gap: 1.4, size: [0.6, 1.0], float: true, at: (x, z, h, n) => (h < -0.25 ? smooth(0.2, 0.45, n(x * 0.045 - 50, z * 0.045 + 8, 2)) * 0.45 : 0) },
   ],
   /** How many of each live round the player. */
-  fauna: { eastern_mosquitofish: 14, eastern_lubber: 2, blue_dasher: 6, common_green_darner: 5, palamedes_swallowtail: 4, gulf_fritillary: 4, big_dipper_firefly: 14, southern_leopard_frog: 6, pig_frog: 3, green_anole: 5, american_alligator: 1, florida_cottonmouth: 1, gopher_tortoise: 2, great_blue_heron: 1, eastern_kingbird: 2, turkey_vulture: 2, swallow_tailed_kite: 2, white_tailed_deer: 3, marsh_rabbit: 3, raccoon: 1, red_cockaded_woodpecker: 4, red_headed_woodpecker: 2, pine_warbler: 3, northern_bobwhite: 6, florida_black_bear: 1, gray_fox: 1, shermans_fox_squirrel: 2, eastern_diamondback_rattlesnake: 1 },
+  fauna: { eastern_mosquitofish: 14, eastern_lubber: 2, blue_dasher: 6, common_green_darner: 5, palamedes_swallowtail: 4, gulf_fritillary: 4, big_dipper_firefly: 14, southern_leopard_frog: 6, pig_frog: 3, green_anole: 5, american_alligator: 1, florida_cottonmouth: 1, gopher_tortoise: 2, great_blue_heron: 1, eastern_kingbird: 2, turkey_vulture: 2, swallow_tailed_kite: 2, white_tailed_deer: 3, marsh_rabbit: 3, raccoon: 1, red_cockaded_woodpecker: 4, red_headed_woodpecker: 2, pine_warbler: 3, northern_bobwhite: 6, florida_black_bear: 1, gray_fox: 1, shermans_fox_squirrel: 2, eastern_diamondback_rattlesnake: 1, halloween_pennant: 5, southern_carpenter_bee: 3, lovebug: 6, water_strider: 4 },
   /** The many: schools, flocks and insects, see crowd.js. */
   crowd: [
     { id: 'turkey_vulture', way: 'fleet', n: 9, circles: true, away: [30, 75] },

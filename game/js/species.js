@@ -33,7 +33,7 @@ export const FLOWERS = [
 /** Fish of the coral reef. hover: how far above the bottom, hang: how far below the surface, apart: how loose the school is (metres). grazes: picks at corals, sponges or seagrass. */
 const reef = (o) => fish({ way: REEF, zone: [-9, -0.9], hover: [0.4, 1.6], day: [6, 19.6], ...o });
 const SMALL_FISH = ['eastern_mosquitofish', 'bluegill', 'striped_mullet'];
-const BUGS = ['blue_dasher', 'common_green_darner', 'palamedes_swallowtail', 'zebra_longwing', 'monarch', 'gulf_fritillary', 'big_dipper_firefly'];
+const BUGS = ['blue_dasher', 'common_green_darner', 'palamedes_swallowtail', 'zebra_longwing', 'monarch', 'gulf_fritillary', 'big_dipper_firefly', 'halloween_pennant', 'eastern_pondhawk'];
 // The eastern lubber is nobody's prey: it is poisonous, and birds and lizards learn to leave it alone.
 const FROGS = ['pig_frog', 'southern_leopard_frog'];
 const WADERS = ['great_blue_heron', 'great_egret', 'white_ibis', 'roseate_spoonbill', 'wood_stork'];
@@ -58,7 +58,7 @@ export const SPECIES = {
   turkey_vulture: soarer({ eats: [], alt: [22, 45] }),
   swallow_tailed_kite: soarer({ eats: ['blue_dasher', 'common_green_darner', 'green_anole', 'southern_leopard_frog'], alt: [12, 26] }),
   // waits on a high twig and darts out at insects in the air; butterflies that taste bad are left alone
-  eastern_kingbird: { kind: 'hawk', zone: [-9, 9], walk: 4.5, run: 5.5, sight: 13, far: 46, feed: 0.4, eats: ['palamedes_swallowtail', 'blue_dasher', 'common_green_darner'], day: [6.2, 19.6] },
+  eastern_kingbird: { kind: 'hawk', zone: [-9, 9], walk: 4.5, run: 5.5, sight: 13, far: 46, feed: 0.4, eats: ['palamedes_swallowtail', 'blue_dasher', 'common_green_darner', 'halloween_pennant', 'eastern_pondhawk', 'southern_carpenter_bee'], day: [6.2, 19.6] },
   white_tailed_deer: beast({ zone: [-0.24, 9], like: [0.1, 1.4], group: 3, eats: [], grazes: true, run: 9, sight: 19, size: [0.75, 0.95] }),
   florida_panther: beast({ like: [0.2, 2], walk: 1.0, run: 9.5, sight: 26, eats: ['white_tailed_deer', 'raccoon', 'marsh_rabbit', 'american_alligator_young'], day: [17, 9], reach: 1.4, far: 110 }),
   raccoon: beast({ zone: [-0.14, 9], like: [0.0, 1.2], walk: 0.55, run: 4, eats: ['everglades_crayfish', 'atlantic_ghost_crab', 'sand_fiddler_crab', 'florida_apple_snail', ...FROGS], day: [16, 9], far: 60, sight: 11, feed: 0.7, reach: 0.6 }),
@@ -119,6 +119,12 @@ export const SPECIES = {
   common_green_darner: bug({ over: 'water', walk: 1.8, run: 6, sight: 1.2, high: [0.4, 1.8], feed: 0.16 }),
   palamedes_swallowtail: bug({ over: 'flowers', walk: 1.2, run: 3 }),
   zebra_longwing: bug({ over: 'flowers' }),
+  halloween_pennant: bug({ over: 'grass', walk: 1.4, run: 5, sight: 1.0, high: [0.4, 1.3] }),
+  eastern_pondhawk: bug({ over: 'grass', walk: 1.3, run: 5, sight: 1.0, high: [0.15, 0.8] }),
+  southern_carpenter_bee: bug({ over: 'flowers', walk: 1.6, run: 4 }),
+  lovebug: bug({ over: 'grass', walk: 0.3, run: 0.5, feed: 0.05 }),
+  water_strider: { kind: 'walk', wet: true, afloat: true, zone: [-1.4, 0], like: [-0.8, -0.03], walk: 0.1, run: 0.7, swim: 0.1, dart: 0.8, sight: 0.5, far: 14, feed: 0.05 },
+  whirligig_beetle: { kind: 'walk', wet: true, afloat: true, zone: [-1.4, 0], like: [-0.8, -0.05], walk: 0.15, run: 0.5, swim: 0.15, dart: 0.6, sight: 0.5, far: 14, feed: 0.05 },
   monarch: bug({ over: 'flowers', walk: 1.0 }),
   gulf_fritillary: bug({ over: 'flowers', walk: 1.0 }),
   big_dipper_firefly: bug({ over: 'grass', walk: 0.35, run: 0.9, high: [0.15, 1.4], day: [19.4, 5.2], feed: 0.08, glows: true, far: 24 }),
