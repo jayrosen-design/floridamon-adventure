@@ -1,9 +1,12 @@
 // The owl's night hangs on its ears: a sound must become clearer the longer it sits still and faces it, a hasty strike must miss, and silence must save it from the great horned owl.
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import * as THREE from 'three';
+import Follow from '../game/js/camera.js';
 import { quiet } from '../game/js/heroes/owl_ears.js';
 import { slip } from '../game/js/heroes/owl_family.js';
 import { U } from '../game/js/light.js';
+import { girth } from '../game/js/places/trees.js';
 import { SPECIES } from '../game/js/species.js';
 import { around } from '../game/js/util.js';
 import { begin, open } from './stage.mjs';
@@ -146,7 +149,7 @@ test('food for the young counts, and a poisoned rat makes the owl weak', async (
 });
 
 test('the night begins at dusk and ends with a sleep by day', async () => {
-  for (const id of ['cypress', 'spring']) {
+  for (const id of ['cypress', 'spring', 'everglades']) {
     const w = begin(await view(id), 'barred_owl', { seed: 5 }); // eslint-disable-line no-await-in-loop
     assert.ok(w.life.hour > 19 && w.life.hour < 20.5);
     assert.ok(w.p.perch?.hollow, `${id} has a hollow to start from`);
@@ -154,5 +157,22 @@ test('the night begins at dusk and ends with a sleep by day', async () => {
     const { hero } = w.p;
     assert.ok(hero.rests({ player: w.p }));
     assert.ok(hero.bed[0] < 7 && hero.bed[1] > 16);
+  }
+});
+
+test('at the hollow the eye stays outside the trunk, wherever the owl looks', async () => {
+  for (const id of ['cypress', 'spring', 'everglades']) {
+    const { p, life } = begin(await view(id), 'barred_owl', { seed: 5 }); // eslint-disable-line no-await-in-loop
+    const follow = new Follow(new THREE.PerspectiveCamera(56, 1.6, 0.05, 2600));
+    const game = { g: { people: { group: new THREE.Group() }, day: 1, player: p }, view: { extras: [] }, follow, tell() {} };
+    const { tree, side } = p.home;
+    const thick = girth(tree.id, 5.6 / tree.s) * tree.s;
+    follow.reset(p);
+    for (let i = 0; i < 16; i += 1) {
+      if (i) { p.twist = (i / 16) * 6.283 - Math.PI; p.yaw = side; p.face = p.yaw + p.twist; }
+      for (let k = 0; k < 90; k += 1) { follow.update(1 / 30, p, { x: 0, y: 0, turn: 0, tilt: 0, manual: false }, life); p.hero.show(1 / 30, p, game); }
+      const d = near(follow.camera.position, tree);
+      assert.ok(d > thick + 0.05, `${id}: ${d.toFixed(2)} m from the middle of a trunk of ${thick.toFixed(2)} m, view ${i}`);
+    }
   }
 });
