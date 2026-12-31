@@ -1,4 +1,4 @@
-// Searches low and slowly, holds rays down until they lie still, chases tarpon with bursts, swims on its side when it is tired, and leaves bait alone.
+// Searches low and slowly, holds rays down until they lie still, chases tarpon with bursts, swims on its side when it is tired, and leaves bait alone. A careless one (w.careless) goes for the best smell and does not fight.
 import { STILL, goals, hungry, rest } from './common.js';
 
 const AHEAD = { x: 0, y: 1 };
@@ -6,15 +6,16 @@ const AHEAD = { x: 0, y: 1 };
 export default (w) => {
   const { p, life, land, careless } = w;
   const goal = w.story.goal.kind;
-  if (p.hook) { if (w.n % 8 === 0) w.press('second'); return { x: -p.hook.x + p.x > 0 ? -1 : 1, y: 0 }; }
+  if (p.hook) { if (!careless && w.n % 8 === 0) w.press('second'); return { x: -p.hook.x + p.x > 0 ? -1 : 1, y: 0 }; }
   // on its side whenever nothing is to be done, upright for the hunt
   const eats = hungry(w, 0.3) || goal === 'chase';
   const tired = p.breath < 0.4;
   if (p.lean !== (tired || (!eats && goal === 'bed')) && !w.story.bed && w.n % 15 === 0) w.press('extra');
   if (p.h > -1.8) { const deep = land.find(life.rnd, p.x, p.z, 5, 40, (h) => h < -4, 60); if (deep) w.out = { ...deep, until: w.time + 6 }; }
   if (w.out && w.time < w.out.until) { w.hold('main', false); return w.to(w.out.x, w.out.z); }
+  if (careless && p.bait) { if (p.target?.bait) { w.hold('main', false); w.press('main'); } return w.to(p.bait.x, p.bait.z); }
   if (eats) {
-    if (p.target && (careless || !p.target.bait) && w.n % 6 === 0) { w.hold('main', false); w.press('main'); }
+    if (p.target && !p.target.bait && w.n % 6 === 0) { w.hold('main', false); w.press('main'); }
     let best = null;
     let close = 1e9;
     life.all.forEach((c) => {

@@ -2,7 +2,7 @@
 import { around, clamp, damp, lerp, smooth, turnTo } from '../util.js';
 import { LEAN } from '../ways/hammerhead.js';
 import { bed, eat, mate } from './goals.js';
-import draw from './hammerhead_scene.js';
+import draw, { hide } from './hammerhead_scene.js';
 
 const HEAD = 1.55; // from its middle to its head, at size 1
 const FEEL = 4.4; // how far ahead of its head it feels something in the sand, m. In nature less than half a metre
@@ -93,11 +93,11 @@ function baits(p, dt) {
   if (p.wait > 0 || p.h > -2.5) return;
   p.wait = 75;
   const at = p.land.find(life.rnd, p.x, p.z, 30, 48, (h) => h < -3.6, 40);
-  if (at) p.bait = { bait: true, alive: true, ...at, y: 0, deep: at.h * 0.62, boat: { x: at.x, z: at.z, yaw: life.rnd() * 6 }, t: 0, seed: life.rnd() * 6, size: 0.4, glow: 0, s: { feed: 0, far: 0 } };
+  if (at) p.bait = { bait: true, alive: true, ...at, y: at.h * 0.62, deep: at.h * 0.62, boat: { x: at.x, z: at.z, yaw: life.rnd() * 6 }, t: 0, seed: life.rnd() * 6, size: 0.4, glow: 0, s: { feed: 0, far: 0 } };
 }
 
 function hooked(p) {
-  p.hook = { x: p.bait.boat.x, z: p.bait.boat.z, holds: 1, t: 0 };
+  p.hook = { x: p.bait.boat.x, z: p.bait.boat.z, holds: 1 };
   p.lean = false;
   p.on('hook');
 }
@@ -114,7 +114,6 @@ function loose(p, what) {
 
 function fight(p, dt, push) {
   const { hook } = p;
-  hook.t += dt;
   const d = near(p, hook);
   if (d > LINE * 2) { p.hook = null; p.bait = null; return; }
   const [dx, dz] = [(hook.x - p.x) / (d || 1), (hook.z - p.z) / (d || 1)];
@@ -123,7 +122,7 @@ function fight(p, dt, push) {
   p.z += dz * pull * dt;
   hook.holds -= dt * 0.02 * push;
   if (hook.holds <= 0) loose(p, 'loose');
-  else if (p.breath < 0.05) { loose(p, 'cut'); p.breath = 0.35; p.lose('hook'); } else if (hook.t > 24) loose(p, 'cut');
+  else if (p.breath < 0.05) { loose(p, 'cut'); p.breath = 0.35; p.lose('hook'); }
 }
 
 // ---- holding a ray down ----
@@ -304,7 +303,7 @@ function needs(p, dt) {
   const strands = p.h > -1.45;
   const stops = p.v < 0.5 && p.state !== 'pin' && p.state !== 'attack';
   const flow = leaning(p) ? 1 / 15 : 1 / 60;
-  p.breath = Math.min(1, p.breath + dt * (p.hook ? -1 / 30 : strands ? -1 / 26 : stops ? -1 / 34 : p.state === 'pin' ? 0 : flow)); // eslint-disable-line no-nested-ternary
+  p.breath = Math.min(1, p.breath + dt * (p.hook ? -1 / 21 : strands ? -1 / 26 : stops ? -1 / 34 : p.state === 'pin' ? 0 : flow)); // eslint-disable-line no-nested-ternary
   if (leaning(p) && !p.hook) { p.food = Math.min(1, p.food + dt * hero.hunger * life.hunt.level.need * 0.4); p.leaned = (p.leaned ?? 0) + dt; }
   if (strands) p.on('shallow');
   if (p.breath <= 0) { p.breath = 0.4; p.lose(strands ? 'strand' : 'still'); }
@@ -330,6 +329,12 @@ function born(p) {
     p.on(p.lean ? 'lean' : 'level');
     return true;
   };
+}
+
+/** A visitor lets it go: the ray under its head comes free, and the line goes with the boat. */
+function leaves(p) {
+  Object.assign(p, { state: 'free', hook: null, bait: null });
+  hide(p);
 }
 
 // ---- what is heard and said ----
@@ -416,6 +421,7 @@ export default {
   steer,
   sense,
   needs,
+  leaves,
   heard,
   show,
   buttons(p) {

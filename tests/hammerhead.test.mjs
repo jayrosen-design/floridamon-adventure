@@ -131,7 +131,7 @@ test('pulling breaks the line of a hook, without it the fight takes a heart, and
     const w = alone();
     const { p } = w;
     w.run(3, AHEAD);
-    if (!pulls) p.breath = 0.6;
+    if (!pulls) p.breath = 0.6; // tired already
     p.wait = 0;
     w.run(0.1);
     assert.ok(p.bait, 'bait hangs in the water');

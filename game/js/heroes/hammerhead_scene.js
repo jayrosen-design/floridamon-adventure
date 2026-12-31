@@ -124,6 +124,15 @@ function thread(s, p, dt) {
   uTone.value.set(...(scent.bait ? [0.86, 0.50, 0.36] : [0.66, 0.74, 0.46]));
 }
 
+/** Nothing of it stays in the picture when the shark is no longer led. */
+export function hide(p) {
+  if (!p.scene) return;
+  const { boat, line: cord, bait: fish, rings: circles, thread: smell } = p.scene;
+  [boat, cord, fish].forEach((o) => o.show(false));
+  circles.visible = false;
+  smell.visible = false;
+}
+
 export default function draw(dt, p, game) {
   const s = p.scene ??= build(game);
   rings(s, p);
