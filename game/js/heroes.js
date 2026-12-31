@@ -22,6 +22,7 @@
 import american_alligator from './heroes/american_alligator.js';
 import american_bison from './heroes/american_bison.js';
 import bottlenose_dolphin from './heroes/bottlenose_dolphin.js';
+import eastern_indigo_snake from './heroes/eastern_indigo_snake.js';
 import florida_scrub_jay from './heroes/florida_scrub_jay.js';
 import florida_panther from './heroes/florida_panther.js';
 import florida_black_bear from './heroes/florida_black_bear.js';
@@ -59,5 +60,6 @@ export const HEROES = {
   florida_black_bear,
   great_hammerhead,
   gopher_tortoise,
+  eastern_indigo_snake,
 };
 export default HEROES;

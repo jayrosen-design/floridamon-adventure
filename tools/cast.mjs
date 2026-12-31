@@ -145,7 +145,7 @@ export const CAST = {
   bobcat: { near: 3200, far: 640, clips: runner() },
   florida_mouse: { near: 1500, far: 280, pic: 256, clips: runner() },
   eastern_cottontail: { near: 2200, far: 420, pic: 256, clips: runner() },
-  eastern_indigo_snake: { near: 2600, far: 520, clips: usual(6, 8, 14) },
+  eastern_indigo_snake: { hero: true, near: 2600, far: 520, clips: usual(6, 8, 14) },
   florida_sand_skink: { near: 1300, far: 240, pic: 256, clips: usual(6, 8) },
   florida_scrub_lizard: { near: 1700, far: 300, pic: 256, clips: usual(6, 10, 24) },
   gopher_frog: { near: 1900, far: 340, pic: 256, clips: usual(6, 10) },
