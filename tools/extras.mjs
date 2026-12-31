@@ -37,7 +37,7 @@ await Promise.all(ids.map(async (id) => {
   guide[id] = { name, sci, group, size, eats, about, status, risk, help, source, sourceName, feeds: using(true), hosts: using(false), ...(heard ? { sound: { what: sound.what, by: sound.by, license: sound.license, source: sound.source, more: MORE[id] } } : {}) };
   if (heard) { copyFileSync(voice, path.join(to, 'sounds', `${id}.mp3`)); bytes += statSync(voice).size; }
   MORE[id]?.forEach((v) => copyFileSync(path.join(here, 'sculpt/out', `${v.id}.mp3`), path.join(to, 'sounds', `${v.id}.mp3`)));
-  const picture = [path.join(from, 'pictures', `${id}.webp`), path.join(here, 'sculpt/out', `${id}.webp`)].find(existsSync);
+  const picture = [path.join(here, 'sculpt/out', `${id}.webp`), path.join(from, 'pictures', `${id}.webp`)].find(existsSync); // our own first: the Key deer you play has no antlers
   const copy = path.join(to, 'pictures', `${id}.webp`);
   if (!picture) { console.log('no picture', id); return; }
   if (eats || FLOWERS.includes(id)) copyFileSync(picture, copy); else await sharp(picture).resize(300).webp({ quality: 74 }).toFile(copy); // a tree is only shown small
