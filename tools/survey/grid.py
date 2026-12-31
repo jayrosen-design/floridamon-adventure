@@ -1,5 +1,6 @@
 # grid.py <id> <folder with id's laser points>: makes 512 m x 512 m, 1 m grids for one site: ground, canopy, vegetation, points per class, aerial colour
-import sys, io, math, urllib.request, numpy as np
+# When The National Map does not answer: <name>_dem.tif (1 m) and <name>_air.tif (four bands, 0.5 m, see naip.py) of the same square in the folder are used instead.
+import sys, io, math, os, urllib.request, numpy as np, tifffile
 from common import site
 from PIL import Image
 from scipy import ndimage as nd
@@ -7,10 +8,9 @@ S = site(sys.argv[1]); here = sys.argv[2]; name = S.GRID; E0, N0, deg = S.MIDDLE
 def img(url, more, scale=1):
     q = f'{url}?bbox={E0-half},{N0-half},{E0+half},{N0+half}&bboxSR=32617&imageSR=32617&size={px*scale},{px*scale}&format=tiff{more}&f=image'
     return Image.open(io.BytesIO(urllib.request.urlopen(q, timeout=60).read()))
-dem = np.array(img('https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage', '&pixelType=F32&interpolation=RSP_BilinearInterpolation')).astype('f4')
+dem = tifffile.imread(f'{here}/{name}_dem.tif') if os.path.exists(f'{here}/{name}_dem.tif') else np.array(img('https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage', '&pixelType=F32&interpolation=RSP_BilinearInterpolation')).astype('f4')
 if dem.ndim == 3: dem = dem[..., 0]
-import tifffile
-b = urllib.request.urlopen(f'https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer/exportImage?bbox={E0-half},{N0-half},{E0+half},{N0+half}&bboxSR=32617&imageSR=32617&size={px*2},{px*2}&format=tiff&pixelType=U8&bandIds=0,1,2,3&interpolation=RSP_BilinearInterpolation&f=image', timeout=60).read()
+b = open(f'{here}/{name}_air.tif', 'rb').read() if os.path.exists(f'{here}/{name}_air.tif') else urllib.request.urlopen(f'https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer/exportImage?bbox={E0-half},{N0-half},{E0+half},{N0+half}&bboxSR=32617&imageSR=32617&size={px*2},{px*2}&format=tiff&pixelType=U8&bandIds=0,1,2,3&interpolation=RSP_BilinearInterpolation&f=image', timeout=60).read()
 air = tifffile.imread(io.BytesIO(b)); print(name, dem.shape, air.shape, dem.min(), dem.max())
 # world x = towards the sea (turned east), z = turned south
 g = np.arange(N) + .5 - N / 2; X, Z = np.meshgrid(g, g)
