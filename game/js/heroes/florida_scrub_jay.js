@@ -33,7 +33,7 @@ function sand(p, d = 3) {
 }
 
 function off(p, goal, hold = false) {
-  Object.assign(p, { air: true, perch: null, state: 'free', goal, hold, up: 0, turn: 0, look: 0, vy: 1.8, v: Math.max(p.v, 2.2), clip: 'move', mix: 0 });
+  Object.assign(p, { air: true, perch: null, state: 'free', goal, hold, up: 0, turn: 0, scan: 0, vy: 1.8, v: Math.max(p.v, 2.2), clip: 'move', mix: 0 });
   p.on('fly');
 }
 
