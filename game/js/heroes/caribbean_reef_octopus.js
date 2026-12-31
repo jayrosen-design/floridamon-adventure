@@ -450,7 +450,7 @@ export default {
   name: 'Caribbean reef octopus', size: 1, main: ['web', 'Web'], back: 1.25, up: 0.55, look: 0.08, gap: 0.12,
   lives: 'Creeps over the reef at night, throws its web over corals, and vanishes by changing its skin.',
   land: 0.55, water: 0.55, turn: 3.4, reach: 0.5, lunge: 0.6, cone: 3.2, width: 0.12, shallowest: -0.75, deepest: -12,
-  clip: 'eat', hit: 0.2, over: 0.5, meal: 0.8, hunger: 1 / 300, near: { all: 1, soar: 1 },
+  clip: 'eat', hit: 0.2, over: 0.5, meal: 0.8, hunger: 1 / 430, near: { all: 1, soar: 1 },
   front: 0.1, thick: 0.12, wide: 0.2, push: 0.2, wake: 0, mouth: () => [0, 0.03, 0.9], below: true, brings: ['florida_stone_crab'],
   fears: 'Moray eels, nurse sharks, groupers, barracudas and dolphins', flight: 'Hold still on rock, or squirt ink and jet away.',
   begin: 19.3, bed: [4.5, 12], keen: 6, alone: true, // its hunters come in their own way: see visit()

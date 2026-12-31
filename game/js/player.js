@@ -181,7 +181,7 @@ export default class Player {
       if (!pressed) return;
       if (this.swims) { this.under = !this.under; this.on(this.under ? 'dive' : 'rise'); } else if (this.rest > 0.12) { this.run = 2.4; this.slid = false; this.on('run'); }
     } else if (this.hero.flies) {
-      if (pressed && !this.air && this.state === 'free') { this.air = true; this.perch = null; this.vy = 3; this.v = Math.max(this.v, 3.4); this.up = 0.8; this.mix = 0; this.clip = 'move'; this.on('fly'); }
+      if (pressed && !this.air && this.state === 'free') { this.leaves = this.perch ? this.t + 6 : 0; this.air = true; this.perch = null; this.vy = 3; this.v = Math.max(this.v, 3.4); this.up = 0.8; this.mix = 0; this.clip = 'move'; this.on('fly'); }
     } else {
       // the frog gathers its legs while the button is down and jumps when it is let go
       if (pressed) { this.loading = true; this.charge = 0; }
@@ -362,7 +362,7 @@ export default class Player {
     life.advance(this, dt / life.herd.kinds[this.s.wings].head.clips[this.clip].seconds);
     if (beat && this.phase < this.lastBeat) this.on('flap');
     this.lastBeat = this.phase;
-    if (this.tree && !flap && Math.hypot(this.tree.x - this.x, this.tree.z - this.z) < 2.4 && Math.abs(this.tree.y - this.y) < 2.2) { this.perch = this.tree; this.settle(); return; }
+    if (this.tree && !flap && this.t > (this.leaves ?? 0) && Math.hypot(this.tree.x - this.x, this.tree.z - this.z) < 2.4 && Math.abs(this.tree.y - this.y) < 2.2) { this.perch = this.tree; this.settle(); return; }
     if (!flap && !deep && high < 0.35 && this.vy <= 0) { this.y = this.h; this.settle(); }
   }
 

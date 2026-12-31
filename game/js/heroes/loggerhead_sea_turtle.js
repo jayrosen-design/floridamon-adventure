@@ -232,7 +232,7 @@ const cape = (n) => [
 export default {
   name: 'Loggerhead sea turtle', size: 0.96, main: ['crush', 'Crush'], back: 4.1, up: 1.15, look: 0.12, gap: 0.3, sea: true, shallow: -0.75,
   land: 0.4, water: 2.1, turn: 1.25, reach: 0.95, lunge: 1.4, cone: 0.95, width: 0.4, breath: 95,
-  clip: 'crush', hit: 0.35, over: 1.15, meal: 0.6, hunger: 1 / 700, near: { all: 1, soar: 1 },
+  clip: 'crush', hit: 0.35, over: 1.15, meal: 0.6, hunger: 1 / 1100, near: { all: 1, soar: 1 },
   front: 0.75, thick: 0.45, wide: 0.7, push: 0.5, wake: 0, mouth: () => [0.72, -0.04, 1.05],
   lives: 'Crushes conchs and crabs, breathes air, digs its nest on a dark beach.',
   fears: 'Bull sharks, motor boats, lost nets and bright lights', flight: 'Stroke hard and turn your shell to it!',

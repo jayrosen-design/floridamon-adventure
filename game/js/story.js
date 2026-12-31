@@ -10,7 +10,11 @@ const within = ([a, b], h) => (a < b ? h >= a && h < b : h >= a || h < b);
 export default class Story {
   constructor(player, life, day, seed) {
     Object.assign(this, { player, life, day, hero: HEROES[player.id], rnd: random(seed + day * 17) });
-    this.plan = this.hero.plan(Math.min(2 + day + life.hunt.level.more, 7), life.place);
+    this.plan = this.hero.plan(Math.min(2 + day, 6), life.place).map((goal) => {
+      if (goal.kind !== 'eat' || !goal.text.includes(goal.need)) return goal;
+      const need = Math.round(goal.need * life.hunt.level.meals);
+      return { ...goal, need, text: goal.text.replace(goal.need, need) };
+    });
     this.at = 0;
     this.eaten = {};
     this.on = () => {};
@@ -117,9 +121,15 @@ export default class Story {
 
   /** The nearest thing to eat, for whoever starves or has looked for long. */
   prey() {
-    const { player: p, life, hero: { deepest = -99, shallow = 99 } } = this;
+    const { player: p, life, hero: { deepest = -99, shallow = deepest > -99 ? 0.1 : 99 } } = this; // a wader looks in the water, not on the dunes
     let [best, far] = [null, 80];
     life.all.forEach((c) => { const d = Math.hypot(c.x - p.x, c.z - p.z); if (d > far || !p.can(c) || (c.air && c.y > p.y + 1.5)) return; const h = life.land.height(c.x, c.z); if (h >= deepest && h < shallow) { far = d; best = c; } });
+    const many = life.crowd.near(p, far, p.s.eats, (b, m) => { const h = life.land.height(m.x, m.z); return h >= deepest && h < shallow && p.can({ alive: true, s: b.s, size: m.size }); });
+    if (many) best = many.m;
+    if (!best && deepest > -99) { // nothing in sight: to the nearest water where it can wade
+      for (let far = 20; far < 330 && !best; far *= 2) best = life.land.find(this.rnd, p.x, p.z, 0, far, (h) => h > deepest && h < -0.1, 120);
+      return best && { x: best.x, y: 0.3, z: best.z };
+    }
     return best && { x: best.x, y: best.y + 0.3, z: best.z };
   }
 

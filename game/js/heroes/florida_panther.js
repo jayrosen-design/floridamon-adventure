@@ -362,7 +362,8 @@ export default {
   name: 'Florida panther', lives: 'Stalks deer at night, hides its food under leaves, raises spotted kittens.',
   size: 1.06, main: ['bite', 'Pounce'], back: 3.5, up: 1.22, look: 0.66, gap: 0.3,
   land: 2.4, water: 1.2, creep: 0.95, turn: 5, reach: 1.2, lunge: 1.5, cone: 1.0, width: 0.24,
-  clip: 'bite', hit: 0.2, over: 0.62, meal: 0.3, hunger: 1 / 290, near: { all: 1, soar: 1 },
+  clip: 'bite', hit: 0.2, over: 0.62, meal: 0.3, hunger: 1 / 420, hunted: 3, // another panther is rare, even here
+  near: { all: 1, soar: 1 },
   front: 0.7, thick: 0.18, wide: 0.5, push: 0.42, mouth: () => [0.72, 0.42, 1.5], call: 'call',
   fears: 'Cars, lost forest and hunger', flight: 'Leap away into the thicket.',
   rival: 'florida_panther', // a male

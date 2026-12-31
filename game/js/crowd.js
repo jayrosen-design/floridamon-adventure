@@ -656,13 +656,13 @@ export default class Crowd {
     if (this.clock <= 0 && player.alive && player.s) { this.clock = 0.12; this.offer(player); }
   }
 
-  /** The one of the many that is nearest to a mouth, if it is one that this mouth takes. */
-  near(at, far, eats) {
+  /** The one of the many that is nearest to a mouth, if it is one that this mouth takes. fits(band, member): what else it has to be. */
+  near(at, far, eats, fits = null) {
     let [best, group] = [null, null];
     let d = far;
     this.bands.forEach((b) => {
       if (!b.on || !eats.has(b.s.id) || (b.rule.way === 'fleet')) return;
-      b.list.forEach((m) => { if (m.out > 0 || m.show < 0.6 || m.air) return; const e = Math.hypot(m.x - at.x, m.z - at.z, (m.y - at.y) * 0.8); if (e < d) { d = e; best = m; group = b; } });
+      b.list.forEach((m) => { if (m.out > 0 || m.show < 0.6 || m.air) return; const e = Math.hypot(m.x - at.x, m.z - at.z, (m.y - at.y) * 0.8); if (e < d && (!fits || fits(b, m))) { d = e; best = m; group = b; } });
     });
     return best && { m: best, band: group };
   }

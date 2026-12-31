@@ -10,8 +10,10 @@ export function hunt(w, { fits = () => true, creep = 0.3 } = {}) {
   let best = null;
   let near = 1e9;
   life.all.forEach((c) => { if (p.can(c) && (!c.air || c.y - p.y < 0.6) && fits(c)) { const d = w.away(c); if (d < near) { near = d; best = c; } } });
+  if (near > 4) { const many = life.crowd.near(p, near, p.s.eats, (b, m) => p.can({ alive: true, s: b.s, size: m.size }) && fits({ h: w.land.height(m.x, m.z) })); if (many) { best = many.m; near = w.away(best); } }
   if (p.target?.glow === 1) w.press('main');
-  if (!best) return { x: 0.2, y: 1 };
+  w.far = near;
+  if (!best) { w.shore = w.shore && w.away(w.shore) > 3 ? w.shore : w.story.prey(); if (w.shore) w.far = w.away(w.shore); return w.shore ? w.to(w.shore.x, w.shore.z) : { x: 0.2, y: 1 }; }
   return w.to(best.x, best.z, near < 3 * p.hero.reach + 1.2 ? creep : 1);
 }
 

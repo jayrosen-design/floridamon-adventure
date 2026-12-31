@@ -7,8 +7,8 @@ import { around, clamp, damp } from './util.js';
 const awake = ([from, to], hour) => (from < to ? hour >= from && hour <= to : hour >= from || hour <= to);
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
-/** How hard the days are. often, fast, eye: how often hunters come, how quick they are and how well they see. hold: seconds to get out of their jaws. need: how fast food is burnt. more: meals on top. */
-export const NERVE = { calm: { often: 0.4, fast: 0.85, eye: 0.7, hold: 3.4, need: 1, more: 0 }, wild: { often: 1, fast: 1, eye: 1, hold: 2.6, need: 1.6, more: 1 }, fierce: { often: 1.7, fast: 1.12, eye: 1.35, hold: 2, need: 2.1, more: 2 } };
+/** How hard the days are. often, fast, eye: how often hunters come, how quick they are and how well they see. hold: seconds to get out of their jaws. need: how fast food is burnt. meals: how many more or fewer it takes. */
+export const NERVE = { calm: { often: 0.4, fast: 0.85, eye: 0.7, hold: 3.4, need: 1, meals: 1 }, wild: { often: 1, fast: 1, eye: 1, hold: 2.6, need: 1.6, meals: 1.35 }, fierce: { often: 1.7, fast: 1.12, eye: 1.35, hold: 2, need: 2.1, meals: 1.7 } };
 
 /** from: how far off it comes into the picture, rush: from how near it breaks cover, last: seconds that it can keep up, tries: how often it strikes before it gives up, lurks: it lies in wait, so keeping still is no help close by. */
 const HOW = {
@@ -129,9 +129,9 @@ export default class Hunt {
   /** What the hunter can make out: near, in front of it, moving, and nothing in between. */
   sight(c, player, d) {
     const { land } = this.life;
-    const front = Math.abs(around(c.yaw, Math.atan2(player.x - c.x, player.z - c.z))) < 1.15 ? 1 : 0.4;
+    const front = Math.abs(around(c.yaw, Math.atan2(player.x - c.x, player.z - c.z))) < 1.15 || c.s.id === player.hero?.rival ? 1 : 0.5; // a rival follows our tracks
     let clear = 1;
-    if (!player.hero?.sea) for (let i = 1; i < 4; i += 1) if (land.vegAt(c.x + ((player.x - c.x) * i) / 4, c.z + ((player.z - c.z) * i) / 4) > 1.6) clear *= 0.6;
+    if (!player.hero?.sea) for (let i = 1; i < 4; i += 1) if (land.vegAt(c.x + ((player.x - c.x) * i) / 4, c.z + ((player.z - c.z) * i) / 4) > 1.6) clear *= 0.72;
     // very near it hears and smells us too, and a rival makes himself known from far off
     const seen = Math.max(player.seen, c.s.id === player.hero?.rival ? 0.75 : (how(c.s).lurks ? 0.62 : 0.42) * clamp(1.5 - d / how(c.s).rush));
     return seen * clamp(1.25 - d / (c.s.sight * 1.3)) * front * clear;
