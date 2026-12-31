@@ -49,6 +49,7 @@ export default (w) => {
   if (goal.kind === 'bed' && !story.empty) return go(p.home.lip);
   if (goal.kind === 'duet' && p.food > 0.3) return go(p.mate?.answered ? p.mate.seat : p.home.lip);
   if (coon?.alive && coon.state !== 'flee') return go(coon.young.nest.seat);
+  if (p.down) return STILL; // it is about to land
   w.next ??= (() => { const s = story.mark() ?? { x: p.x + Math.sin(w.n) * 14, z: p.z + Math.cos(w.n) * 14 }; const d = near(s, p.home); return d > 55 ? { x: p.home.x + Math.sin(w.n) * 12, y: 4, z: p.home.z + Math.cos(w.n) * 12 } : { y: 4, ...s, ...(s.y < 2 ? { y: 3 } : {}) }; })();
   w.hold('second', p.y < 3);
   if (near(w.next, p) < 9 || w.time - (w.left ?? w.time) > 6) { w.left = null; return STILL; }
