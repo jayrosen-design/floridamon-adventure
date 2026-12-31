@@ -151,7 +151,6 @@ export default class Life {
     const { rnd } = this;
     const { s } = c;
     if (c.state === 'strike' || c.hunts || c.drive) return; // hunt.js leads the one that is after the player, drive.js the one that a visitor leads
-    if (c.state === 'strike' || c.hunts) return; // hunt.js leads the one that is after the player
     if (this.things?.think(c, player)) return; // busy with something that a caretaker put there
     if (s.kind === 'hawk') { this.watch(c, player); return; }
     if (s.way?.think?.(this, c, player)) return;
