@@ -14,7 +14,7 @@ export function trees(life, x, z, reach, table) {
   for (let j = cell(z - reach); j <= cell(z + reach); j += 1) {
     for (let i = cell(x - reach); i <= cell(x + reach); i += 1) {
       const c = land.chunkAt(i, j);
-      if (c) land.chunks[c.index].forEach((p) => { const { id } = flora.kinds[p.kind]; const t = { id, x: p.x * c.fx + c.ox, y: p.y, z: p.z * c.fz + c.oz, s: p.s, turn: p.turn }; if (table[id] && Math.hypot(t.x - x, t.z - z) < reach) out.push(t); });
+      if (c) land.chunks[c.index].forEach((p) => { const { id } = flora.kinds[p.kind]; const t = { id, x: p.x * c.fx + c.ox, y: p.y, z: p.z * c.fz + c.oz, s: p.s, turn: p.turn, tone: p.tone }; if (table[id] && Math.hypot(t.x - x, t.z - z) < reach) out.push(t); });
     }
   }
   return out;
