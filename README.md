@@ -115,6 +115,7 @@ People press on wild Florida, and people help. Each place lists its events in `p
 | `game/js/player.js`, `story.js` | How the animal you play moves, and how its day goes |
 | `game/js/weather.js`, `sky.js` | Weather, sun and moon |
 | `game/js/people.js`, `events` | Human traces, and one file for each thing people do |
+| `game/js/things.js`, `things` | What a caretaker can put into the world: plants, food, helps, things that do not belong there, and boats |
 | `game/js/land.js`, `ground.js`, `water.js`, `grass.js`, `flora.js`, `herd.js` | The surveyed land and everything drawn on it |
 | `game/js/light.js`, `view.js`, `post.js`, `sharp.js` | Light, the order of drawing, the finish, and the sharpness that adapts to the machine |
 | `tools/survey` | Turns public survey data into a place, with one file per site |

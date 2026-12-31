@@ -68,7 +68,9 @@ export default class Helps {
     if (t.id === 'osprey_platform' && !t.bird && t.t > 30 && life.hour > 7 && life.hour < 19) { t.bird = life.all.find((c) => c.s.id === 'osprey' && !c.keep && !c.hunts && c.state !== 'dive' && away(c, t) < 150 && !w.all.some((o) => o.bird === c)) ?? null; }
     if (t.id === 'camera') life.all.forEach((c) => { if (warm(c.s) && !c.air && away(c, t) < 7 && !w.tally.photos[c.s.id]) { w.count('photos', c.s.id); w.tell('photo', t, c, `Click! The camera has a picture of ${an(c.s.id)}.`); } });
     if (t.k.grows && t.s < 1) {
-      t.s = Math.min(1, 0.3 + (t.t / 60) * 0.7); w.stale = true;
+      const before = Math.round(t.s * 5);
+      t.s = Math.min(1, 0.3 + (t.t / 60) * 0.7);
+      if (Math.round(t.s * 5) !== before) w.stale = true; // its body has five sizes
       if (t.s >= 1) { w.count('grown', t.id); w.tell('grown', t, null, t.id === 'coral_tree' ? 'The coral pieces have grown. Divers can plant them on the reef now.' : 'Young oysters have settled on the shells, and the reef has grown.'); }
     }
   }
@@ -103,13 +105,15 @@ export default class Helps {
   burnFits(x, z) {
     const { w } = this;
     const { hour = 12 } = w;
-    if (this.fire && !this.fire.over) return 'One burn at a time is enough.';
+    if ((this.fire && !this.fire.over) || w.life?.fire) return 'One burn at a time is enough.';
     if (hour < 9 || hour > 17) return 'A crew burns only by day.';
     if (U.uWet.value > 0.35 || U.uRain.value > 0.05) return 'It is too wet to burn today.';
     this.oven ??= this.make();
-    let share = 0;
+    let [share, line] = [0, 0];
     for (let k = 0; k < 49; k += 1) if (this.oven.burns(x + ((k % 7) - 3) * 7, z + (Math.floor(k / 7) - 3) * 7)) share += 1 / 49;
-    return share > 0.35 || 'There is not enough dry grass and brush here to burn.';
+    const { x: wx, y: wz } = U.uWind.value;
+    for (let s = -23; s < 24; s += 2) if (this.oven.burns(x - wx * 34 - wz * s, z - wz * 34 + wx * s)) line += 1 / 24; // where fire.js lets the crew light it
+    return (share > 0.35 && line > 0.25) || 'There is not enough dry grass and brush here to burn.';
   }
 
   make() {
@@ -160,7 +164,7 @@ export default class Helps {
     t.v = damp(t.v ?? 0, goes ? 1.15 : 0, 5, dt);
     if (goes) { t.yaw = Math.atan2(goal.x - t.x, goal.z - t.z); t.x += Math.sin(t.yaw) * t.v * dt; t.z += Math.cos(t.yaw) * t.v * dt; w.land.clearOf(t, 0.25); t.bends = 0; t.walks = (t.walks ?? 0) + dt; } else if (t.job) {
       t.bends = (t.bends ?? 0) + dt;
-      if (t.bends > 2.2) { w.take(t.job); w.tell('clean', t, null, `The volunteer puts the ${t.job.name} into the bag.`); t.job = null; t.bends = 0; t.walks = 0; }
+      if (t.bends > 2.2) { w.take(t.job); w.tell('clean', t, null, `The volunteer puts the ${t.job.name} into the pack.`); t.job = null; t.bends = 0; t.walks = 0; }
     } else { w.remove(t); return; }
     if (t.walks > 45) { if (t.job) { t.walks = 0; t.job = null; t.home = { x: 1e9, z: 1e9 }; } else { w.remove(t); return; } } // no way through
     t.y = Math.max(w.land.height(t.x, t.z), -0.9);

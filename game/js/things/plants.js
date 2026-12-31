@@ -120,7 +120,7 @@ export default class Plants {
       if (t.k.weed) { w.tell('spread', t, null, `The ${t.name} has spread, and the plants under it lose their light.`); return; }
       w.count('grown', t.id);
       const feeds = FLOWERS.includes(t.k.native) ? ' Butterflies that pass can drink from it.' : '';
-      w.tell('grown', t, null, `The ${t.name} is full grown.${feeds}`);
+      w.tell('grown', t, null, t.id === 'starter_burrow' ? 'The starter burrow is ready. A gopher tortoise can move in and dig on.' : `The ${t.name} is full grown.${feeds}`);
     }
   }
 
