@@ -24,7 +24,7 @@ export function struggle(w) { if (!w.p.jaws || w.careless) return null; if (w.n 
 export function cool(w) {
   const { p, land, climate } = w;
   const { sign } = p.body;
-  if (!sign || sign.kind === 'cold' || p.air || p.perch || p.hole || p.life.hunt.by || p.life.all.some((c) => c.prey === p)) { w.cooler = null; return null; }
+  if (!sign || sign.kind === 'cold' || (sign.kind === 'dry' && p.holes) || p.air || p.perch || p.hole || p.life.hunt.by || p.life.all.some((c) => c.prey === p)) { w.cooler = null; return null; }
   if (sign.level < 2 && !w.cooler) return null;
   const helps = (h, x, z) => h >= p.s.zone[0] && (h < -0.12 || (sign.kind === 'hot' && h <= p.s.zone[1] && climate.at(x, h, z, p.hero.look).shade > 0.7));
   if (helps(p.h, p.x, p.z)) return STILL;

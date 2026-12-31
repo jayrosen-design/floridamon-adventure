@@ -12,11 +12,11 @@ const noon = ({ hour }) => hour > 11 && hour < 15.5; // they lie and chew the cu
 /** How deep a body sinks in before it swims. */
 export const draught = (life, c) => 0.72 * life.herd.kinds[c.s.id].head.high * c.size;
 
-/** Lies down, rests with its cud, or gets up again. c.low: how far down it is. True while it does not stand. */
-export function lie(life, c, dt, down) {
+/** Lies down, rests with its cud, or gets up again. c.low: how far down it is. rest: how it lies. True while it does not stand. */
+export function lie(life, c, dt, down, rest = 'sleep') {
   c.low = clamp((c.low ?? 0) + dt / (down ? 2.2 : -1.6));
   if (!c.low) return false;
-  if (c.low < 1) { if (c.clip !== 'down') life.play(c, 'down', c.low, true); c.phase = Math.min(c.low, 0.999); } else { life.play(c, 'sleep'); life.advance(c, dt / life.length(c, 'sleep')); }
+  if (c.low < 1) { if (c.clip !== 'down') life.play(c, 'down', c.low, true); c.phase = Math.min(c.low, 0.999); } else { life.play(c, rest); life.advance(c, dt / life.length(c, rest)); }
   return true;
 }
 
@@ -40,26 +40,27 @@ export function apart(a, b, room) {
   a.z += (a.z - b.z) * k;
 }
 
-/** Weight: it gathers way slowly, turns in an arc, and goes round deep water when it can. */
-function go(life, c, dt, to, speed) {
+/** Weight: it gathers way slowly, turns in an arc, and goes round deep water when it can. A young or a light one is nimble. */
+export function go(life, c, dt, to, speed) {
   const { land } = life;
+  const nimble = c.young || c.light;
   let want = 0;
   if (to) {
     let a = Math.atan2(to.x - c.x, to.z - c.z);
     const far = Math.min(3 + c.v, flat(to, c));
     const wet = (b) => land.height(c.x + Math.sin(b) * far, c.z + Math.cos(b) * far) < -draught(life, c);
     if (wet(a)) a += [0.6, -0.6, 1.2, -1.2].find((k) => !wet(a + k)) ?? 0;
-    c.yaw = turnTo(c.yaw, a, (c.young ? 3.4 : 1.6) * dt);
+    c.yaw = turnTo(c.yaw, a, (nimble ? 3.4 : 1.6) * dt);
     want = speed * clamp(1.25 - Math.abs(around(c.yaw, a)) * 0.6, 0.15, 1) * (1 - 0.4 * smooth(0, -0.9, c.h));
   }
-  c.v += clamp(want - c.v, -4 * dt, (c.young ? 6 : 1.4 + want * 0.5) * dt);
+  c.v += clamp(want - c.v, -4 * dt, (nimble ? 6 : 1.4 + want * 0.5) * dt);
   c.x += Math.sin(c.yaw) * c.v * dt;
   c.z += Math.cos(c.yaw) * c.v * dt;
   stand(life, c, dt);
 }
 
 /** Legs keep time with the ground covered. still: what it does while it stands. */
-function gait(life, c, dt, still) {
+export function gait(life, c, dt, still) {
   const clip = c.floats ? 'swim' : c.v > 2.6 ? 'run' : c.v > 0.08 ? 'move' : still; // eslint-disable-line no-nested-ternary
   life.play(c, clip);
   const k = life.herd.kinds[c.s.id].head.clips[clip];
