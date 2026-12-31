@@ -38,16 +38,16 @@ const WAYS = {
   ...same(['pig_frog', 'southern_leopard_frog', 'gopher_frog', 'american_green_treefrog', 'everglades_crayfish', 'florida_mouse', 'eastern_indigo_snake'], { hollow: ['under', 0.4] }),
   ...same(['caribbean_reef_octopus', 'caribbean_spiny_lobster'], { hollow: ['under', 0.7], cage: ['under', 0.4] }),
   ...same(['green_anole', 'brown_anole', 'florida_scrub_lizard', 'mangrove_tree_crab'], { any: ['climb', 0.35], ball: null }),
-  ...same(['atlantic_ghost_crab', 'sand_fiddler_crab'], { any: ['sniff', 0.35] }),
+  ...same(['atlantic_ghost_crab', 'sand_fiddler_crab', 'blue_land_crab'], { any: ['sniff', 0.35] }),
 };
 const TURTLES = ['loggerhead_sea_turtle', 'green_sea_turtle', 'hawksbill_sea_turtle'];
 /** Who gets caught in old line, and what walks into a trap. */
 const TANGLED = [...TURTLES, 'great_blue_heron', 'great_egret', 'white_ibis', 'roseate_spoonbill', 'wood_stork', 'sandhill_crane', 'brown_pelican', 'laughing_gull', 'limpkin', 'green_heron', 'purple_gallinule', 'anhinga', 'double_crested_cormorant', 'north_american_river_otter', 'florida_manatee', 'raccoon', 'florida_softshell_turtle'];
 const TRAPPED = ['blue_crab', 'pinfish', 'sheepshead', 'gray_snapper', 'caribbean_spiny_lobster', 'french_grunt', 'caribbean_reef_octopus'];
 /** Small ones that slip into a pile of brush when a hunter comes. */
-const HIDES = ['marsh_rabbit', 'eastern_cottontail', 'florida_mouse', 'green_anole', 'florida_scrub_lizard', 'florida_sand_skink', 'florida_box_turtle', 'northern_bobwhite', 'southern_leopard_frog', 'gopher_frog', 'pig_frog'];
+const HIDES = ['marsh_rabbit', 'eastern_cottontail', 'florida_mouse', 'green_anole', 'brown_anole', 'florida_scrub_lizard', 'florida_sand_skink', 'florida_box_turtle', 'northern_bobwhite', 'southern_leopard_frog', 'gopher_frog', 'pig_frog'];
 /** Warm animals: the camera feels their heat. */
-const WARM = ['raccoon', 'north_american_river_otter', 'florida_black_bear', 'gray_fox', 'bobcat', 'florida_panther', 'shermans_fox_squirrel', 'american_bison', 'florida_cracker_horse', 'white_tailed_deer', 'marsh_rabbit', 'eastern_cottontail', 'sandhill_crane', 'northern_bobwhite', 'wood_stork', 'great_blue_heron', 'great_egret', 'white_ibis', 'roseate_spoonbill'];
+const WARM = ['raccoon', 'north_american_river_otter', 'florida_black_bear', 'gray_fox', 'bobcat', 'florida_panther', 'shermans_fox_squirrel', 'american_bison', 'florida_cracker_horse', 'white_tailed_deer', 'key_deer', 'marsh_rabbit', 'eastern_cottontail', 'sandhill_crane', 'northern_bobwhite', 'wood_stork', 'great_blue_heron', 'great_egret', 'white_ibis', 'roseate_spoonbill'];
 
 export const smallFish = (s) => s.kind === 'fish' && s.far <= 30 && s.id !== 'moon_jelly';
 export const seaTurtle = (s) => TURTLES.includes(s.id);

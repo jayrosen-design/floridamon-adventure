@@ -199,7 +199,7 @@ export default class Fire {
     }
     this.dig(dt, life);
     if (player.alive) this.meet(player, close, far);
-    if (now > this.last + BURNS && !this.told.out) { this.told.out = true; life.fire = null; if (this.near) people.on('fire', { say: 'The fire is out. In a week or two fresh green grows from the ash, and deer and tortoises come to eat it.', good: true, long: 7500 }); } // eslint-disable-line no-param-reassign
+    if (now > this.last + BURNS && !this.told.out) { this.told.out = true; life.fire = null; if (this.near) people.on('fire', { say: `The fire is out. In a week or two fresh green grows from the ash, and deer ${people.place.id === 'keys' ? '' : 'and tortoises '}come to eat it.`, good: true, long: 7500 }); } // eslint-disable-line no-param-reassign
   }
 
   /** Smoke rises where it burns and where it still smoulders. */

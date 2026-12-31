@@ -18,7 +18,7 @@ export default {
   at: [24.707, -81.383],
   animals: ['great_blue_heron', 'marsh_rabbit', 'american_alligator', 'osprey', 'common_green_darner'],
   start: { great_blue_heron: [-196, -196], marsh_rabbit: [-146, -118], american_alligator: [220, 182], osprey: [140, 126], common_green_darner: [176, 146] },
-  notes: 'The marsh rabbits here are Lower Keys marsh rabbits, which live on these few islands only. White mangroves stand in for the buttonwoods at the edge of the marsh, gumbo limbos also for the Jamaican dogwoods of the forest, and muhly grass for all the grasses between the rocks.',
+  notes: 'The marsh rabbits here are Lower Keys marsh rabbits, which live on these few islands only. Some of the great blue herons here are all white, and people call those great white herons. White mangroves stand in for the buttonwoods at the edge of the marsh, gumbo limbos also for the Jamaican dogwoods of the forest, and muhly grass for all the grasses between the rocks. The power line and the houses beside the road are left out.',
   seed: 61,
   yaw: 2.4,
   events: ['road', 'fire', 'helper'],
@@ -27,6 +27,7 @@ export default {
   north: 0,
   city: [-0.93, 0.36], // towards Key West
   glow: 0.12,
+  night: 'Moonlight, frogs and land crabs',
   water: { deep: [0.030, 0.056, 0.020], absorb: [0.95, 0.42, 0.90], waves: 0, scum: 0.03, clear: 3 },
   ground: { dry: [1.08, 1.10, 1.09], sand: 0, moss: [0.36, 0.40, 0.22], soil: 'caprock', litter: 'needles' },
   grass: { tall: 0.8, short: 0.26, low: [0.080, 0.108, 0.036], high: [0.240, 0.262, 0.112], turf: [0.150, 0.165, 0.075] },
