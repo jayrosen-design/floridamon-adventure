@@ -4,12 +4,13 @@ import { SPECIES } from '../species.js';
 import { around, clamp, damp, smooth, turnTo } from '../util.js';
 import { limbs, trees } from '../ways/trees.js';
 import { wing } from './osprey_family.js';
+import hollow from './owl_hollow.js';
 
 const NONE = new Set();
 const HOLLOWS = { old_cypress: 1, bald_cypress: 1 }; // trees that grow old and thick enough for a hollow
-const LIP = 0.43; // m from the bark to the edge of the hollow, see tools/sculpt/hollow.py
+const LIP = 0.43; // m from the bark to the edge of the hollow, see owl_hollow.js
 const mine = { think: () => true, step() {} };
-/** Things that belong to the player's own story. They are drawn with the body named as wings, and carry the name of the owl, so nobody meets a "hollow" as an animal. */
+/** Things that belong to the player's own story. They are drawn with the body named as wings, and carry the name of the owl. */
 const part = (wings, way = mine) => ({ ...SPECIES.barred_owl, kind: 'walk', wings, eats: NONE, way });
 const near = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const seconds = (life, c, body) => life.herd.kinds[body]?.head.clips[c.clip]?.seconds ?? 1;
@@ -40,7 +41,7 @@ export function home(p) {
   const free = (s) => { const h = Math.max(p.land.height(s.x, s.z), 0); return s.tree.s > 0.55 && s.y - h > 1.7 && s.y - h < 8 && near(s, lip) > 4; };
   const list = limbs(life, tree.x, tree.z, 34).filter(free).sort((a, b) => Math.abs(near(a, lip) - 10) - Math.abs(near(b, lip) - 10));
   const nests = list.length ? [list[0], list.find((s) => near(s, list[0]) > 4)].filter(Boolean) : [];
-  p.home = { ...at(r - 0.05, 0), side, tree, lip, nests: nests.map((s) => { const a = Math.atan2(s.tree.x - s.x, s.tree.z - s.z); return { seat: s, tree: s.tree, spot: { x: s.x + Math.sin(a) * 0.42, y: s.y + 0.01, z: s.z + Math.cos(a) * 0.42 }, in: a }; }) };
+  p.home = { ...at(r - 0.05, 0), side, tree, lip, r, nests: nests.map((s) => { const a = Math.atan2(s.tree.x - s.x, s.tree.z - s.z); return { seat: s, tree: s.tree, spot: { x: s.x + Math.sin(a) * 0.42, y: s.y + 0.01, z: s.z + Math.cos(a) * 0.42 }, in: a }; }) };
 }
 
 // ---- the young ----
@@ -124,13 +125,12 @@ export function pair(p) {
   p.mate = Object.assign(life.add({ ...SPECIES.barred_owl, kind: 'walk', eats: NONE, way: MATE }, s.x, s.z, { keep: true, hiss: true, state: 'idle', size: 1.06, tone: 1.03 }), { y: s.y, seat: { x: s.x, y: s.y, z: s.z } }); // the female is the bigger one
 }
 
-/** Puts the hollow and the young into the world, as soon as their bodies are loaded. */
+/** Puts the hollow into the world, and the young as soon as their body is loaded. */
 export function settle(p) {
   const { life, home: at } = p;
-  const { kinds } = life.herd;
-  if (p.nest || !at.lip || !kinds.owl_hollow || !kinds.barred_owl_young) return;
+  if (at.lip) hollow(life.flora, at);
+  if (p.young || !at.lip || !life.herd.kinds.barred_owl_young) return;
   const put = (s, spot, more) => Object.assign(life.add(s, spot.x, spot.z, { keep: true, hiss: true, state: 'idle', tone: 1, size: 1, ...more }), { y: spot.y });
-  p.nest = put(part('owl_hollow'), at, { air: true, yaw: at.side });
   p.young = at.nests.map((nest, i) => put(part('barred_owl_young', YOUNG), nest.spot, { nest, air: true, yaw: nest.in + Math.PI, size: 0.97 + i * 0.05, full: i * 6, meal: 0, cry: 2 + i * 3, vy: 0 }));
 }
 
