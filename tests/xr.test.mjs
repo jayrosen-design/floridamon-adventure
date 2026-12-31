@@ -475,6 +475,22 @@ describe('in a room and in a headset', { skip: !chromium && 'no Playwright here'
     await page.context().close();
   });
 
+  test('every dot on the map stands where the map was told to draw it', async () => {
+    const page = await browser.newPage({ viewport: { width: 1200, height: 800 } });
+    await page.goto(`http://localhost:${server.address().port}/?quality=low`);
+    await page.waitForFunction(() => window.game?.g.ready);
+    const off = await page.evaluate(async () => {
+      await window.game.g.ready;
+      document.getElementById('play').click();
+      await new Promise((done) => { setTimeout(done, 600); });
+      const { left } = document.querySelector('#chart svg').getBoundingClientRect();
+      return [...document.querySelectorAll('#chart circle')].map((c) => { const r = c.getBoundingClientRect(); return Math.abs(r.left + r.width / 2 - left - c.getAttribute('cx')); });
+    });
+    await page.close();
+    assert.ok(off.length > 11, `${off.length} dots`);
+    assert.ok(Math.max(...off) < 1, `a dot stands ${Math.max(...off).toFixed(0)} pixels away from its place`);
+  });
+
   test('the first screen of a phone is short: ways to play in two rows, things to read in one line, nothing cut off', async () => {
     const page = await open({ hasTouch: true, isMobile: true }, { path: new URL('xr-stub.js', import.meta.url).pathname });
     const look = () => page.evaluate(() => {

@@ -85,7 +85,7 @@ export default class Chart {
     const corner = `<g class="scale"><path d="M${sx} ${sy - 6}v6h${(MILES * k).toFixed(1)}v-6"/><text x="${sx + (MILES * k) / 2}" y="${sy - 8}" text-anchor="middle">100 miles</text><path class="north" d="M${sx + (MILES * k) / 2} ${sy - 62}l9 30-9-6-9 6z"/><text x="${sx + (MILES * k) / 2}" y="${sy - 66}" text-anchor="middle">N</text></g>`;
     const coast = (c) => `<path class="${c}" d="${c === 'other' ? this.other : this.coast}" transform="translate(${left} 0) scale(${k})"/>`;
     svg.setAttribute('viewBox', `0 0 ${wide} ${high}`);
-    svg.innerHTML = `<path class="grid" d="${grid}"/>${degrees}${['deep', 'mid', 'near', 'other', 'land'].map(coast).join('')}${corner}${at.spots.map((s, i) => `<g class="spot" data-place="${places[i].id}"><path d="${lead(s, h)}"/><circle cx="${s.x.toFixed(1)}" cy="${s.y.toFixed(1)}" r="6.5"/></g>`).join('')}`;
+    svg.innerHTML = `<path class="grid" d="${grid}"/>${degrees}${['deep', 'mid', 'near', 'other', 'land'].map(coast).join('')}${corner}${at.spots.map((s, i) => `<g class="pin" data-place="${places[i].id}"><path d="${lead(s, h)}"/><circle cx="${s.x.toFixed(1)}" cy="${s.y.toFixed(1)}" r="6.5"/></g>`).join('')}`;
     at.spots.forEach((s, i) => { Object.assign(names[i].style, { left: `${s.nx}px`, top: `${s.ny}px` }); names[i].classList.toggle('east', s.east); });
   }
 }
