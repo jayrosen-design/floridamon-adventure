@@ -49,8 +49,35 @@ async function save({ rig: { doc }, index }, id, points) {
   console.log(id, index.length / 3, 'triangles', box, `${(statSync(file).size / 1e3).toFixed(0)} KB`);
 }
 
+/** The tail hangs in the shadow of the body only while it rests. That painted shadow goes, or the raised flag would be dark. */
+async function unshade({ part, points, index }) {
+  const dark = part.getMaterial().getOcclusionTexture();
+  const { data, info: { width, height } } = await sharp(dark.getImage()).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const UV = part.getAttribute('TEXCOORD_0');
+  const free = Buffer.alloc(width * height);
+  for (let i = 0; i < index.length; i += 3) {
+    const { x: across, y: up, z: along } = points[index[i]];
+    if (Math.abs(across) > 0.045 || along > -0.40 || up < 0.42) continue; // eslint-disable-line no-continue
+    const [a, b, c] = [0, 1, 2].map((k) => { const [u, v] = UV.getElement(index[i + k], []); return [u * width, v * height]; });
+    const area = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]);
+    const lo = [0, 1].map((k) => Math.max(0, Math.floor(Math.min(a[k], b[k], c[k])) - 1));
+    const hi = [Math.min(width - 1, Math.ceil(Math.max(a[0], b[0], c[0])) + 1), Math.min(height - 1, Math.ceil(Math.max(a[1], b[1], c[1])) + 1)];
+    for (let y = lo[1]; y <= hi[1]; y += 1) {
+      for (let x = lo[0]; x <= hi[0]; x += 1) {
+        const u = ((x + 0.5 - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (y + 0.5 - a[1])) / area;
+        const w = ((b[0] - a[0]) * (y + 0.5 - a[1]) - (x + 0.5 - a[0]) * (b[1] - a[1])) / area;
+        if (u > -0.1 && w > -0.1 && u + w < 1.1) free[y * width + x] = 255;
+      }
+    }
+  }
+  const soft = await sharp(free, { raw: { width, height, channels: 1 } }).blur(width / 170).toColourspace('b-w').raw().toBuffer();
+  for (let i = 0; i < width * height; i += 1) data[i * 3] += (255 - data[i * 3]) * Math.min(1, soft[i] / 190);
+  dark.setImage(await sharp(data, { raw: { width, height, channels: 3 } }).webp({ quality: 92 }).toBuffer()).setMimeType('image/webp');
+}
+
 // ---- the doe ----
 const doe = await bare('key_deer');
+await unshade(doe);
 doe.part.setIndices(put(doe.rig, 'SCALAR', doe.index, Uint32Array));
 await save(doe, 'key_deer', doe.points);
 
@@ -143,7 +170,9 @@ const SPOTS = [];
 for (let z = -0.43; z < 0.30; z += 0.044) SPOTS.push([0.026, null, z + 0.008 * noise(z, 1), 0.0105]); // beside the spine
 for (let row = 0; row < 5; row += 1) for (let z = -0.42; z < 0.27; z += 0.064) { const [a, b, c] = [1, 2, 3].map((k) => noise(row * 7.3 + k, z * 9.1)); if (c > 0.15) SPOTS.push([null, 0.052 + row * 0.041 + (a - 0.5) * 0.024, z + (row % 2) * 0.032 + (b - 0.5) * 0.030, 0.0085 + 0.005 * c]); } // on the sides
 
-await remake(await bare('key_deer'), {
+const small = await bare('key_deer');
+await unshade(small);
+await remake(small, {
   id: 'key_deer_fawn',
   small: 0.5,
   shape: [
