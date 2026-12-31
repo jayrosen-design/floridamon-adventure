@@ -34,8 +34,7 @@ function strike(p) {
   const c = p.target;
   if (!c) { p.on('deaf'); return; }
   p.gap = near(c.said, p);
-  Object.assign(p, { state: 'swoop', t: 0, prey: c, aimAt: guess(p, c), lean: { x: 0, z: 0 }, yaw: p.air ? p.yaw : p.face, twist: 0, v: Math.max(p.v, 2.6), vy: p.air ? p.vy : 0.5, air: true, perch: null, down: null, bold: c.sure });
-  if (still(p) || p.clip !== 'idle') Object.assign(p, { clip: 'move', mix: 0, phase: 0 });
+  Object.assign(p, { state: 'swoop', t: 0, prey: c, aimAt: guess(p, c), lean: { x: 0, z: 0 }, yaw: p.air ? p.yaw : p.face, twist: 0, v: Math.max(p.v, 2.6), vy: p.air ? p.vy : 0.5, air: true, perch: null, down: null, bold: c.sure, clip: 'move', mix: 0, phase: 0 });
   p.on('swoop', c);
 }
 
@@ -60,8 +59,8 @@ function touch(p) {
     return;
   }
   const wide = (c) => near(c, p) - Math.max(...(life.herd.kinds[c.s.id]?.head.size ?? [0.1])) * c.size * 0.3;
-  const got = life.all.filter((c) => fits(p, c) && wide(c) < 0.42 && Math.abs(c.y - p.y) < 0.8).sort((a, b) => (b === prey) - (a === prey) || wide(a) - wide(b))[0];
   const wet = p.h < DEEP;
+  const got = life.all.filter((c) => fits(p, c) && !(wet && c.s.id === 'marsh_rabbit') && wide(c) < 0.42 && Math.abs(c.y - p.y) < 0.8).sort((a, b) => (b === prey) - (a === prey) || wide(a) - wide(b))[0];
   if (wet || p.h < -0.03) p.on('wet', p);
   if (got) take(p, got);
   life.all.forEach((c) => { if (c !== got && p.can(c) && near(c, p) < 3.5) life.flee(c, p); });
@@ -123,7 +122,7 @@ function roost(p, way) {
     const off = Math.abs(around(dir, Math.atan2(s.x - p.x, s.z - p.z)));
     if (off > (way === null ? 1.5 : 0.8)) return;
     const wanted = (s.young && p.fish && p.task === 'feed') || (s.hollow && p.task === 'bed') || (p.task === 'duet' && p.mate && near(s, p.mate) < 9);
-    const k = gap + off * 7 + Math.abs(up) * 0.5 - (wanted ? 14 : 0) + (s === p.left ? 5 : 0);
+    const k = gap + off * 7 + Math.abs(up) * 0.5 - (wanted ? 14 : 0) + (p.left && near(s, p.left) < 0.1 ? 5 : 0);
     if (k < most) { most = k; best = s; }
   });
   return best;
@@ -211,7 +210,7 @@ function meal(p) {
   if (p.t < long) return;
   life.eaten(c, p);
   Object.assign(p, { fish: null, state: 'free' });
-  if (c.ill) { p.sick = 16; p.on(eats ? 'poison' : 'badgift', c); }
+  if (c.ill) { if (eats) p.sick = 16; p.on(eats ? 'poison' : 'badgift', c); }
   if (eats) { p.food = Math.min(1, p.food + c.s.feed * 0.75); p.on('eat', c); return; }
   Object.assign(young, { meal: 2.4, full: 45 });
   if (c.ill) return;
