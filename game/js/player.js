@@ -1,4 +1,5 @@
 // The animal you are: how it walks, swims, flies, hunts, hides and tires.
+import { fresh } from './climate.js';
 import { HEROES } from './heroes.js';
 import { SPECIES } from './species.js';
 import { around, clamp, damp, lerp, smooth, turnTo } from './util.js';
@@ -14,6 +15,7 @@ export default class Player {
     this.y = life.level(this);
     this.sick = 0;
     this.rain = 0; // set by the game, because rain is heavy for small wings
+    this.body = fresh(); // climate.js: how hot, cold or dry it is
     this.hero.born?.(this);
   }
 
@@ -29,7 +31,7 @@ export default class Player {
     this.sick = Math.max(0, this.sick - dt);
     this.run = Math.max(0, this.run - dt);
     if (this.state === 'call' && this.t > this.callFor) this.state = 'free'; // here, so that it also ends in a tree
-    const push = this.state === 'sleep' || !this.alive ? 0 : Math.hypot(stick.x, stick.y);
+    const push = this.state === 'sleep' || !this.alive ? 0 : Math.hypot(stick.x, stick.y) * this.body.vigor; // slower when too hot, too cold or too dry
     const way = push > 0.02 ? Math.atan2(Math.sin(view) * stick.y - Math.cos(view) * stick.x, Math.cos(view) * stick.y + Math.sin(view) * stick.x) : null;
     this.aim(night);
     if (this.alive && this.state !== 'sleep' && !this.jaws) this.act(input);
@@ -45,11 +47,11 @@ export default class Player {
 
   // ---- wanting ----
   live(dt) {
-    const { hero } = this;
+    const { hero, body: { hot } } = this;
     if (this.state === 'sleep') { this.rest = Math.min(1, this.rest + dt * 0.12); return; }
-    this.food = Math.max(0, this.food - dt * hero.hunger * this.life.hunt.level.need * (this.run > 0 || this.air ? 1.5 : 1) * (this.sick > 0 ? 2.5 : 1));
-    this.rest = Math.max(0, this.rest - dt * (hero.sea ? 0 : this.air ? 0.006 : this.run > 0 ? 0.02 : 0.0021)); // eslint-disable-line no-nested-ternary
-    if (this.still > 2 && !this.air) this.rest = Math.min(1, this.rest + dt * (hero.flits ? 0.05 : 0.012));
+    this.food = Math.max(0, this.food - dt * hero.hunger * this.life.hunt.level.need * (this.run > 0 || this.air ? 1.5 : 1) * (this.sick > 0 ? 2.5 : 1) * (1 + 0.6 * hot));
+    this.rest = Math.max(0, this.rest - dt * (1 + 1.5 * hot) * (hero.sea ? 0 : this.air ? 0.006 : this.run > 0 ? 0.02 : 0.0021)); // eslint-disable-line no-nested-ternary
+    if (this.still > 2 && !this.air) this.rest = Math.min(1, this.rest + dt * (1 - 0.6 * hot) * (hero.flits ? 0.05 : 0.012));
     hero.needs?.(this, dt);
     if (this.food <= 0) { this.empty = (this.empty ?? 0) + dt; if (this.empty > 14) { this.empty = 0; this.lose('hunger'); } } else this.empty = 0;
     // a well-fed animal heals

@@ -69,6 +69,7 @@ Each world is a square of 512 by 512 m at 1 m detail.
 - The sea floor at the Cape, on the reef (2019) and in the Ten Thousand Islands (2024): NOAA. In the islands the laser reached 77 percent of the bottom.
 - Where sand, seagrass and reef lie: read from NOAA's aerial photograph of 2019 and the roughness of the measured floor. A rule sorts them. Nobody has checked it by diving.
 - Tide heights and sea level: NOAA.
+- How warm and damp the air is on a usual day late in May: NOAA's normals for the nearest weather stations, for some places the middle of two. The warmth of the spring, the lagoon, the sea, the reef, the marsh, the swamp and the mangrove channel: gauges of USGS, NOAA and the Florida Springs Institute.
 - Sun and moon: their paths for each site on 21 May, with a full moon. Plants look as they do on that day: no pink muhly grass, no ripe berries, and the ghost orchid shows only its roots.
 
 **Estimated**
@@ -79,12 +80,15 @@ Each world is a square of 512 by 512 m at 1 m detail.
 - Where each single coral, flower and blade of grass stands. The zones of the reef follow a study of Grecian Rocks from 1980.
 - How many corals are dead: most of the elkhorn and over half of the staghorn, outside the planted plot.
 - The numbers of animals. On the reef they follow dive surveys of the Florida Keys, which counted 186 fish on average in a circle of 7.5 m ([Bohnsack and others, 1999](https://repository.library.noaa.gov/view/noaa/30889)). The game shows about 260, because a school of 160 silversides is always near. On land there are few counts. There the kinds follow what people recorded in May at each site, and the size of a group is an estimate: cranes in pairs, one flock of waders now and then, a vulture or two in the sky. A test (`tests/hunt.test.mjs`) keeps every place between empty and crowded.
+- The warmth of the ponds in prairie, scrub and pine forest, the oxygen in still water, and the small climates under trees, over hot sand and in a burrow. Also what a hot spell, a dry spell or a breezy day changes.
+- From how many degrees on each animal suffers. What it does about it follows studies; the exact numbers are our choice.
 - The steps of the food web. An animal stands one step above the average of what it eats.
 
 **Changed for play**
 
 - A day passes in minutes. Hunters come more often than in a real day, and what an animal eats lives closer by.
 - Beyond the mapped square the land repeats as a mirror image.
+- A body heats up, cools down or dries out within a minute, not in hours. First a sign appears, then the animal gets slower, and only after 20 seconds at the limit it loses a life. Cold air or water only slows reptiles, frogs, insects and the octopus.
 - Hints that people cannot see: fresh flowers sparkle for the butterfly, fish light up when a dolphin finds them by echo, buried acorns sparkle for the jay, and fish look larger to the osprey than they would from that height.
 - Dolphin, turtle and manatee need air about once a minute or two. In truth they can stay down longer.
 - Young are born, plants grow back and lost arms return within a day or less.
@@ -114,6 +118,7 @@ People press on wild Florida, and people help. Each place lists its events in `p
 | `game/js/heroes` | One file per animal you can play: body, camera, moves, words and goals. `heroes.js` explains the fields |
 | `game/js/player.js`, `story.js` | How the animal you play moves, and how its day goes |
 | `game/js/weather.js`, `sky.js` | Weather, sun and moon |
+| `game/js/climate.js`, `moods.js` | How warm and damp it is, what that does to your body, and what the wild animals do about it |
 | `game/js/people.js`, `events` | Human traces, and one file for each thing people do |
 | `game/js/things.js`, `things` | What a caretaker can put into the world: plants, food, helps, things that do not belong there, and boats |
 | `game/js/land.js`, `ground.js`, `water.js`, `grass.js`, `flora.js`, `herd.js` | The surveyed land and everything drawn on it |
@@ -122,7 +127,7 @@ People press on wild Florida, and people help. Each place lists its events in `p
 | `tools/shaders.mjs` | Translates the shaders for WebGPU into `game/data/shaders.json` |
 | `tools/survey` | Turns public survey data into a place, with one file per site |
 | `tools/animals.mjs`, `plants.mjs`, `extras.mjs` | Pack models, facts, voices and pictures from a copy of Floridamon next to this folder |
-| `tests` | `npm test` checks the food web, the land and the goals. `npm run days` lives whole days as every animal in every place, without a screen. `npm run gpu` draws the same moments with WebGL and WebGPU and compares the pictures |
+| `tests` | `npm test` checks the food web, the land, the climate and the goals. `npm run days` lives whole days as every animal in every place, without a screen. `npm run gpu` draws the same moments with WebGL and WebGPU and compares the pictures |
 
 Add `?quality=low`, `mid` or `high` to the address to choose the detail by hand. `?quality=ultra` adds several times as much grass, only with WebGPU and for strong graphics cards.
 

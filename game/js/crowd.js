@@ -50,11 +50,12 @@ WAYS.school = {
     band.y = WAYS.school.height(crowd, band); // eslint-disable-line no-param-reassign
     list.forEach((m) => { m.x = at.x + m.a * wide[0]; m.z = at.z + m.c * wide[2]; m.y = band.y + m.b * wide[1]; m.h = at.h; m.vx = 0; m.vy = 0; m.vz = 0; m.show = 0; }); // eslint-disable-line no-param-reassign
   },
-  height(crowd, { rule, h, x, z, k, wide }) {
+  height(crowd, { rule: { hang, hover = [0.4, 1.4] }, h, x, z, k, wide }) {
     const sea = crowd.life.sea(x, z);
     const swing = 0.5 + 0.5 * Math.sin(k + crowd.time * 0.07);
-    if (rule.hang) return Math.max(h + 0.15, sea - lerp(...rule.hang, swing)); // from the surface down
-    return Math.min(sea - 0.25 - wide[1] * 0.5, h + lerp(...(rule.hover ?? [0.4, 1.4]), swing) + wide[1] * 0.4);
+    const gasp = crowd.life.climate?.gasps && [0.06, 0.2]; // climate.js: little oxygen at dawn, so they come up
+    if (hang || gasp) return Math.max(h + 0.15, sea - lerp(...(gasp || hang), swing)); // from the surface down
+    return Math.min(sea - 0.25 - wide[1] * 0.5, h + lerp(...hover, swing) + wide[1] * 0.4);
   },
   step(crowd, band, dt) {
     const { life, player, frame } = crowd;
@@ -270,8 +271,9 @@ WAYS.flock = {
           m.t -= dt;
           if (m.t <= 0) { // a few steps, a peck, a look round
             const r = rnd();
-            m.t = rnd.range(1.5, 5);
-            if (r < 0.5) { m.clip = 'move'; const a = rnd() * TAU; const w = rule.apart ?? 1.5; m.gx = m.hx + Math.cos(a) * w; m.gz = m.hz + Math.sin(a) * w; } else m.clip = r < 0.85 ? 'eat' : 'idle';
+            const idle = life.climate?.mood(s).much ?? 0; // climate.js: they stand still in the heat
+            m.t = rnd.range(1.5, 5) * (1 + 2 * idle);
+            if (r < 0.5 * (1 - idle)) { m.clip = 'move'; const a = rnd() * TAU; const w = rule.apart ?? 1.5; m.gx = m.hx + Math.cos(a) * w; m.gz = m.hz + Math.sin(a) * w; } else m.clip = r < 0.85 ? 'eat' : 'idle';
           }
           if (m.clip === 'move') {
             const [dx, dz] = [m.gx - m.x, m.gz - m.z];
@@ -299,7 +301,8 @@ WAYS.sitters = {
     const { player } = crowd;
     const tips = rule.trees ? crowd.crowns() : crowd.tips(rule.tall ?? 0.9);
     const [from, far] = rule.away ?? [4, 30];
-    const stay = rule.stay ?? [3, 14];
+    const still = crowd.life.climate?.mood(band.s).still ?? 1; // climate.js: longer in the heat
+    const stay = (rule.stay ?? [3, 14]).map((t) => t * still);
     for (let i = 0; i < list.length; i += 1) {
       const m = list[i];
       if (m.out > 0) { m.out -= dt; if (m.out <= 0) m.at = null; } else {
@@ -369,7 +372,8 @@ WAYS.bugs = {
     const { back } = player.hero ?? { back: 2 };
     const [fx, fz] = [Math.sin(view), Math.cos(view)];
     const day = !s.day || awake(s.day, crowd.life.hour);
-    const many = list.length * clamp(reach / 11, 0.45, 1); // round a small animal the same few fill the picture
+    const { still = 1 } = crowd.life.climate?.mood(s) ?? {}; // climate.js: too cold to fly for most of them
+    const many = (list.length * clamp(reach / 11, 0.45, 1)) / still; // round a small animal the same few fill the picture
     const high = player.y - Math.max(player.h ?? 0, 0) > 14; // up there are none
     for (let i = 0; i < list.length; i += 1) {
       const m = list[i];
@@ -408,7 +412,7 @@ WAYS.bugs = {
           m.pitch = rule.hangs ?? 0;
           m.roll = 0.3 * flutter * Math.sin(w * 1.7);
           m.clip = 'move';
-          if (m.at.sit && d < 0.05 && Math.abs(m.y - m.at.y) < 0.07) { m.sits = rnd.range(...(rule.sits ?? [1.5, 6])); m.y = m.at.y; m.roll = 0; m.pitch = 0; }
+          if (m.at.sit && d < 0.05 && Math.abs(m.y - m.at.y) < 0.07) { m.sits = rnd.range(...(rule.sits ?? [1.5, 6])) * still; m.y = m.at.y; m.roll = 0; m.pitch = 0; }
         }
         // love bugs fly in pairs, tail to tail
         if (rule.pairs && i % 2) { const o = list[i - 1]; const l = band.long * m.size * 0.92; Object.assign(m, { x: o.x - Math.sin(o.yaw) * l, y: o.y - 0.12 * l, z: o.z - Math.cos(o.yaw) * l, yaw: o.yaw + Math.PI, at: o.at, sits: o.sits, clip: o.clip, show: o.show }); }

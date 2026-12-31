@@ -144,7 +144,7 @@ function hang(p, dt, push, input) {
   p.shiver = Math.max(0, (p.shiver ?? 0) - dt);
   p.grip = Math.max(0, (p.grip ?? 0) - dt);
   if (cold && input.held.main && p.state === 'free') p.shiver = 0.25;
-  if (cold) p.warm = Math.min(1, p.warm + dt * (p.shiver > 0 ? 0.17 : 0.022)); // in the sun it would get there by itself, but late
+  if (cold) p.warm = Math.min(1, p.warm + dt * (life.climate?.warmth(p) ?? 1) * (p.shiver > 0 ? 0.17 : 0.022)); // in the sun it would get there by itself, but late
   if (laying && p.t > LAY) { p.laid += 1; p.used.add(f.key); p.state = 'free'; p.host = null; p.on('laid', f); letGo(p); return; }
   const [wx, wz] = sway(f, life.time);
   p.x = damp(p.x, f.x + wx, 9, dt);

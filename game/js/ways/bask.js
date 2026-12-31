@@ -32,7 +32,7 @@ const sit = (life, c) => { c.state = 'bask'; c.goal = null; c.t = life.rnd.range
 
 export default {
   think(life, c, player) {
-    const warm = life.hour > 8.2 && life.hour < 18.4;
+    const warm = life.hour > 8.2 && life.hour < 18.4 && (life.climate?.basks ?? true);
     if (c.state === 'bask' || c.state === 'climb') {
       const danger = life.scared(c, player);
       if (warm && c.t > 0 && !danger) return true;

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import Book from './book.js';
 import Follow from './camera.js';
+import Climate from './climate.js';
 import Crowd from './crowd.js';
 import { $ } from './dom.js';
 import Effects from './effects.js';
@@ -145,6 +146,8 @@ function settle(animal, day = 1, visitor = false) {
   g.life.stock(g.player, true);
   g.weather = new Weather(place, g.seed);
   g.weather.on = (what, far) => { if (what === 'bolt') { sound.thunder(far); if (far < 0.8 && (g.mode === 'play' || g.mode === 'roam')) g.life.alarm = { x: g.player.x + 40, z: g.player.z, r: 60, t: 1.4 }; } };
+  g.climate = new Climate(place, view.land, g.weather, g.seed, day); // climate.js: warm or cool, damp or dry
+  g.life.climate = g.climate;
   g.people?.close();
   g.people = new People(view, place, day, g.seed);
   g.people.on = human;
@@ -232,6 +235,9 @@ const DEATH = {
   boat: () => ['A motor boat hit you', 'Boats hurt dolphins, manatees and sea turtles every year. Slow boats give them time to dive.'],
   people: () => ['You were too close', 'Poaching is against the law, and it still happens.'],
   fire: () => ['The flames caught you', 'Most animals escape from a small planned fire. They walk aside, dig in or fly up, and find fresh food there soon after.'],
+  heat: () => ['You got too hot', 'On a hot, damp day panting does not cool enough. Wild animals rest in the shade or in the water until the evening.'],
+  cold: () => ['You got too cold', 'Cold water takes the warmth out of a body. In cold winters many manatees die.'],
+  dry: () => ['Your skin dried out', 'Frogs drink and breathe through their wet skin. In dry air they must stay near the water.'],
   road: () => ['A car hit you', 'Roads cut through the land of many animals. Slow drivers, fences and tunnels under the road save lives.'],
 };
 
@@ -267,8 +273,8 @@ function heard(what, data) {
     sound.hurt();
     follow.shake = 1.4;
     buzz(120);
-    if (p.alive) ui.hint(data.why === 'eaten' ? `The ${inText(guide[data.by.s.id].name)} grabbed you. ${hero.flight}` : { hunger: 'You are starving. Find food!', air: 'You need air! Swim up.', boat: 'A boat hit you! Dive when you hear a motor.', fire: 'The flames burned you! Go to black ground or water.', road: 'A car hit you! Get off the road.' }[data.why] ?? 'That was close. Hide!', { bad: true }); // eslint-disable-line no-nested-ternary
-  } else if (what === 'die') { g.dying = 1.7; } else if (what === 'heal') { effects.signs('heart', p.x, p.y + hero.look, p.z, wide * 0.2, 2); sound.chime(2); } else if (what === 'deep') tell('deep', 'Too deep to wade. Fly across, or stay near the edge.');
+    if (p.alive) ui.hint(data.why === 'eaten' ? `The ${inText(guide[data.by.s.id].name)} grabbed you. ${hero.flight}` : { hunger: 'You are starving. Find food!', air: 'You need air! Swim up.', boat: 'A boat hit you! Dive when you hear a motor.', fire: 'The flames burned you! Go to black ground or water.', road: 'A car hit you! Get off the road.', heat: 'The heat hurts you! Get into the shade or the water.', cold: 'The cold hurts you! Get warm.', dry: 'Your skin is too dry! Get into the water.' }[data.why] ?? 'That was close. Hide!', { bad: true }); // eslint-disable-line no-nested-ternary
+  } else if (what === 'feels') ui.hint(data.tip, { bad: data.level > 1, long: 5200 }); else if (what === 'die') { g.dying = 1.7; } else if (what === 'heal') { effects.signs('heart', p.x, p.y + hero.look, p.z, wide * 0.2, 2); sound.chime(2); } else if (what === 'deep') tell('deep', 'Too deep to wade. Fly across, or stay near the edge.');
 }
 
 /** What people do. */
@@ -596,7 +602,7 @@ function fireflies(dt) {
   const flash = (c) => {
     c.dark = (c.dark ?? Math.random() * 6) - dt; // eslint-disable-line no-param-reassign
     if (c.dark > 0) return;
-    c.dark = 5 + Math.random() * 1.6; // eslint-disable-line no-param-reassign
+    c.dark = (5 + Math.random() * 1.6) / g.climate.quick; // eslint-disable-line no-param-reassign
     effects.add('glow', c.x, c.y, c.z, { size: clamp(0.011 * Math.hypot(c.x - view.camera.position.x, c.y - view.camera.position.y, c.z - view.camera.position.z), 0.014, 0.075), vx: Math.sin(c.yaw) * 0.2, vy: -0.12, vz: Math.cos(c.yaw) * 0.2, fall: -1.3, life: 0.6 });
   };
   g.life.all.forEach((c) => { if (c.s.glows) flash(c); });
@@ -656,6 +662,7 @@ function live(dt, stick, night) {
   g.look = (g.look ?? 0) - dt;
   if (g.look <= 0) {
     g.look = 0.5;
+    ui.air(...g.climate.words(p), p.body.sign);
     let shown = false;
     for (let i = 0; i < life.all.length && !shown; i += 1) {
       const c = life.all[i];
@@ -685,6 +692,7 @@ function live(dt, stick, night) {
   const dark = g.hour < rise || g.hour > fall;
   const share = dark ? ((g.hour - fall + 24) % 24) / (24 - fall + rise) : (g.hour - rise) / (fall - rise);
   ui.clock(g.hour, g.weather.name, share, dark);
+  if (g.climate.day.news && g.climate.time > 12) tell(`sky${g.day}`, g.climate.day.news, { long: 6000 });
   if (stick && night > 0.9 && !threat) tell('night', `It is night. ${!g.place.open && view.land.height(p.x, p.z) < -1.5 ? 'Dark water' : g.place.night ?? 'Moonlight, fireflies and frogs'}: many animals hunt now.`);
 }
 
@@ -697,6 +705,7 @@ function looking(dt) {
   if (roam.lead) { const { c } = roam.lead; const h = g.life.all.find((k) => k.prey === c && k !== c && ['hunt', 'dive', 'strike'].includes(k.state)); ui.mark('danger', h ? onScreen(h, 0.5) : null); }
   const { hand } = panel.garden;
   ui.mark('mark', hand?.at ? onScreen({ x: hand.at.x, y: Math.max(view.land.height(hand.at.x, hand.at.z), view.under ? -99 : 0), z: hand.at.z }, 0) : null, hand?.k.name ?? '');
+  if (view.frame % 15 === 0) ui.air(...g.climate.words(g.player), null);
   panel.update(dt, g.hour);
 }
 
@@ -726,6 +735,7 @@ function step(dt) {
   if (roam?.kind) weather.left = 60;
   if (playing || roams) weather.update(dt, g.hour, sky.sun.y); else { weather.left = 60; weather.update(dt, g.hour, sky.sun.y); }
   sky.set(g.hour, weather.cloud);
+  g.climate.update(dt, g.hour, sky);
   const night = 1 - sky.day;
   const look = input.read(dt);
   const { cam } = panel.photo;
@@ -739,6 +749,7 @@ function step(dt) {
   p.rain = weather.rain;
   p.shown = !playing; // in the menu
   p.update(dt, playing ? look : { x: 0, y: 0 }, input, follow.view, night);
+  if (playing) g.climate.body(p, dt);
   if (people) people.update(dt, g.time, g.hour, playing || roams ? p : { ...p, alive: false }, life);
   if (g.dance > 0) { g.dance -= dt; if (view.frame % 2 === 0) ring(p.x + (Math.random() - 0.5) * 1.3, p.z + (Math.random() - 0.5) * 1.6, 0.06, 0.03); if (view.frame % 5 === 0) effects.splash(p.x + (Math.random() - 0.5) * 0.7, 0.05, p.z + (Math.random() - 0.5) * 1.4, 0.05, 3); }
   // the water opens for us
@@ -791,7 +802,7 @@ function step(dt) {
   if (g.beat >= 1) { g.beat %= 1; sound.heart(danger); if (danger > 0.8) buzz(18); }
   u.fear.value = playing ? danger * (still ? 0.8 : 0.72 + 0.28 * Math.exp(-g.beat * 5)) : 0;
   view.draw(dt);
-  sound.update(dt, { hour: g.hour, weather, under: view.under, place, night, coast: place.water.waves * smooth(-90, 40, p.x), still: !playing && !roams, danger: playing ? danger : 0 });
+  sound.update(dt, { hour: g.hour, weather, climate: g.climate, under: view.under, place, night, coast: place.water.waves * smooth(-90, 40, p.x), still: !playing && !roams, danger: playing ? danger : 0 });
 }
 
 ui.map(coast, (id) => { if (visits) { visit(id); return; } select(id); enter('select'); });

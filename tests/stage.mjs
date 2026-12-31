@@ -1,5 +1,6 @@
 // The living world of a place without a screen: the real land, plants, animals, weather and people, but nothing is drawn.
 import { readFileSync } from 'node:fs';
+import Climate from '../game/js/climate.js';
 import Crowd from '../game/js/crowd.js';
 import Flora from '../game/js/flora.js';
 import { HEROES } from '../game/js/heroes.js';
@@ -54,7 +55,9 @@ export function begin(view, animal, { day = 1, seed = 5 } = {}) {
   const sky = new Sky();
   sky.settle(place);
   const story = new Story(p, life, day, seed);
-  Object.assign(w, { story, weather, people, sky, say });
+  const climate = new Climate(place, land, weather, seed, day);
+  life.climate = climate;
+  Object.assign(w, { story, weather, climate, people, sky, say });
   story.on = (what, d) => say(what, d?.kind);
   p.on = (what, d) => {
     if (what === 'eat') story.ate(d); else if (what === 'call') story.called(); else if (what === 'breach') story.did('leap'); else if (what === 'slide' && land.height(p.x, p.z) < 0) story.did('slide');
@@ -73,9 +76,11 @@ export function begin(view, animal, { day = 1, seed = 5 } = {}) {
     w.hour = (w.hour + dt * story.pace(w.hour, sky.rise, sky.fall)) % 24;
     weather.update(dt, w.hour, sky.sun.y);
     sky.set(w.hour, weather.cloud);
+    climate.update(dt, w.hour, sky);
     life.update(dt, w.time, w.hour, p);
     p.rain = weather.rain;
     p.update(dt, stick, input, 0, 1 - sky.day);
+    climate.body(p, dt);
     people.update(dt, w.time, w.hour, p, life);
     if (taps.extra) { taps.extra = false; if (story.bed) { p.sleep(); story.done(); w.asleep = true; } else p.call(); }
     story.update(dt, sky.sun.y);

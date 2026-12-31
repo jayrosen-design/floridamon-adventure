@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import Crowd from './crowd.js';
 import Hunt from './hunt.js';
 import { CHUNK, HALF } from './land.js';
+import { weathers } from './moods.js';
 import { FLOWERS, SPECIES } from './species.js';
 import Swarms, { dance } from './swarms.js';
 import { around, clamp, damp, lerp, random, smooth, TAU, turnTo } from './util.js';
@@ -112,7 +113,7 @@ export default class Life {
     const top = this.view.place.water.waves ? seaHeight(c.x, c.z, -h) : 0;
     const { head } = this.herd.kinds[s.id] ?? {};
     const tall = (head ? head.high - head.low : 0.1) * c.size;
-    if (s.kind === 'fish') { const up = top - (s.top ? 0.05 : 0.12) - tall * 0.6; const down = h + tall * 0.6 + 0.02; return Math.max(down, lerp(up, down, c.deep ?? (s.top ? 0.12 : s.bed ? 0.94 : 0.35 + 0.3 * Math.sin(c.seed + this.time * 0.13)))); } // eslint-disable-line no-nested-ternary
+    if (s.kind === 'fish') { const up = top - (s.top ? 0.05 : 0.12) - tall * 0.6; const down = h + tall * 0.6 + 0.02; return Math.max(down, lerp(up, down, c.deep ?? (s.top ? 0.12 : s.bed ? 0.94 : this.climate?.gasps ? 0.03 : 0.35 + 0.3 * Math.sin(c.seed + this.time * 0.13)))); } // eslint-disable-line no-nested-ternary
     if (s.wet && h < -this.wade(c)) return c.under ? Math.max(h + 0.04, -0.5 - tall) : top - this.draught(c, tall);
     return h;
   }
@@ -168,6 +169,7 @@ export default class Life {
     if (c.state === 'hunt') { this.chase(c, player); return; }
     if (c.food < 0.62 && s.eats.size && !c.air) { const prey = this.seek(c, player); if (prey?.hurt && !s.way && !player.hero?.alone) { this.hunt.take(c, 'stalk', player); return; } if (prey) { c.state = 'hunt'; c.prey = prey; c.t = rnd.range(7, 14); c.aims = this.time + (prey.hurt ? 1.3 : 0); return; } }
     if (c.t > 0) return;
+    if (this.climate && weathers(this, c)) return; // too hot, too cold or too dry: moods.js
     this.choose(c);
   }
 

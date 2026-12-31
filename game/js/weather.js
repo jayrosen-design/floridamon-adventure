@@ -26,6 +26,8 @@ export default class Weather {
     this.gust = 0;
     this.way = this.rnd() * 6.28;
     this.on = () => {};
+    this.odds = null; // climate.js: what the kind of day makes likelier, how much more wind there is, dew and haze
+    Object.assign(this, { more: 0, dewy: 0, haze: 0 });
   }
 
   get name() { return KINDS[this.kind].name; }
@@ -39,6 +41,7 @@ export default class Weather {
     w.rain *= late ? 1.7 : 0.4;
     w.storm *= late ? 1.9 : 0.12;
     w.mist *= hour > 4.5 && hour < 8.6 ? 2.6 : 0;
+    Object.entries(this.odds ?? {}).forEach(([k, v]) => { w[k] *= v; });
     w[kind] = 0;
     if (kind === 'storm') w.clear *= 3;
     let r = rnd() * Object.values(w).reduce((a, b) => a + b, 0);
@@ -52,7 +55,7 @@ export default class Weather {
     const k = KINDS[this.kind];
     const go = (name, rate) => { this[name] = damp(this[name], k[name], rate, dt); };
     go('cloud', 0.14);
-    go('wind', 0.2);
+    this.wind = damp(this.wind, k.wind + this.more, 0.2, dt);
     go('mist', 0.12);
     this.rain = damp(this.rain, k.rain * smooth(0.62, 0.8, this.cloud), 0.35, dt); // clouds first, then rain
     if (this.rain < 0.004) this.rain = 0;
@@ -68,9 +71,9 @@ export default class Weather {
     this.gust += dt * this.wind * 9;
     this.way += Math.sin(this.gust * 0.01) * dt * 0.01;
     U.uWind.value.set(Math.cos(this.way), Math.sin(this.way), this.wind * (this.place.wind ?? 1), this.gust); // wind: the share of it that reaches the ground in a forest
-    U.uMist.value = this.mist;
+    U.uMist.value = this.mist + this.haze;
     U.uRain.value = this.rain;
-    U.uWet.value = this.wet;
+    U.uWet.value = Math.max(this.wet, this.dewy);
     U.uBow.value = this.bow;
     U.uFlash.value = this.flash * (0.55 + 0.45 * Math.sin(this.flash * 40));
     U.uSwell.value = this.place.water.waves * (0.8 + this.wind * 0.55);

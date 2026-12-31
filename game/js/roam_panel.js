@@ -36,7 +36,7 @@ export default class RoamPanel {
     ui.on('petSafe', () => { const { chosen: c } = this.roam; this.roam.protect(c, !c.safe); ui.hint(c.safe ? 'Protected. Nothing can catch it now.' : 'No longer protected.', { long: 2600 }); });
     ui.on('letGo', act.release);
     $('skyHour').addEventListener('input', (e) => act.hour(Number(e.target.value)));
-    $('skySheet').addEventListener('change', (e) => { const { name, value } = e.target; if (name === 'pace') this.roam.pace = value; else if (name === 'weather') this.roam.weather(value || null); });
+    $('skySheet').addEventListener('change', (e) => { const { name, value } = e.target; if (name === 'pace') this.roam.pace = value; else if (name === 'weather') this.roam.weather(value || null); else if (name === 'warmth') game.g.climate.force({ kind: value }); });
     $('skySheet').addEventListener('submit', (e) => e.preventDefault());
     $('hud').addEventListener('keydown', (e) => { if (e.key !== 'Escape' || !this.open) return; e.stopPropagation(); const b = Object.keys(this.sheets).find((k) => this.sheets[k] === this.open); this.sheet(null); $(b).focus(); });
   }
