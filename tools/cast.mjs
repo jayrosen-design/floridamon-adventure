@@ -1,6 +1,7 @@
 // Which Floridamon animals the game uses, and what each needs. near and far: triangles of its two bodies. pic: picture size.
 // hero: also keeps the full model with all its pictures, for animals you can play as.
 // clips: [name in the game, clip in the model or a movement from moves.mjs, from second, to second, frames per second]
+// keep: the bones that stay, when an animal has to do with few. eyes: the near body sets some triangles aside for them. mark: [bones, triangles] the far body sets aside for parts that must not get lost. tidy: the near body keeps to the edges of the pieces of its picture, for strong colours side by side.
 const usual = (idle = 8, eat = 12, move = 20) => [['idle', 'idle', 0, null, idle], ['eat', 'eat', 0, null, eat], ['move', 'move', 0, null, move]];
 const runner = (...more) => [...usual(6, 8), ['run', 'run'], ...more];
 const flyer = [['idle', 'idle', 0, null, 8], ['move', 'move', 0, null, 40]];
@@ -9,7 +10,8 @@ const climber = [['idle', 'peckerIdle'], ['eat', 'peckerEat'], ['fly', 'peckerFl
 const darner = [['idle', 'darnerHover'], ['move', 'darnerFly'], ['perch', 'darnerHang']];
 const fish = [['idle', 'idle', 0, 4, 8], ['move', 'move', 0, null, 20]];
 const shoal = (beat) => [['idle', 'idle', 0, null, 8], ['move', 'move', 0, null, 16 * beat]]; // one tail beat, beat: how many in a second
-const swarm = (fps) => [['idle', 'idle', 0, null, 8], ['move', 'move', 0, null, fps]]; // an insect sits, or beats its wings or oars once
+const swarm = (fps) => [['idle', 'idle', 0, null, 8], ['move', 'move', 0, null, fps]]; // an insect sits or a small bird glides, then it beats its wings or oars once
+const walker = ['root', 'body', 'neck0', 'neck1', 'head', 'tail', 'wingL', 'wingR', 'legL', 'shinL', 'footL', 'legR', 'shinR', 'footR']; // the bones of a small bird on the ground
 
 export const CAST = {
   american_alligator: { hero: true, near: 4200, far: 800, pic: 512, clips: [...usual(), ['swim', 'gatorSwim'], ['bite', 'gatorBite'], ['bellow', 'gatorBellow'], ['float', 'gatorFloat']] },
@@ -181,5 +183,12 @@ export const CAST = {
   southern_carpenter_bee: { made: true, near: 780, far: 150, glass: [70, 28], pic: 256, clips: swarm(300) },
   water_strider: { made: true, near: 700, far: 180, pic: 256, clips: swarm(32) },
   whirligig_beetle: { made: true, near: 500, far: 100, pic: 256, clips: swarm(200) },
+  red_winged_blackbird: { near: 1400, far: 220, pic: 256, keep: walker, mark: [[/^patch/, 28], [/^tail/, 20], [/^foot/, 12]], tidy: true, eyes: true, clips: usual() },
+  red_winged_blackbird_flying: { made: true, near: 1200, far: 200, pic: 256, clips: swarm(80) },
+  boat_tailed_grackle: { near: 1400, far: 210, pic: 256, keep: walker, tidy: true, eyes: true, clips: usual() },
+  boat_tailed_grackle_flying: { made: true, near: 1200, far: 200, pic: 256, clips: swarm(52) },
+  snowy_egret: { near: 1500, far: 220, pic: 256, mark: [[/^(foot|toe|tip)/, 24]], tidy: true, eyes: true, keep: ['root', 'body', 'neck1', 'neck3', 'neck5', 'neck7', 'head', 'bib', 'legL', 'shinL', 'footL', 'legR', 'shinR', 'footR'], clips: usual() },
+  snowy_egret_flying: { made: true, near: 1400, far: 200, pic: 256, clips: swarm(30) },
+  purple_martin_flying: { made: true, near: 1200, far: 200, pic: 256, clips: swarm(50) },
 };
 export default CAST;

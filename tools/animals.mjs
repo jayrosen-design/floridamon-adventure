@@ -58,13 +58,60 @@ function posed(rig, V, pose) {
   return V.p.map((_, i) => (i % 3 ? 0 : [0, 1, 2, 3].reduce((sum, k) => sum.addScaledVector(v.fromArray(V.p, i).applyMatrix4(bones[V.j[(i / 3) * 4 + k]]), V.w[(i / 3) * 4 + k]), new Vector3()).toArray())).filter(Boolean).flat();
 }
 
-function simplify(V, target, shape = V.p) {
+/** Fewer bones, for animals that are drawn by the hundred: the skin of a bone that goes follows the one that moves it most nearly the same way, or two of them where that is clearly better. */
+function lean(V, rig, keep, poses) {
+  const kept = keep.map((n) => rig.index[n]);
+  const frames = poses.map((pose) => rig.matrices(pose));
+  const v = new Vector3();
+  const spots = (at) => frames.flatMap((f) => at.map((k) => (b) => new Vector3().fromArray(V.p, k * 3).applyMatrix4(f[b])));
+  const share = rig.names.map((_, b) => {
+    if (kept.includes(b)) return [[kept.indexOf(b), 1]];
+    const own = [];
+    for (let i = 0; i < V.p.length / 3; i += 1) if ([0, 1, 2, 3].some((k) => V.j[i * 4 + k] === b && V.w[i * 4 + k] > 0.3)) own.push(i);
+    const seen = spots(own.filter((_, i) => i % Math.ceil(own.length / 12) === 0)).map((at) => ({ to: at(b), by: kept.map(at) }));
+    const alone = kept.map((_, i) => [seen.reduce((sum, { to, by }) => sum + by[i].distanceToSquared(to), 0), [[i, 1]]]).reduce((a, b) => (b[0] < a[0] ? b : a));
+    let best = alone;
+    kept.forEach((_, i) => kept.forEach((__, j) => {
+      if (j <= i) return;
+      const [up, down] = seen.reduce(([u, d], { to, by }) => { const way = by[j].clone().sub(by[i]); return [u + to.clone().sub(by[i]).dot(way), d + way.lengthSq()]; }, [0, 1e-12]);
+      const t = Math.min(1, Math.max(0, up / down));
+      const off = seen.reduce((sum, { to, by }) => sum + by[i].clone().lerp(by[j], t).distanceToSquared(to), 0);
+      if (off < 0.6 * alone[0] && off < best[0]) best = [off, [[i, 1 - t], [j, t]]];
+    }));
+    return best[1];
+  });
+  const lost = { ...V, j: [...V.j], w: [...V.w] };
+  for (let i = 0; i < V.p.length / 3; i += 1) {
+    const sum = new Map();
+    for (let k = i * 4; k < i * 4 + 4; k += 1) if (V.w[k] > 0) share[V.j[k]].forEach(([b, w]) => sum.set(b, (sum.get(b) ?? 0) + w * V.w[k]));
+    const top = [...sum].sort((a, b) => b[1] - a[1]).slice(0, 4);
+    const all = top.reduce((a, [, w]) => a + w, 0);
+    for (let k = 0; k < 4; k += 1) [lost.j[i * 4 + k], lost.w[i * 4 + k]] = top[k] ? [top[k][0], top[k][1] / all] : [0, 0];
+  }
+  // how far the skin is now from where it was, at worst
+  const place = (W, i, f, of) => [0, 1, 2, 3].reduce((a, k) => a.addScaledVector(v.fromArray(V.p, i * 3).applyMatrix4(f[of ? of[W.j[i * 4 + k]] : W.j[i * 4 + k]]), W.w[i * 4 + k]), new Vector3());
+  const worst = Math.max(...frames.map((f) => { let m = 0; for (let i = 0; i < V.p.length / 3; i += 5) m = Math.max(m, place(V, i, f).distanceTo(place(lost, i, f, kept))); return m; }));
+  return [lost, kept, worst];
+}
+
+/** The triangles of the eyeballs, which hang loose on the head and always have 280 each, and all the others. */
+function eyes(V) {
+  const up = new Map();
+  const top = (a) => { let b = a; while (up.get(b) !== b) b = up.get(b); up.set(a, b); return b; };
+  const spot = V.index.map((i) => { const s = V.p.slice(i * 3, i * 3 + 3).map((x) => x.toFixed(6)).join(); if (!up.has(s)) up.set(s, s); return s; });
+  for (let i = 0; i < spot.length; i += 3) { up.set(top(spot[i + 1]), top(spot[i])); up.set(top(spot[i + 2]), top(spot[i])); }
+  const count = new Map();
+  spot.forEach((s) => count.set(top(s), (count.get(top(s)) ?? 0) + 1));
+  return [V.index.filter((_, i) => count.get(top(spot[i])) !== 840), V.index.filter((_, i) => count.get(top(spot[i])) === 840)];
+}
+
+function simplify(V, target, shape = V.p, tidy = false) {
   const index = Uint32Array.from(V.index);
   if (index.length / 3 <= target) return index;
   const n = V.p.length / 3;
   const extra = new Float32Array(n * 5);
   for (let i = 0; i < n; i += 1) { for (let k = 0; k < 3; k += 1) extra[i * 5 + k] = V.n[i * 3 + k]; extra[i * 5 + 3] = V.uv[i * 2]; extra[i * 5 + 4] = V.uv[i * 2 + 1]; }
-  const [small] = MeshoptSimplifier.simplifyWithAttributes(index, Float32Array.from(shape), 3, extra, 5, [0.25, 0.25, 0.25, 1.2, 1.2], null, target * 3, 1, ['Permissive', 'Prune']);
+  const [small] = MeshoptSimplifier.simplifyWithAttributes(index, Float32Array.from(shape), 3, extra, 5, [0.25, 0.25, 0.25, 1.2, 1.2], null, target * 3, 1, tidy ? ['Prune'] : ['Permissive', 'Prune']);
   return small;
 }
 
@@ -94,7 +141,11 @@ async function pictures(rig, id, { pic = 512, hero, dye }) {
 async function pack(id) {
   const spec = CAST[id];
   const rig = await Rig.read(spec.made ? path.join(here, `sculpt/out/${id}.glb`) : path.join(floridamon, `public/models/${spec.of ?? id}.glb`));
-  const V = spec.bare ? bare(gather(rig), rig.index.root) : gather(rig);
+  let V = spec.bare ? bare(gather(rig), rig.index.root) : gather(rig);
+  const main = Array.from({ length: V.p.length / 3 }, (_, i) => V.j[i * 4 + [0, 1, 2, 3].reduce((a, b) => (V.w[i * 4 + b] > V.w[i * 4 + a] ? b : a))]); // the bone that moves each point most
+  let kept = rig.names.map((_, i) => i);
+  let slip = 0;
+  if (spec.keep) [V, kept, slip] = lean(V, rig, spec.keep, spec.clips.flatMap(([, source]) => Array.from({ length: 16 }, (_, i) => rig.sample(source, (rig.clips[source].seconds * i) / 16))));
   const ys = V.p.filter((_, i) => i % 3 === 1);
   const [lowest, highest] = [ys.reduce((a, b) => Math.min(a, b)), ys.reduce((a, b) => Math.max(a, b))];
   rig.height = highest - lowest;
@@ -102,7 +153,19 @@ async function pack(id) {
   // ---- bodies: near, far, and for the ones you play the whole model first ----
   const shape = spec.open && posed(rig, V, rig.sample(...spec.open));
   if (!spec.glass) V.index.push(...V.glass);
-  const sizes = (list, near, far) => { const W = { ...V, index: list }; return [...(spec.hero ? [Uint32Array.from(list)] : []), simplify(W, near, shape), simplify(W, far, shape)]; };
+  const group = rig.names.map((n) => (spec.mark ?? []).findIndex(([which]) => which.test(n)) + 1);
+  const small = (W, far) => { // the far body, with some triangles set aside for what must not get lost
+    const parts = [[], ...(spec.mark ?? []).map(() => [])];
+    for (let i = 0; i < W.index.length; i += 3) parts[group[main[W.index[i]]]].push(...W.index.slice(i, i + 3));
+    const aside = (spec.mark ?? []).map(([, n]) => n);
+    return Uint32Array.from([far - aside.reduce((sum, n) => sum + n, 0), ...aside].flatMap((n, k) => [...simplify({ ...W, index: parts[k] }, n, shape)]));
+  };
+  const large = (W, near) => { // the near body, with 24 triangles set aside for each eye
+    if (!spec.eyes) return simplify(W, near, shape, spec.tidy);
+    const [rest, balls] = eyes(W);
+    return Uint32Array.from([...simplify({ ...W, index: rest }, near - 48, shape, spec.tidy), ...simplify({ ...W, index: balls }, 48, shape)]);
+  };
+  const sizes = (list, near, far) => { const W = { ...V, index: list }; return [...(spec.hero ? [Uint32Array.from(list)] : []), large(W, near), spec.mark ? small(W, far) : simplify(W, far, shape)]; };
   const bodies = [...sizes(V.index, spec.near, spec.far), ...(spec.glass ? sizes(V.glass, ...spec.glass) : [])];
   const reach = V.p.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
   const pos = [];
@@ -139,7 +202,7 @@ async function pack(id) {
   const lods = packed.slice(0, spec.hero ? 3 : 2);
 
   // ---- poses ----
-  const bones = rig.names.length;
+  const bones = kept.length;
   const frames = [];
   const clips = {};
   spec.clips.forEach(([name, source, from = 0, to = null, fps = null]) => {
@@ -151,7 +214,7 @@ async function pack(id) {
     if (made?.beats) clips[name].beats = made.beats;
     if (speed) clips[name].speed = round(speed, 3);
     if (rig.clips[source]?.heading) clips[name].heading = round(rig.clips[source].heading, 3);
-    for (let k = 0; k <= n; k += 1) frames.push(rig.matrices(made ? made.at(rig, k / n) : rig.sample(source, from + (seconds * k) / n)));
+    for (let k = 0; k <= n; k += 1) { const all = rig.matrices(made ? made.at(rig, k / n) : rig.sample(source, from + (seconds * k) / n)); frames.push(kept.map((b) => all[b])); }
   });
   let far = 1e-6;
   let wide = 2; // the largest turn or stretch: folded wings open to ten times their size
@@ -164,6 +227,7 @@ async function pack(id) {
 
   const looks = await pictures(rig, id, spec);
   const rest = rig.pose();
+  const names = kept.map((b) => rig.names[b]);
   const streams = [];
   let offset = 0;
   const add = (name, array, stride, mode) => {
@@ -181,7 +245,7 @@ async function pack(id) {
   const views = {};
   streams.forEach(([name, packed, count, stride]) => { views[name] = [offset, packed.length, count, stride]; offset += packed.length; });
   const head = JSON.stringify({
-    id, reach: round(reach), far: round(far), ...(wide > 2 ? { wide } : {}), low: round(lowest), high: round(highest), size: rig.metres && [0, 1, 2].map((k) => { let a = 1e9; let b = -1e9; for (let i = k; i < V.p.length; i += 3) { a = Math.min(a, V.p[i]); b = Math.max(b, V.p[i]); } return round(b - a, 4); }), front: round(V.p.reduce((m, v, i) => (i % 3 === 2 ? Math.max(m, v) : m), 0), 4), ...looks, hero: Boolean(spec.hero), lods, ...(spec.glass ? { glass: packed.slice(lods.length) } : {}), bones: rig.names, parents: rig.parents, joints: rig.names.map((n) => rig.at(rest, n).toArray().map((x) => round(x))), clips, frames: frames.length, views,
+    id, reach: round(reach), far: round(far), ...(wide > 2 ? { wide } : {}), low: round(lowest), high: round(highest), size: rig.metres && [0, 1, 2].map((k) => { let a = 1e9; let b = -1e9; for (let i = k; i < V.p.length; i += 3) { a = Math.min(a, V.p[i]); b = Math.max(b, V.p[i]); } return round(b - a, 4); }), front: round(V.p.reduce((m, v, i) => (i % 3 === 2 ? Math.max(m, v) : m), 0), 4), ...looks, hero: Boolean(spec.hero), lods, ...(spec.glass ? { glass: packed.slice(lods.length) } : {}), bones: names, parents: names.map((n) => { let b = rig.parents[rig.index[n]]; while (b >= 0 && !kept.includes(b)) b = rig.parents[b]; return kept.indexOf(b); }), joints: names.map((n) => rig.at(rest, n).toArray().map((x) => round(x))), clips, frames: frames.length, views,
   });
   const pad = (4 - (Buffer.byteLength(head) % 4)) % 4;
   const text = Buffer.from(head + ' '.repeat(pad));
@@ -189,7 +253,7 @@ async function pack(id) {
   size.writeUInt32LE(text.length);
   const file = Buffer.concat([size, text, ...streams.map((s) => Buffer.from(s[1]))]);
   writeFileSync(path.join(out, `${id}.txt`), file.toString('base64'));
-  return `${id}: ${bodies.map((b) => b.length / 3).join('/')} tris, ${frames.length} frames x ${bones} bones, ${(file.length / 1024).toFixed(0)} KB`;
+  return `${id}: ${bodies.map((b) => b.length / 3).join('/')} tris, ${frames.length} frames x ${bones} bones, ${(file.length / 1024).toFixed(0)} KB${slip ? `, skin at most ${(slip * 1000).toFixed(1)} mm off` : ''}`;
 }
 
 const ids = process.argv.length > 2 ? process.argv.slice(2) : Object.keys(CAST);
