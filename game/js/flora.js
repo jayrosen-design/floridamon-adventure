@@ -7,7 +7,6 @@ import { aside, join } from './util.js';
 
 const TILE = 512;
 const VIEWS = 8;
-const SHOT = 256; // pixels of one flat picture
 const HALF = SIZE / 2;
 const MIRROR = 0.5; // in the mirror trees change to flat pictures this much closer
 const SPARE = 3 * 5000; // corners (three for a triangle) worth one call less
@@ -24,6 +23,7 @@ const PLANT_VERTEX = /* glsl */`
   varying vec3 vP, vN, vUv3;
   varying vec4 vX; // shade, leaf, tone, share
   varying vec2 vAsh; // burnt, and fresh again
+  varying float vCrown; // how much sun comes through the crown to here
   void main() {
     vAsh = vec2(0.0);
     float leaf = step(0.5, nrm4.w);
@@ -52,6 +52,7 @@ const PLANT_VERTEX = /* glsl */`
     vN = n;
     vUv3 = vec3(uv2 * uUvs, uLayer + (1.0 - leaf) * uBare);
     vX = vec4(pos4.w, leaf, more.y, more.z);
+    vCrown = uTop * inst.w > 1.5 ? mix(0.12, 1.0, smoothstep(-0.65, 0.55, dot(vec3(p.x, (p.y - uTop * inst.w * 0.6) * 0.6, p.z) / (uTop * inst.w * 0.30), uSun))) : 1.0;
     gl_Position = uTop * inst.w > 3.0 ? seenAt(vP) : projectionMatrix * viewMatrix * vec4(vP, 1.0);
   }`;
 const PLANT_FRAGMENT = /* glsl */`
@@ -62,6 +63,7 @@ const PLANT_FRAGMENT = /* glsl */`
   varying vec3 vP, vN, vUv3;
   varying vec4 vX;
   varying vec2 vAsh;
+  varying float vCrown;
   ${DITHER}
   #ifdef BAKE
   layout(location = 1) out vec4 outNormal;
@@ -81,7 +83,7 @@ const PLANT_FRAGMENT = /* glsl */`
     if (vX.w < 0.995 && dither(gl_FragCoord.xy) > vX.w) discard;
     #endif
     #ifdef CAST
-    gl_FragColor = vec4(1.0);
+    gl_FragColor = vec4(1.0 - gl_FragCoord.z);
     #else
     vec3 c = t.rgb * mix(vec3(1.0), uTint, vX.y);
     c *= mix(vec3(0.86, 0.90, 0.84), vec3(1.12, 1.08, 1.0), min(vX.z, 1.0));
@@ -98,12 +100,28 @@ const PLANT_FRAGMENT = /* glsl */`
     #else
     vec3 n = normalize(vN);
     if (!gl_FrontFacing && vX.y < 0.5) n = -n;
-    if (vX.y < 0.5) { float up = dot(t.rgb, vec3(0.4)); n = normalize(n + vec3(dFdx(up), 0.0, dFdy(up)) * 0.5); }
+    // furrows in the bark, veins and folds in the leaves: the relief is read from light and dark in the picture
+    float rough = 0.55, hollow = 1.0;
+    float near1 = smoothstep(22.0, 5.0, distance(cameraPosition, vP));
+    if (near1 > 0.0) {
+      vec2 d = max(vec2(${(1 / 1024).toFixed(6)}), max(abs(dFdx(vUv3.xy)), abs(dFdy(vUv3.xy))));
+      #define BRIGHT(c) sqrt(dot(c, vec3(0.3, 0.6, 0.1)))
+      float l0 = BRIGHT(t.rgb);
+      vec2 slope = vec2(BRIGHT(textureLod(tPlants, vUv3 + vec3(d.x, 0.0, 0.0), 0.0).rgb), BRIGHT(textureLod(tPlants, vUv3 + vec3(0.0, d.y, 0.0), 0.0).rgb)) - l0;
+      vec4 fine = texture(uFine, vUv3.xy * 5.0);
+      // the height goes with the size of the picture on the plant, so that small herbs are not as furrowed as trees
+      float wide = length(dFdx(vP)) / max(length(dFdx(vUv3.xy)), 0.00001);
+      n = reliefAt(n, vP, vUv3.xy, (slope / d * (vX.y > 0.5 ? 0.010 : 0.045) + (fine.rg - 0.5) * (vX.y > 0.5 ? 0.02 : 0.10)) * wide * near1);
+      rough = vX.y > 0.5 ? 0.42 + 0.3 * (1.0 - l0) + 0.12 * fine.a : 0.75 + 0.2 * fine.a;
+      if (vX.y < 0.5) hollow = mix(1.0, clamp(0.30 + 1.5 * l0, 0.35, 1.0) * (0.75 + 0.3 * fine.b), near1);
+    }
     // bark is darker and greener where the water has stood
     if (vX.y < 0.5 && uBare > 0.5) c *= mix(vec3(0.42, 0.44, 0.32), vec3(1.0), smoothstep(uMark - 0.40, uMark, vP.y));
     if (vAsh.x > 0.0) c = vX.y < 0.5 ? c * mix(1.0, 0.16, vAsh.x * smoothstep(1.8, 0.5, vP.y - landAt(vP.xz))) : mix(c, c * vec3(0.9, 1.35, 0.6), vAsh.y);
-    float bright = shadowAt(vP, n) * cloudShade(vP.xz);
-    c = shade(c, n, vP, 0.55, vX.y * 0.22 + uWet * 0.5, vX.x, vX.y * uThin, bright);
+    // where the picture of the shadows ends, a crown still shades itself
+    vec2 out1 = abs((uShadowMat * vec4(vP, 1.0)).xy - 0.5);
+    float bright = shadowAt(vP, n) * cloudShade(vP.xz) * mix(1.0, vCrown, smoothstep(0.34, 0.46, max(out1.x, out1.y)));
+    c = shade(c * mix(1.0, hollow, 0.3), n, vP, rough * (1.0 - 0.45 * uWet), vX.y * 0.40 + 0.12 + uWet * 0.6, vX.x * hollow, vX.y * uThin, bright);
     gl_FragColor = vec4(veil(c, vP), 1.0);
     #endif
     #endif
@@ -200,7 +218,8 @@ export default class Flora {
     const trees = this.kinds.filter((k) => k.far);
     this.trees = trees;
     if (!trees.length) return; // a place under water
-    const target = new THREE.WebGLRenderTarget(SHOT * VIEWS, SHOT * trees.length, { count: 2, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, colorSpace: THREE.NoColorSpace });
+    const { shot } = this.quality; // pixels of one flat picture
+    const target = new THREE.WebGLRenderTarget(shot * VIEWS, shot * trees.length, { count: 2, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, colorSpace: THREE.NoColorSpace });
     target.textures.forEach((t) => { t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 2; }); // eslint-disable-line no-param-reassign
     const camera = new THREE.OrthographicCamera(-1, 1, 1, 0, 0.1, 200);
     const scene = new THREE.Scene();
@@ -230,7 +249,7 @@ export default class Flora {
         const a = (v / VIEWS) * Math.PI * 2;
         camera.position.set(Math.sin(a) * 90, 0, Math.cos(a) * 90);
         camera.lookAt(0, 0, 0);
-        target.viewport.set(v * SHOT, row * SHOT, SHOT, SHOT);
+        target.viewport.set(v * shot, row * shot, shot, shot);
         renderer.setRenderTarget(target);
         renderer.render(scene, camera);
       }
@@ -284,15 +303,16 @@ export default class Flora {
         ${DITHER}
         void main() {
           #ifdef CAST
-          gl_FragColor = vec4(1.0);
+          gl_FragColor = vec4(1.0 - gl_FragCoord.z);
           #else
           if (vP.y < uClip || inWay(vP) > dither(gl_FragCoord.xy + 3.0)) discard;
           if (vM.z < 0.995 && dither(gl_FragCoord.xy) > vM.z) discard;
           // both nearest pictures, mixed
           vec2 cell = vec2(${VIEWS}.0, ${rows}.0);
           vec2 dx = dFdx(vS.xy), dy = dFdy(vS.xy);
-          float mip = max(0.0, 0.5 * log2(max(dot(dx, dx), dot(dy, dy)) * ${SHOT * SHOT}.0));
-          float edge = min(0.2, exp2(mip) / ${SHOT}.0); // the small versions of the pictures mix with the ones beside them
+          float shot = float(textureSize(tShot, 0).x) / ${VIEWS}.0;
+          float mip = max(0.0, 0.5 * log2(max(dot(dx, dx), dot(dy, dy)) * shot * shot));
+          float edge = min(0.2, exp2(mip) / shot); // the small versions of the pictures mix with the ones beside them
           vec2 in1 = clamp(vS.xy, edge, 1.0 - edge);
           vec2 u0 = (vec2(vS.z, vRow) + in1) / cell, u1 = (vec2(vS.w, vRow) + in1) / cell;
           vec4 t = mix(textureGrad(tShot, u0, dx / cell, dy / cell), textureGrad(tShot, u1, dx / cell, dy / cell), vM.y);
@@ -305,7 +325,15 @@ export default class Flora {
           n = vec3(c0 * n.x + s0 * n.z, n.y, -s0 * n.x + c0 * n.z);
           vec3 c = t.rgb * mix(vec3(0.86, 0.90, 0.84), vec3(1.12, 1.08, 1.0), vM.x);
           c *= mix(vec3(0.42, 0.44, 0.32), vec3(1.0), smoothstep(uTide - 0.40, uTide, vP.y));
-          c = shade(c, n, vP, 0.8, 0.1, b.a * 0.85, 0.25, cloudShade(vP.xz) * 0.72);
+          // light and shade within the crown: gaps between the tufts are darker than what lies round them, and the side away from the sun gets only what comes through
+          vec4 wide = mix(textureGrad(tShot, u0, dx / cell * 9.0 + vec2(0.02, 0.0) / cell, dy / cell * 9.0), textureGrad(tShot, u1, dx / cell * 9.0 + vec2(0.02, 0.0) / cell, dy / cell * 9.0), vM.y);
+          float gap = clamp(dot(t.rgb, vec3(1.0)) * max(wide.a, 0.3) / max(dot(wide.rgb, vec3(1.0)), 0.01), 0.4, 1.5);
+          vec2 to = normalize(cameraPosition.xz - vP.xz);
+          float x = clamp((vS.x - 0.5) * 2.6, -1.0, 1.0);
+          vec3 round1 = normalize(vec3(to.y * x, vS.y * 1.3 - 0.75, -to.x * x) + vec3(to.x, 0.0, to.y) * sqrt(1.0 - x * x));
+          float crown = mix(0.10, 1.0, smoothstep(-0.65, 0.55, dot(round1, uSun))) * smoothstep(0.35, 1.0, gap);
+          n = normalize(n + round1 * 0.8);
+          c = shade(c * mix(1.0, gap, 0.45), n, vP, 0.8, 0.1, b.a * (0.45 + 0.55 * gap) * (0.7 + 0.3 * vS.y), 0.30, cloudShade(vP.xz) * crown);
           gl_FragColor = vec4(veil(c, vP), 1.0);
           #endif
         }`,

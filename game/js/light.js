@@ -7,8 +7,8 @@ const v = (n = 0) => ({ value: n });
 const c3 = () => ({ value: new THREE.Vector3() });
 export const PUSHERS = 8;
 
-/** Tiling noise: r large soft shapes, g finer ones, b cells (for light under water), a grain. */
-function makeNoise(size = 256) {
+/** Tiling noise: r large soft shapes, g finer ones, b cells (for light under water), a grain. In half floats, so that a slope taken from it has no steps. */
+function makeNoise(size = 512) {
   const rnd = random(5);
   const field = (cells, octaves) => {
     const layers = Array.from({ length: octaves }, (_, o) => { const n = cells << o; return { n, t: Float32Array.from({ length: n * n }, () => rnd()) }; }); // eslint-disable-line no-bitwise
@@ -28,15 +28,57 @@ function makeNoise(size = 256) {
   };
   const [soft, fine] = [field(4, 5), field(16, 4)];
   const dots = Array.from({ length: 36 }, (_, i) => [((i % 6) + rnd()) / 6, (Math.floor(i / 6) + rnd()) / 6]);
-  const data = new Uint8Array(size * size * 4);
+  const crumbs = field(128, 2); // the finest shapes, laid over both
+  const data = new Uint16Array(size * size * 4);
+  const half = THREE.DataUtils.toHalfFloat;
   for (let y = 0, i = 0; y < size; y += 1) {
     for (let x = 0; x < size; x += 1, i += 4) {
       let [d1, d2] = [9, 9];
       dots.forEach(([a, b]) => { let dx = Math.abs(x / size - a); let dy = Math.abs(y / size - b); dx = Math.min(dx, 1 - dx); dy = Math.min(dy, 1 - dy); const d = Math.hypot(dx, dy); if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d; });
-      data[i] = soft(x, y) * 255;
-      data[i + 1] = fine(x, y) * 255;
-      data[i + 2] = Math.max(0, 1 - (d2 - d1) * 9) * 255;
-      data[i + 3] = rnd() * 255;
+      const c = crumbs(x, y) - 0.5;
+      data[i] = half(soft(x, y) + c * 0.05);
+      data[i + 1] = half(fine(x, y) + c * 0.12);
+      data[i + 2] = half(Math.max(0, 1 - (d2 - d1) * 9));
+      data[i + 3] = half(rnd());
+    }
+  }
+  const t = new THREE.DataTexture(data, size, size, THREE.RGBAFormat, THREE.HalfFloatType);
+  Object.assign(t, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true, needsUpdate: true });
+  return t;
+}
+
+/** The finest relief, for whatever is seen from near: crumbs of all sizes with cracks between them. r, g: its slope, b: its height, a: how rough it is. */
+function makeFine(size = 512) {
+  const rnd = random(33);
+  const heights = new Float32Array(size * size);
+  [[26, 0.5], [61, 0.3], [128, 0.2]].forEach(([n, much]) => {
+    const spots = Float32Array.from({ length: n * n * 3 }, () => rnd());
+    for (let y = 0, i = 0; y < size; y += 1) {
+      for (let x = 0; x < size; x += 1, i += 1) {
+        const [u, w] = [(x / size) * n, (y / size) * n];
+        const [a, b] = [Math.floor(u), Math.floor(w)];
+        let [d1, d2, high] = [9, 9, 0];
+        for (let q = -1; q <= 1; q += 1) {
+          for (let p = -1; p <= 1; p += 1) {
+            const k = (((b + q + n) % n) * n + ((a + p + n) % n)) * 3;
+            const d = Math.hypot(a + p + spots[k] - u, b + q + spots[k + 1] - w);
+            if (d < d1) { d2 = d1; d1 = d; high = spots[k + 2]; } else if (d < d2) d2 = d;
+          }
+        }
+        const s = Math.min(1, (d2 - d1) * 2.2);
+        heights[i] += much * (0.35 + 0.65 * high) * s * (2 - s); // a round crumb, steep at its edge
+      }
+    }
+  });
+  const data = new Uint8Array(size * size * 4);
+  const m = size - 1;
+  const at = (x, y) => heights[(y & m) * size + (x & m)]; // eslint-disable-line no-bitwise
+  for (let y = 0, i = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1, i += 4) {
+      data[i] = Math.max(0, Math.min(255, 127.5 + (at(x + 1, y) - at(x - 1, y)) * 230));
+      data[i + 1] = Math.max(0, Math.min(255, 127.5 + (at(x, y + 1) - at(x, y - 1)) * 230));
+      data[i + 2] = Math.min(255, at(x, y) * 330);
+      data[i + 3] = (0.35 + 0.65 * rnd() * (1 - at(x, y))) * 255;
     }
   }
   const t = new THREE.DataTexture(data, size, size);
@@ -96,8 +138,16 @@ export const U = {
   uMap: { value: new THREE.Vector4(1 / SIZE, 0, 1e9, SIZE) },
   uLand: v(null), uCover: v(null), uAerial: v(null), // height, plants, and colours from the air
   uNoise: v(null), uNet: v(null), uShadow: v(null),
-  uShadowMat: { value: new THREE.Matrix4() },
+  uEnv: v(null), // the whole sky as a picture, see sky.js
+  uFine: v(null),
+  uMirrorPic: v(null), uMirror: { value: new THREE.Matrix4() }, // what the water mirrors, and where to find it
+  uCaster: v(null), // how near to the sun the first thing in its light is
+  uShadowMat: { value: new THREE.Matrix4() }, uShadowNear: { value: new THREE.Matrix4() }, // the wide picture of the shadows, and the sharp one round the animal you play
   uShadowTexel: v(1 / 2048),
+  uShadowWide: { value: new THREE.Vector4() }, // for both: how quickly shadows grow soft, and how far a surface is lifted out of its own shadow
+  uTaps: v(0), // how often a soft shadow looks; 0: the quick kind
+  uLayers: v(4), // of clouds
+  uShadeTone: { value: new THREE.Vector3(1, 1, 1) }, uLightTone: { value: new THREE.Vector3(1, 1, 1) }, uPunch: { value: new THREE.Vector2(1.13, 0.22) }, // the colours of the film: of dark and light parts; how strong colours and contrast are
   uPush: { value: Array.from({ length: PUSHERS }, () => new THREE.Vector4(0, -99, 0, 0)) },
   uEye: { value: new THREE.Vector3() }, // where detail is measured from: the eye, or closer to the subject of a long lens
   uGap: { value: new THREE.Vector4(0, 0, 0, 0) }, // the animal you play, and how wide the view of it is kept free of leaves
@@ -113,6 +163,7 @@ export const U = {
   uBurn: v(null), uBurnAt: { value: new THREE.Vector4(0, 0, 1, 0) }, // a planned fire: when it reaches each spot; its corner, 1 / width, and the seconds since it was lit (0: none)
 };
 U.uNoise.value = makeNoise();
+U.uFine.value = makeFine();
 U.uNet.value = makeNet();
 
 export const COMMON = /* glsl */`
@@ -124,7 +175,8 @@ uniform vec2 uNear, uFlow;
 uniform vec4 uWind, uMap, uGap, uBurnAt;
 uniform vec3 uEye;
 uniform sampler2D uLand, uCover, uNoise, uAerial, uNet, uBurn;
-uniform mat4 uShadowMat;
+uniform mat4 uShadowMat, uShadowNear;
+uniform vec4 uShadowWide;
 vec2 mapAt(vec2 p) { p.x = min(p.x, uMap.z); return p * uMap.x + 0.5; }
 // 1 where a leaf stands between the eye and the animal you play
 float inWay(vec3 p) {
@@ -166,16 +218,29 @@ vec3 skyBase(vec3 d) {
 `;
 
 export const LIGHT = /* glsl */`
-uniform sampler2DShadow uShadow;
+uniform sampler2DShadow uShadow; // two pictures side by side: wide, and sharp
+uniform sampler2D uEnv;
 ${SKY}
+// the sky all round, softer the rougher the thing is that mirrors it
+vec3 envAt(vec3 d, float rough) { return textureLod(uEnv, vec2(atan(d.z, d.x) * 0.15915494 + 0.5, asin(clamp(d.y, -1.0, 1.0)) * 0.31830989 + 0.5), rough * 5.5).rgb; }
+float shadowTap(vec2 q, float z, float side) { return texture(uShadow, vec3((clamp(q.x, 0.001, 0.999) + side) * 0.5, q.y, z)); }
+// where a spot lies in the pictures of the shadows; w: 1 in the sharp one
+vec4 shadowSpot(vec3 p, vec3 n, float blend) {
+  vec3 c = (uShadowNear * vec4(p + n * uShadowWide.w, 1.0)).xyz;
+  vec2 e = abs(c.xy - 0.5);
+  if (max(e.x, e.y) < 0.46 - 0.06 * blend) return vec4(c, 1.0);
+  return vec4((uShadowMat * vec4(p + n * uShadowWide.y, 1.0)).xyz, 0.0);
+}
+// one quick look
+float shadowTapAt(vec3 p) { vec4 c = shadowSpot(p, vec3(0.0), 0.0); return max(abs(c.x - 0.5), abs(c.y - 0.5)) < 0.495 ? shadowTap(c.xy, c.z, c.w) : 1.0; }
 float shadowAt(vec3 p, vec3 n) {
-  vec3 c = (uShadowMat * vec4(p + n * 0.055, 1.0)).xyz;
+  vec4 c = shadowSpot(p, n, 0.0);
   vec2 e = abs(c.xy - 0.5);
   float edge = smoothstep(0.5, 0.40, max(e.x, e.y));
-  if (edge <= 0.0 || c.z > 1.0) return 1.0;
+  if (c.w < 0.5 && (edge <= 0.0 || c.z > 1.0)) return 1.0;
   float t = uShadowTexel * 1.3;
-  float s = texture(uShadow, c) * 0.28 + 0.18 * (texture(uShadow, c + vec3(t, t * 0.4, 0.0)) + texture(uShadow, c + vec3(-t * 0.4, t, 0.0)) + texture(uShadow, c + vec3(-t, -t * 0.4, 0.0)) + texture(uShadow, c + vec3(t * 0.4, -t, 0.0)));
-  return mix(1.0, s, edge);
+  float s = shadowTap(c.xy, c.z, c.w) * 0.28 + 0.18 * (shadowTap(c.xy + vec2(t, t * 0.4), c.z, c.w) + shadowTap(c.xy + vec2(-t * 0.4, t), c.z, c.w) + shadowTap(c.xy + vec2(-t, -t * 0.4), c.z, c.w) + shadowTap(c.xy + vec2(t * 0.4, -t), c.z, c.w));
+  return c.w > 0.5 ? s : mix(1.0, s, edge);
 }
 // shade of clouds drifting over the land
 float cloudShade(vec2 p) {
@@ -191,10 +256,13 @@ float netAt(vec3 p, float deep) {
   vec2 c = min(a, b) * 3.0 + (a + b) * 1.6;
   return mix(1.0, mix(c.x, c.y, smoothstep(1.5, 9.0, deep)), 0.95 * exp(-deep * 0.09));
 }
+// what light does inside a thing, set before shade(): how far each colour goes in skin, ears and fins, and how much sun comes through from the other side
+vec4 gFlesh = vec4(0.0);
 vec3 shade(vec3 albedo, vec3 n, vec3 p, float rough, float shine, float ao, float thru, float bright) {
   vec3 e = normalize(cameraPosition - p);
   float nl = dot(n, uSun);
   vec3 sun = uSunCol * bright;
+  vec3 dim = vec3(1.0);
   float deep = topAt(p.xz) - p.y;
   vec3 up = uUp, low = uDown;
   if (deep > 0.0) {
@@ -205,12 +273,28 @@ vec3 shade(vec3 albedo, vec3 n, vec3 p, float rough, float shine, float ao, floa
     float net = uNets * smoothstep(0.0, 0.2, deep) * (1.0 - spread);
     up = (up + sun * uSun.y * spread * 0.4) * through;
     low *= through;
-    sun *= through * mix(1.0, mix(0.25, 0.82, smoothstep(0.05, 0.5, uSun.y)), skin) * (1.0 - 0.7 * spread) * (net > 0.01 ? mix(1.0, netAt(p, deep), net) : 1.0);
+    dim = through * mix(1.0, mix(0.25, 0.82, smoothstep(0.05, 0.5, uSun.y)), skin) * (1.0 - 0.7 * spread) * (net > 0.01 ? mix(1.0, netAt(p, deep), net) : 1.0);
+    sun *= dim;
     shine *= 1.0 - 0.7 * skin; // wet things only glisten in the air
   }
-  vec3 light = mix(low, up, n.y * 0.5 + 0.5) * ao + sun * max(nl, 0.0);
+  else {
+    // the side towards the bright part of the sky gets more of its light, and more of its colour
+    vec3 side = normalize(vec3(n.x, 0.25 + 0.5 * abs(n.y), n.z));
+    vec3 here = envAt(side, 0.9), there = envAt(vec3(-side.x, side.y, -side.z), 0.9);
+    up *= mix(vec3(1.0), 2.0 * here / (here + there + 0.001), 0.75);
+  }
+  // in a hollow light goes to and fro, so that pale things darken less there, and in their own colour
+  vec3 open = mix(vec3(ao), pow(vec3(ao), 1.0 - 0.55 * clamp(albedo * 1.6, 0.0, 1.0)), 0.8);
+  vec3 light = mix(low, up, n.y * 0.5 + 0.5) * open + sun * max(nl, 0.0);
   vec3 c = albedo * light;
-  if (thru > 0.0) c += albedo * vec3(1.1, 1.15, 0.6) * thru * sun * (0.22 + pow(max(-dot(e, uSun), 0.0), 3.0) * 1.3) * clamp(0.55 - nl * 0.6, 0.0, 1.0);
+  float back = max(-dot(e, uSun), 0.0);
+  if (thru > 0.0) c += albedo * vec3(1.1, 1.15, 0.6) * thru * sun * (0.22 + pow(back, 3.0) * 1.3 + pow(back, 24.0) * 1.2) * clamp(0.55 - nl * 0.6, 0.0, 1.0);
+  if (gFlesh.a > 0.0) {
+    vec3 k = gFlesh.rgb;
+    vec3 round1 = max(nl + k, 0.0) / ((1.0 + k) * (1.0 + k)); // the edge of the shade is soft, and warm in skin
+    float rim = 1.0 - max(dot(n, e), 0.0);
+    c += albedo * uSunCol * dim * gFlesh.a * (max(round1 - max(nl, 0.0), 0.0) + k * (0.35 + pow(back, 4.0) * 1.6) * rim * rim * smoothstep(0.35, -0.5, nl));
+  }
   if (shine > 0.0) {
     vec3 h = normalize(e + uSun);
     float nh = max(dot(n, h), 0.0);
@@ -219,8 +303,12 @@ vec3 shade(vec3 albedo, vec3 n, vec3 p, float rough, float shine, float ao, floa
     float f = 0.04 + 0.96 * pow(1.0 - max(dot(e, h), 0.0), 5.0);
     c += sun * max(nl, 0.0) * min(a * a * f / (12.6 * d * d * max(0.08, max(nl, 0.2) * max(dot(n, e), 0.2))), 9.0) * shine;
     vec3 r = reflect(-e, n);
-    float fr = 0.03 + 0.55 * pow(1.0 - max(dot(n, e), 0.0), 5.0);
-    c += (deep > 0.0 ? uDeepLit : skyBase(vec3(r.x, abs(r.y), r.z))) * fr * (1.0 - rough) * shine * ao;
+    // how much of the light all round comes back, for this roughness and this angle (Karis 2014)
+    float nv = max(dot(n, e), 0.0);
+    vec4 k = rough * vec4(-1.0, -0.0275, -0.572, 0.022) + vec4(1.0, 0.0425, 1.04, -0.04);
+    float g = min(k.x * k.x, exp2(-9.28 * nv)) * k.x + k.y;
+    float fr = 0.04 * (k.z - 1.04 * g) + k.w + 1.04 * g;
+    c += (deep > 0.0 ? uDeepLit : envAt(r, rough)) * fr * shine * clamp(pow(nv + ao, exp2(-16.0 * rough - 1.0)) - 1.0 + ao, 0.0, 1.0) * mix(1.0, ao, 0.5);
   }
   return c;
 }
@@ -268,6 +356,44 @@ vec3 veil(vec3 c, vec3 p) {
   float f = 1.0 - exp(-pow(far * uFog, 1.25) - far * uMist * low);
   vec3 air = skyBase(vec3(d.x, max(d.y, 0.0) * 0.6 + 0.01, d.z));
   return mix(c, air, clamp(f, 0.0, 1.0));
+}
+`;
+
+/** For pixels only: soft shadows, and the relief of a surface. */
+export const NEAR = /* glsl */`
+uniform sampler2D uCaster, uFine;
+uniform int uTaps;
+float grainAt(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
+// The sun is a disk: the further off the thing that throws a shadow, the softer its edge. First the shader looks how far off that is, then how much of the disk is hidden.
+float softShadowAt(vec3 p, vec3 n) {
+  if (uTaps < 1) return shadowAt(p, n);
+  float turn = grainAt(gl_FragCoord.xy);
+  vec4 c = shadowSpot(p, n, turn);
+  vec2 e = abs(c.xy - 0.5);
+  float edge = c.w > 0.5 ? 1.0 : smoothstep(0.5, 0.40, max(e.x, e.y));
+  if (edge <= 0.0 || c.z > 1.0) return 1.0;
+  float wide = c.w > 0.5 ? uShadowWide.z : uShadowWide.x, most = wide * 0.09;
+  float gap = 0.0, hits = 0.0, few = ceil(float(uTaps) * 0.5);
+  turn *= 6.2831853;
+  for (float i = 0.0; i < few; i += 1.0) {
+    vec2 q = c.xy + vec2(cos(i * 2.39996 + turn), sin(i * 2.39996 + turn)) * sqrt((i + 0.5) / few) * most;
+    float far = c.z - 1.0 + textureLod(uCaster, vec2((clamp(q.x, 0.001, 0.999) + c.w) * 0.5, q.y), 0.0).r;
+    if (far > 0.0012) { gap += far; hits += 1.0; }
+  }
+  float r = max(uShadowTexel * 1.1, min(most, wide * gap / max(hits, 1.0)));
+  float s = 0.0;
+  for (float i = 0.0; i < float(uTaps); i += 1.0) s += shadowTap(c.xy + vec2(cos(i * 2.39996 + turn), sin(i * 2.39996 + turn)) * sqrt((i + 0.5) / float(uTaps)) * r, c.z, c.w);
+  return mix(1.0, s / float(uTaps), edge);
+}
+#define shadowAt softShadowAt
+// Tilts a surface by the relief of the picture that lies on it. slope: metres of height for one whole picture to the right and up
+vec3 reliefAt(vec3 n, vec3 p, vec2 uv, vec2 slope) {
+  vec3 px = dFdx(p), py = dFdy(p);
+  vec2 ux = dFdx(uv), uy = dFdy(uv);
+  vec3 r1 = cross(py, n), r2 = cross(n, px);
+  float d = dot(px, r1);
+  vec3 g = (slope.x * (r1 * ux.x + r2 * uy.x) + slope.y * (r1 * ux.y + r2 * uy.y)) * sign(d) / max(abs(d), 1e-12);
+  return normalize(n - g / max(1.0, length(g) / 1.4)); // nothing gets steeper than 55 degrees
 }
 `;
 
@@ -329,30 +455,45 @@ vec3 pushAt(vec3 root, float tall) {
 export function surface({ vertex, fragment, uniforms = {}, side = THREE.FrontSide, extra = {}, defines = {} }) {
   const all = { ...U, ...uniforms };
   const make = (cast) => new THREE.ShaderMaterial({
-    uniforms: all, side, defines: { ...defines, ...(cast ? { CAST: 1 } : {}) }, vertexShader: `${COMMON}${WIND}\n${vertex}`, fragmentShader: cast ? `${COMMON}\n${fragment}` : `${COMMON}${LIGHT}\n${fragment}`, ...(cast ? {} : extra),
+    uniforms: all, side, defines: { ...defines, ...(cast ? { CAST: 1 } : {}) }, vertexShader: `${COMMON}${WIND}\n${vertex}`, fragmentShader: cast ? `${COMMON}\n${fragment}` : `${COMMON}${LIGHT}${NEAR}\n${fragment}`, ...(cast ? {} : extra),
   });
   const material = make(false);
   material.cast = () => { material.castTwin ??= make(true); return material.castTwin; };
   return material;
 }
 
-/** The sun's own camera: a square of ground round the player drawn from above. */
+const FAR = 259; // how deep the sun's cameras look, in metres
+const DISK = 0.0065; // how soft a shadow gets with every metre: as wide as the bright middle of the true sun, so that spots of light between leaves stay clear
+
+/** The sun's own cameras: a wide square of ground round the player, and a small sharp one round the animal, drawn from above side by side. */
 export class Shadow {
   constructor(size) {
     this.size = size;
-    const depth = new THREE.DepthTexture(size, size, THREE.UnsignedIntType);
+    const depth = new THREE.DepthTexture(size * 2, size, THREE.UnsignedIntType);
     depth.compareFunction = THREE.LessEqualCompare;
     depth.minFilter = THREE.LinearFilter;
     depth.magFilter = THREE.LinearFilter;
-    this.target = new THREE.WebGLRenderTarget(size, size, { depthTexture: depth, colorSpace: THREE.NoColorSpace, generateMipmaps: false });
-    this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 260);
-    this.bias = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5 - 0.0001, 0, 0, 0, 1);
+    this.target = new THREE.WebGLRenderTarget(size * 2, size, { depthTexture: depth, format: THREE.RedFormat, type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false });
+    this.cameras = [0, 1].map(() => new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 1 + FAR));
     U.uShadow.value = depth;
+    U.uCaster.value = this.target.texture;
     U.uShadowTexel.value = 1 / size;
   }
 
-  aim(focus, sun, reach) {
-    const { camera } = this;
+  /** near: how far the sharp picture reaches from the animal, 0 for none. */
+  aim(focus, sun, reach, mid, near) {
+    this.near = near;
+    this.place(0, focus, sun, reach, U.uShadowMat.value, 0.0001);
+    const wide = (r) => (DISK * FAR) / (2 * r);
+    const lift = (r) => (3.3 * r) / this.size;
+    U.uShadowWide.value.set(wide(reach), lift(reach), 0, 0);
+    if (!near) { U.uShadowNear.value.set(0, 0, 0, 9, 0, 0, 0, 9, 0, 0, 0, 0, 0, 0, 0, 1); return; }
+    this.place(1, mid, sun, near, U.uShadowNear.value, 0.00003);
+    U.uShadowWide.value.set(wide(reach), lift(reach), wide(near), lift(near));
+  }
+
+  place(i, focus, sun, reach, out, bias) {
+    const camera = this.cameras[i];
     if (camera.right !== reach) { Object.assign(camera, { left: -reach, right: reach, top: reach, bottom: -reach }); camera.updateProjectionMatrix(); }
     camera.position.copy(sun).multiplyScalar(120).add(focus);
     camera.up.set(0, 1, 0);
@@ -360,13 +501,25 @@ export class Shadow {
     camera.updateMatrixWorld();
     // steps of whole pixels keep the edges of shadows from crawling
     const step = (reach * 2) / this.size;
-    const p = focus.clone().applyMatrix4(camera.matrixWorldInverse);
-    const m = new THREE.Vector3(p.x - Math.round(p.x / step) * step, p.y - Math.round(p.y / step) * step, 0);
     const o = new THREE.Vector3(0, 0, 0).applyMatrix4(camera.matrixWorldInverse);
-    m.set(((o.x % step) + step) % step, ((o.y % step) + step) % step, 0);
-    camera.translateX(m.x);
-    camera.translateY(m.y);
+    camera.translateX(((o.x % step) + step) % step);
+    camera.translateY(((o.y % step) + step) % step);
     camera.updateMatrixWorld();
-    U.uShadowMat.value.copy(this.bias).multiply(camera.projectionMatrix).multiply(camera.matrixWorldInverse);
+    out.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5 - bias, 0, 0, 0, 1).multiply(camera.projectionMatrix).multiply(camera.matrixWorldInverse);
+  }
+
+  draw(renderer, scene) {
+    const { target, size, cameras, near } = this;
+    renderer.setRenderTarget(target);
+    renderer.clear();
+    const { autoClear } = renderer;
+    renderer.autoClear = false; // eslint-disable-line no-param-reassign
+    cameras.slice(0, near ? 2 : 1).forEach((camera, i) => {
+      target.viewport.set(i * size, 0, size, size);
+      target.scissor.set(i * size, 0, size, size);
+      renderer.setRenderTarget(target);
+      renderer.render(scene, camera);
+    });
+    renderer.autoClear = autoClear; // eslint-disable-line no-param-reassign
   }
 }

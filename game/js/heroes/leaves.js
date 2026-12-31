@@ -19,7 +19,7 @@ const FRAGMENT = /* glsl */`
   varying vec3 vP, vN, vC;
   void main() {
     #ifdef CAST
-    gl_FragColor = vec4(1.0);
+    gl_FragColor = vec4(1.0 - gl_FragCoord.z);
     #else
     if (vP.y < uClip) discard;
     vec3 n = normalize(gl_FrontFacing ? vN : -vN);

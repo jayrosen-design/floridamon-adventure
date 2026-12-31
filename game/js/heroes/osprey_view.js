@@ -135,7 +135,7 @@ function twig() {
   const way = new THREE.CatmullRomCurve3([[-0.34, 0, 0], [-0.1, 0.02, 0.02], [0.12, -0.01, 0], [0.38, 0.05, -0.03]].map((v) => new THREE.Vector3(...v)));
   const mesh = new THREE.Mesh(new THREE.TubeGeometry(way, 8, 0.011, 5), surface({
     vertex: 'varying vec3 vP, vN; void main() { vP = (modelMatrix * vec4(position, 1.0)).xyz; vN = mat3(modelMatrix) * normal; gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0); }',
-    fragment: 'varying vec3 vP, vN;\n#ifndef CAST\nvoid main() { gl_FragColor = vec4(veil(shade(vec3(0.20, 0.16, 0.12), normalize(vN), vP, 0.9, 0.0, 1.0, 0.0, 1.0), vP), 1.0); }\n#else\nvoid main() { gl_FragColor = vec4(1.0); }\n#endif',
+    fragment: 'varying vec3 vP, vN;\n#ifndef CAST\nvoid main() { gl_FragColor = vec4(veil(shade(vec3(0.20, 0.16, 0.12), normalize(vN), vP, 0.9, 0.0, 1.0, 0.0, 1.0), vP), 1.0); }\n#else\nvoid main() { gl_FragColor = vec4(1.0 - gl_FragCoord.z); }\n#endif',
   }));
   mesh.frustumCulled = false;
   return mesh;

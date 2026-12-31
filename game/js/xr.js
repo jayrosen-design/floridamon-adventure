@@ -419,7 +419,7 @@ export default class Xr {
       undress();
     }
     // a model has no sky, no trees behind its edge, and none of what floats round an eye that stands in the world
-    const hide = ready && !this.warm ? [!inside && sky.mesh, !inside && this.effects.rain, !inside && this.effects.motes, !inside && flora.flats].filter(Boolean) : scene.children.filter((o) => o !== this.group);
+    const hide = ready && !this.warm ? [this.effects.air, !inside && sky.mesh, !inside && this.effects.rain, !inside && this.effects.motes, !inside && flora.flats].filter(Boolean) : scene.children.filter((o) => o !== this.group);
     const shown = hide.map((o) => o.visible);
     hide.forEach((o) => { o.visible = false; });
     const { uFog, uMist, uAbsorb } = U;

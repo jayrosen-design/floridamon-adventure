@@ -24,6 +24,7 @@ const VERTEX = /* glsl */`
   varying vec3 vP, vN;
   varying vec2 vUv2;
   varying vec2 vR;
+  varying float vSize;
   vec3 spin(vec4 q, vec3 v) { return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
   void main() {
     vec4 a = vec4(0.0), b = vec4(0.0), c = vec4(0.0);
@@ -52,25 +53,31 @@ const VERTEX = /* glsl */`
     vN = spin(turn, normalize(n));
     vUv2 = uv2;
     vR = rig.zw;
+    vSize = inst.w;
     gl_Position = seenAt(vP);
   }`;
 const FRAGMENT = /* glsl */`
   uniform sampler2D tSkin;
+  uniform float uReachB;
   uniform vec2 uGloss; // roughness, shine
   uniform float uNight; // light of its own (fireflies)
+  uniform vec4 uFlesh; // how far red, green and blue go in its skin, and how much
+  uniform vec3 uHide; // how high its scales, hairs or feathers stand (m), how many pores there are along the picture, and how thin its ears, fins or wings are (m)
   varying vec3 vP, vN;
   varying vec2 vUv2;
   varying vec2 vR;
+  varying float vSize;
   #ifdef BUMPS
   uniform sampler2D tBumps;
   #endif
+  float bright1(vec3 c) { return sqrt(dot(c, vec3(0.3, 0.6, 0.1))); }
   void main() {
     vec4 t = texture(tSkin, vUv2);
     #ifdef CUT
     if (t.a < 0.5) discard;
     #endif
     #ifdef CAST
-    gl_FragColor = vec4(1.0);
+    gl_FragColor = vec4(1.0 - gl_FragCoord.z);
     #else
     if (vP.y < uClip) discard;
     vec3 n = normalize(vN);
@@ -86,7 +93,21 @@ const FRAGMENT = /* glsl */`
     float k = inversesqrt(max(max(dot(tx, tx), dot(ty, ty)), 1e-12));
     n = normalize(tx * k * b.x + ty * k * b.y + n * b.z);
     #endif
-    vec3 c = t.rgb * vR.x;
+    // scales, hairs and feathers: what is dark in the picture mostly lies deeper than what is pale
+    float gloss = uGloss.x, hollow = 1.0;
+    #ifndef GLASS
+    float near1 = smoothstep(26.0, 6.0, distance(cameraPosition, vP) / max(vSize * uReachB, 0.02));
+    if (near1 > 0.0) {
+      vec2 d = max(vec2(1.0 / 1024.0), max(abs(dFdx(vUv2)), abs(dFdy(vUv2))));
+      float l0 = bright1(t.rgb);
+      vec2 slope = vec2(bright1(textureLod(tSkin, vUv2 + vec2(d.x, 0.0), 0.0).rgb), bright1(textureLod(tSkin, vUv2 + vec2(0.0, d.y), 0.0).rgb)) - l0;
+      vec4 pores = texture(uFine, vUv2 * uHide.y);
+      n = reliefAt(n, vP, vUv2, (slope / d * uHide.x + (pores.rg - 0.5) * uHide.x * uHide.y * 0.9) * near1 * vSize * uReachB);
+      hollow = mix(1.0, clamp(0.86 + (l0 - bright1(texture(tSkin, vUv2, 3.5).rgb)) * 2.2, 0.45, 1.1) * (0.82 + 0.25 * pores.b), near1);
+      gloss = clamp(gloss + (pores.a - 0.6) * 0.25 * near1 + (0.5 - l0) * 0.12, 0.18, 1.0);
+    }
+    #endif
+    vec3 c = t.rgb * vR.x * mix(1.0, hollow, 0.35);
     #ifdef GLASS
     // clear skin between dark veins, a little golden, brighter where the light grazes it; vR.y: a share of a beating wing
     float veins = 1.0 - smoothstep(0.10, 0.34, dot(t.rgb, vec3(0.3, 0.6, 0.1)));
@@ -98,7 +119,11 @@ const FRAGMENT = /* glsl */`
     float bright = shadowAt(vP, n) * cloudShade(vP.xz);
     float wet = max(uWet * 0.5, smoothstep(0.05, -0.02, vP.y));
     vec3 plain = c;
-    c = shade(c * (1.0 - 0.18 * wet), n, vP, mix(uGloss.x, 0.35, wet), uGloss.y + wet * 0.8, 1.0, 0.0, bright);
+    #ifndef GLASS
+    // sun from the other side comes through whatever is thinner than this
+    gFlesh = vec4(uFlesh.rgb, uFlesh.a * cloudShade(vP.xz) * shadowTapAt(vP + uSun * uHide.z * vSize));
+    #endif
+    c = shade(c * (1.0 - 0.18 * wet), n, vP, mix(gloss, 0.30, wet), uGloss.y + wet * 0.8, clamp(hollow, 0.0, 1.0), 0.0, bright);
     if (!(dot(c, vec3(1.0)) < 90.0) || min(c.r, min(c.g, c.b)) < 0.0) c = plain * uUp; // a triangle seen edge on has no direction
     c += t.rgb * uNight;
     #ifdef GLASS
@@ -118,6 +143,22 @@ const FRAGMENT = /* glsl */`
     gl_FragColor = vec4(veil(c, vP), 1.0);
     #endif
   }`;
+
+// How light goes into skin, and how rough it is: red reaches furthest. The first line that fits counts.
+const HIDES = [
+  [/jelly|octopus|squid|shrimp/, [0.75, 0.55, 0.50, 1.3], 0.004, 9, 0.30],
+  [/frog|salamander|toad/, [0.55, 0.60, 0.25, 0.9], 0.006, 12, 0.10],
+  [/manatee|dolphin/, [0.35, 0.20, 0.15, 0.6], 0.0035, 16, 0.05],
+  [/alligator|crocodile|turtle|softshell|gopher|snake|cottonmouth|rattle|racer|anole|skink|lizard|diamondback/, [0.22, 0.12, 0.08, 0.35], 0.006, 14, 0.02],
+  [/rabbit|deer|otter|panther|bobcat|raccoon|bear|squirrel|armadillo|opossum|boar|hog|fox|mouse|kitten/, [0.60, 0.30, 0.18, 0.9], 0.0028, 22, 0.035],
+  [/gar|bass|gill|mullet|ray|trout|shark|sawfish|snook|sheepshead|snapper|grunt|sergeant|chromis|wrasse|bluehead|silverside|pinfish|anchovy|tang|angelfish|parrotfish|butterflyfish|fish|minnow|mosquitofish/, [0.50, 0.42, 0.32, 0.8], 0.004, 15, 0.06],
+  [/darner|dasher|pennant|pondhawk|butterfly|swallowtail|moth|bee|beetle|cricket|grasshopper|fly|spider|crab|snail/, [0.45, 0.40, 0.20, 0.8], 0.005, 8, 0.08],
+];
+const PLUMAGE = [null, [0.42, 0.36, 0.28, 0.9], 0.006, 12, 0.10]; // all others are birds: light comes through their spread feathers
+function hide(id) {
+  const [, flesh, high, pores, thin] = HIDES.find(([names]) => names.test(id)) ?? PLUMAGE;
+  return { uFlesh: { value: new THREE.Vector4(...flesh) }, uHide: { value: new THREE.Vector3(high, pores, thin) } };
+}
 
 export default class Herd {
   constructor(camera, frustum) {
@@ -173,7 +214,7 @@ export default class Herd {
     const [pos, nrm, uv, joint, weight, index, poses] = [read('pos', Int16Array), read('nrm', Int8Array), read('uv', Uint16Array), read('joint', Uint8Array), read('weight', Uint8Array), read('index', Uint32Array), read('poses', Int16Array)];
     const defines = head.cut ? { CUT: 1 } : {};
     const swims = /gar|bass|gill|mosquito|mullet|ray|dolphin|manatee|loggerhead|frog|alligator|softshell|cottonmouth|otter|trout|shark|crocodile|sawfish|snook|sheepshead|blue_crab|jelly|snapper|grunt|sergeant|chromis|bluehead|silverside|pinfish|anchovy|tang|angelfish|parrotfish|butterflyfish/.test(id);
-    const uniforms = { tBones: { value: this.bones }, uReachA: { value: head.reach }, tSkin: { value: skin }, uGloss: { value: new THREE.Vector2(Math.max(0.32, head.rough), swims ? 0.9 : 0.35) }, uNight: { value: 0 } };
+    const uniforms = { tBones: { value: this.bones }, uReachA: { value: head.reach }, tSkin: { value: skin }, uGloss: { value: new THREE.Vector2(Math.max(0.32, head.rough), swims ? 0.9 : 0.35) }, uNight: { value: 0 }, uReachB: { value: head.reach }, ...hide(id) };
     const side = head.cut ? THREE.DoubleSide : THREE.FrontSide;
     const material = surface({ vertex: VERTEX, fragment: FRAGMENT, uniforms, defines, side });
     const pictures = [skin];

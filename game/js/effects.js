@@ -1,6 +1,7 @@
-// Small things in the air and in the water: drops, dust, feathers, signs above heads, falling rain, bubbles, stirred up sand, and what drifts in the current.
+// Small things in the air and in the water: drops, dust, feathers, signs above heads, falling rain, bubbles, stirred up sand, and what drifts in the wind and in the current.
 import * as THREE from 'three';
-import { COMMON, U } from './light.js';
+import { COMMON, LIGHT, U } from './light.js';
+import { random } from './util.js';
 import { seaHeight } from './water.js';
 
 const MOST = 320;
@@ -119,8 +120,65 @@ export default class Effects {
     }));
     this.motes.frustumCulled = false;
     this.motes.renderOrder = 19;
+
+    // what drifts in the air: pollen and dust that shine in the sun, seeds with their down, and leaves that fall under trees
+    const k = { high: 1100, mid: 500, low: 0 }[quality.name];
+    const rnd = random(77);
+    const air = new THREE.InstancedBufferGeometry();
+    air.setAttribute('position', g.getAttribute('position'));
+    air.setIndex(g.index);
+    air.setAttribute('seed', new THREE.InstancedBufferAttribute(Float32Array.from({ length: Math.max(k, 1) * 4 }, () => rnd()), 4));
+    air.instanceCount = k;
+    this.air = new THREE.Mesh(air, new THREE.ShaderMaterial({
+      uniforms: U,
+      transparent: true,
+      depthWrite: false,
+      vertexShader: `${COMMON}${LIGHT}
+        attribute vec4 seed; varying vec2 vUv; varying vec4 vC; varying float vKind;
+        void main() {
+          vUv = position.xy;
+          float leaf = step(seed.w, 0.05), down = step(0.05, seed.w) * step(seed.w, 0.09); // the rest is pollen
+          float wide = clamp(distance(cameraPosition, uGap.xyz) * 2.6, 3.0, 16.0);
+          vec3 box = mix(vec3(wide, wide * 0.5, wide), vec3(18.0, 9.0, 18.0), max(leaf, down));
+          vec3 way = vec3(uWind.x, 0.0, uWind.y) * (0.10 + uWind.z * mix(0.55, 0.9, leaf));
+          vec3 p = seed.xyz * box + way * uTime + vec3(0.0, mix(mix(-0.015, 0.02, seed.x), -0.55 - 0.3 * seed.z, leaf), 0.0) * uTime;
+          p += sin(uTime * (0.35 + seed.yzx * 0.8) + seed.zxy * 40.0) * mix(0.06, 0.35, leaf);
+          vec3 low = cameraPosition - box * vec3(0.5, 0.45, 0.5);
+          p = low + mod(p - low, box);
+          vec3 to = p - cameraPosition;
+          float d = length(to);
+          vec3 side = abs(to) / box * 2.0;
+          float size = mix(mix(0.0006 + 0.0012 * seed.x * seed.x, 0.006 + 0.004 * seed.x, down), 0.016 + 0.02 * seed.x, leaf);
+          float seenAs = max(size, d * 0.0010); // never finer than a pixel, but fainter
+          float s = max(dot(to / d, uSun), 0.0);
+          float lit = shadowTapAt(p);
+          vec4 cover = textureLod(uCover, mapAt(p.xz), 0.0);
+          vec3 sun = uSunCol * lit;
+          vC.rgb = mix(uUp * 0.5 + sun * (0.05 + 0.5 * pow(s, 4.0) + 1.6 * pow(s, 30.0)), (uUp * 0.9 + sun * (0.35 + 0.8 * pow(s, 3.0))) * mix(vec3(0.42, 0.30, 0.09), vec3(0.24, 0.12, 0.05), seed.y), leaf);
+          vC.a = min(1.0, (size * size) / (seenAs * seenAs) * mix(3.0, 1.0, leaf)) * smoothstep(0.25, 0.9, d) * smoothstep(1.0, 0.8, max(side.x, max(side.y, side.z)));
+          vC.a *= step(max(landAt(p.xz), 0.0) + 0.02, p.y) * (1.0 - uRain) * mix(mix(0.25, 0.9, lit) * uDay, step(seed.z, cover.a * 1.4 - 0.25) * 0.95, leaf);
+          vKind = leaf * 2.0 + down;
+          vec4 v = viewMatrix * vec4(p, 1.0);
+          float turn = seed.x * 40.0 + uTime * mix(0.2, 2.2 * (seed.y - 0.5), leaf);
+          vec2 q = position.xy * vec2(1.0, mix(1.0, 0.25 + 0.5 * abs(sin(uTime * (1.5 + seed.z) + seed.y * 9.0)), leaf));
+          v.xy += mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * q * seenAs;
+          gl_Position = projectionMatrix * v;
+        }`,
+      fragmentShader: `varying vec2 vUv; varying vec4 vC; varying float vKind;
+        void main() {
+          float r = length(vUv);
+          float a = smoothstep(1.0, 0.2, r);
+          if (vKind > 1.5) a = smoothstep(0.05, -0.05, abs(vUv.y) - 0.52 * (1.0 - vUv.x * vUv.x) * (1.0 - 0.35 * vUv.x)); // a leaf
+          else if (vKind > 0.5) a = smoothstep(0.16, 0.0, r) + 0.45 * smoothstep(1.0, 0.7, r) * smoothstep(0.75, 1.0, abs(cos(atan(vUv.y, vUv.x) * 5.0))); // down
+          a *= vC.a;
+          if (a < 0.004) discard;
+          gl_FragColor = vec4(vC.rgb, a);
+        }`,
+    }));
+    this.air.frustumCulled = false;
+    this.air.renderOrder = 18;
     this.group = new THREE.Group();
-    this.group.add(this.mesh, this.rain, this.motes);
+    this.group.add(this.mesh, this.rain, this.motes, this.air);
   }
 
   add(shape, x, y, z, { size = 0.02, vx = 0, vy = 0, vz = 0, fall = 9.8, life = 0.8, grow = 0, turn = 0, spin = 0, tone = 0, strong = 1 } = {}) {
@@ -199,6 +257,7 @@ export default class Effects {
     if (n) this.lists.forEach((l) => { l.clearUpdateRanges(); l.addUpdateRange(0, n * 4); l.needsUpdate = true; }); // eslint-disable-line no-param-reassign
     this.rain.visible = U.uRain.value > 0.03 && !U.uUnder.value;
     this.motes.visible = U.uUnder.value > 0.5;
+    this.air.visible = !this.motes.visible && this.air.geometry.instanceCount > 0 && U.uRain.value < 0.9;
     this.rain.geometry.instanceCount = Math.round(this.streaks * Math.min(1, U.uRain.value * 1.1));
   }
 }

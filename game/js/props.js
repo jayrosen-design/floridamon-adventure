@@ -45,7 +45,7 @@ const PROP_FRAGMENT = /* glsl */`
   float dither(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
   void main() {
     #ifdef CAST
-    gl_FragColor = vec4(1.0);
+    gl_FragColor = vec4(1.0 - gl_FragCoord.z);
     #else
     if (vP.y < uClip || inWay(vP) > dither(gl_FragCoord.xy + 3.0)) discard;
     vec3 n = normalize(gl_FrontFacing ? vN : -vN);

@@ -64,6 +64,7 @@ export default class Data {
     this.empty = {
       '2d': { view: black.createView(), sampler: plain },
       array: { view: make('rgba8unorm', 1, 0).createView({ dimension: '2d-array' }), sampler: plain },
+      many: { view: this.device.createTexture({ size: [1, 1], format: 'depth24plus', sampleCount: 4, usage: TEXTURE.SAMPLED | TEXTURE.TARGET }).createView(), sampler: null }, // eslint-disable-line no-bitwise
       shadow: { view: make('depth24plus', 1, TEXTURE.TARGET).createView(), sampler: this.sampler({ compareFunction: THREE.LessEqualCompare, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }) },
     };
   }
@@ -174,7 +175,7 @@ export default class Data {
   picture({ width, height, layers = 1, format, mips = false, samples = 1, sampler = null, array = false }) {
     const mipLevelCount = mips ? Math.floor(Math.log2(Math.max(width, height))) + 1 : 1;
     const usage = samples > 1 ? TEXTURE.TARGET : TEXTURE.SAMPLED | TEXTURE.COPY | (/32float|^r8/.test(format) ? 0 : TEXTURE.TARGET); // eslint-disable-line no-bitwise, no-nested-ternary
-    const texture = this.device.createTexture({ size: [width, height, layers], format, mipLevelCount, sampleCount: samples, usage: format.startsWith('depth') ? TEXTURE.TARGET | (samples > 1 ? 0 : TEXTURE.SAMPLED) : usage }); // eslint-disable-line no-bitwise
+    const texture = this.device.createTexture({ size: [width, height, layers], format, mipLevelCount, sampleCount: samples, usage: format.startsWith('depth') ? TEXTURE.TARGET | TEXTURE.SAMPLED : usage }); // eslint-disable-line no-bitwise
     return { texture, view: texture.createView({ dimension: array ? '2d-array' : '2d' }), one: texture.createView({ dimension: '2d', mipLevelCount: 1, arrayLayerCount: 1 }), width, height, layers, format, mips: mipLevelCount, sampler, stale: false, version: 0, used: 0 };
   }
 
@@ -221,7 +222,7 @@ export default class Data {
     if (r) gone();
     t.addEventListener('dispose', gone);
     this.memory.textures += t.textures.length;
-    const pictures = (depth ? [] : t.textures).map((x) => { // whoever wants the depth does not look at the colour
+    const pictures = t.textures.map((x) => {
       const p = this.picture({ width, height, format: kindOf(x)[0], mips: wantsMips(x), sampler: this.sampler(x) });
       p.version = x.version;
       this.textures.set(x, p);

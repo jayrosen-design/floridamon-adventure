@@ -12,14 +12,15 @@ import Sky from './sky.js';
 import { clamp, lerp, smooth } from './util.js';
 import Water, { seaHeight } from './water.js';
 
+// sharp: a second picture of the shadows close to the animal. taps: how often a soft shadow looks. layers: of clouds. air: looks round each point for the shade in corners, steps through lit air, how far they go (m), how strong. shot: pixels of the flat picture of a tree
 export const QUALITY = {
-  high: { name: 'high', crowd: 1, pixels: 2.6e6, ratio: 2, samples: 4, shadow: 2048, shadowReach: 34, mirror: 0.5, mirrorGrass: true, grass: { dense: 56, reach: [17, 46, 110], near: [2.2, 4, 9] }, flora: 1.15, far: 14, ripples: true, shafts: true },
-  mid: { name: 'mid', crowd: 1, pixels: 1.15e6, ratio: 2, samples: 4, shadow: 1024, shadowReach: 22, mirror: 0.36, mirrorGrass: false, grass: { dense: 32, reach: [12, 32, 82], near: [1.5, 4, 9] }, flora: 0.85, far: 10, ripples: true, shafts: true },
-  low: { name: 'low', crowd: 0.7, pixels: 6e5, ratio: 1.25, samples: 0, shadow: 1024, shadowReach: 18, mirror: 0.25, mirrorGrass: false, grass: { dense: 16, reach: [9, 24, 58], near: [1, 4, 9] }, flora: 0.65, far: 8, ripples: false, shafts: false },
+  high: { name: 'high', crowd: 1, pixels: 2.6e6, ratio: 2, samples: 4, shadow: 2048, shadowReach: 34, sharp: true, taps: 16, layers: 6, air: [12, 12, 46, 0.5], shot: 384, mirror: 0.6, mirrorGrass: true, grass: { dense: 56, reach: [17, 46, 110], near: [2.2, 4, 9] }, flora: 1.15, far: 14, ripples: true, shafts: true },
+  mid: { name: 'mid', crowd: 1, pixels: 1.15e6, ratio: 2, samples: 4, shadow: 1024, shadowReach: 22, sharp: true, taps: 8, layers: 4, air: [7, 7, 34, 0.5], shot: 256, mirror: 0.4, mirrorGrass: false, grass: { dense: 32, reach: [12, 32, 82], near: [1.5, 4, 9] }, flora: 0.85, far: 10, ripples: true, shafts: true },
+  low: { name: 'low', crowd: 0.7, pixels: 6e5, ratio: 1.25, samples: 0, shadow: 1024, shadowReach: 18, sharp: false, taps: 0, layers: 2, air: null, shot: 256, mirror: 0.25, mirrorGrass: false, grass: { dense: 16, reach: [9, 24, 58], near: [1, 4, 9] }, flora: 0.65, far: 8, ripples: false, shafts: false },
 };
 
 // only with WebGPU: the card chooses the blades of grass itself, so there can be several times as many, see meadow.js
-QUALITY.ultra = { ...QUALITY.high, pixels: 3.7e6, shadow: 4096, shadowReach: 44, grass: { dense: 196, reach: [20, 56, 150], near: [2.5, 10, 16], cut: true } };
+QUALITY.ultra = { ...QUALITY.high, pixels: 3.7e6, shadow: 4096, shadowReach: 44, taps: 24, layers: 9, air: [18, 20, 60, 0.5], shot: 512, mirror: 0.8, grass: { dense: 196, reach: [20, 56, 150], near: [2.5, 10, 16], cut: true } };
 
 export default class View {
   /** renderer: the one with WebGPU, see gpu.js. Without it WebGL draws. */
@@ -39,6 +40,7 @@ export default class View {
     this.shadow = new Shadow(quality.shadow);
     this.post = new Post(this.renderer, quality);
     U.uRays.value = quality.name === 'low' ? 2 : 4;
+    U.uLayers.value = quality.layers;
     this.frustum = new THREE.Frustum();
     this.herd = new Herd(this.camera, this.frustum);
     this.scene.add(this.herd.group);
@@ -150,10 +152,11 @@ export default class View {
     grass.fill(close, frustum, wet);
     if (grass.meadow) { grass.meadow.thin.value = this.scale ** 2; grass.meadow.sow(renderer, camera); } // a slow machine gets fewer blades
     flora.fill(close, frustum, ahead, reach, wet);
-    shadow.aim(ahead, U.uSun.value, reach);
-    renderer.setRenderTarget(shadow.target);
-    renderer.clear();
-    renderer.render(this.dark, shadow.camera);
+    const beside = [2.5, 3.5, 5, 7, 10].find((r) => r > eye.distanceTo(this.focus) * 1.8) ?? 10;
+    shadow.aim(ahead, U.uSun.value, reach, this.focus, quality.sharp && !this.xr && this.zoom < 2 ? beside : 0);
+    shadow.draw(renderer, this.dark);
+    this.sky.paint(renderer, U.uTime.value);
+    U.uTaps.value = 0; // mirrors and headsets do with the quick shadows
     water.step(renderer, dt, this.focus);
     if (this.xr) { this.xr.render(dt); return; } // straight to the glass, with no mirror and no finish
     if (!under && water.mesh.visible) {
@@ -161,15 +164,18 @@ export default class View {
       const gap = U.uGap.value.w;
       U.uGap.value.w = 0;
       parts.forEach((p) => p.reflect(true));
+      U.uMirrorPic.value = null; // the ground shows it too, but not while it is being drawn
       water.mirror(renderer, scene, camera, this.pw, this.ph, [water.mesh, ...this.extras, ...this.herd.sunk()]);
       parts.forEach((p) => p.reflect(false));
       U.uGap.value.w = gap;
+      U.uMirrorPic.value = water.target.texture;
     }
+    U.uTaps.value = quality.taps;
     renderer.setRenderTarget(this.post.main);
     renderer.clear();
     renderer.render(scene, camera);
-    if (film) { this.post.gather(film.i); film.i += 1; if (film.i < film.n) return; this.post.develop(); }
-    this.post.render(camera, dt);
+    if (film) { this.post.gather(film.i, camera); film.i += 1; if (film.i < film.n) return; this.post.develop(); }
+    this.post.render(camera, dt, Boolean(film));
   }
 
   /** Moves the camera to one spot of the lens and turns the picture so that what lies in focus stays where it is. The middle of many such pictures is what a real lens draws. */

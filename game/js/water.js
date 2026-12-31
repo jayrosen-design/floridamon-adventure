@@ -95,11 +95,12 @@ export default class Water {
     const { water } = place;
     this.ripples = quality.ripples ? new Ripples() : null;
     this.mirrorSize = quality.mirror;
-    this.target = new THREE.WebGLRenderTarget(16, 16, { type: THREE.HalfFloatType, samples: 0 });
+    this.target = new THREE.WebGLRenderTarget(16, 16, { type: THREE.HalfFloatType, samples: 0, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
     this.camera = new THREE.PerspectiveCamera();
-    this.matrix = new THREE.Matrix4();
+    this.matrix = U.uMirror.value;
+    U.uMirrorPic.value = this.target.texture;
     this.uniforms = {
-      tMirror: { value: this.target.texture }, uMirror: { value: this.matrix }, tChop: { value: CHOP }, tRipple: { value: null }, uRippleAt: { value: new THREE.Vector4(0, 0, WIDE, 0) }, uScum: { value: water.scum }, uSpill: U.uSpill, uPushW: U.uPush,
+      tChop: { value: CHOP }, tRipple: { value: null }, uRippleAt: { value: new THREE.Vector4(0, 0, WIDE, 0) }, uScum: { value: water.scum }, uSpill: U.uSpill, uPushW: U.uPush,
     };
     const material = surface({
       side: THREE.DoubleSide,
@@ -126,7 +127,7 @@ export default class Water {
       fragment: /* glsl */`
         varying vec3 vP;
         varying float vDepth;
-        uniform sampler2D tMirror, tChop, tRipple;
+        uniform sampler2D uMirrorPic, tChop, tRipple;
         uniform mat4 uMirror;
         uniform vec4 uRippleAt, uSpill;
         uniform vec4 uPushW[8];
@@ -203,7 +204,11 @@ export default class Water {
           #ifdef XR
           vec3 mirror = skyBase(vec3(r.x, abs(r.y), r.z)); // a mirror picture for each eye would cost too much
           #else
-          vec3 mirror = texture(tMirror, clamp(uv, 0.002, 0.998)).rgb;
+          // ripples too fine to see spread the picture, mostly up and down, and more for what stands far behind the water
+          float spread = clamp(wind * 26.0, 0.0, 1.0) * smoothstep(1.0, 40.0, far);
+          vec2 up = vec2(0.0, 0.006 + 0.022 * spread);
+          vec3 mirror = vec3(0.0);
+          for (int i = -1; i <= 1; i += 1) mirror += min(textureLod(uMirrorPic, clamp(uv + up * float(i) * spread, 0.002, 0.998), spread * 2.4).rgb, vec3(12.0)) * (i == 0 ? 0.4 : 0.3);
           #endif
           if (sea > 0.01) mirror = mix(mirror, skyBase(vec3(r.x, abs(r.y), r.z)), 0.65 * sea);
           vec3 c = mirror;
@@ -216,6 +221,8 @@ export default class Water {
           float cloud = cloudShade(vP.xz);
           vec3 glitter = uSunCol * glint * cloud * smoothstep(0.0, 0.05, uSun.y);
           vec3 out1 = c * a + glitter;
+          // sunlight that enters the back of a wave comes out green at its front
+          if (sea > 0.01) out1 += uDeepLit * vec3(0.55, 1.25, 1.0) * uSunCol.g * 0.5 * pow(max(-dot(vec3(e.x, 0.0, e.z), uSun), 0.0), 2.0) * smoothstep(0.05, 0.55, vP.y + 0.25) * clamp(length(s) * 1.6, 0.0, 1.0) * sea * (1.0 - a) * exp(-far * 0.015);
           // thin colours of oil
           float od = distance(vP.xz, uSpill.xy) + (texture(uNoise, vP.xz * 0.05).r - 0.5) * uSpill.z;
           float oil = uSpill.w * smoothstep(uSpill.z, uSpill.z * 0.55, od);

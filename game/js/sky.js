@@ -23,15 +23,28 @@ uniform vec3 uMoon;
 uniform float uBow, uFlash, uGlowCity;
 uniform vec2 uCity;
 varying vec3 vDir;
+uniform int uLayers;
+// how much cloud there is over a place: heaps in loose groups, each with round heads of its own
+float heap(vec2 p, vec2 drift) {
+  float n = texture(uNoise, p * 0.031 + drift).r * 0.42 + texture(uNoise, p * 0.105 + drift * 1.3 + 0.37).r * 0.62;
+  float puffs = texture(uNoise, p * 0.115 + drift * 1.6).g * 0.6 + texture(uNoise, p * 0.31 + drift * 2.1).g * 0.4;
+  return n + (abs(puffs - 0.5) * 2.2 - 0.16) * 0.42 + (texture(uNoise, p * 0.9 + drift * 3.0).g - 0.5) * 0.07;
+}
 float hash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 void main() {
   vec3 d = normalize(vDir);
+  #ifdef PANORAMA
+  vec2 turn = (vec2(vDir.xy) - vec2(0.5, 0.0)) * vec2(6.2831853, 1.5707963);
+  d = vec3(cos(turn.x) * cos(turn.y), sin(turn.y), sin(turn.x) * cos(turn.y));
+  #endif
   vec3 way = d;
+  #ifndef PANORAMA
   if (uUnder > 0.5) {
     if (d.y < 0.64) { gl_FragColor = vec4(murk(vec3(0.0), d, 400.0), 1.0); return; } // the distance is water
     d = refract(d, vec3(0.0, -1.0, 0.0), 1.33); // the sky through the round window
     if (d.y <= 0.0) d = normalize(vec3(way.x, 0.01, way.z));
   }
+  #endif
   vec3 c = skyBase(d);
   float h = d.y;
   float s = dot(d, uDisk);
@@ -56,29 +69,41 @@ void main() {
     c = mix(c, vec3(0.90, 0.92, 0.86) * (1.25 - smoothstep(0.42, 0.62, seas) * 0.45) * (0.3 + night), disk);
   }
   c += vec3(0.35, 0.42, 0.55) * pow(max(m, 0.0), 260.0) * night * 0.35;
+  #ifndef PANORAMA
   c += vec3(26.0, 21.0, 14.0) * smoothstep(0.99955, 0.99985, s) * smoothstep(-0.03, 0.02, uDisk.y) * (1.0 - uCloud * 0.96);
-  // two layers of cloud, lit from the side of the sun
+  #endif
+  // clouds with a flat foot and round heads: the look goes up through them layer by layer, and each is darker the more cloud lies between it and the sun
   if (h > 0.004) {
-    vec2 p = d.xz / (h + 0.09);
     vec2 drift = uWind.xy * uTime * 0.0032;
-    float big = texture(uNoise, p * 0.055 + drift).r;
-    float mid = texture(uNoise, p * 0.17 + drift * 1.5).r;
-    float small = texture(uNoise, p * 0.52 + drift * 2.1).g;
-    float n = big * 0.60 + mid * 0.28 + small * 0.17;
-    float cover = mix(0.70, 0.30, uCloud);
-    float body = smoothstep(cover, cover + 0.17, n);
-    vec2 toSun = normalize(uDisk.xz + 0.001) * 0.35;
-    float ahead = texture(uNoise, (p + toSun) * 0.055 + drift).r * 0.60 + texture(uNoise, (p + toSun) * 0.17 + drift * 1.5).r * 0.28 + small * 0.17;
-    float lit = clamp(0.62 + (n - ahead) * 3.2 - body * 0.18 * (0.5 + uCloud), 0.0, 1.0);
-    vec3 dark = mix(uHorizon, uUp, 0.55) * mix(0.75, 0.42, uCloud);
-    vec3 light = uSunCol * 0.17 + uUp * 0.95 + uGlow * pow(max(s, 0.0), 3.0) * 0.7;
+    float cover = mix(0.50, 0.28, smoothstep(0.0, 0.95, uCloud));
+    vec2 toSun = normalize(uDisk.xz + 0.001) * (0.30 + 0.25 * (1.0 - clamp(uDisk.y, 0.0, 1.0)));
+    vec3 dark = mix(uHorizon, uUp, 0.55) * mix(0.72, 0.42, uCloud);
+    vec3 light = uSunCol * 0.19 + uUp * 0.95 + uGlow * pow(max(s, 0.0), 3.0) * 0.7;
     light *= mix(1.0, 0.42, smoothstep(0.55, 1.0, uCloud));
-    vec3 cloud = mix(dark, light, lit);
-    cloud += uGlow * pow(max(s, 0.0), 10.0) * (1.0 - body) * 1.4;
-    cloud += vec3(0.75, 0.80, 1.0) * uFlash * (0.4 + big);
-    float wisps = smoothstep(0.52, 0.80, texture(uNoise, p * vec2(0.021, 0.05) + drift * 0.5).g + texture(uNoise, p * 0.09).r * 0.25) * 0.32 * (1.0 - uCloud);
+    float seen = 1.0, body = 0.0;
+    float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); // hides the steps between the layers
+    vec3 cloud = vec3(0.0);
+    for (int i = 0; i < uLayers; i += 1) {
+      float up = (float(i) + grain) / float(uLayers);
+      vec2 p = d.xz * (1.0 + up * 0.13) / (h + 0.09);
+      float n = heap(p, drift);
+      float thick = smoothstep(cover + up * up * 0.15, cover + up * up * 0.15 + 0.07, n);
+      if (thick <= 0.0) continue;
+      float ahead = heap(p + toSun * 0.5, drift) * 0.6 + heap(p + toSun * 1.4, drift) * 0.4;
+      float lit = clamp(0.46 + up * 0.46 + (n - ahead) * 3.6 - max(ahead - cover, 0.0) * 1.3 * (0.6 + uCloud), 0.0, 1.0);
+      float a = thick * min(1.0, 2.6 / float(uLayers));
+      cloud += mix(dark, light, lit * lit * (3.0 - 2.0 * lit)) * a * seen;
+      seen *= 1.0 - a;
+      if (seen < 0.02) break;
+    }
+    body = 1.0 - seen;
+    cloud /= max(body, 0.001);
+    cloud += uGlow * pow(max(s, 0.0), 10.0) * seen * 1.6; // thin edges before the sun shine
+    cloud += vec3(0.75, 0.80, 1.0) * uFlash * (0.4 + texture(uNoise, d.xz / (h + 0.09) * 0.055 + drift).r);
+    vec2 high = d.xz / (h + 0.09);
+    float wisps = smoothstep(0.52, 0.80, texture(uNoise, high * vec2(0.021, 0.05) + drift * 0.5).g + texture(uNoise, high * 0.09).r * 0.25) * 0.32 * (1.0 - uCloud);
     c = mix(c, light * 1.05, wisps * smoothstep(0.02, 0.2, h));
-    c = mix(c, cloud, body * smoothstep(0.004, 0.13, h) * 0.96);
+    c = mix(c, cloud, body * smoothstep(0.004, 0.13, h) * 0.97);
   }
   c = mix(c, mix(uHorizon, uUp, 0.4) * 0.72, smoothstep(0.62, 1.0, uCloud) * 0.55 * smoothstep(-0.1, 0.3, h + 0.2));
   if (uBow > 0.01) {
@@ -89,7 +114,11 @@ void main() {
   }
   // far city lights on the horizon at night
   c += vec3(0.30, 0.17, 0.07) * uGlowCity * night * exp(-max(h, 0.0) * 9.0) * smoothstep(0.35, 1.0, dot(normalize(d.xz + 0.0001), uCity));
+  #ifdef PANORAMA
+  c = mix(c, uDown * (1.0 + 0.5 * uDay), smoothstep(0.02, -0.12, h)); // the land below the horizon
+  #else
   if (uUnder > 0.5) c = murk(c * 1.4, way, max(uSkin - cameraPosition.y, 0.0) / way.y);
+  #endif
   gl_FragColor = vec4(min(c, vec3(40.0)), 1.0);
 }`;
 
@@ -102,6 +131,25 @@ export default class Sky {
     this.mesh = new THREE.Mesh(new THREE.SphereGeometry(10, 32, 20), material);
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 5; // after everything solid, so hidden sky costs nothing
+    // the same sky once more as one picture of all directions, with its whole range of light: things are lit by it and mirror it
+    this.panorama = new THREE.WebGLRenderTarget(256, 128, { type: THREE.HalfFloatType, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping });
+    U.uEnv.value = this.panorama.texture;
+    const sheet = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: U, defines: { PANORAMA: 1 }, vertexShader: 'varying vec3 vDir; void main() { vDir = position; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: DOME, depthTest: false, depthWrite: false }));
+    sheet.frustumCulled = false;
+    this.all = new THREE.Scene();
+    this.all.add(sheet);
+    this.flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    this.painted = null;
+  }
+
+  /** Paints the panorama anew when the light has changed: clouds drift slowly, so a few times a second is enough. */
+  paint(renderer, time) {
+    const { uSunCol, uUp, uFlash, uCloud } = U;
+    const now = [uSunCol.value.x, uSunCol.value.y, uUp.value.x, uUp.value.z, uCloud.value, uFlash.value * 0.2, this.lamp.x, this.lamp.y];
+    if (this.painted && time - this.painted.time < 0.5 && time >= this.painted.time && now.every((v, i) => Math.abs(v - this.painted.now[i]) < 0.012)) return;
+    this.painted = { time, now };
+    renderer.setRenderTarget(this.panorama);
+    renderer.render(this.all, this.flat);
   }
 
   /** Tells the sky where on Earth it is, so that sun and moon take their true paths. */
@@ -156,5 +204,11 @@ export default class Sky {
     U.uSun.value.copy(this.lamp);
     U.uCloud.value = cloud;
     this.day = U.uDay.value;
+    // the film: golden light with cool shade while the sun is low, neutral at noon, blue and quiet at night, pale under heavy cloud
+    const low = smooth(-0.10, 0.04, y) * (1 - smooth(0.16, 0.5, y)) * (1 - grey);
+    const night = 1 - this.day;
+    U.uShadeTone.value.set(1 - 0.05 * low - 0.07 * night, 1 - 0.01 * low, 1 + 0.07 * low + 0.10 * night);
+    U.uLightTone.value.set(1 + 0.045 * low + 0.01 * (1 - grey), 1, 1 - 0.07 * low - 0.015 * (1 - grey));
+    U.uPunch.value.set(1.13 + 0.07 * low - 0.12 * night - 0.06 * grey, 0.26 + 0.05 * low + 0.02 * (1 - grey));
   }
 }

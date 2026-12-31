@@ -38,7 +38,7 @@ const ROCK = /* glsl */`
   varying vec3 vP, vN, vL;
   void main() {
     #ifdef CAST
-    gl_FragColor = vec4(1.0);
+    gl_FragColor = vec4(1.0 - gl_FragCoord.z);
     #else
     vec3 n = normalize(vN);
     vec4 a = texture(uNoise, vP.xz * 0.31 + vP.y * 0.23), b = texture(uNoise, vP.zy * 0.9 + vP.x * 0.4);

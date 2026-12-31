@@ -33,8 +33,8 @@ async function tool(name, args, input, ending, out) {
 
 // ---- the layout of the values ----
 const SIZE = { float: [4, 4, 1], int: [4, 4, 1], vec2: [8, 8, 2], vec3: [16, 12, 3], vec4: [16, 16, 4], mat3: [16, 48, 9], mat4: [16, 64, 16] }; // alignment and size in bytes, both the same in std140 and in WGSL
-const TEXTURES = { sampler2D: 'texture2D', sampler2DArray: 'texture2DArray', sampler2DShadow: 'texture2D' };
-const SHORT = { sampler2D: '2d', sampler2DArray: 'array', sampler2DShadow: 'shadow' };
+const TEXTURES = { sampler2D: 'texture2D', sampler2DArray: 'texture2DArray', sampler2DShadow: 'texture2D', sampler2DMS: 'texture2DMS' };
+const SHORT = { sampler2D: '2d', sampler2DArray: 'array', sampler2DShadow: 'shadow', sampler2DMS: 'many' };
 
 /** Gives every value its place in a block: [name, type, offset in bytes, how many]. */
 function block(list) {
@@ -190,6 +190,8 @@ async function collect() {
       // the finest grass is made only for WebGPU
       const [{ default: Grass }, { QUALITY }] = await Promise.all(['/js/grass.js', '/js/view.js'].map((f) => import(f)));
       new Grass(g.place, game.view.land, QUALITY.ultra); // eslint-disable-line no-new
+      // the depth of many samples is read only by WebGPU
+      made.filter(([m]) => m.defines?.AIR).forEach(([m, stack]) => made.push([{ ...m, uniforms: m.uniforms, vertexShader: m.vertexShader, fragmentShader: m.fragmentShader, defines: { ...m.defines, MANY: 1 } }, stack]));
       return made.map(([m, stack]) => ({
         vertex: m.vertexShader, fragment: m.fragmentShader, defines: m.defines, own: Object.keys(m.uniforms).filter((k) => m.uniforms[k] !== U[k]), from: [...stack.matchAll(/\/(js\/[\w/]+\.js)/g)].map((f) => f[1]),
       }));

@@ -71,7 +71,7 @@ export default class Gpu {
     this.modules = [];
     this.layouts = new Map();
     this.materials = new WeakMap();
-    this.commons = new Map();
+    this.groups = [];
     this.pointers = { frustum: new THREE.Frustum(), view: new THREE.Matrix4(), model: new THREE.Matrix4(), normal: new THREE.Matrix3(), at: new THREE.Vector4() };
     this.eye = new THREE.Vector3();
     const { shared } = shaders;
@@ -152,7 +152,7 @@ export default class Gpu {
     if (!this.layouts.has(key)) {
       const entries = size ? [{ binding: 0, visibility: ALL, buffer: { hasDynamicOffset: true } }] : [];
       textures.forEach(([, kind, binding, bare]) => {
-        entries.push({ binding, visibility: ALL, texture: { sampleType: kind === 'shadow' ? 'depth' : `${bare ? 'unfilterable-' : ''}float`, viewDimension: kind === 'array' ? '2d-array' : '2d' } }); // eslint-disable-line no-nested-ternary
+        entries.push({ binding, visibility: ALL, texture: { sampleType: kind === 'shadow' ? 'depth' : `${bare ? 'unfilterable-' : ''}float`, viewDimension: kind === 'array' ? '2d-array' : '2d', multisampled: kind === 'many' } }); // eslint-disable-line no-nested-ternary
         if (!bare) entries.push({ binding: binding + 1, visibility: ALL, sampler: { type: kind === 'shadow' ? 'comparison' : 'filtering' } });
       });
       stores.forEach(([, binding, writes]) => entries.push({ binding, visibility: writes ? 4 : 5, buffer: { type: writes ? 'storage' : 'read-only-storage' } }));
@@ -337,12 +337,13 @@ export default class Gpu {
   /** The pictures that all shaders share. They change only with the place. */
   group(pictures) {
     const { shared } = this.shaders;
-    if (!this.commonGroup || pictures.some((p, i) => p !== this.commonGroup.pictures[i])) {
-      const old = this.otherGroup;
-      this.otherGroup = this.commonGroup; // the shadow map is drawn without itself, so there are two that take turns
-      this.commonGroup = old && pictures.every((p, i) => p === old.pictures[i]) ? old : { pictures, group: this.bind(this.common, shared.size, shared.textures.map(([, kind], i) => [null, kind, i * 2 + 1, false]), pictures) };
+    let found = this.groups.find((g) => pictures.every((p, i) => p === g.pictures[i]));
+    if (!found) {
+      found = { pictures, group: this.bind(this.common, shared.size, shared.textures.map(([, kind], i) => [null, kind, i * 2 + 1, false]), pictures) };
+      this.groups.unshift(found);
+      this.groups.length = Math.min(this.groups.length, 5); // shadows, sky and mirror are each drawn without themselves, so there are a few that take turns
     }
-    return this.commonGroup.group;
+    return found.group;
   }
 
   /** The own values of a material and where the body stands. */

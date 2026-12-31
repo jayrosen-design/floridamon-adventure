@@ -795,6 +795,10 @@ function step(dt) {
   if (herd.kinds.big_dipper_firefly) herd.kinds.big_dipper_firefly.uniforms.uNight.value = night * 7;
   spot.set(p.x, p.y, p.z);
   view.look(spot);
+  // quick movement smears as on film, but not the animal the eye follows, and never for people who asked for less motion
+  view.post.shutter = still || g.mode === 'title' || g.mode === 'select' ? 0 : 1 / 125;
+  view.post.mover.at.set(p.x, p.y + (HEROES[p.id]?.look ?? 0) * 0.6, p.z);
+  view.post.mover.size = roams ? 0 : p.size * 0.6;
   herd.begin();
   if (!p.ghost) life.show(p, camera.position, view.frustum, view.focus, 60, 0);
   life.draw(camera.position, view.frustum, view.focus, view.quality.shadowReach);

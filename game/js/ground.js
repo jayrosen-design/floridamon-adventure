@@ -97,6 +97,8 @@ export default class Ground {
         varying vec3 vP;
         varying float vTop;
         uniform sampler2D tTurf, tSoil, tGravel, tLitter; // their fourth channel is the height
+        uniform sampler2D uMirrorPic;
+        uniform mat4 uMirror;
         uniform vec3 uDry, uSandCol, uMossy, uTurf, uLowG, uHighG;
         uniform float uSand;
         uniform float uTide, uShell, uStrewn;
@@ -107,7 +109,7 @@ export default class Ground {
         float lum0(vec3 c) { return dot(c, vec3(0.3, 0.6, 0.1)); }
         void main() {
           #ifdef CAST
-          gl_FragColor = vec4(1.0);
+          gl_FragColor = vec4(1.0 - gl_FragCoord.z);
           #else
           if (vP.y < uClip) discard;
           vec2 q = vP.xz;
@@ -120,6 +122,14 @@ export default class Ground {
           vec4 big = texture(uNoise, q * 0.013);
           vec4 mid = texture(uNoise, q * 0.071);
           float far = distance(uEye, vP);
+          // from near one looks between the crumbs and the leaves: the look goes on down until it meets the relief
+          float close = smoothstep(7.0, 2.5, far) * step(deep, 0.02);
+          if (close > 0.0) {
+            vec3 e = normalize(cameraPosition - vP);
+            vec2 slant = e.xz / max(e.y, 0.30) * 0.022 * close;
+            float leafy = step(0.45, cover.a * 0.9 + uStrewn);
+            for (int i = 0; i < 4; i += 1) { float high = leafy > 0.5 ? textureLod(tLitter, q * 0.62, 0.0).a : textureLod(tSoil, q * 0.62, 0.0).a; q -= slant * (0.62 - high) * 0.4; }
+          }
           // the same picture at two sizes and angles never looks tiled
           vec2 turned = mat2(0.8, 0.6, -0.6, 0.8) * q;
           vec4 turf1 = texture(tTurf, q * 0.62), soil1 = texture(tSoil, q * 0.62), fallen = texture(tLitter, q * 0.62);
@@ -192,15 +202,35 @@ export default class Ground {
           float step1 = max(0.0025, far * 0.0016);
           #define RISE(t, scale) (vec2(texture(t, (q + vec2(step1, 0.0)) * scale).a, texture(t, (q + vec2(0.0, step1)) * scale).a) - texture(t, q * scale).a)
           #ifdef BED
-          vec2 rise = RISE(tGravel, 0.83) * 0.045 * (1.0 - pale * 0.8) * (1.0 - weed);
+          vec2 rise = RISE(tGravel, 0.83) * 0.060 * (1.0 - pale * 0.8) * (1.0 - weed);
+          float high = mix(stone.r + 0.35, 0.8, max(pale, weed));
           #else
-          vec2 rise = mix(mix(RISE(tSoil, 0.62) * 0.012, RISE(tTurf, 0.62) * 0.016, smoothstep(0.35, 0.75, green)), RISE(tLitter, 0.62) * 0.014, strewn) * (1.0 - 0.7 * wet) * (1.0 - 0.6 * uSand);
+          float lush = smoothstep(0.35, 0.75, green);
+          vec2 rise = mix(mix(RISE(tSoil, 0.62) * 0.018, RISE(tTurf, 0.62) * 0.022, lush), RISE(tLitter, 0.62) * 0.021, strewn) * (1.0 - 0.7 * wet) * (1.0 - 0.6 * uSand);
+          float high = mix(mix(soil1.a, turf1.a, lush), fallen.a, strewn);
           #endif
-          n = normalize(n - vec3(rise.x, 0.0, rise.y) / step1 * 1.2 * smoothstep(30.0, 4.0, far));
+          n = normalize(n - vec3(rise.x, 0.0, rise.y) / step1 * 1.2 * smoothstep(38.0, 5.0, far));
+          // grains of sand and crumbs of soil, too small for the pictures
+          vec4 fine = texture(uFine, q * 1.9), finer = texture(uFine, turned * 6.3);
+          vec2 crumb = ((fine.rg - 0.5) * 0.55 + (finer.rg - 0.5) * 0.45) * smoothstep(16.0, 1.5, far) * mix(1.0, 0.35, wet);
+          #ifdef BED
+          crumb *= 1.0 - 0.6 * weed;
+          #else
+          crumb *= mix(0.55 + 0.45 * uSand, 0.25, max(strewn, lush));
+          // wind leaves low waves in dry sand
+          float wave = sin(dot(q, uWind.xy) * 31.0 + (mid.g - 0.5) * 22.0 + (big.r - 0.5) * 30.0) * uSand * smoothstep(0.42, 0.62, big.g + (mid.r - 0.5) * 0.6) * (1.0 - wet) * (1.0 - strewn) * (1.0 - lush) * smoothstep(24.0, 4.0, far);
+          crumb += uWind.xy * wave * 0.055;
+          c *= 1.0 + 0.03 * wave;
+          #endif
+          n = normalize(n - vec3(crumb.x, 0.0, crumb.y));
           #ifndef BED
           n = normalize(n + vec3(0.22 * combed * cos(crest), 0.0, 0.0));
           #endif
           float under = clamp(1.0 - cover.r * 0.55 * (1.0 - vTop), 0.3, 1.0) * (1.0 - cover.a * 0.35);
+          // little light reaches the gaps
+          float gaps = mix(1.0, 0.52 + 0.48 * smoothstep(0.10, 0.62, high), smoothstep(30.0, 5.0, far) * (1.0 - 0.8 * wet));
+          under *= gaps * mix(1.0, 0.75 + 0.35 * fine.b, smoothstep(12.0, 2.0, far));
+          c *= 0.55 + 0.45 * gaps;
           vec3 tops = mix(uLowG, uHighG, clamp(0.35 + (mid.r - 0.5) * 1.4 + (big.r - 0.5), 0.0, 1.0)) * (0.8 + grain.g * 0.4) * seen;
           // from above, a field of blades hides the ground
           float over = cover.r * smoothstep(9.0, 46.0, far) * 0.85;
@@ -208,7 +238,21 @@ export default class Ground {
           float bright = shadowAt(vP, n) * cloudShade(q);
           float shiny = max(wet * 0.8 * step(-0.02, vP.y), max(puddle, uWet * 0.3)) * (1.0 - cover.a * 0.8); // under trees mud mirrors leaves, not the bright sky
           vec3 dull = c;
-          c = shade(c, n, vP, mix(0.8, 0.28, shiny), 0.25 + shiny, under, 0.0, bright);
+          // water stands level in the puddles, and is smooth between the crumbs that look out of it
+          float pool = max(puddle, wet * step(-0.02, vP.y) * 0.75) * smoothstep(0.75, 0.35, high) * (1.0 - vTop);
+          n = normalize(mix(n, vec3(0.0, 1.0, 0.0), pool * 0.9));
+          float matt = mix(mix(0.92, 0.62, strewn) + (fine.a - 0.6) * 0.3, 0.12 + 0.25 * fine.a, max(shiny * 0.8, pool));
+          c = shade(c, n, vP, clamp(matt, 0.08, 1.0), 0.45 + shiny, under, 0.0, bright);
+          #ifndef XR
+          // at the edge of the water wet ground mirrors the same things as the water itself
+          float glass = max(pool, wet * 0.35) * smoothstep(0.30, 0.06, abs(vP.y)) * step(-0.03, vP.y) * step(uUnder, 0.5);
+          if (glass > 0.01) {
+            vec4 m = uMirror * vec4(vP.x, 0.0, vP.z, 1.0);
+            vec3 e = normalize(cameraPosition - vP);
+            vec3 seenIn = min(textureLod(uMirrorPic, clamp(m.xy / m.w + n.xz * vec2(0.4, 0.7), 0.002, 0.998), 1.2 + matt * 2.0).rgb, vec3(6.0));
+            c = mix(c, seenIn, glass * (0.03 + 0.75 * pow(1.0 - max(dot(n, e), 0.0), 4.0)));
+          }
+          #endif
           // flames light the ground in front of them, embers glow behind
           if (ash > -4.0 && ash < 14.0) c += (min(dull, vec3(0.2)) * vec3(5.0, 1.7, 0.35) * smoothstep(-3.0, 0.0, ash) * smoothstep(4.0, 1.0, ash) + vec3(0.75, 0.15, 0.02) * smoothstep(0.62, 0.76, texture(uNoise, q * 1.7).g + 0.05 * sin(uTime * 3.0 + q.x * 5.0)) * smoothstep(9.0, 2.0, ash) * step(0.0, ash)) * (1.0 - wet);
           gl_FragColor = vec4(veil(c, vP), 1.0);
