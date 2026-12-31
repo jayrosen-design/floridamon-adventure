@@ -1,6 +1,7 @@
 // What free roam shows on the page: the column of tools, the card of the animal the visitor follows, the sky and the notes.
 import { $, face, make, picture, times } from './dom.js';
 import Garden from './garden.js';
+import PhotoPanel from './photo_panel.js';
 import { clamp, inText } from './util.js';
 
 const clock = (hour) => { const h = Math.floor(hour) % 24; return `${((h + 11) % 12) + 1}:${String(Math.floor((hour % 1) * 60)).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`; };
@@ -22,9 +23,10 @@ function rove(bar) {
 
 export default class RoamPanel {
   constructor(ui, act, game, store) {
-    Object.assign(this, { ui, act, roam: null, now: {}, left: 0, garden: new Garden(game, store) });
+    Object.assign(this, { ui, act, roam: null, now: {}, left: 0, garden: new Garden(game, store), photo: new PhotoPanel(ui, game, { album: act.album, place: act.place, begin: () => { this.sheet(null); this.garden.hand = null; this.garden.show(null); this.roam.choose(null); } }) });
     this.garden.onPick = () => { this.sheet(null); this.roam.choose(null); this.left = 0; };
     rove($('tools'));
+    $('tools').addEventListener('click', (e) => { if (e.detail) e.target.closest('button')?.blur(); }); // after the mouse, the space bar belongs to the game again
     this.sheets = { toolAdd: 'thingSheet', toolSky: 'skySheet', toolNotes: 'noteSheet' };
     Object.entries(this.sheets).forEach(([b, s]) => ui.on(b, () => this.sheet($(s).hidden ? s : null)));
     ui.on('toolShow', () => { this.garden.hand = null; if (!this.roam.show()) ui.hint('Nothing to see here just now.'); });
@@ -44,7 +46,7 @@ export default class RoamPanel {
     this.roam = roam;
     if (mode) document.body.dataset.roam = mode; else delete document.body.dataset.roam;
     $('letGo').hidden = !roam || mode === 'watch';
-    if (mode !== 'watch') { this.sheet(null); this.garden.hand = null; this.garden.show(null); }
+    if (mode !== 'watch') { this.photo.put(false); this.sheet(null); this.garden.hand = null; this.garden.show(null); }
     this.left = 0;
     this.now = {};
     this.ui.now = {};
@@ -65,8 +67,9 @@ export default class RoamPanel {
   tap(x, y) {
     const { roam, garden } = this;
     if (roam.lead) return;
+    if (this.photo.on) { this.photo.tap(x, y); return; }
     if (this.open) { this.sheet(null); return; }
-    if (garden.hand) { const at = garden.spot(x, y); if (at) garden.put(at); return; }
+    if (garden.hand) { const at = roam.ray(x, y); if (at) garden.put(at); return; }
     const one = roam.find(x, y);
     if (one) { garden.show(null); roam.choose(one); return; }
     const thing = garden.find(x, y);
@@ -76,8 +79,9 @@ export default class RoamPanel {
   /** The round buttons, where they do more than fly. */
   press(input) {
     const { roam, garden } = this;
-    roam.hands = Boolean(garden.hand); // the buttons put things down now
+    roam.hands = Boolean(garden.hand) || this.photo.on; // the buttons put things down now, or work the camera
     if (roam.lead) return;
+    if (this.photo.on) { this.photo.press(input); return; }
     if (garden.hand) { if (input.took('main')) garden.put(); if (input.took('second')) { garden.hand = null; this.left = 0; this.ui.hint(null); } } else if (input.took('extra') && roam.aim) roam.choose(roam.aim);
   }
 
@@ -124,6 +128,7 @@ export default class RoamPanel {
   buttons() {
     const { roam, ui } = this;
     if (roam.lead) { const b = roam.lead.buttons(); ['main', 'second', 'extra'].forEach((k) => ui.button(k, ...b[k])); return; }
+    if (this.photo.on) { this.photo.buttons(); return; }
     if (this.garden.hand) { ui.button('main', 'put', 'Put here', { off: this.garden.hand.why !== true }); ui.button('second', 'done', 'Done'); ui.button('extra', 'eye', '', { hidden: true }); return; }
     if (roam.chosen) { ui.button('main', 'near', 'Closer'); ui.button('second', 'wide', 'Back'); ui.button('extra', 'eye', '', { hidden: true }); return; }
     ui.button('main', 'rise', 'Up');
@@ -145,6 +150,7 @@ export default class RoamPanel {
 
   update(dt, hour) {
     this.left -= dt;
+    this.photo.update(dt);
     this.time(hour);
     if (this.left > 0) return;
     this.left = 0.2;

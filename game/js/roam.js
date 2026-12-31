@@ -19,7 +19,7 @@ export default class Roam {
   constructor(game, tale, heard) {
     const { g, view, follow } = game;
     Object.assign(this, { game, tale, heard, life: g.life, land: view.land, follow, camera: view.camera, eye: new THREE.Vector3(), go: new THREE.Vector3(), way: 0, tilt: 0.1, zoom: 1, since: 0, pushed: 0, clock: 0 });
-    Object.assign(this, { chosen: null, lead: null, mind: null, minds: [], aim: null, pace: 'usual', kind: null, notes: [], count: { caught: 0 } });
+    Object.assign(this, { chosen: null, lead: null, mind: null, minds: [], aim: null, sight: 0, pace: 'usual', kind: null, notes: [], count: { caught: 0 } });
     this.ghost = g.player.ghost ? g.player : ghost(g.player);
     this.body = { perch: null };
   }
@@ -99,7 +99,8 @@ export default class Roam {
     U.uGap.value.set(eye.x, eye.y, eye.z, 0);
     // the middle of the life round it is what it looks at
     let far = 3;
-    while (far < 26 && eye.y - down * far > Math.max(land.height(eye.x + s * flat * far, eye.z + c * flat * far), this.below ? -99 : 0)) far += 1.5;
+    if (this.sight) far = Math.min(this.sight, 45); // or what a long lens looks at
+    else while (far < 26 && eye.y - down * far > Math.max(land.height(eye.x + s * flat * far, eye.z + c * flat * far), this.below ? -99 : 0)) far += 1.5;
     p.x = damp(p.x, eye.x + s * flat * far, 5, dt);
     p.z = damp(p.z, eye.z + c * flat * far, 5, dt);
     return this.below;
@@ -140,6 +141,20 @@ export default class Roam {
     life.all.forEach((c) => { if (c.alive && this.known(c)) test(c, this.long(c), { c }); });
     life.crowd.bands.forEach((band) => { if (band.on) band.list.forEach((m) => { if (m.out <= 0 && m.show > 0.5) test(m, band.long * m.size, { m, band }); }); });
     return best;
+  }
+
+  /** Where the ray through a spot of the picture meets the ground or the water. */
+  ray(x, y, most = 90) {
+    const { camera, land } = this;
+    const eye = camera.position;
+    v.set(x * 2 - 1, 1 - y * 2, 0.5).unproject(camera).sub(eye).normalize();
+    const over = eye.y > 0;
+    for (let d = 0.4, step = 0.1; d < most; d += step) {
+      const [px, py, pz] = [eye.x + v.x * d, eye.y + v.y * d, eye.z + v.z * d];
+      if (py < Math.max(land.height(px, pz), over ? 0 : -99)) return { x: px, z: pz, far: d };
+      step = Math.max(0.04, d * 0.02);
+    }
+    return null;
   }
 
   long(c) { return Math.max(...this.life.herd.kinds[c.air && c.s.wings ? c.s.wings : c.s.id].head.size) * c.size; }

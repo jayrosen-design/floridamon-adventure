@@ -87,7 +87,7 @@ export default class Ground {
           float h = landAt(q);
           // beyond the last blades the land itself rises to the height of the grass
           float tall = textureLod(uCover, mapAt(q), 0.0).r;
-          float far = smoothstep(uGrassFar * 0.75, uGrassFar * 1.15, distance(q, cameraPosition.xz));
+          float far = smoothstep(uGrassFar * 0.75, uGrassFar * 1.15, distance(q, uEye.xz));
           vTop = tall * far;
           h += tall * far * uTallG * 0.62;
           vP = vec3(q.x, h, q.y);
@@ -119,7 +119,7 @@ export default class Ground {
           vec4 cover = texture(uCover, mapAt(q));
           vec4 big = texture(uNoise, q * 0.013);
           vec4 mid = texture(uNoise, q * 0.071);
-          float far = distance(cameraPosition, vP);
+          float far = distance(uEye, vP);
           // the same picture at two sizes and angles never looks tiled
           vec2 turned = mat2(0.8, 0.6, -0.6, 0.8) * q;
           vec4 turf1 = texture(tTurf, q * 0.62), soil1 = texture(tSoil, q * 0.62), fallen = texture(tLitter, q * 0.62);

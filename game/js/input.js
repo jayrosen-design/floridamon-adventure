@@ -42,6 +42,7 @@ export default class Input {
       if (!this.on) return;
       if (e.code === 'Escape' || e.code === 'KeyP') { e.preventDefault(); this.onPause(); return; }
       if (e.target.closest?.('button') && (e.code === 'Space' || e.code === 'Enter')) return;
+      if (e.target.matches?.('select')) return;
       if (e.target.closest?.('input, [role=toolbar]') && (e.code.startsWith('Arrow') || e.code === 'Space')) return; // these keys belong to the slider or the tools
       if (ACTS[e.code]) { e.preventDefault(); if (!e.repeat) this.act(ACTS[e.code], true); this.onTouch('keys'); } else if (KEYS[e.code]) { e.preventDefault(); this.down.add(KEYS[e.code]); this.onTouch('keys'); }
     });

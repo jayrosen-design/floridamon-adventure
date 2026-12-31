@@ -396,6 +396,7 @@ function wander(world = false) {
   if (!world) settle(g.animal, 1, true);
   g.roam = new Roam(game, tale, heard);
   panel.garden.open();
+  panel.photo.open(g.roam, panel.garden);
   Object.assign(g, { story: null, diary: null, night: null, dying: 0, blink: 0, wake: false });
   Object.assign(g.roam, { onLive: begun, onGone: watching });
   if (world) g.roam.adopt(p, story, day); else g.roam.begin();
@@ -426,6 +427,8 @@ const plots = { // what a caretaker left standing in each place
 const panel = new RoamPanel(ui, {
   release: () => { g.roam.release(); watching(); },
   read: (id) => { g.held = g.mode; g.mode = 'paused'; input.on = false; card('guide', id); },
+  album: () => { g.held = g.mode; g.mode = 'paused'; input.on = false; card('album'); },
+  place: (id) => PLACES[id]?.name ?? '',
   hour: (h) => { g.hour = h; },
 }, game, plots);
 input.onTap = (x, y) => { if (g.mode !== 'roam') return; const box = canvas.getBoundingClientRect(); panel.tap((x - box.left) / box.width, (y - box.top) / box.height); };
@@ -485,6 +488,7 @@ function lost() {
 
 // ---- the back button ----
 // Every screen and card is a step in the history of the browser, so that its back button does the same as the arrow on the page. A state holds the way that led there: ['title', 'map', 'select', 'play'].
+const CARDS = ['guide', 'about', 'album'];
 const way = () => window.history.state?.way ?? ['title'];
 const screen = () => way().at(-1);
 const address = (place) => `${window.location.pathname}${window.location.search}${place ? `#${place}` : ''}`;
@@ -503,7 +507,7 @@ function back(name) {
 /** Leaves the day, for the choice of an animal or the map. */
 function leave() {
   ['paused', 'day', 'lost'].forEach((d) => ui.close(d));
-  if (g.roam) { panel.garden.close(); panel.set(null, null); input.roams = false; }
+  if (g.roam) { panel.photo.close(); panel.garden.close(); panel.set(null, null); input.roams = false; }
   Object.assign(g, { story: null, night: null, diary: null, roam: null });
   sound.music('home', 0.22);
   settle(g.animal);
@@ -514,8 +518,8 @@ function arrive() {
   const { state } = window.history;
   if (!state) { land(); return; } // somebody typed another place into the address
   const name = screen();
-  const card = ['guide', 'about'].find((d) => way().includes(d));
-  ['guide', 'about'].forEach((d) => { if (d !== card) ui.close(d); });
+  const card = CARDS.find((d) => way().includes(d));
+  CARDS.forEach((d) => { if (d !== card) ui.close(d); });
   if (card) { if (!$(card).open) openCard(card); if (card === 'guide' && $('guide').classList.contains('reads') !== (name === 'entry')) book.reads(name === 'entry'); return; }
   if (['play', 'roam'].includes(g.mode) && name !== 'play') { pause(); window.history.forward(); return; } // the first step back only stops the game
   if (name === 'play') { if (!g.story && !g.roam) window.history.back(); return; } // a day that is over cannot be entered again
@@ -535,14 +539,14 @@ function land() {
 
 function openCard(name, id = g.mode === 'title' ? null : g.animal) {
   const place = (g.place ?? PLACES[first]).id;
-  if (name === 'guide') book.show(place, id); else school.show(place);
+  if (name === 'guide') book.show(place, id); else if (name === 'album') panel.photo.fill(); else school.show(place);
   ui.open(name);
 }
 
 function card(name, id) { openCard(name, id); enter(name); }
 
 window.addEventListener('popstate', arrive);
-['guide', 'about'].forEach((d) => $(d).addEventListener('close', () => { if (way().includes(d)) back(way()[way().indexOf(d) - 1]); if (g.roam && !$('paused').open) resume(); }));
+CARDS.forEach((d) => $(d).addEventListener('close', () => { if (way().includes(d)) back(way()[way().indexOf(d) - 1]); if (g.roam && !$('paused').open) resume(); }));
 $('guide').addEventListener('cancel', (e) => { if (screen() === 'entry') { e.preventDefault(); back('guide'); } });
 book.onRead = () => enter('entry');
 
@@ -703,6 +707,7 @@ function frame(now) {
   last = now;
   const busy = !g.life || g.mode === 'map' || g.mode === 'paused' || g.mode === 'report';
   if (busy) { if (g.mode === 'report' && g.life) sound.update(real / 1000, { hour: g.hour, weather: g.weather, under: false, place: g.place, night: 1, still: true }); return; }
+  if (panel.photo.film) { panel.photo.expose(step); return; }
   view.scale = sharp.next(real);
   step(Math.min(real / 1000, 0.05));
 }
@@ -723,6 +728,8 @@ function step(dt) {
   sky.set(g.hour, weather.cloud);
   const night = 1 - sky.day;
   const look = input.read(dt);
+  const { cam } = panel.photo;
+  if (cam?.film) Object.assign(look, { x: 0, y: 0, turn: 0, tilt: 0, zoom: 0 }); // nobody moves while the shutter is open
   if (!roams) p.look = playing ? follow.view : Math.atan2(p.x - camera.position.x, p.z - camera.position.z); // where the eye looks: most of the many gather there
   const threat = playing && people?.threat;
   life.hunt.near = threat ? 0.25 + 0.65 * clamp(1.1 - Math.hypot(threat.x - p.x, threat.z - p.z) / 60) : 0;
@@ -737,7 +744,7 @@ function step(dt) {
   // the water opens for us
   if (p.swims && !p.under && p.hero.wake && p.v > 0.12 && view.frame % 5 === 0) { const f = p.size * p.hero.wake; ring(p.x + Math.sin(p.yaw) * f, p.z + Math.cos(p.yaw) * f, p.id === 'pig_frog' ? 0.07 : 0.2, -0.016 * clamp(p.v)); } else if (p.id === 'great_blue_heron' && p.h < 0 && !p.air && p.v > 0.1 && view.frame % 16 === 0) ring(p.x, p.z, 0.12, -0.02);
   if (playing) view.under = follow.update(dt, p, look, life);
-  else if (roams) view.under = roam.update(dt, look, input);
+  else if (roams) { view.under = roam.update(dt, cam.on ? cam.slow(look) : look, input); if (cam.on) cam.update(dt); }
   else {
     const h = HEROES[p.id];
     const a = g.side + (g.mode === 'title' ? Math.sin(g.time * 0.05) * 0.3 : Math.sin(g.time * 0.12) * 0.25);
@@ -790,5 +797,5 @@ function step(dt) {
 ui.map(coast, (id) => { if (visits) { visit(id); return; } select(id); enter('select'); });
 land();
 requestAnimationFrame(frame);
-window.game = { g, view, ui, step, start, settle, open, select, input, follow, sound, effects, book, school }; // for tests and for the curious
+window.game = { g, view, ui, step, start, settle, open, select, input, panel, follow, sound, effects, book, school }; // for tests and for the curious
 if (!g.place) { const id = PLACES[ask.get('place')] ? ask.get('place') : first; open(id).catch((e) => { console.error(e); g.ready = null; }); }

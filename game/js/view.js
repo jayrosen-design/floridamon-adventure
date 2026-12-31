@@ -48,6 +48,8 @@ export default class View {
     this.frame = 0;
     this.focus = new THREE.Vector3();
     this.extras = []; // things that leave the mirror alone
+    this.zoom = 1; // how much a long lens magnifies
+    this.film = null; // a photo in the making (photo.js)
   }
 
   async open(place, step) {
@@ -96,9 +98,10 @@ export default class View {
   resize() {
     const [w, h] = [this.canvas.clientWidth, this.canvas.clientHeight];
     const ratio = Math.min(window.devicePixelRatio || 1, this.quality.ratio, Math.sqrt(this.quality.pixels / (w * h))) * this.scale;
-    const [pw, ph] = [Math.max(2, Math.round(w * ratio)), Math.max(2, Math.round(h * ratio))];
+    const { film } = this;
+    const [pw, ph] = film ? [film.w, film.h] : [Math.max(2, Math.round(w * ratio)), Math.max(2, Math.round(h * ratio))];
     if (this.pw !== pw || this.ph !== ph) { Object.assign(this, { pw, ph }); this.renderer.setPixelRatio(1); this.renderer.setSize(pw, ph, false); }
-    this.camera.aspect = w / h;
+    this.camera.aspect = film ? film.w / film.h : w / h;
     this.post.resize(pw, ph);
   }
 
@@ -107,6 +110,7 @@ export default class View {
     this.resize();
     const { camera, frustum } = this;
     this.focus.copy(focus);
+    this.herd.zoom = this.zoom;
     this.herd.speck = (4 / this.ph) * 2 * Math.tan((camera.fov * Math.PI) / 360); // four pixels
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
@@ -117,7 +121,11 @@ export default class View {
     const { renderer, camera, frustum, scene, quality, water, grass, flora, ground, shadow } = this;
     renderer.info.reset();
     this.frame += 1;
+    const { film } = this;
+    if (film) this.lens(film);
     const eye = camera.position;
+    // detail goes where a long lens looks: as far from its subject as the eye would have to stand to see it as large
+    const close = U.uEye.value.set(0, 0, -1).applyQuaternion(camera.quaternion).multiplyScalar(eye.distanceTo(this.focus) * (1 - 1 / this.zoom)).add(eye);
     const under = this.under ? 1 : 0;
     U.uUnder.value = under;
     const sun = U.uSun.value;
@@ -134,12 +142,12 @@ export default class View {
     // shadows reach further when the eye is high
     const reach = quality.shadowReach * clamp(0.75 + (eye.distanceTo(this.focus)) * 0.05, 0.8, 1.7);
     const ahead = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion).setY(0).normalize().multiplyScalar(reach * 0.55).add(this.focus);
-    ground.fill(eye, frustum);
-    const shore = water.fill(eye, frustum); // from below its surface is seen too, but nothing is mirrored
+    ground.fill(close, frustum);
+    const shore = water.fill(close, frustum); // from below its surface is seen too, but nothing is mirrored
     const wet = under ? 1e9 : shore * 0.8; // a little less, because waves bend the mirror
-    grass.fill(eye, frustum, wet);
+    grass.fill(close, frustum, wet);
     if (grass.meadow) { grass.meadow.thin.value = this.scale ** 2; grass.meadow.sow(renderer, camera); } // a slow machine gets fewer blades
-    flora.fill(eye, frustum, ahead, reach, wet);
+    flora.fill(close, frustum, ahead, reach, wet);
     shadow.aim(ahead, U.uSun.value, reach);
     renderer.setRenderTarget(shadow.target);
     renderer.clear();
@@ -157,6 +165,21 @@ export default class View {
     renderer.setRenderTarget(this.post.main);
     renderer.clear();
     renderer.render(scene, camera);
+    if (film) { this.post.gather(film.i); film.i += 1; if (film.i < film.n) return; this.post.develop(); }
     this.post.render(camera, dt);
+  }
+
+  /** Moves the camera to one spot of the lens and turns the picture so that what lies in focus stays where it is. The middle of many such pictures is what a real lens draws. */
+  lens({ i, n, radius, far }) {
+    const { camera } = this;
+    const { elements: e } = camera.projectionMatrix;
+    const r = radius * Math.sqrt((i + 0.5) / n);
+    const [a, b] = n > 1 ? [Math.cos(i * 2.39996) * r, Math.sin(i * 2.39996) * r] : [0, 0];
+    const [jx, jy] = [((i * 0.754877) % 1) - 0.5, ((i * 0.569840) % 1) - 0.5]; // and by parts of a pixel, for smooth edges
+    camera.position.addScaledVector(new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0), a).addScaledVector(new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1), b);
+    e[8] += (jx * 2) / this.pw - (e[0] * a) / far;
+    e[9] += (jy * 2) / this.ph - (e[5] * b) / far;
+    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+    camera.updateMatrixWorld();
   }
 }

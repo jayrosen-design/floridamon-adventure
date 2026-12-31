@@ -18,9 +18,11 @@
 <canvas id="world" role="img" aria-label="A living 3D model of a wild place in Florida"></canvas>
 <div class="photo" id="photo" aria-hidden="true"></div>
 <div class="shade" aria-hidden="true"></div>
+<div class="shutter" id="shutter" aria-hidden="true" hidden><p>Taking the picture</p></div>
 <div id="stick" hidden aria-hidden="true"><i></i></div>
 
 <div class="hud" id="hud" inert>
+  <div class="finder" id="finder" aria-hidden="true" hidden><div><i></i><p id="camSharp"></p><p id="camSet"></p></div></div>
   <div class="me"><div class="self">
   <div class="dial" id="dial" role="img" aria-label="Food">
     <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="53"/><circle id="food" cx="60" cy="60" r="53" pathLength="100"/><circle class="thin" cx="60" cy="60" r="43"/><circle class="thin" id="rest" cx="60" cy="60" r="43" pathLength="100"/></svg>
@@ -41,10 +43,19 @@
   <div class="mark eye" id="eye" hidden aria-hidden="true"><i><svg viewBox="0 0 24 24"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z"/><circle cx="12" cy="12" r="2.6"/></svg></i></div>
   <div class="tools" id="tools" role="toolbar" aria-label="Visitor's tools" aria-orientation="vertical" focusgroup="toolbar wrap block">
     <button type="button" id="toolShow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.500 12s3.500-6 9.500-6 9.500 6 9.500 6-3.500 6-9.500 6-9.500-6-9.500-6z"/><circle cx="12" cy="12" r="2.600"/></svg><span>Show me</span></button>
+    <button type="button" id="toolCamera" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.500h4L8.500 5h7L17 7.500h4v12H3z"/><circle cx="12" cy="13" r="4"/></svg><span>Camera</span></button>
+    <button type="button" id="toolAlbum"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 5"/><circle cx="16" cy="9" r="1.500"/></svg><span>Album</span></button>
     <button type="button" id="toolAdd" aria-expanded="false" aria-controls="thingSheet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Add</span></button>
     <button type="button" id="toolSky" aria-expanded="false" aria-controls="skySheet"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v2.500M12 19v2.500M2.500 12H5M19 12h2.500M5.300 5.300L7 7M17 17l1.700 1.700M18.700 5.300L17 7M7 17l-1.700 1.700"/></svg><span>Sky</span></button>
     <button type="button" id="toolNotes" aria-expanded="false" aria-controls="noteSheet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.500h12v17H6zM9 8h6M9 12h6M9 16h4"/></svg><span>Notes</span></button>
   </div>
+  <section class="cam" id="cam" aria-label="Camera" hidden>
+    <label><span>Lens</span><select id="camLens"></select></label>
+    <label><span>Zoom</span><input type="range" id="camZoom" min="0" max="1" step="0.01"></label>
+    <label><span>Opening</span><select id="camStop"></select></label>
+    <label><span>To throw</span><select id="camThrow"></select></label>
+  </section>
+  <section class="print" id="print" aria-label="Your photo" aria-live="polite" hidden><img id="printShot" alt=""><button class="round" id="printOff" type="button" aria-label="Close the photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2 id="printTitle"></h2><p id="printStars"></p><p><b id="printNews"></b> <span id="printSays"></span></p><p class="source" id="printData"></p><button class="plain" id="printDrop" type="button">Delete</button></section>
   <section class="sheet" id="thingSheet" aria-label="Add something" hidden><fieldset class="chips" id="thingGroups"></fieldset><ul class="things" id="thingList"></ul><button class="plain" id="thingClear" type="button" hidden>Take everything away</button></section>
   <form class="sheet" id="skySheet" aria-label="Sky" hidden>
     <label for="skyHour">Time of day <output id="skyTime" for="skyHour"></output></label>
@@ -140,6 +151,12 @@
     <div class="net" id="net"><p class="key"><span class="down">Food</span><span class="up">Eaters</span><span class="met">Met</span><span class="had">Eaten</span> Arrows go from the one that is eaten to the one that eats.</p><div id="web" role="listbox" aria-label="The food web. Arrow keys move from animal to animal"></div></div>
     <article id="entry" aria-labelledby="entryName"></article>
   </div>
+</dialog>
+
+<dialog id="album" class="wide" aria-labelledby="albumTitle">
+  <header><button class="round" id="albumBack" type="button" aria-label="Back to all photos" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div><h1 id="albumTitle">Album</h1><p id="albumLine"></p></div><button class="round" id="albumClose" type="button" aria-label="Close the album"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+  <div class="text" id="albumAll"><h2 id="wishTitle"></h2><ul class="wishes" id="wishes"></ul><h2>Your photos</h2><p id="noShots">None yet. Take the camera out in free roam and press the shutter.</p><ul class="shots" id="shots"></ul></div>
+  <div class="text shot" id="albumOne" hidden><img id="shotBig" alt=""><div><h2 id="shotTitle"></h2><p id="shotStars"></p><p id="shotSays"></p><p class="source" id="shotData"></p><p class="row"><a class="plain" id="shotSave">Save to your device</a><button class="plain" id="shotDrop" type="button">Delete</button></p></div></div>
 </dialog>
 
 <dialog id="about" class="wide" aria-labelledby="tabReal">

@@ -754,11 +754,12 @@ export default class Crowd {
           const [dx, dy, dz] = [m.x - eye.x, m.y - eye.y, m.z - eye.z];
           const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
           const l = long * m.size;
-          if (d < most && l / d > 0.0028) {
+          const look = (l / d) * herd.zoom;
+          if (d < most && look > 0.0028) {
             let seen = true;
             for (let q = 0; q < 5 && seen; q += 1) { const { normal: n, constant } = planes[q]; if (n.x * m.x + n.y * m.y + n.z * m.z + constant < -l) seen = false; }
-            const cast = !wet && l > 0.05 && l / d > 0.02 && Math.hypot(m.x - focus.x, m.z - focus.z) < shade;
-            if (seen || cast) herd.crowd(m.air && wings ? wings : body, m, l / d, mid * m.size, seen, cast);
+            const cast = !wet && l > 0.05 && look > 0.02 && Math.hypot(m.x - focus.x, m.z - focus.z) < shade;
+            if (seen || cast) herd.crowd(m.air && wings ? wings : body, m, look, mid * m.size, seen, cast);
           }
         }
       }

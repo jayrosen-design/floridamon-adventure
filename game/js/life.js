@@ -665,7 +665,7 @@ export default class Life {
     const { head } = k;
     const long = Math.max(head.size[0], head.size[1], head.size[2]) * c.size;
     const d = Math.hypot(c.x - eye.x, c.y - eye.y, c.z - eye.z);
-    const look = long / d;
+    const look = (long / d) * this.herd.zoom;
     if (look < 0.0035) return;
     point.set(c.x, c.y + head.high * 0.5 * c.size, c.z);
     const seen = frustum.planes.every((p) => p.distanceToPoint(point) > -long);

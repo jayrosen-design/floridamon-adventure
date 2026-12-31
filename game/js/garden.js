@@ -84,20 +84,6 @@ export default class Garden {
     this.game.ui.hint(k.does, { long: 6500 });
   }
 
-  /** Where the ray through a spot of the picture meets the ground or the water. */
-  spot(x, y) {
-    const { camera, land } = this.game.view;
-    const eye = camera.position;
-    v.set(x * 2 - 1, 1 - y * 2, 0.5).unproject(camera).sub(eye).normalize();
-    const over = eye.y > 0;
-    for (let d = 0.4, step = 0.1; d < 90; d += step) {
-      const [px, py, pz] = [eye.x + v.x * d, eye.y + v.y * d, eye.z + v.z * d];
-      if (py < Math.max(land.height(px, pz), over ? 0 : -99)) return { x: px, z: pz, far: d };
-      step = Math.max(0.04, d * 0.02);
-    }
-    return null;
-  }
-
   aim(at) {
     const { hand } = this;
     hand.at = at;
@@ -146,7 +132,7 @@ export default class Garden {
     things.update(dt, time, hour, g.life);
     if (this.shown && !things.all.includes(this.shown)) this.show(null);
     this.clock = (this.clock ?? 0) - dt;
-    if (this.hand) this.hand.at = this.spot(0.5, 0.56);
+    if (this.hand) this.hand.at = g.roam.ray(0.5, 0.56);
     if (this.clock <= 0) { this.clock = 0.2; if (this.hand) this.aim(this.hand.at); }
     this.saved = (this.saved ?? 30) - dt;
     if (this.saved <= 0) { this.saved = 30; this.save(); }

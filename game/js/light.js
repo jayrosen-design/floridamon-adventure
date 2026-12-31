@@ -99,6 +99,7 @@ export const U = {
   uShadowMat: { value: new THREE.Matrix4() },
   uShadowTexel: v(1 / 2048),
   uPush: { value: Array.from({ length: PUSHERS }, () => new THREE.Vector4(0, -99, 0, 0)) },
+  uEye: { value: new THREE.Vector3() }, // where detail is measured from: the eye, or closer to the subject of a long lens
   uGap: { value: new THREE.Vector4(0, 0, 0, 0) }, // the animal you play, and how wide the view of it is kept free of leaves
   // under water: how fast sight fades with every metre, the sun as it stands after the light was bent, and how strong the nets and shafts of light are
   uSight: c3(), uBeam: c3(), uNets: v(),
@@ -121,6 +122,7 @@ uniform vec3 uSun, uSunCol, uUp, uDown, uZenith, uHorizon, uGlow, uDeep, uAbsorb
 uniform int uRays;
 uniform vec2 uNear, uFlow;
 uniform vec4 uWind, uMap, uGap, uBurnAt;
+uniform vec3 uEye;
 uniform sampler2D uLand, uCover, uNoise, uAerial, uNet, uBurn;
 uniform mat4 uShadowMat;
 vec2 mapAt(vec2 p) { p.x = min(p.x, uMap.z); return p * uMap.x + 0.5; }

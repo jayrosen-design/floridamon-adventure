@@ -29,7 +29,7 @@ Blade sprout(vec2 cell, vec4 seed) {
   float id2 = hash1(rank * 47.1 + f.y * 13.0);
   vec4 cover = textureLod(uCover, mapAt(root), 0.0);
   float ground = landAt(root);
-  float d = distance(vec3(root.x, ground, root.y), cameraPosition);
+  float d = distance(vec3(root.x, ground, root.y), uEye);
   float keep = uClip > -1.0 ? 0.0625 : d < uReach.x ? mix(1.0, 0.25, smoothstep(uReach.x * 0.45, uReach.x, d)) : d < uReach.y ? mix(0.25, 0.0625, smoothstep(uReach.x, uReach.y, d)) : 0.0625;
   float few = keep * mix(uCrowd.x, 1.0, smoothstep(uCrowd.y, uCrowd.z, d));
   #ifdef CUT

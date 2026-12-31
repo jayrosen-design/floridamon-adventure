@@ -29,6 +29,10 @@ export default class Post {
     this.shafts = small();
     this.soft = small(); // the shafts once more without the grain of their few steps
     const v = (value) => ({ value });
+    this.gain = 1; // how much more light a photo gathers
+    this.sum = [small(), small()]; // a photo in the making: the middle of all the pictures taken through different spots of the lens
+    this.middle = pass(`uniform sampler2D tMap, tBase; uniform float share; varying vec2 vUv;
+      void main() { gl_FragColor = vec4(mix(texture2D(tBase, vUv).rgb, min(texture2D(tMap, vUv).rgb, vec3(60.0)), share), 1.0); }`, { tMap: v(null), tBase: v(null), share: v(1) });
     this.bright = pass(`uniform sampler2D tMap; uniform vec2 texel; uniform float floor1; varying vec2 vUv;
       vec3 at(vec2 o) { return min(texture2D(tMap, vUv + o * texel).rgb, vec3(10.0)); }
       void main() { vec3 c = (at(vec2(-1.0, -1.0)) + at(vec2(1.0, -1.0)) + at(vec2(-1.0, 1.0)) + at(vec2(1.0, 1.0))) * 0.25; float b = max(c.r, max(c.g, c.b)); if (floor1 > 0.0) c *= smoothstep(floor1, floor1 * 2.6, b); gl_FragColor = vec4(c, 1.0); }`, { tMap: v(null), texel: v(new THREE.Vector2()), floor1: v(0) });
@@ -39,7 +43,7 @@ export default class Post {
       void main() { vec2 way = (sun - vUv) / 20.0; vec2 uv = vUv + way * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); vec3 lit = vec3(0.0); float keep = 1.0;
         for (int i = 0; i < 20; i += 1) { vec3 c = texture2D(tMap, uv).rgb; float o = length(uv - sun); lit += min(c, vec3(4.0)) * keep * exp(-o * o * 6.0); keep *= 0.94; uv += way; }
         gl_FragColor = vec4(lit / 12.0, 1.0); }`, { tMap: v(null), sun: v(new THREE.Vector2()) });
-    this.finish = pass(`uniform sampler2D tMap, tBloom, tShafts; uniform float bloom, beam, uTime, uUnder, hurt, fear, blink, sleepy, wash; uniform sampler2D uNoise; uniform vec2 aspect; uniform vec3 tint; varying vec2 vUv;
+    this.finish = pass(`uniform sampler2D tMap, tBloom, tShafts; uniform float grain, bloom, beam, uTime, uUnder, hurt, fear, blink, sleepy, wash; uniform sampler2D uNoise; uniform vec2 aspect; uniform vec3 tint; varying vec2 vUv;
       vec3 film(vec3 x) { x *= 0.80; return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
       void main() {
         vec2 uv = vUv;
@@ -64,9 +68,9 @@ export default class Post {
         // eyelids
         float lid = smoothstep(0.0, 0.06, abs(vUv.y - 0.5) * 2.0 - (1.0 - blink) * 1.35 + 0.18 * (1.0 - cos((vUv.x - 0.5) * 3.0)));
         c *= 1.0 - lid * step(0.001, blink);
-        c += (fract(sin(dot(gl_FragCoord.xy + fract(uTime) * 61.7, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.022;
+        c += (fract(sin(dot(gl_FragCoord.xy + fract(uTime) * 61.7, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * grain;
         gl_FragColor = vec4(c, 1.0);
-      }`, { tMap: v(this.main.texture), tBloom: v(this.up[0].texture), tShafts: v(this.soft.texture), bloom: v(0.5), beam: v(0), uTime: U.uTime, uUnder: U.uUnder, uNoise: U.uNoise, wash: v(0), hurt: v(0), fear: v(0), blink: v(0), sleepy: v(0), aspect: v(new THREE.Vector2()), tint: v(new THREE.Vector3(1, 1, 1)) });
+      }`, { tMap: v(this.main.texture), tBloom: v(this.up[0].texture), tShafts: v(this.soft.texture), grain: v(0.022), bloom: v(0.5), beam: v(0), uTime: U.uTime, uUnder: U.uUnder, uNoise: U.uNoise, wash: v(0), hurt: v(0), fear: v(0), blink: v(0), sleepy: v(0), aspect: v(new THREE.Vector2()), tint: v(new THREE.Vector3(1, 1, 1)) });
     this.sun = new THREE.Vector3();
   }
 
@@ -91,8 +95,20 @@ export default class Post {
     const lit = uDeepLit.value;
     this.open += ((under ? clamp((0.32 * this.keen / Math.max(lit.x, lit.y, lit.z, 0.001)) ** 0.45, 1, 2.4 * this.keen ** 0.1) : 1) - this.open) * Math.min(1, dt * 2.5);
     const deep = under ? Math.max(0, uSkin.value - camera.position.y) : 0;
-    tint.value.set(...uAbsorb.value.toArray().map((v) => Math.min(2.6, Math.exp(v * deep * 0.5)) * this.open));
+    tint.value.set(...uAbsorb.value.toArray().map((v) => Math.min(2.6, Math.exp(v * deep * 0.5)) * this.open * this.gain));
   }
+
+  /** Adds what was just drawn as picture i of a photo. */
+  gather(i) {
+    const { main, middle, sum } = this;
+    if (i === 0) sum.forEach((t) => t.setSize(main.width, main.height));
+    sum.reverse();
+    middle.u.tMap.value = main.texture; middle.u.tBase.value = sum[1].texture; middle.u.share.value = 1 / (i + 1);
+    this.run(middle, sum[0]);
+  }
+
+  /** The finished photo takes the place of the last picture. */
+  develop() { const { main, middle, sum } = this; middle.u.tMap.value = sum[0].texture; middle.u.tBase.value = sum[0].texture; middle.u.share.value = 1; this.run(middle, main); sum.forEach((t) => t.setSize(4, 4)); }
 
   render(camera, dt) {
     const { wash } = this.finish.u;

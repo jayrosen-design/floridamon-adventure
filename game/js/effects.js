@@ -160,7 +160,7 @@ export default class Effects {
       }
       if (c.y - h < 0.25 + long * 0.12 && c.v > (mine ? 0.9 : 0.8) && Math.random() < dt * 4) this.silt(c.x - fx * 0.6, h, c.z - fz * 0.6, 0.12 + long * 0.13, 2);
     };
-    each(player, player.size * (player.hero.front ?? 0.5) * 2, true);
+    if (!player.ghost) each(player, player.size * (player.hero.front ?? 0.5) * 2, true);
     life.all.forEach((c) => each(c, Math.max(...life.herd.kinds[c.s.id].head.size) * c.size, false));
   }
 
