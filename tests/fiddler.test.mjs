@@ -1,7 +1,8 @@
 // What only the sand fiddler crab can do: live by the tide behind a door of sand, wave in rhythm, push a rival away, let go of its claw, and vanish with all its neighbors.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Den, DEEP, FALLEN } from '../game/js/heroes/crab_burrow.js';
+import * as THREE from 'three';
+import Inside, { Den, DEEP, FALLEN } from '../game/js/heroes/crab_burrow.js';
 import { SHUT } from '../game/js/heroes/crab_colony.js';
 import { rise, TOP } from '../game/js/heroes/crab_relief.js';
 import crab from '../game/js/heroes/sand_fiddler_crab.js';
@@ -46,6 +47,13 @@ test('the day begins on dry sand beside his hole, and neighbors have theirs arou
     assert.ok(holes.length > 40, `only ${holes.length} neighbors`);
     holes.forEach(([x, z], i) => { assert.ok(Math.hypot(x - p.home.x, z - p.home.z) > 0.15); holes.slice(0, i).forEach(([a, b]) => assert.ok(Math.hypot(x - a, z - b) > 0.15, 'two holes in one')); });
   }
+});
+
+test('every other animal has a place in his world, the birds high above him too', () => {
+  const w = begin(view, 'sand_fiddler_crab', { seed: 6 });
+  wait(w, 20);
+  w.life.all.forEach((c) => assert.ok(Number.isFinite(c.x + c.y + c.z), `${c.s.id} is nowhere`));
+  assert.ok(w.life.all.some((c) => c.s.kind === 'soar'), 'no bird circles over the marsh');
 });
 
 test('the fine ground has no steps, also where its picture begins again, and the feet have trodden it flat round a door', () => {
@@ -189,6 +197,20 @@ test('he climbs out of his hole on the side he wants to go to', () => {
   assert.ok((p.x - h.x) * x + (p.z - h.z) * z > 0.015, 'he comes up on the wrong side');
   wait(w, 1, () => w.to(p.x + x, p.z + z));
   assert.ok(!p.den && w.away(h) > 0.06, 'he fell in again');
+});
+
+test('land and sea are hidden only as long as he is seen from the side', () => {
+  const w = alone();
+  const [land, sea] = [{ visible: true }, { visible: true }];
+  const side = new Inside({ camera: new THREE.PerspectiveCamera(), ground: { mesh: land }, water: { mesh: sea } }, { group: new THREE.Group(), casters: new THREE.Group() });
+  const { home: h } = w.p;
+  const seen = (tide) => { w.land.sink(tide); side.open(h, () => 0); side.look(1 / 30, 0.1); const now = [land.visible, sea.visible]; side.open(null); return now; };
+  const { tide } = w.land;
+  assert.deepEqual(seen(tide), [false, false]);
+  assert.deepEqual([land.visible, sea.visible], [true, true]);
+  assert.deepEqual(seen(tide + h.h + 0.3), [false, true], 'the flood over his door is not there');
+  assert.deepEqual([land.visible, sea.visible], [true, true]);
+  w.land.sink(tide);
 });
 
 test('a rival is pushed away claw against claw, and without help he takes the door', () => {

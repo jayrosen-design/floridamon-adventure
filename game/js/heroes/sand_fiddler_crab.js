@@ -470,7 +470,7 @@ export default {
   name: 'Sand fiddler crab', lives: 'Waves its giant claw and lives by the tide.',
   size: 1, main: ['claw', 'Wave'], back: 0.165, up: 0.052, look: 0.014, gap: 0.014, skin: 0.016, loose: true,
   land: WALK, water: 0.1, turn: 7, reach: 0.02, lunge: 0, cone: 1, width: 0.012, deepest: -0.75,
-  clip: 'scoop', hit: 0.5, over: 0.9, meal: 1, hunger: 1 / 420, near: { all: 0.8 },
+  clip: 'scoop', hit: 0.5, over: 0.9, meal: 1, hunger: 1 / 420, near: { all: 0.8, soar: 0.9 },
   front: 0.016, thick: 0.02, wide: 0.02, push: 0.02, wake: 0, mouth: () => [0.012, 0.006, 0.2], home: 'burrow',
   fears: 'Rails, ibises, herons, gulls, raccoons and blue crabs', flight: 'Run for your hole!',
   begin: 7, bed: [20.1, 6.4],

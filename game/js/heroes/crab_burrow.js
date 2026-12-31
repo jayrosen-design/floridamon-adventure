@@ -129,7 +129,7 @@ export const coat = {
 /** What is seen of a burrow from the side, and the eye that looks at it. */
 export default class Inside {
   constructor({ camera, ground, water }, { group, casters }) {
-    Object.assign(this, { camera, sea: water.mesh, hem: ground.mesh.geometry.attributes.position, den: null });
+    Object.assign(this, { camera, sea: water.mesh, land: ground.mesh, den: null });
     group.addEventListener('removed', () => this.open(null));
     const deepest = new Den({ height: () => 0 }, { x: 0, z: 0, turn: 0 }).spot(DEEP)[1];
     this.values = { uPath: { value: Array.from({ length: POINTS / 2 }, () => new THREE.Vector4()) }, uDen: { value: new THREE.Vector4() }, uNext: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) }, uMe: { value: new THREE.Vector2() } };
@@ -144,10 +144,10 @@ export default class Inside {
   /** Opens the ground at a burrow, or closes it again (null). lift: how far the fine ground rises above the map. next: holes of neighbors as { x, z, plug }. */
   open(den, lift, next = []) {
     if (den && den !== this.den) this.cut(den, lift, next);
-    if (Boolean(den) !== Boolean(this.den)) this.skirts(!den);
+    if (Boolean(den) !== Boolean(this.den)) { this.land.visible = !den; this.sea.visible = !den; } // seen from below, the coarse land would be a line across the cut
     this.new = den && den !== this.den;
     this.den = den;
-    if (!den) { cave.value.x = 0; if (this.den) this.sea.visible = true; }
+    if (!den) cave.value.x = 0;
     this.face.visible = Boolean(den);
     this.lid.visible = Boolean(den);
   }
@@ -177,14 +177,6 @@ export default class Inside {
     next.forEach((m) => { const a = (m.x - den.x) * c + (m.z - den.z) * k; if (this.next.length < 4 && Math.abs(a) > 0.075 && this.next.every((o) => Math.abs(o.a - a) > 0.075)) this.next.push({ ...m, a }); });
   }
 
-  /** Every square of land has a hem that hangs down and hides gaps. From below it would stand in the picture like a wall. */
-  skirts(on) {
-    const { hem } = this;
-    this.hems ??= Array.from({ length: hem.count }, (_, i) => i).filter((i) => hem.getY(i) > 0);
-    this.hems.forEach((i) => hem.setY(i, on ? 1 : 0));
-    hem.needsUpdate = true;
-  }
-
   /** Puts the eye beside the hole. s: how far in the crab is. */
   look(dt, s) {
     const { den, camera, values } = this;
@@ -200,7 +192,7 @@ export default class Inside {
     const h = den.h;
     [this.face, this.lid].forEach((o) => o.position.set(den.x, h, den.z));
     this.lid.position.y = h - 0.003;
-    this.sea.visible = h < -0.015; // lower than this hole it would be a line across the cut
+    this.sea.visible = h < -0.015; // the same goes for water that stands lower than the hole
     const [c, n] = [Math.sin(den.turn), Math.cos(den.turn)];
     const [x, z] = [den.x + c * this.along, den.z + n * this.along];
     camera.fov = FOV;
