@@ -9,6 +9,7 @@ const climber = [['idle', 'peckerIdle'], ['eat', 'peckerEat'], ['fly', 'peckerFl
 const darner = [['idle', 'darnerHover'], ['move', 'darnerFly'], ['perch', 'darnerHang']];
 const fish = [['idle', 'idle', 0, 4, 8], ['move', 'move', 0, null, 20]];
 const shoal = (beat) => [['idle', 'idle', 0, null, 8], ['move', 'move', 0, null, 16 * beat]]; // one tail beat, beat: how many in a second
+const swarm = (fps) => [['idle', 'idle', 0, null, 8], ['move', 'move', 0, null, fps]]; // an insect sits, or beats its wings or oars once
 
 export const CAST = {
   american_alligator: { hero: true, near: 4200, far: 800, pic: 512, clips: [...usual(), ['swim', 'gatorSwim'], ['bite', 'gatorBite'], ['bellow', 'gatorBellow'], ['float', 'gatorFloat']] },
@@ -174,5 +175,11 @@ export const CAST = {
   gray_snapper: { made: true, near: 1300, far: 200, pic: 256, clips: shoal(1.8) },
   pinfish: { made: true, near: 1300, far: 200, pic: 256, clips: shoal(2.7) },
   bay_anchovy: { made: true, near: 900, far: 120, pic: 256, clips: shoal(4.8) },
+  lovebug: { made: true, near: 800, far: 130, pic: 256, clips: swarm(300) },
+  halloween_pennant: { made: true, near: 720, far: 130, glass: [180, 48], pic: 256, clips: swarm(300) },
+  eastern_pondhawk: { made: true, near: 720, far: 130, glass: [180, 48], pic: 256, clips: swarm(300) },
+  southern_carpenter_bee: { made: true, near: 780, far: 150, glass: [70, 28], pic: 256, clips: swarm(300) },
+  water_strider: { made: true, near: 700, far: 180, pic: 256, clips: swarm(32) },
+  whirligig_beetle: { made: true, near: 500, far: 100, pic: 256, clips: swarm(200) },
 };
 export default CAST;
