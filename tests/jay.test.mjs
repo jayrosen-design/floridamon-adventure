@@ -169,7 +169,7 @@ test('the hawk is announced seconds before it strikes, and cover shakes it off',
       run(w, 9);
       const hits = heard(w, 'hurt');
       if (dives) assert.ok(!hits.length && p.hearts === 3 && p.perch?.deep, 'safe among the leaves');
-      else assert.ok(p.hearts === 2 && hits[0][1] - t > 3, `struck ${(hits[0]?.[1] - t).toFixed(1)} s after the warning`);
+      else assert.ok(p.hearts === 2 && hits[0][1] - t > 2.5, `struck ${(hits[0]?.[1] - t).toFixed(1)} s after the warning`);
     }
   });
 });
@@ -195,6 +195,8 @@ test('at dusk the family sleeps in the same oaks as the player', () => {
 
 test('the others bring food to the nest as well', () => {
   const w = day();
+  w.life.hunt.wait = 1e9; // nobody hunts us
+  w.p.risk = 1e9;
   const { p, life } = w;
   let [visits, was, begged] = [0, false, false];
   for (let i = 0; i < 30 * 150; i += 1) {

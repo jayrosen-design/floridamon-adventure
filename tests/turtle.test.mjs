@@ -14,6 +14,7 @@ function alone(view, options) {
   const { p, life } = w;
   life.all.length = 0;
   life.stock = () => {};
+  life.hunt.wait = 1e9; // nobody hunts us
   w.told = [];
   const { on } = p;
   p.on = (what, d) => { w.told.push(typeof d === 'string' ? `${what} ${d}` : what); on(what, d); };

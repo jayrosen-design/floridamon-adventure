@@ -1,5 +1,6 @@
 // The plants of the game. near and mid: triangles of the two bodies; anything over 4 m also becomes a flat picture far away.
 // solid: a coral, one hard body, pictured from the top, all round (dome) or the front; press: a lattice that becomes a picture on a card (see corals.mjs).
+// grown: made from rules, without a model (see reef.mjs).
 // wood: the share of the triangles for bark, trunk and roots, where the usual quarter is not enough. In a list: only for the near body.
 // from: another model than its own name. deep: how far its prop roots go on below the ground (m). heap: so many copies of a thing without leaves, thrown together, each of this size.
 // stems: the share of the triangles kept for stems and blades (the rest are flat leaves).
@@ -38,7 +39,14 @@ export const GARDEN = {
   elkhorn_coral: { near: 1700, mid: 420, solid: 'top' },
   staghorn_coral: { near: 2000, mid: 520, solid: 'top' },
   pillar_coral: { near: 1000, mid: 260, solid: 'dome' },
-  boulder_brain_coral: { near: 800, mid: 200, solid: 'dome' },
+  boulder_brain_coral: { grown: true },
+  star_coral: { grown: true },
+  mustard_hill_coral: { grown: true },
+  fire_coral: { grown: true },
+  barrel_sponge: { grown: true },
+  tube_sponge: { grown: true },
+  sea_rod: { grown: true },
+  sea_plume: { grown: true },
   common_sea_fan: { press: true },
   giant_anemone: { near: 1500, mid: 380, solid: 'top' },
   halimeda: { near: 700, mid: 180, solid: 'front' },

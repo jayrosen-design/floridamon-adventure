@@ -57,7 +57,7 @@ export default class Hunt {
     const off = player.hero.flies && (player.air || player.perch); // up there only birds can get us
     const walk = off ? [] : all.filter((c) => !['soar', 'hawk'].includes(c.s.kind) && !c.air && !c.spot && !c.s.way?.think && life.canReach(c, player));
     const perched = all.filter((c) => c.spot && !c.air && c.s.kind === 'bird'); // an owl or a hawk on a branch
-    const sorts = [[walk, 1], [perched, player.under || player.air ? 0 : 0.7], [up, (player.seen > 0.45 || player.perch) && !player.under && !player.air ? 0.7 : 0], [twig, 1]].filter(([l, k]) => l.length && k > 0);
+    const sorts = [[walk, 1], [perched, player.under || player.air ? 0 : 0.7], [up, (player.seen > 0.45 || (player.perch && !player.perch.deep)) && !player.under && !player.air ? 0.7 : 0], [twig, 1]].filter(([l, k]) => l.length && k > 0);
     if (!sorts.length) { if (!off) this.bring(player); return; }
     let roll = rnd() * sorts.reduce((a, [, k]) => a + k, 0);
     const [list] = sorts.find(([, k]) => { roll -= k; return roll <= 0; }) ?? sorts[0];

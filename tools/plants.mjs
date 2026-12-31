@@ -10,6 +10,7 @@ import sharp from 'sharp';
 import { Matrix4, Vector3 } from 'three';
 import coral from './corals.mjs';
 import GARDEN from './garden.mjs';
+import grow from './reef.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const models = path.join(process.env.FLORIDAMON ?? path.join(here, '../../floridamon'), 'public/models');
@@ -180,10 +181,15 @@ async function dye(image, boxes) {
 
 async function convert(id) {
   const cfg = GARDEN[id];
+  const raw = { raw: { width: TILE, height: TILE, channels: 3 } };
+  if (cfg.grown) {
+    const made = grow(id);
+    const [rgb, alpha] = await spread(await sharp(made.rgba, { raw: { width: TILE, height: TILE, channels: 4 } }).png().toBuffer());
+    return pack(id, { ...made, solid: true, tall: false }, [{ input: rgb, ...raw, left: 0, top: 0 }, { input: alpha, ...raw, left: TILE, top: 0 }]);
+  }
   const own = path.join(here, 'sculpt/out', `${id}.glb`); // made for this game
   const doc = await io.read(existsSync(own) ? own : path.join(models, `${cfg.from ?? id}.glb`));
   await doc.transform(dequantize());
-  const raw = { raw: { width: TILE, height: TILE, channels: 3 } };
   if (cfg.solid || cfg.press) {
     const made = await coral(doc, cfg);
     const [rgb, alpha] = await spread(await sharp(made.rgba, { raw: { width: TILE, height: TILE, channels: 4 } }).png().toBuffer());

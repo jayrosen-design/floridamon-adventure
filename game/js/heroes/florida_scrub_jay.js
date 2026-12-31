@@ -258,7 +258,7 @@ function needs(p, dt) {
   p.seen = perch?.deep ? Math.min(p.seen, 0.14) : Math.max(p.seen, 0.32); // only leaves hide a blue bird on white sand
   if (life.alarm?.r > 100 && far(life.alarm, p) < life.alarm.r) p.shy = time + 4; // shots: wait in the leaves until it is quiet
   gather(p);
-  const foe = p.hunter;
+  const foe = p.hunter ?? life.all.find((c) => c.prey === p && c.state === 'dive'); // its own hawk, or one that hunt.js sent
   if (foe) { // it comes round again for a bird that still sits in the open
     if (foe.prey !== p) { p.hunter = null; if (!perch?.deep) p.risk = 12; } else if (perch?.deep) { p.hunter = null; leave(life, foe, p); p.on('safe', foe); }
     return;

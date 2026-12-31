@@ -109,7 +109,7 @@ Each world is a square of 512 by 512 m at 1 m detail.
 - The depth of ponds, lagoons and lakes, and the water level. The depth of Silver Springs comes from a published map of 2004.
 - The middle of the deepest channels in the Ten Thousand Islands, from the NOAA chart, and the flow of the Silver River.
 - The kinds of trees. They are chosen by height and ground from what grows at each site. In the scrub, southern magnolias stand in for bay trees.
-- Where each single coral, flower and blade of grass stands. The zones of the reef follow a study of Grecian Rocks from 1980.
+- Where each single coral, flower and blade of grass stands, and how many of the soft corals and sponges there are of each kind. The zones of the reef follow a study of Grecian Rocks from 1980.
 - How many corals are dead: most of the elkhorn and over half of the staghorn, outside the planted plot.
 - The numbers of animals. On the reef they follow dive surveys of the Florida Keys, which counted 186 fish on average in a circle of 7.5 m ([Bohnsack and others, 1999](https://repository.library.noaa.gov/view/noaa/30889)). The game shows about 260, because a school of 160 silversides is always near. On land there are few counts. There the kinds follow what people recorded in May at each site, and the size of a group is an estimate: cranes in pairs, one flock of waders now and then, a vulture or two in the sky. A test (`tests/hunt.test.mjs`) keeps every place between empty and crowded.
 - The warmth of the ponds in prairie, scrub and pine forest, the oxygen in still water, and the small climates under trees, over hot sand and in a burrow. Also what a hot spell, a dry spell or a breezy day changes.
@@ -163,7 +163,7 @@ People press on wild Florida, and people help. Each place lists its events in `p
 | `game/js/gpu.js`, `gpu_data.js`, `meadow.js` | Drawing with WebGPU where the browser offers it, and the dense grass that only WebGPU can do |
 | `tools/shaders.mjs` | Translates the shaders for WebGPU into `game/data/shaders.json` |
 | `tools/survey` | Turns public survey data into a place, with one file per site |
-| `tools/animals.mjs`, `plants.mjs`, `extras.mjs` | Pack models, facts, voices and pictures from a copy of Floridamon next to this folder |
+| `tools/animals.mjs`, `plants.mjs`, `extras.mjs` | Pack models, facts, voices and pictures from a copy of Floridamon next to this folder. `reef.mjs` grows brain and star corals, sea plumes, sea rods and sponges from rules |
 | `tests` | `npm test` checks the food web, the land, the climate and the goals. `npm run days` lives whole days as every animal in every place, without a screen. `node tests/census.mjs` counts what is in view. `npm run gpu` draws the same moments with WebGL and WebGPU and compares the pictures. `xr.test.mjs` plays in a browser with a stand-in for a headset, and is skipped when Playwright is not installed |
 
 Add `?quality=low`, `mid` or `high` to the address to choose the detail by hand. `?quality=ultra` adds several times as much grass, only with WebGPU and for strong graphics cards.
