@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { U } from './light.js';
 import { LAMPS, paint, solid } from './props.js';
 import { SPECIES } from './species.js';
-import { damp, offLine, random } from './util.js';
+import { damp, inText, offLine, random } from './util.js';
 import { BODIES } from './things/bodies.js';
 import Boats from './things/boats.js';
 import { BY_ID, offered } from './things/catalogue.js';
@@ -67,7 +67,7 @@ export default class Things {
     const [lo, hi] = k.high ?? [-14, 14];
     if (h < lo) return h < 0 ? 'The water is too deep here.' : 'The ground is too low here.';
     if (h > hi) return h > 0 ? 'This has to be closer to the water.' : 'The water is too shallow here.';
-    if (k.beach && (x < place.dune || h < 0.35)) return 'Turtles nest on the open beach, above the high-tide line.';
+    if (k.beach && (x < place.dune + 25 || h < 0.35)) return 'Turtles nest on the open beach, above the high-tide line.';
     if (this.path(x, z) < 1.1) return 'People walk here. Put it beside the path.';
     if (place.road && offLine(place.road, x, z) < 3.4) return 'Cars drive here.';
     if (id === 'nest_cage') { if (!this.all.some((t) => t.id === 'turtle_nest' && Math.hypot(t.x - x, t.z - z) < 1.5)) return 'Put the cage over a turtle nest.'; } else if (this.all.some((t) => !t.k.boat && Math.hypot(t.x - x, t.z - z) < Math.max(0.25, k.r ?? 0.2) + (t.k.r ?? 0.1))) return 'Something is standing here already.';
@@ -91,7 +91,7 @@ export default class Things {
     const nest = id === 'nest_cage' && this.all.find((o) => o.id === 'turtle_nest' && Math.hypot(o.x - x, o.z - z) < 1.5);
     if (nest) Object.assign(one, { x: nest.x, z: nest.z, yaw: nest.yaw });
     Object.defineProperty(one, 'k', { value: k }); // the entry in the catalogue
-    Object.assign(one, { name: k.name.toLowerCase(), grown: 0, s: k.weed ? 0.35 : k.grows ? 0.3 : 0, left: k.bites ?? 0, vx: 0, vz: 0, held: [], home: { x, z } }, more); // eslint-disable-line no-nested-ternary
+    Object.assign(one, { name: inText(k.name), grown: 0, s: k.weed ? 0.35 : k.grows ? 0.3 : 0, left: k.bites ?? 0, vx: 0, vz: 0, held: [], home: { x, z } }, more); // eslint-disable-line no-nested-ternary
     const h = land.height(one.x, one.z);
     one.y = k.boat || (h < 0 && FLOATS.includes(id)) ? 0 : h;
     if (k.moves) { one.turn = new THREE.Quaternion(); one.y = Math.max(h, 0) + (id === 'beach_ball' ? 0.2 : id === 'balloon' ? 0.9 : 0.1); } // eslint-disable-line no-nested-ternary

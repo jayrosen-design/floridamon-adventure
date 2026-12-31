@@ -1,6 +1,6 @@
 // Boats that find their own way over the water. They look ahead for the depth they need, slow down at a sign, and matter to what lives below and beside them.
 import { around, clamp, damp, turnTo } from '../util.js';
-import { called, the } from './who.js';
+import { an, the } from './who.js';
 
 export const MOST = 3; // boats at a time
 const ZONE = 60; // metres round a slow-speed sign
@@ -53,7 +53,7 @@ export default class Boats {
           const off = Math.abs(around(t.yaw, free));
           t.yaw = turnTo(t.yaw, free, (0.35 + 0.25 * Math.min(t.v, 2)) * dt);
           const near = w.all.find((s) => s.id === 'slow_sign' && away(s, t) < ZONE);
-          if (near && k.fast > SLOW && !t.slow) w.tell('slow', near, null, `The ${t.name.toLowerCase()} slows down at the sign. Now a manatee has time to move away.`);
+          if (near && k.fast > SLOW && !t.slow) w.tell('slow', near, null, `The ${t.name} slows down at the sign. Now a manatee has time to move away.`);
           t.slow = Boolean(near);
           want = Math.min(k.fast, near ? SLOW : 99) * clamp(1.15 - off * 0.8, 0.12, 1) * clamp(away(t, t.goal) / 12, 0.3, 1);
           if (!deep(t.yaw, look)) want = Math.min(want, 0.25);
@@ -117,7 +117,7 @@ export default class Boats {
       c.struck = w.time + 60;
       w.count('hurt', c.s.id);
       w.life.flee(c, t);
-      w.tell('hurt', t, c, `The ${t.name.toLowerCase()} hits a ${called(c.s.id)}. A slow boat would have given it time to get away.`);
+      w.tell('hurt', t, c, `The ${t.name} hits ${an(c.s.id)}. A slow boat would have given it time to get away.`);
     });
   }
 
@@ -130,8 +130,8 @@ export default class Boats {
     if (!w.rnd.chance(0.4)) return;
     if (w.all.some((o) => o.id === 'line_tube' && away(o, t) < 70)) { w.count('helped', 'line'); w.tell('saved', t, null, 'The line snaps, and the fisher takes the loose end to the tube. Nobody will get caught in it.'); return; }
     if (w.all.filter((o) => o.id === 'fishing_line').length > 2) return;
-    const a = t.yaw + w.rnd.range(-0.6, 0.6);
-    const line = w.put('fishing_line', t.x + Math.sin(a) * 4, t.z + Math.cos(a) * 4, w.rnd() * 6.28);
+    const way = t.yaw + w.rnd.range(-0.6, 0.6);
+    const line = w.put('fishing_line', t.x + Math.sin(way) * 4, t.z + Math.cos(way) * 4, w.rnd() * 6.28);
     if (line) w.tell('lost', line, null, 'The line snaps and sinks. A tube for old fishing line on the shore would have helped.');
   }
 

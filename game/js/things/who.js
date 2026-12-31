@@ -9,6 +9,7 @@ const SHORT = {
   florida_cottonmouth: 'cottonmouth', american_green_treefrog: 'green treefrog', caribbean_reef_octopus: 'octopus', caribbean_spiny_lobster: 'spiny lobster', florida_softshell_turtle: 'softshell turtle', florida_box_turtle: 'box turtle', northern_bobwhite: 'bobwhite', everglades_crayfish: 'crayfish', florida_scrub_lizard: 'scrub lizard',
 };
 export const called = (id) => SHORT[id] ?? id.replace(/_/g, ' ').replace(/^florida/, 'Florida');
+export const an = (id) => `${/^[aeiou]/i.test(called(id)) ? 'an' : 'a'} ${called(id)}`;
 export const the = (c) => `The ${called(c.s.id)}`;
 
 const same = (ids, what) => Object.fromEntries(ids.map((id) => [id, what]));

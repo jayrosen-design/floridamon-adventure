@@ -1,6 +1,6 @@
 // How animals that happen to pass react to a thing. Nothing calls them from afar but food, and what they take for food. Each reaction is a small play: look, come closer, do something, go on.
 import { clamp, damp, turnTo } from '../util.js';
-import { called, hides, plan, the } from './who.js';
+import { an, called, hides, plan, the } from './who.js';
 
 export const NEAR = 4; // metres: beyond this no strange thing changes what an animal does
 const LAND = ['idle', 'go', 'graze'];
@@ -24,8 +24,10 @@ export function* near(w, c, t, reach = 0, pace = 0.6) {
   const long = w.long(c);
   c.state = 'go';
   c.pace = (w.life.swims(c) ? s.swim ?? s.walk : s.walk) * pace;
+  const past = 0.15 + s.far * 0.004; // life.js stops this far from a goal, too far for a small beak: the goal lies behind the thing
   for (let left = 6 + away(c, t) / c.pace; left > 0;) {
-    c.goal = { x: t.x, z: t.z }; c.state = 'go'; c.t = 9;
+    const a = towards(c, t);
+    c.goal = { x: t.x + Math.sin(a) * past, z: t.z + Math.cos(a) * past }; c.state = 'go'; c.t = 9;
     left -= yield;
     if (away(c, t) < (t.k?.r ?? 0) + long * 0.45 + 0.08 + reach) { c.pace = undefined; c.goal = null; c.state = 'idle'; c.v *= 0.3; return true; }
   }
@@ -152,7 +154,7 @@ const ACTS = {
     for (let i = 0; i < n; i += 1) {
       const [a, r] = [w.rnd() * 6.28, (t.k.r || 0.2) + w.rnd() * 0.5];
       c.goal = { x: t.x + Math.sin(a) * r, z: t.z + Math.cos(a) * r }; c.state = 'go'; c.t = 9;
-      if (i === 2 && !t.told) { t.told = true; w.tell('hide', t, c, `Small fish have moved in: a ${called(c.s.id)} hides at the ${t.name}.`); }
+      if (i === 2 && !t.told) { t.told = true; w.tell('hide', t, c, `Small fish have moved in: ${an(c.s.id)} hides at the ${t.name}.`); }
       yield* wait(w.rnd.range(1.5, 4));
     }
   },
@@ -179,7 +181,7 @@ const ACTS = {
     if (!(yield* near(w, c, t)) || t.held.length >= 4) return;
     t.held.push(c); c.snag = t;
     w.count('caught', c.s.id);
-    w.tell('caught', t, c, `The lost trap has caught a ${called(c.s.id)}. It cannot get out again.`);
+    w.tell('caught', t, c, `The lost trap has caught ${an(c.s.id)}. It cannot get out again.`);
     let turn = c.yaw;
     for (;;) { const dt = yield; turn += 0.4 * dt; Object.assign(c, { x: t.x + Math.sin(turn) * 0.1, z: t.z + Math.cos(turn) * 0.1, y: c.s.kind === 'fish' ? t.y + 0.25 : t.y + 0.02, yaw: turn + 1.57, v: 0, goal: null, state: 'idle', t: 9 }); }
   },
@@ -248,11 +250,11 @@ export default class React {
     return true;
   }
 
-  /** Food in reach of the nose or the eye of a hungry one. */
+  /** Food in reach of the nose or the eye of a hungry one. Who was fed before comes from further off. */
   lure(c) {
     const { w } = this;
     if (c.food > 0.8) return false;
-    const t = w.all.find((f) => f.left > 0 && away(c, f) < (f.k.food[c.s.id] ?? 0) && this.reaches(c, f));
+    const t = w.all.find((f) => f.left > 0 && away(c, f) < (f.k.food[c.s.id] ?? 0) * (c.meals && f.k.bad ? 2 : 1) && this.reaches(c, f));
     return Boolean(t) && w.rnd.chance(0.3) && this.begin(c, t, 'eat');
   }
 

@@ -6,7 +6,7 @@ import { Build, Many, person } from '../props.js';
 import { clamp, damp, lerp, smooth, TAU } from '../util.js';
 import { look, near } from './react.js';
 import { FLOWERS } from '../species.js';
-import { called, the, warm } from './who.js';
+import { an, the, warm } from './who.js';
 
 const away = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const FAR = { x: 1e9, z: 1e9, y: 0, yaw: 0, v: 0, alive: false, hero: {}, grace: 9 }; // the fire asks for a player; here nobody has to be warned
@@ -34,7 +34,7 @@ function bat() {
 /** Up to the box, in, and back to the water after a while. */
 function* moveIn(w, c, t) {
   yield* look(c, t, 0.8);
-  if (!(yield* near(w, c, t, 0.4, 1.2))) return;
+  if (!(yield* near(w, c, t, 0.4, 1.2))) { t.t = 0; return; } // no way to it: another try later
   c.tucked = true;
   const [x, y, z] = [c.x, c.y, c.z];
   const roof = { x: t.x, y: t.y + 2.52, z: t.z };
@@ -66,7 +66,7 @@ export default class Helps {
     if (t.id === 'nest_box' && !t.used && t.t > 40 && !w.react.has(t)) { const c = life.all.find((d) => d.s.id === 'wood_duck' && away(d, t) < 45 && w.react.calm(d) && !w.react.busy.has(d)); if (c) w.react.begin(c, t, moveIn); }
     if (t.id === 'bat_house' && !t.used && t.t > 60 && U.uDay.value < 0.5) { t.used = true; w.count('nests', 'bats'); w.tell('nest', t, null, 'Bats have moved into the bat house. Now they fly out for the night and hunt insects.'); }
     if (t.id === 'osprey_platform' && !t.bird && t.t > 30 && life.hour > 7 && life.hour < 19) { t.bird = life.all.find((c) => c.s.id === 'osprey' && !c.keep && !c.hunts && c.state !== 'dive' && away(c, t) < 150 && !w.all.some((o) => o.bird === c)) ?? null; }
-    if (t.id === 'camera') life.all.forEach((c) => { if (warm(c.s) && !c.air && away(c, t) < 7 && !w.tally.photos[c.s.id]) { w.count('photos', c.s.id); w.tell('photo', t, c, `Click! The camera has a picture of a ${called(c.s.id)}.`); } });
+    if (t.id === 'camera') life.all.forEach((c) => { if (warm(c.s) && !c.air && away(c, t) < 7 && !w.tally.photos[c.s.id]) { w.count('photos', c.s.id); w.tell('photo', t, c, `Click! The camera has a picture of ${an(c.s.id)}.`); } });
     if (t.k.grows && t.s < 1) {
       t.s = Math.min(1, 0.3 + (t.t / 60) * 0.7); w.stale = true;
       if (t.s >= 1) { w.count('grown', t.id); w.tell('grown', t, null, t.id === 'coral_tree' ? 'The coral pieces have grown. Divers can plant them on the reef now.' : 'Young oysters have settled on the shells, and the reef has grown.'); }
@@ -128,7 +128,7 @@ export default class Helps {
   }
 
   /** Puts the fire out. */
-  put() { this.fire?.close(); if (this.fire) { this.fire.now = null; this.fire.over = true; } }
+  put() { if (this.fire) { this.fire.close(); this.fire.now = null; this.fire.over = true; this.fire.flames.done(); this.fire.smoke.done(); } }
 
   burn(dt, time, hour) {
     const { w, fire } = this;
@@ -185,8 +185,8 @@ export default class Helps {
     for (let i = 0; i < 12; i += 1) {
       const u = time * (0.5 + 0.05 * i) + i * 2.4;
       const at = (v) => { const r = 5 + 4 * Math.sin(v * 0.73 + i); return [t.x + Math.sin(v) * r + 1.6 * Math.sin(v * 2.9), t.y + 4.6 + 2.2 * Math.sin(v * 1.31 + i * 1.7) + 0.5 * Math.sin(v * 4.1), t.z + Math.cos(v * 1.1) * r + 1.4 * Math.cos(v * 3.3)]; };
-      const [[x, y, z], [a, , b]] = [at(u), at(u + 0.03)];
-      this.bats.put(x, y - 0.86, z, 1, Math.atan2(a - x, b - z), time * 48 + i, 0.75, 0.5);
+      const [[x, y, z], [x2, , z2]] = [at(u), at(u + 0.03)];
+      this.bats.put(x, y - 0.86, z, 1, Math.atan2(x2 - x, z2 - z), time * 48 + i, 0.75, 0.5);
     }
   }
 

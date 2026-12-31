@@ -101,7 +101,7 @@ export default class Nests {
     const wish = lamp ? Math.atan2(lamp.x - c.x, lamp.z - c.z) + (d < 0.9 ? 1.45 : 0) : Math.PI / 2; // round and round below the lamp; the sea is in the east
     c.yaw = turnTo(c.yaw, wish + 0.5 * Math.sin(w.time * 0.7 + c.seed), 1.6 * dt);
     const swims = c.h < -0.04;
-    c.v = damp(c.v, swims ? 0.5 : 0.24 + 0.08 * Math.sin(w.time * 3 + c.seed), 4, dt);
+    c.v = damp(c.v, swims ? 0.6 : 0.34 + 0.1 * Math.sin(w.time * 3 + c.seed), 4, dt);
     c.x += Math.sin(c.yaw) * c.v * dt;
     c.z += Math.cos(c.yaw) * c.v * dt;
     c.y = swims ? damp(c.y, Math.max(c.h + 0.02, life.sea(c.x, c.z) - 0.04), 4, dt) : c.h;

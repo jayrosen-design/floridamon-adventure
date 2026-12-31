@@ -117,10 +117,10 @@ export default class Plants {
     if (!t.plants && Math.floor(t.grown * 12) !== Math.floor(before * 12)) { t.s = lerp(0.35, 1, t.grown); w.stale = true; } // eslint-disable-line no-param-reassign
     if (t.k.spreads && t.plants.length < 24) { t.next = (t.next ?? 5) - dt; if (t.next <= 0) { t.next = 5; this.spread(t); t.wide = t.plants.length - 1; } } // eslint-disable-line no-param-reassign
     if (before < 1 && t.grown >= 1) {
-      if (t.k.weed) { w.tell('spread', t, null, `The ${t.k.name.toLowerCase()} has spread, and the plants under it lose their light.`); return; }
+      if (t.k.weed) { w.tell('spread', t, null, `The ${t.name} has spread, and the plants under it lose their light.`); return; }
       w.count('grown', t.id);
       const feeds = FLOWERS.includes(t.k.native) ? ' Butterflies that pass can drink from it.' : '';
-      w.tell('grown', t, null, `The ${t.k.name.toLowerCase()} is full grown.${feeds}`);
+      w.tell('grown', t, null, `The ${t.name} is full grown.${feeds}`);
     }
   }
 
@@ -129,7 +129,7 @@ export default class Plants {
     this.regrow = this.regrow.filter((q) => {
       q.t += dt / 30; // eslint-disable-line no-param-reassign
       q.p.s = lerp(q.from, q.s, clamp(q.t)); // eslint-disable-line no-param-reassign
-      if (q.t >= 1) delete q.p.under; // eslint-disable-line no-param-reassign
+      if (q.t >= 1) { q.p.s = q.s; delete q.p.under; } // eslint-disable-line no-param-reassign
       return q.t < 1;
     });
   }
