@@ -84,7 +84,7 @@ export default class Road {
     const { people, cars, bodies } = this;
     const dark = smooth(0.9, 0.4, U.uDay.value);
     LAMPS.value = 0.02 + dark;
-    this.wait -= dt;
+    this.wait -= dt * (player.crosses ? 3 : 1); // whoever is about to cross should meet a car
     if (this.wait <= 0) {
       const dusk = hour > 17.5 && hour < this.gate + 0.4;
       this.wait = (dusk ? 22 : 60) + people.rnd() * (dusk ? 25 : 70);

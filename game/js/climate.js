@@ -27,7 +27,7 @@ const DAYS = {
   breezy: { low: -2.5, high: -3.5, dew: -3, wind: 0.25, odds: { mist: 0.3, storm: 0.3 }, news: 'A fresh breeze today. It is cooler than usual.' },
 };
 
-// The bodies. pace: seconds until a body has gone most of the way (a day lasts minutes). cool, warm, wet: what helps; night: against the cold after five o'clock.
+// The bodies. pace: seconds until a body has gone most of the way (a day lasts minutes). cool, warm, wet: what helps; night: against the cold after five o'clock. thirst: the words for one that has to drink.
 // Warm-blooded: it feels fine up to ease and is overheated at full. Cold-blooded: best is where it moves well, slow where it hardly moves, worst where it dies; sun and fly are what the sun and its own flight muscles add.
 export const BODIES = {
   american_alligator: { best: [28, 35], slow: 16, worst: 39.5, sun: 9, pace: 60, cool: 'Slide into the water.', warm: 'Lie in the sun.', night: 'At night the water is warmer than the air.' },
@@ -46,6 +46,7 @@ export const BODIES = {
   common_green_darner: { best: [22, 41], slow: 12, worst: 47, sun: 10, fly: 6, pace: 4, cool: 'Sit down on a stem in the shade.', warm: 'Sit in the sun and shiver.', night: 'The sun is going. Look for a place to sleep.' },
   caribbean_reef_octopus: { best: [20, 29.6], slow: 12, worst: 33, sun: 0, pace: 40, cool: 'Go deeper. There the water is cooler.', warm: 'Stay in your den.' },
   great_hammerhead: { best: [20, 31], slow: 12, worst: 35, sun: 0, pace: 60, cool: 'Dive. Deep water is cooler.', warm: 'Swim to warmer water.' },
+  key_deer: { ease: 32, full: 49, pace: 35, thirst: ['Thirsty', 'Very thirsty', 'You are thirsty.'], cool: 'Rest in the shade.', wet: 'Find a hole with water and taste it.' }, // heroes/deer_water.js
   marsh_rabbit: { ease: 31, full: 46, pace: 22, cool: 'Sit still in the shade, or go into the water.' },
   osprey: { ease: 33.5, full: 53, pace: 30, cool: 'Glide high up, or rest with open wings.' },
   gopher_tortoise: { best: [26, 35], slow: 13, worst: 40.5, sun: 15, pace: 50, cool: 'Go down into a burrow, or lie in the shade.', warm: 'Lie in the sun.', night: 'It is warmer in your burrow.' },
@@ -216,7 +217,8 @@ export default class Climate {
     const level = much > (was > 1 ? 0.65 : 0.75) ? 2 : much > (was ? 0.35 : 0.45) ? 1 : 0; // eslint-disable-line no-nested-ternary
     if (level !== (body.sign?.level ?? 0) || (level && kind !== body.sign.kind)) {
       const help = (kind === 'cold' && (this.hour > 17 || this.hour < 5) && b.night) || b[HELP[kind]];
-      body.sign = level ? { kind, level, text: SIGNS[kind][level - 1], tip: `${SAYS[kind]} ${help}` } : null;
+      const words = (kind === 'dry' && b.thirst) || [...SIGNS[kind], SAYS[kind]];
+      body.sign = level ? { kind, level, text: words[level - 1], tip: `${words[2]} ${help}` } : null;
       if (level > was && !(this.said[kind + level] > this.time)) { this.said[kind + level] = this.time + 80; p.on('feels', body.sign); }
     }
     const harms = kind !== 'cold' || b.cold; // cold only makes a cold-blooded animal slow
