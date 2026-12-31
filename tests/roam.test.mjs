@@ -231,3 +231,26 @@ test('a mother bear that is let go keeps her cubs, and the male does no harm beh
   w.step(30);
   assert.ok(Math.hypot(p.x - c.x, p.z - c.z) < 3 && !p.perch);
 });
+
+test('a hammerhead that is let go frees the ray under its head and the line of its hook', async () => {
+  const view = await open('reef');
+  const w = visit(view);
+  const { roam, life, taps } = w;
+  roam.choose({ c: w.put('great_hammerhead') });
+  w.step(20);
+  roam.be();
+  const { player: p } = w.g;
+  assert.equal(p.id, 'great_hammerhead');
+  const ray = life.add(SPECIES.southern_stingray, p.x + Math.sin(p.yaw) * 2.4, p.z + Math.cos(p.yaw) * 2.4, { size: 0.7 });
+  Object.assign(ray, { state: 'idle', t: 99, brain: 9, buried: true, felt: 1, y: ray.h });
+  p.y = p.h + 0.4;
+  for (let i = 0; i < 90 && p.state !== 'pin'; i += 1) { if (p.state === 'free') { ray.felt = 1; taps.main = true; } w.step(); }
+  assert.equal(p.state, 'pin', 'it holds the ray');
+  p.bait = { boat: { x: p.x, z: p.z } };
+  p.hook = { x: p.x, z: p.z, holds: 1 };
+  roam.release();
+  w.step(2);
+  assert.ok(!ray.drive, 'the ray is free');
+  assert.equal(p.hook, null);
+  assert.equal(p.bait, null);
+});

@@ -3,6 +3,9 @@ import { clamp, damp, lerp, smooth, turnTo } from '../util.js';
 
 const up = ({ day }, hour) => !day || (day[0] < day[1] ? hour >= day[0] && hour <= day[1] : hour >= day[0] || hour <= day[1]);
 
+/** In the sand a ray trusts its hiding place: whoever comes slowly may come close. */
+const trusts = (c, danger) => c.buried && danger.v < 1.7 && Math.hypot(c.x - danger.x, c.z - danger.z) > 0.6;
+
 /** A place of the right depth and the right ground (corals, seagrass or sand) for this animal. */
 const spot = (life, c, x, z, from, to) => life.land.find(life.rnd, x, z, from, to, (h, a, b) => h >= c.s.zone[0] && h <= c.s.zone[1] && life.belongs(c.s.id, a, b), 14);
 
@@ -10,7 +13,8 @@ function think(life, c, player) {
   const { s } = c;
   const { rnd } = life;
   const danger = life.scared(c, player);
-  if (danger) {
+  if (danger && !trusts(c, danger)) {
+    c.buried = false;
     life.flee(c, danger);
     if (s.sight < 4) { const a = Math.atan2(c.x - danger.x, c.z - danger.z); c.goal = spot(life, c, c.x + Math.sin(a) * 3, c.z + Math.cos(a) * 3, 0, 3) ?? c.goal; } // small fish hide, large ones leave
     return true;
@@ -24,6 +28,7 @@ function think(life, c, player) {
   if (c.lead && !c.lead.alive) c.lead = null;
   const roll = rnd();
   c.hurry = 0;
+  c.buried = false;
   if (c.lead) { // each has its own place in the school
     const g = c.lead.goal ?? c.lead;
     const r = (0.35 + 0.65 * ((c.seed * 7.3) % 1)) * (s.apart ?? 1);
@@ -31,6 +36,7 @@ function think(life, c, player) {
     c.hurry = clamp(Math.hypot(c.lead.x - c.x, c.lead.z - c.z) / 3 - 0.6, 0, 1.4);
     Object.assign(c, s.grazes && c.lead.state === 'graze' ? { state: 'graze', goal: null, t: 1 + rnd() * 3 } : { state: 'go', t: 1.2 + rnd() });
   } else if (s.grazes && roll < 0.34 && life.belongs(s.id, c.x, c.z)) Object.assign(c, { state: 'graze', goal: null, t: life.has(c, 'eat') ? life.length(c, 'eat') : rnd.range(3, 7), food: 1 });
+  else if (s.buries && roll < 0.8 && life.belongs(s.id, c.x, c.z)) Object.assign(c, { state: 'idle', goal: null, t: rnd.range(25, 60), buried: true }); // under the sand, only its eyes look out
   else if (roll < 0.55) Object.assign(c, { state: 'idle', goal: null, t: rnd.range(1.5, 5) });
   else if (s.nosy && Math.hypot(player.x - c.x, player.z - c.z) < 16 && player.alive) { const a = Math.atan2(c.x - player.x, c.z - player.z); Object.assign(c, { state: 'go', t: 5, goal: { x: player.x + Math.sin(a) * 6, z: player.z + Math.cos(a) * 6 } }); } // a barracuda comes to look
   else { const g = spot(life, c, c.x, c.z, 2, s.roam ?? 8) ?? spot(life, c, c.x, c.z, 4, 30); Object.assign(c, { goal: g, state: 'go', t: g ? 14 : 1 }); }
@@ -62,6 +68,7 @@ function step(life, c, dt) {
   let pitch = -clamp((y - c.y) * 0.8, -0.4, 0.4);
   if (den) pitch = -0.5; else if (c.state === 'graze' && !s.flat && !life.has(c, 'eat')) pitch = 0.45 + 0.2 * Math.sin(life.time * 5 + c.seed); else if (still || s.flat) pitch = 0;
   c.pitch = damp(c.pitch, pitch, 5, dt);
+  if (c.buried) c.y = damp(c.y, c.h + 0.012 - (head.high - head.low) * 0.5 * c.size, 2.5, dt);
   if (s.flat && c.y < low + 0.15) life.lean(c, dt); else c.roll = damp(c.roll, 0, 4, dt);
   life.step(c, dt * (fast ? 1.5 : 1), fast);
 }
