@@ -51,6 +51,7 @@ export default class People {
     this.build();
     this.crowd = new Many(person(), 18, this);
     this.rubbish = Object.fromEntries(Object.entries(LITTER).map(([id, l]) => { const b = new Build(); l.make(b); return [id, new Many(b.done(THREE.InstancedBufferGeometry), 24, { group: this.group, casters: new THREE.Group() })]; })); // too small for a shadow
+    this.fixed = []; // bodies that were built on the land: they rise and sink with it, see tide.js
     this.events = (place.events ?? []).map((id) => new EVENTS[id](this));
     this.crew = []; // who stands somewhere for an event
     this.threat = null; // what the player has to look out for just now
@@ -290,10 +291,12 @@ export default class People {
     });
     this.crew.length = 0;
     this.threat = null;
+    this.fixed.forEach((o) => { o.position.y = -this.land.tide; }); // eslint-disable-line no-param-reassign
     this.events.forEach((e) => e.update(dt, time, hour, player, life));
     this.crowd.done();
     life.people = [...this.walkers.filter((w) => !w.away && w.x !== undefined), ...this.crew]; // eslint-disable-line no-param-reassign
     this.litter.forEach((l) => {
+      if (life.tide) l.h = this.land.height(l.x, l.z); // eslint-disable-line no-param-reassign
       const wet = l.h < -0.02;
       const top = wet && this.place.water.waves ? seaHeight(l.x, l.z, -l.h) : 0;
       const sunk = l.kind === 'bag' && l.h < -1.8 ? 0.5 + 0.25 * Math.sin(time * 0.3 + l.yaw) : 0; // in the sea a bag hangs in the water like a jellyfish

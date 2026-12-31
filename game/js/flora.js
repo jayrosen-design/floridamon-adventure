@@ -35,6 +35,7 @@ const PLANT_VERTEX = /* glsl */`
     float t = clamp(pos4.y * uReachP / uTop, 0.0, 1.0);
     vec3 root = inst.xyz;
     #ifndef BAKE
+    root.y -= uMap.w * (1.0 - more.w);
     float tall = uTop * inst.w;
     // a low fire takes the leaves of herbs and bushes and blackens the foot of a tree
     if (uBurnAt.w > 0.0 && uSoft > 0.0 && root.y > 0.0) {
@@ -116,7 +117,7 @@ const PLANT_FRAGMENT = /* glsl */`
       if (vX.y < 0.5) hollow = mix(1.0, clamp(0.30 + 1.5 * l0, 0.35, 1.0) * (0.75 + 0.3 * fine.b), near1);
     }
     // bark is darker and greener where the water has stood
-    if (vX.y < 0.5 && uBare > 0.5) c *= mix(vec3(0.42, 0.44, 0.32), vec3(1.0), smoothstep(uMark - 0.40, uMark, vP.y));
+    if (vX.y < 0.5 && uBare > 0.5) c *= mix(vec3(0.42, 0.44, 0.32), vec3(1.0), smoothstep(uMark - 0.40, uMark, vP.y + uMap.y));
     if (vAsh.x > 0.0) c = vX.y < 0.5 ? c * mix(1.0, 0.16, vAsh.x * smoothstep(1.8, 0.5, vP.y - landAt(vP.xz))) : mix(c, c * vec3(0.9, 1.35, 0.6), vAsh.y);
     // where the picture of the shadows ends, a crown still shades itself
     vec2 out1 = abs((uShadowMat * vec4(vP, 1.0)).xy - 0.5);
@@ -144,7 +145,7 @@ export default class Flora {
     this.texture = Flora.pictures(parts);
     this.kinds = parts.map((part, i) => this.kind(part, i, place.plants[i]));
     this.box = new THREE.Box3();
-    this.at = { x: 1e9, z: 1e9 };
+    this.at = { x: 1e9, z: 1e9, rooted: 0 };
   }
 
   /** All leaves and barks in one stack of pictures. */
@@ -269,16 +270,16 @@ export default class Flora {
     const rows = this.trees.length;
     const material = surface({
       side: THREE.DoubleSide,
-      uniforms: { tShot: { value: target.textures[0] }, tBend: { value: target.textures[1] }, uTide: { value: this.place.water.mark ?? -1 }, uNearer: { value: 1 } },
+      uniforms: { tShot: { value: target.textures[0] }, tBend: { value: target.textures[1] }, uTide: { value: this.place.water.mark ?? -1 }, uNearer: { value: 1 }, uSunk: { value: 0 } },
       vertex: /* glsl */`
         attribute vec4 inst; // where, size of the square
         attribute vec4 more; // turn, tone, row, from which distance on
-        uniform float uNearer;
+        uniform float uNearer, uSunk; // uSunk: how far the tide has come up since the list was made
         varying vec3 vP;
         varying vec4 vS; // picture place, two views
         varying vec4 vM; // tone, blend, share, turn
         void main() {
-          vec3 root = inst.xyz;
+          vec3 root = inst.xyz - vec3(0.0, uSunk, 0.0);
           vec2 to = cameraPosition.xz - root.xz;
           float d = length(to);
           to /= max(d, 0.01);
@@ -324,7 +325,7 @@ export default class Flora {
           float c0 = cos(vM.w), s0 = sin(vM.w);
           n = vec3(c0 * n.x + s0 * n.z, n.y, -s0 * n.x + c0 * n.z);
           vec3 c = t.rgb * mix(vec3(0.86, 0.90, 0.84), vec3(1.12, 1.08, 1.0), vM.x);
-          c *= mix(vec3(0.42, 0.44, 0.32), vec3(1.0), smoothstep(uTide - 0.40, uTide, vP.y));
+          c *= mix(vec3(0.42, 0.44, 0.32), vec3(1.0), smoothstep(uTide - 0.40, uTide, vP.y + uMap.y));
           // light and shade within the crown: gaps between the tufts are darker than what lies round them, and the side away from the sun gets only what comes through
           vec4 wide = mix(textureGrad(tShot, u0, dx / cell * 9.0 + vec2(0.02, 0.0) / cell, dy / cell * 9.0), textureGrad(tShot, u1, dx / cell * 9.0 + vec2(0.02, 0.0) / cell, dy / cell * 9.0), vM.y);
           float gap = clamp(dot(t.rgb, vec3(1.0)) * max(wide.a, 0.3) / max(dot(wide.rgb, vec3(1.0)), 0.01), 0.4, 1.5);
@@ -355,8 +356,10 @@ export default class Flora {
   far(eye) {
     if (!this.trees.length) return;
     const [cx, cz] = [Math.floor((eye.x + HALF) / CHUNK), Math.floor((eye.z + HALF) / CHUNK)];
+    this.flats.material.uniforms.uSunk.value = this.land.tide - this.at.rooted;
     if (cx === this.at.x && cz === this.at.z) return;
-    this.at = { x: cx, z: cz };
+    this.at = { x: cx, z: cz, rooted: this.land.rooted };
+    this.flats.material.uniforms.uSunk.value = this.land.tide - this.land.rooted;
     const r = this.quality.far;
     let n = 0;
     const [a, b] = [this.flatInst.array, this.flatMore.array];

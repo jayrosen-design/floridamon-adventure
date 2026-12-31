@@ -126,7 +126,9 @@ export default class Lighthouse {
     boathouse(b, land);
     this.body = solid(b.done(), people, {});
     this.body.show(true);
-    group.add(new THREE.Mesh(lot(land), paint({ ROAD: 1 }, { extra: { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 } })));
+    const flat = new THREE.Mesh(lot(land), paint({ ROAD: 1 }, { extra: { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 } }));
+    group.add(flat);
+    people.fixed.push(this.body.mesh, flat);
     this.star = star();
     this.star.renderOrder = 7;
     this.star.frustumCulled = false;

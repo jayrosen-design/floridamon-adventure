@@ -8,7 +8,7 @@ export default {
   site: 'Lighthouse marsh, St. Marks National Wildlife Refuge, Apalachee Bay',
   line: 'Where the grass drinks salt water',
   at: [30.074, -84.177],
-  notes: 'NOAA measured the floor of the bay here. The game has no tide. Its water stands halfway between low and high, and at high tide it would come 17 inches higher, up to the dark line on the banks. The pool behind the road lies a foot higher in truth, and how deep it is was estimated.',
+  notes: 'NOAA measured the floor of the bay here. The tide moves only for the fiddler crab, with the times and heights NOAA gives for a full moon in May, and it is the same every day. For all other animals the water stands halfway between low and high. An average high tide comes 17 inches higher, up to the dark line on the banks. The pool behind the road lies a foot higher in truth, and how deep it is was estimated.',
   animals: ['great_blue_heron', 'american_alligator', 'north_american_river_otter', 'marsh_rabbit', 'osprey'],
   start: { american_alligator: [-40, 246], great_blue_heron: [-160, -196], north_american_river_otter: [-160, -196], marsh_rabbit: [-144, 182], osprey: [150, 120] },
   night: 'The lighthouse flashes over the dark rushes',
@@ -33,8 +33,9 @@ export default {
   marsh: ['sand_fiddler_crab', 'eastern_mosquitofish', 'american_alligator', 'florida_cottonmouth', 'north_american_river_otter', 'marsh_rabbit', 'peninsula_cooter', 'clapper_rail', 'seaside_sparrow', 'diamondback_terrapin', 'red_winged_blackbird', 'white_tailed_deer', 'florida_black_bear'],
   beach: ['atlantic_ghost_crab', 'spotted_seatrout', 'bay_anchovy', 'bonnethead', 'royal_tern'],
   pool: { fresh: ['american_alligator', 'peninsula_cooter', 'florida_cottonmouth', 'florida_black_bear'], salt: ['sand_fiddler_crab', 'pinfish', 'red_drum', 'diamondback_terrapin', 'clapper_rail', 'seaside_sparrow'] }, // who stays beyond the road, and who stays on this side
-  // The water stands still at half tide. High water comes 0.43 m higher, and the banks are dark and wet up to about there. (The wet line lies some 0.2 m below mark.)
-  water: { deep: [0.046, 0.050, 0.026], absorb: [0.95, 0.72, 1.20], waves: 0.18, open: 186, scum: 0, clear: 2.2, mark: 0.62 },
+  // The water stands still at half tide, but for an animal that lives by the tide it rises and falls, see tide.js. High water comes 0.43 m higher, and the banks are dark and wet up to about there. (The wet line lies some 0.2 m below mark.)
+  // tides: the high and low waters that NOAA predicted for the full moon of 21 May 2016 at the mouth of the St. Marks River (station 8728130), as [hour, metres above half tide]
+  water: { deep: [0.046, 0.050, 0.026], absorb: [0.95, 0.72, 1.20], waves: 0.18, open: 186, scum: 0, clear: 2.2, mark: 0.62, tides: [[-3.15, -0.587], [3.07, 0.428], [8.38, -0.178], [14.47, 0.585], [21.38, -0.623], [27.63, 0.45]] },
   ground: { dry: [0.62, 0.66, 0.66], mud: [0.78, 0.78, 0.88], sand: 0.85, flats: 1, white: [0.40, 0.375, 0.32], moss: [0.40, 0.42, 0.22] },
   grass: { tall: 0.95, short: 0.24, low: [0.058, 0.062, 0.038], high: [0.180, 0.182, 0.118], turf: [0.120, 0.150, 0.062] },
   weather: { clear: 6, cloudy: 3, mist: 1, rain: 1, storm: 2 },

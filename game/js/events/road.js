@@ -73,6 +73,7 @@ export default class Road {
     this.kind = { ...USUAL, ...place.street };
     const mesh = new THREE.Mesh(lay(place.road, land, this.kind), paint({ ROAD: 1 }, { extra: { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 } }));
     people.group.add(mesh);
+    people.fixed.push(mesh);
     this.bodies = new Many(car(), 2, people);
     this.beams = [0, 1].map(() => { const m = new THREE.Mesh(new THREE.PlaneGeometry(7, 20, 4, 8).rotateX(-Math.PI / 2).translate(0, 0, 12), beam()); m.renderOrder = 5; m.visible = false; people.group.add(m); return m; });
     this.cars = [new Ride(place.road), new Ride(place.road)];

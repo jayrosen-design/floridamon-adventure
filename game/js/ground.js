@@ -152,7 +152,7 @@ export default class Ground {
           c = mix(c, uMossy * (0.4 + lum), smoothstep(0.5, 0.8, mid.r) * smoothstep(0.3, 0.9, cover.a) * 0.35);
           vec3 mud = mix(vec3(0.075, 0.062, 0.036), vec3(0.115, 0.112, 0.055), mid.r) * (0.55 + dot(soil, vec3(1.2)) ) * uMud;
           float sea = uSwell * smoothstep(uOpen, uOpen + 30.0, vP.x);
-          float line = uTide + (mid.r - 0.5) * 0.16;
+          float line = uTide - uMap.y + (mid.r - 0.5) * 0.16;
           float wet = 1.0 - smoothstep(line - 0.10, line + 0.16, vP.y);
           #ifdef BED
           vec3 stone = mix(texture(tGravel, q * 0.83).rgb, texture(tGravel, mat2(0.8, 0.6, -0.6, 0.8) * q * 0.31).rgb, 0.45);
