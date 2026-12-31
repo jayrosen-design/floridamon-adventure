@@ -41,9 +41,11 @@
   <div class="mark eye" id="eye" hidden aria-hidden="true"><i><svg viewBox="0 0 24 24"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z"/><circle cx="12" cy="12" r="2.6"/></svg></i></div>
   <div class="tools" id="tools" role="toolbar" aria-label="Visitor's tools" aria-orientation="vertical" focusgroup="toolbar wrap block">
     <button type="button" id="toolShow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.500 12s3.500-6 9.500-6 9.500 6 9.500 6-3.500 6-9.500 6-9.500-6-9.500-6z"/><circle cx="12" cy="12" r="2.600"/></svg><span>Show me</span></button>
+    <button type="button" id="toolAdd" aria-expanded="false" aria-controls="thingSheet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Add</span></button>
     <button type="button" id="toolSky" aria-expanded="false" aria-controls="skySheet"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v2.500M12 19v2.500M2.500 12H5M19 12h2.500M5.300 5.300L7 7M17 17l1.700 1.700M18.700 5.300L17 7M7 17l-1.700 1.700"/></svg><span>Sky</span></button>
     <button type="button" id="toolNotes" aria-expanded="false" aria-controls="noteSheet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.500h12v17H6zM9 8h6M9 12h6M9 16h4"/></svg><span>Notes</span></button>
   </div>
+  <section class="sheet" id="thingSheet" aria-label="Add something" hidden><fieldset class="chips" id="thingGroups"></fieldset><ul class="things" id="thingList"></ul><button class="plain" id="thingClear" type="button" hidden>Take everything away</button></section>
   <form class="sheet" id="skySheet" aria-label="Sky" hidden>
     <label for="skyHour">Time of day <output id="skyTime" for="skyHour"></output></label>
     <input type="range" id="skyHour" min="0" max="23.75" step="0.25" value="9">
@@ -55,6 +57,11 @@
     <img id="petFace" alt="" width="60" height="60"><div><h2 id="petName"></h2><p id="petDoes"></p><p class="fedness"><meter id="petFood" min="0" max="100" low="35" value="50" aria-label="Food"></meter> <span id="petFed"></span></p></div>
     <button class="round" id="petOff" type="button" aria-label="Stop following"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div class="acts"><button id="petBe" type="button">Live as it</button><button id="petSafe" type="button" aria-pressed="false">Protect</button><button id="petRead" type="button">Read more</button></div>
+  </section>
+  <section class="pet" id="thing" aria-labelledby="thingName" hidden>
+    <div class="wide"><h2 id="thingName"></h2><p id="thingDoes"></p><p class="from">More: <span id="thingFrom"></span></p></div>
+    <button class="round" id="thingOff" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div class="acts"><button id="thingTake" type="button">Take it away</button></div>
   </section>
   <button class="pill letgo" id="letGo" type="button" hidden>Let it go</button>
   <p class="cheer" id="cheer" role="status"></p>

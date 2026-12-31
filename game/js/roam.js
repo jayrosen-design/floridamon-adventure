@@ -58,7 +58,7 @@ export default class Roam {
       if (this.pushed > 0.15) this.choose(null); // the visitor walks away
       else if (input.held.main) this.zoom = Math.max(0.4, this.zoom * Math.exp(-dt * 1.2)); else if (input.held.second) this.zoom = Math.min(6, this.zoom * Math.exp(dt * 1.2));
     }
-    const under = this.chosen ? this.beside(dt, look) : this.fly(dt, look, input.held);
+    const under = this.chosen ? this.beside(dt, look) : this.fly(dt, look, this.hands ? {} : input.held);
     p.look = this.chosen ? this.follow.view : this.way;
     p.yaw = p.look;
     p.h = this.land.height(p.x, p.z);

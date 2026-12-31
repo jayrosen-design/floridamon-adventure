@@ -395,6 +395,7 @@ function wander(world = false) {
   const { player: p, story, day } = g;
   if (!world) settle(g.animal, 1, true);
   g.roam = new Roam(game, tale, heard);
+  panel.garden.open();
   Object.assign(g, { story: null, diary: null, night: null, dying: 0, blink: 0, wake: false });
   Object.assign(g.roam, { onLive: begun, onGone: watching });
   if (world) g.roam.adopt(p, story, day); else g.roam.begin();
@@ -417,12 +418,17 @@ async function visit(id) {
   if (g.mode === 'wait' && g.place.id === id) wander();
 }
 
+const plots = { // what a caretaker left standing in each place
+  all: (() => { try { return JSON.parse(localStorage.getItem('floridamon-gardens') ?? '{}'); } catch { return {}; } })(),
+  get(id) { return this.all[id]; },
+  set(id, state) { this.all[id] = state; try { localStorage.setItem('floridamon-gardens', JSON.stringify(this.all)); } catch { /* storage is off */ } },
+};
 const panel = new RoamPanel(ui, {
   release: () => { g.roam.release(); watching(); },
   read: (id) => { g.held = g.mode; g.mode = 'paused'; input.on = false; card('guide', id); },
   hour: (h) => { g.hour = h; },
-});
-input.onTap = (x, y) => { if (g.mode !== 'roam' || g.roam.lead) return; if (panel.open) { panel.sheet(null); return; } const box = canvas.getBoundingClientRect(); const one = g.roam.find((x - box.left) / box.width, (y - box.top) / box.height); if (one) g.roam.choose(one); };
+}, game, plots);
+input.onTap = (x, y) => { if (g.mode !== 'roam') return; const box = canvas.getBoundingClientRect(); panel.tap((x - box.left) / box.width, (y - box.top) / box.height); };
 
 /** Closes the diary of a day and keeps it, but not more than the last 60. */
 function finish(end) {
@@ -497,7 +503,7 @@ function back(name) {
 /** Leaves the day, for the choice of an animal or the map. */
 function leave() {
   ['paused', 'day', 'lost'].forEach((d) => ui.close(d));
-  if (g.roam) { panel.set(null, null); input.roams = false; }
+  if (g.roam) { panel.garden.close(); panel.set(null, null); input.roams = false; }
   Object.assign(g, { story: null, night: null, diary: null, roam: null });
   sound.music('home', 0.22);
   settle(g.animal);
@@ -685,7 +691,8 @@ function looking(dt) {
   const dark = g.hour < rise || g.hour > fall;
   ui.clock(g.hour, weather.name, dark ? ((g.hour - fall + 24) % 24) / (24 - fall + rise) : (g.hour - rise) / (fall - rise), dark);
   if (roam.lead) { const { c } = roam.lead; const h = g.life.all.find((k) => k.prey === c && k !== c && ['hunt', 'dive', 'strike'].includes(k.state)); ui.mark('danger', h ? onScreen(h, 0.5) : null); }
-  if (!roam.lead && input.took('extra') && roam.aim) roam.choose(roam.aim);
+  const { hand } = panel.garden;
+  ui.mark('mark', hand?.at ? onScreen({ x: hand.at.x, y: Math.max(view.land.height(hand.at.x, hand.at.z), view.under ? -99 : 0), z: hand.at.z }, 0) : null, hand?.k.name ?? '');
   panel.update(dt, g.hour);
 }
 
@@ -719,7 +726,8 @@ function step(dt) {
   if (!roams) p.look = playing ? follow.view : Math.atan2(p.x - camera.position.x, p.z - camera.position.z); // where the eye looks: most of the many gather there
   const threat = playing && people?.threat;
   life.hunt.near = threat ? 0.25 + 0.65 * clamp(1.1 - Math.hypot(threat.x - p.x, threat.z - p.z) / 60) : 0;
-  if (roams) roam.steer(look, input);
+  if (roams) { panel.press(input); roam.steer(look, input); }
+  if (roam && (playing || roams)) panel.garden.update(dt, g.time, g.hour);
   life.update(dt, g.time, g.hour, playing || roams ? p : { ...p, alive: false, seen: 0, id: '' });
   p.rain = weather.rain;
   p.shown = !playing; // in the menu

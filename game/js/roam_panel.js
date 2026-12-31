@@ -1,5 +1,6 @@
 // What free roam shows on the page: the column of tools, the card of the animal the visitor follows, the sky and the notes.
 import { $, face, make, picture, times } from './dom.js';
+import Garden from './garden.js';
 import { clamp, inText } from './util.js';
 
 const clock = (hour) => { const h = Math.floor(hour) % 24; return `${((h + 11) % 12) + 1}:${String(Math.floor((hour % 1) * 60)).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`; };
@@ -20,12 +21,13 @@ function rove(bar) {
 }
 
 export default class RoamPanel {
-  constructor(ui, act) {
-    Object.assign(this, { ui, act, roam: null, now: {}, left: 0 });
+  constructor(ui, act, game, store) {
+    Object.assign(this, { ui, act, roam: null, now: {}, left: 0, garden: new Garden(game, store) });
+    this.garden.onPick = () => { this.sheet(null); this.roam.choose(null); this.left = 0; };
     rove($('tools'));
-    this.sheets = { toolSky: 'skySheet', toolNotes: 'noteSheet' };
+    this.sheets = { toolAdd: 'thingSheet', toolSky: 'skySheet', toolNotes: 'noteSheet' };
     Object.entries(this.sheets).forEach(([b, s]) => ui.on(b, () => this.sheet($(s).hidden ? s : null)));
-    ui.on('toolShow', () => { if (!this.roam.show()) ui.hint('Nothing to see here just now.'); });
+    ui.on('toolShow', () => { this.garden.hand = null; if (!this.roam.show()) ui.hint('Nothing to see here just now.'); });
     ui.on('petBe', () => this.be());
     ui.on('petOff', () => this.roam.choose(null));
     ui.on('petRead', () => act.read(this.roam.chosen.s.id));
@@ -42,7 +44,7 @@ export default class RoamPanel {
     this.roam = roam;
     if (mode) document.body.dataset.roam = mode; else delete document.body.dataset.roam;
     $('letGo').hidden = !roam || mode === 'watch';
-    if (mode !== 'watch') this.sheet(null);
+    if (mode !== 'watch') { this.sheet(null); this.garden.hand = null; this.garden.show(null); }
     this.left = 0;
     this.now = {};
     this.ui.now = {};
@@ -55,6 +57,28 @@ export default class RoamPanel {
     this.open = id;
     Object.entries(this.sheets).forEach(([b, s]) => { $(s).hidden = s !== id; $(b).setAttribute('aria-expanded', String(s === id)); });
     this.now.notes = null;
+    if (id) this.garden.hand = null;
+    if (id === 'thingSheet') this.garden.list();
+  }
+
+  /** A tap or a click in the picture: puts down what is in the hand, or chooses an animal or a thing. */
+  tap(x, y) {
+    const { roam, garden } = this;
+    if (roam.lead) return;
+    if (this.open) { this.sheet(null); return; }
+    if (garden.hand) { const at = garden.spot(x, y); if (at) garden.put(at); return; }
+    const one = roam.find(x, y);
+    if (one) { garden.show(null); roam.choose(one); return; }
+    const thing = garden.find(x, y);
+    if (thing) { roam.choose(null); garden.show(thing); }
+  }
+
+  /** The round buttons, where they do more than fly. */
+  press(input) {
+    const { roam, garden } = this;
+    roam.hands = Boolean(garden.hand); // the buttons put things down now
+    if (roam.lead) return;
+    if (garden.hand) { if (input.took('main')) garden.put(); if (input.took('second')) { garden.hand = null; this.left = 0; this.ui.hint(null); } } else if (input.took('extra') && roam.aim) roam.choose(roam.aim);
   }
 
   be() {
@@ -100,6 +124,7 @@ export default class RoamPanel {
   buttons() {
     const { roam, ui } = this;
     if (roam.lead) { const b = roam.lead.buttons(); ['main', 'second', 'extra'].forEach((k) => ui.button(k, ...b[k])); return; }
+    if (this.garden.hand) { ui.button('main', 'put', 'Put here', { off: this.garden.hand.why !== true }); ui.button('second', 'done', 'Done'); ui.button('extra', 'eye', '', { hidden: true }); return; }
     if (roam.chosen) { ui.button('main', 'near', 'Closer'); ui.button('second', 'wide', 'Back'); ui.button('extra', 'eye', '', { hidden: true }); return; }
     ui.button('main', 'rise', 'Up');
     ui.button('second', 'dive', 'Down');
