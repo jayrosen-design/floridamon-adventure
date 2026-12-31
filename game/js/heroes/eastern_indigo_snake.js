@@ -462,7 +462,7 @@ export default {
   clip: 'idle', hit: 0.32, over: 1.1, meal: 1, hunger: 1 / 420, near: { all: 0.7, soar: 0.9 },
   front: 0.06, thick: 0.1, wide: 0.12, push: 0.1, wake: 0, mouth: () => [0.08, 0.02, 1.6], home: 'burrow',
   fears: 'Hawks, cars, and people who are afraid of snakes', flight: 'Slip into a burrow or under a bush. If it dives at you, tap Dart when the button lights up.',
-  hunted: 2.2, begin: 7.7, bed: [18.7, 6],
+  hunted: 2.2, mends: 90, begin: 7.7, bed: [18.7, 6],
   plan, goals, press, steer, needs, sense, heard, show, coat,
   gone(p, { g }) { p.trunk = null; p.tone = 1; g.people?.burrow?.open(null); g.people?.arrows?.hide(); if (p.grip) loose(p); Object.assign(p, { rival: null, foe: null }); if (p.den) { const at = p.den.at(-0.4); Object.assign(p, { ...at, den: null, h: p.land.height(at.x, at.z) }); p.y = p.h; } },
   rests: ({ player: p }) => p.still > 0.6 && inside(p),
