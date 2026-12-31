@@ -7,7 +7,9 @@
   "scripts": {
     "start": "node tools/serve.mjs",
     "test": "node --test \"tests/*.test.mjs\"",
-    "days": "node tests/days.mjs"
+    "days": "node tests/days.mjs",
+    "gpu": "node tests/gpu.mjs",
+    "shaders": "node tools/shaders.mjs"
   },
   "dependencies": {
     "three": "^0.188.0"

@@ -19,9 +19,10 @@ export const QUALITY = {
 };
 
 export default class View {
-  constructor(canvas, quality) {
+  /** renderer: the one with WebGPU, see gpu.js. Without it WebGL draws. */
+  constructor(canvas, quality, renderer) {
     this.quality = quality;
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false, depth: false });
+    this.renderer = renderer ?? new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false, depth: false });
     this.renderer.autoClear = true;
     this.renderer.info.autoReset = false;
     this.renderer.setClearColor(0x000000, 1);
