@@ -186,7 +186,7 @@ export const CAST = {
   osprey_nest_platform: { made: true, near: 7000, far: 1200, pic: 1024, clips: [['idle', 'idle', 0, null, 2]] },
   great_horned_owl: { near: 2200, far: 420, pic: 256, clips: usual(8, 10) },
   great_horned_owl_flying: { made: true, near: 2000, far: 420, pic: 256, clips: flyer },
-  mexican_free_tailed_bat: { near: 1500, far: 240, pic: 256, clips: [['idle', 'batHang'], ['eat', 'eat', 0, 0.2353, 60], ['move', 'move', 0, 0.2, 60]] }, // ten wing beats a second: two of them are the whole clip
+  mexican_free_tailed_bat: { hero: true, near: 1500, far: 240, pic: 256, clips: [['idle', 'batHang'], ['eat', 'eat', 0, 0.2353, 60], ['move', 'move', 0, 0.2, 60], ['glide', 'batGlide'], ['dive', 'batDive'], ['scoop', 'batScoop'], ['drink', 'batDrink'], ['crawl', 'batCrawl'], ['squeeze', 'batSqueeze'], ['wake', 'batWake'], ['sleep', 'batSleep']] }, // ten wing beats a second: two of them are the whole clip
   mississippi_kite: { near: 1900, far: 420, pic: 256, clips: soarer },
   eastern_gray_squirrel: { near: 2200, far: 420, pic: 256, clips: usual(6, 8) },
   nine_banded_armadillo: { near: 2200, far: 420, pic: 256, clips: usual(6, 8) },
