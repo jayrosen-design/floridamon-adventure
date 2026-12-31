@@ -122,7 +122,13 @@ function fight(p, dt, push) {
   p.z += dz * pull * dt;
   hook.holds -= dt * 0.02 * push;
   if (hook.holds <= 0) loose(p, 'loose');
-  else if (p.breath < 0.05) { loose(p, 'cut'); p.breath = 0.35; p.lose('hook'); }
+  else if (p.breath < 0.05) { // to the end of its strength: it does not get over that today, and a second time is too much
+    loose(p, 'cut');
+    p.breath = 0.35;
+    if (p.spent) p.hearts = 1;
+    p.spent = true;
+    p.lose('hook');
+  }
 }
 
 // ---- holding a ray down ----
@@ -307,6 +313,7 @@ function needs(p, dt) {
   if (leaning(p) && !p.hook) { p.food = Math.min(1, p.food + dt * hero.hunger * life.hunt.level.need * 0.4); p.leaned = (p.leaned ?? 0) + dt; }
   if (strands) p.on('shallow');
   if (p.breath <= 0) { p.breath = 0.4; p.lose(strands ? 'strand' : 'still'); }
+  if (p.spent) p.heal = 0;
   feels(p, dt);
   baits(p, dt);
   p.sniff = (p.sniff ?? 0) - dt;
@@ -332,7 +339,7 @@ function born(p) {
 }
 
 /** A visitor lets it go: the ray under its head comes free, and the line goes with the boat. */
-function leaves(p) {
+function quit(p) {
   Object.assign(p, { state: 'free', hook: null, bait: null });
   hide(p);
 }
@@ -368,7 +375,7 @@ function heard(what, data, p, game) {
     follow.shake = 1.2;
     buzz([60, 40, 60]);
     ui.hint('A hook! Tap Pull again and again to break the line before your strength is gone.', { bad: true, long: 6500 });
-  } else if (what === 'tug') { follow.shake = 0.6; swish(0.5); buzz(20); effects.bubbles(x, p.y, z, 0.3, 4); if (p.y > -1.2) ring(x, z, 0.8, -0.05); } else if (what === 'loose') { sound.chime(1); ui.hint('The line broke! You are free, but tired. A fight on a hook weakens a hammerhead for a long time. Eat and swim on your side.', { long: 7500 }); } else if (what === 'cut') ui.hint('They saw your tall fin and cut the line close to the hook. Great hammerheads are protected in Florida, and this gives them the best chance to live.', { long: 8500 }); else if (what === 'hurt' && ['hook', 'still', 'strand'].includes(data.why)) {
+  } else if (what === 'tug') { follow.shake = 0.6; swish(0.5); buzz(20); effects.bubbles(x, p.y, z, 0.3, 4); if (p.y > -1.2) ring(x, z, 0.8, -0.05); } else if (what === 'loose') { sound.chime(1); ui.hint('The line broke! You are free, but tired. A fight on a hook weakens a hammerhead for a long time. Eat and swim on your side.', { long: 7500 }); } else if (what === 'cut') ui.hint('They saw your tall fin and cut the line close to the hook, as they should. Great hammerheads are protected in Florida. But you are worn out today. A second long fight would kill you.', { long: 9000 }); else if (what === 'hurt' && ['hook', 'still', 'strand'].includes(data.why)) {
     sound.hurt();
     follow.shake = 1;
     buzz(120);
@@ -398,7 +405,7 @@ export default {
   lives: 'Feels rays through the sand, holds them down with its head, never stops swimming.',
   changed: 'A great hammerhead feels electricity only from very close, and nobody can see it. In the game the sense reaches farther and shows as rings in the sand, and a smell shows as a thread.',
   fears: 'Fishing hooks, motor boats and shallow water', flight: 'Dive and swim away!',
-  begin: 7.5, bed: [20, 6], mate: { far: [30, 55], gap: 3.6, size: 1.02 },
+  begin: 7.5, bed: [20, 6], keen: 3, mate: { far: [30, 55], gap: 3.6, size: 1.02 },
   plan: (n) => [
     eat(n, `Find ${n} meals`, 'Rays hide in the sand between the corals. Hold Search to swim low and slowly, and look for faint rings.'),
     { kind: 'chase', need: 1, text: 'Catch a tarpon', hint: 'Tarpon gather in the Keys in spring, and great hammerheads follow them. Come close, then use a burst. It costs strength.', nice: 'Fast as silver' },
@@ -421,7 +428,7 @@ export default {
   steer,
   sense,
   needs,
-  leaves,
+  quit,
   heard,
   show,
   buttons(p) {

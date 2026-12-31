@@ -151,6 +151,23 @@ test('pulling breaks the line of a hook, without it the fight takes a heart, and
   }
 });
 
+test('after a long fight no heart comes back that day, and a second one is the end', () => {
+  const w = alone();
+  const { p } = w;
+  const fight = () => {
+    Object.assign(p, { bait: { boat: { x: p.x + 5, z: p.z } }, hook: { x: p.x + 5, z: p.z, holds: 1 }, breath: 0.3 });
+    w.run(9);
+  };
+  fight();
+  assert.equal(p.hearts, 2);
+  p.food = 1;
+  w.run(40, () => w.to(w.p.x, w.p.z + 9));
+  assert.equal(p.hearts, 2, 'it does not get over it today');
+  fight();
+  assert.equal(p.alive, false);
+  assert.equal(p.end.why, 'hook');
+});
+
 test('shallow water drains it, and it cannot swim over the crest of the reef', () => {
   const w = alone();
   const { p } = w;
