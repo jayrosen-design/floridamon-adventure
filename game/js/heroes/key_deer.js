@@ -1,5 +1,5 @@
 // The Key deer is a doe with a fawn on an island where fresh water decides everything: she hides her young, browses, tastes the water of every hole, and raises her white tail when danger comes.
-// p.fawn: her young, p.dog: a dog off its leash, both in ways/deer.js. p.holes: the water of the island, in deer_water.js. p.hears: what her ears have found. p.tried: the plants she ate today. p.foe: the alligator at the Blue Hole.
+// p.fawn: her young, p.dog: a dog off its leash, both in ways/deer.js. p.holes: the water of the island, in deer_water.js. p.hears: what her ears have found. p.tried: the plants she ate today. p.foe: the alligator at the Blue Hole. p.sips: the goal of now is to drink.
 import { SPECIES } from '../species.js';
 import { U } from '../light.js';
 import { around, clamp, smooth, turnTo } from '../util.js';
@@ -62,7 +62,12 @@ function sense(p) {
 /** The main button, if it is not a bite. */
 function job(p) {
   const { h, holes: list, fawn: c, target } = p;
-  if (list && h < -0.02 && !p.floats) { const w = hole(p); return !w.known ? 'taste' : sweet(w) ? 'drink' : 'salty'; } // eslint-disable-line no-nested-ternary
+  if (list && h < -0.02 && !p.floats) {
+    const w = hole(p);
+    if (!w.known) return 'taste';
+    if (sweet(w) ? p.sips || p.body.dry > 0.1 || !target : !target) return sweet(w) ? 'drink' : 'salty';
+    return null; // mangroves stand in the water: who is not thirsty eats their leaves
+  }
   return c && c.away < 5 && c.mode !== 'nurse' && !p.foe && !p.dog && (p.asks || (!target && c.milk < 0.55)) ? 'nurse' : null;
 }
 
@@ -416,8 +421,8 @@ function show(dt, p, game) {
 }
 
 /** The first hour of a day settles what the water is like. */
-const day = (own) => (story, dt, sun) => { const { player: p } = story; p.holes ??= holes(p, Math.min(2 + story.day, 6)); own?.(story, dt, sun); };
-['kinds', 'hide', 'water', 'cross', 'lead', 'guard', 'nurse', 'bed'].forEach((k) => { goals[k].step = day(goals[k].step); });
+const day = (own, sips) => (story, dt, sun) => { const { player: p } = story; p.sips = sips; p.holes ??= holes(p, Math.min(2 + story.day, 6)); own?.(story, dt, sun); };
+['kinds', 'hide', 'water', 'cross', 'lead', 'guard', 'nurse', 'bed'].forEach((k) => { goals[k].step = day(goals[k].step, ['water', 'cross', 'lead'].includes(k)); });
 
 export default {
   name: 'Key deer', lives: 'Hides her fawn, browses leaves and berries, and tastes every hole for sweet water.',
