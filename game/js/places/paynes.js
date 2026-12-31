@@ -8,8 +8,8 @@ export default {
   site: 'Alachua Sink and the La Chua Trail, Paynes Prairie Preserve State Park',
   line: 'Wild horses and bison in a sea of grass',
   at: [29.604, -82.302],
-  animals: ['american_alligator', 'great_blue_heron', 'pig_frog', 'palamedes_swallowtail', 'north_american_river_otter', 'common_green_darner', 'marsh_rabbit'],
-  start: { american_alligator: [59, -23], great_blue_heron: [61, -25], pig_frog: [57, -11], palamedes_swallowtail: [-144, 140], north_american_river_otter: [59, -20], common_green_darner: [61, -25], marsh_rabbit: [30, -150] },
+  animals: ['american_alligator', 'great_blue_heron', 'pig_frog', 'palamedes_swallowtail', 'north_american_river_otter', 'common_green_darner', 'marsh_rabbit', 'american_bison'],
+  start: { american_alligator: [59, -23], great_blue_heron: [61, -25], pig_frog: [57, -11], palamedes_swallowtail: [-144, 140], north_american_river_otter: [59, -20], common_green_darner: [61, -25], marsh_rabbit: [30, -150], american_bison: [-30, -35] },
   seed: 23,
   boardwalk: true, // its paths stand on posts everywhere
   north: 0,

@@ -8,6 +8,7 @@ import { climber, sitter } from './ways/trees.js';
 import burrow from './ways/burrow.js';
 import lookout from './ways/lookout.js';
 import { greets } from './ways/manatee.js';
+import { herds } from './ways/bison.js';
 import sandswim from './ways/sandswim.js';
 import treetop from './ways/treetop.js';
 import covey from './ways/covey.js';
@@ -67,7 +68,7 @@ export const SPECIES = {
   raccoon: beast({ zone: [-0.14, 9], like: [0.0, 1.2], walk: 0.55, run: 4, eats: ['everglades_crayfish', 'atlantic_ghost_crab', 'sand_fiddler_crab', 'florida_apple_snail', ...FROGS], day: [16, 9], far: 60, sight: 11, feed: 0.7, reach: 0.6 }),
   marsh_rabbit: beast({ wet: true, zone: [-1.8, 3], like: [0.02, 0.8], walk: 0.5, run: 5, swim: 0.6, dart: 1.6, eats: [], grazes: true, far: 46, sight: 9, feed: 0.55 }),
   north_american_river_otter: beast({ wet: true, zone: [-3, 0.7], like: [-1.6, 0.1], walk: 0.8, run: 3.5, swim: 1.3, dart: 3.2, eats: ['bluegill', 'florida_bass', 'everglades_crayfish', 'striped_mullet', 'florida_softshell_turtle', ...FROGS], strike: 'bite', bite: [0.1, 0.4], group: 2, far: 60, sight: 10, feed: 0.7, reach: 0.6 }),
-  american_bison: beast({ zone: [-0.1, 9], like: [0.15, 1.2], group: 6, walk: 0.55, run: 5, eats: [], grazes: true, sight: 12, far: 130, feed: 1, fearless: true }),
+  american_bison: beast({ way: herds, zone: [-0.1, 9], like: [0.15, 1.2], group: 6, walk: 0.55, run: 5, eats: [], grazes: true, sight: 12, far: 130, feed: 1, fearless: true }),
   florida_cracker_horse: beast({ zone: [-0.1, 9], like: [0.15, 1.2], group: 4, walk: 0.8, run: 7, eats: [], grazes: true, sight: 18, far: 130, feed: 1, fearless: true }),
   florida_gar: fish({ zone: [-9, -0.45], walk: 0.3, run: 3, far: 34, feed: 0.55, eats: ['eastern_mosquitofish', 'bluegill', 'everglades_crayfish'], reach: 0.4, size: [0.7, 1.05] }),
   florida_bass: fish({ zone: [-9, -0.5], run: 3.2, far: 32, feed: 0.55, eats: ['eastern_mosquitofish', 'bluegill', 'everglades_crayfish', 'pig_frog', 'southern_leopard_frog'], reach: 0.3, size: [0.6, 1.05] }),
