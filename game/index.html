@@ -27,10 +27,11 @@
     <img id="face" alt="" width="76" height="76">
   </div>
   <div><p class="hearts" id="hearts" role="img" aria-label="3 of 3 lives"></p>
-  <p class="seen" id="seen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/><path class="slash" d="M4 4l16 16"/></svg><span id="seenText">Hidden</span></p></div></div>
+  <p class="seen" id="seen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/><path class="slash" d="M4 4l16 16"/></svg><span id="seenText">Hidden</span></p>
+  <p class="seen feel" id="feel" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path class="warm" d="M10 5a2 2 0 0 1 4 0v8.4a4.4 4.4 0 1 1-4 0zM12 9v8"/><path class="drop" d="M12 3.5s6 6.4 6 10.6a6 6 0 0 1-12 0C6 9.9 12 3.5 12 3.5z"/></svg><span id="feelText"></span></p></div></div>
   <div class="goal" id="goal"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="14"/><circle id="goalRing" cx="18" cy="18" r="14" pathLength="100"/><path id="goalTick" d="M11 18.5l5 5 9-10"/></svg><p><b id="goalText"></b><span id="goalCount"></span></p></div>
   </div>
-  <div class="clock" id="clock"><svg viewBox="0 0 100 40" aria-hidden="true"><path d="M8 34a42 42 0 0 1 84 0"/><circle id="orb" r="7" cx="8" cy="34"/></svg><p><b id="time">7:00</b><span id="sky">Clear</span></p></div>
+  <div class="clock" id="clock"><svg viewBox="0 0 100 40" aria-hidden="true"><path d="M8 34a42 42 0 0 1 84 0"/><circle id="orb" r="7" cx="8" cy="34"/></svg><p><b id="time">7:00</b><span id="sky">Clear</span></p><p class="air"><span id="air"></span> <span id="moist"></span></p></div>
   <button class="round pause" id="pause" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
   <div class="find" id="find" aria-hidden="true"><img id="findFace" alt="" width="56" height="56"><p><b id="findName"></b><span id="findLine"></span></p></div>
   <button class="pill extra" id="extra" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span></span></button>
@@ -138,17 +139,20 @@
       <li>The place and height of trees, and the shape of paths and boardwalks: laser scans from planes (USGS lidar).</li>
       <li>Open water, floating plants and the color of the land: aerial photographs with near-infrared (USDA NAIP).</li>
       <li>Sun and moon: their true paths for each place on 21 May, with a full moon.</li>
+      <li>How warm and damp a usual day in late May is, and how warm most of the water is: weather stations and water gauges (NOAA, USGS).</li>
     </ul>
     <h2>Estimated</h2>
     <ul class="dots">
       <li>The kinds of trees. Lidar cannot tell them apart, so they were chosen by height and ground from what grows there.</li>
       <li>The depth of ponds and lagoons, and the water level.</li>
       <li>The numbers of animals.</li>
+      <li>How much heat, cold or dry air each animal can stand.</li>
       <li>The steps of the food web. An animal stands one step above the average of what it eats.</li>
     </ul>
     <h2>Changed for play</h2>
     <ul class="dots" id="changed">
       <li>A day passes in minutes, and more animals live close together than on a real walk.</li>
+      <li>A body heats up, cools down or dries out within a minute, not in hours.</li>
       <li>Beyond the mapped square, a third of a mile on each side, the land repeats as a mirror image.</li>
     </ul>
     <h2>The real places</h2>

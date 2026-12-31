@@ -78,6 +78,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round
 .hearts .gone { fill: rgb(16 48 46 / .5); }
 .seen { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: .95rem; text-shadow: var(--shadow); }
 .seen svg { width: 25px; height: 25px; filter: drop-shadow(0 1px 2px rgb(4 20 20 / .9)); stroke-width: 2.3; }
+.feel.hot { color: var(--sun); } .feel.hot.much { color: #ffab97; } .feel.cold { color: #c4e6ff; } .feel .drop, .feel.dry .warm { display: none; } .feel.dry .drop { display: inline; }
 .seen .slash { opacity: 0; } .seen.hid { color: #bff0c8; } .seen.hid .slash { opacity: 1; } .seen.out { color: var(--sun); }
 .goal { display: flex; align-items: center; gap: 9px; text-shadow: var(--shadow); line-height: 1.15; }
 .goal svg { width: 36px; height: 36px; flex: none; stroke-width: 5; stroke: rgb(16 48 46 / .62); }
@@ -89,6 +90,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round
 .clock { position: absolute; top: var(--top); left: 50%; transform: translateX(-50%); text-align: center; text-shadow: var(--shadow); }
 .clock svg { display: block; width: 136px; height: 54px; margin: 0 auto -27px; stroke: rgb(255 255 255 / .55); stroke-width: 2; }
 #orb { fill: var(--sun); stroke: none; } .night #orb { fill: #dfe9f5; }
+.air span { display: block; line-height: 1.25; }
 .clock b { display: block; font: 800 1.3rem/1 var(--sign); font-variant-numeric: tabular-nums; } .clock span { font-size: .875rem; }
 .pause { position: absolute; right: var(--edge-r); top: var(--top); }
 .hud .main, .hud .second { position: absolute; align-content: center; gap: 0; font: 700 min(.875rem, 16px)/1 var(--sign); } /* round buttons with an icon: their words cannot grow without end */
@@ -272,7 +274,7 @@ summary { cursor: pointer; font-weight: 700; padding: 11px 0; width: max-content
 }
 /* a phone held upright, or large letters: the clock goes under the pause button */
 @container hud (max-width: 36rem) {
-  .clock { left: auto; right: var(--edge-r); top: calc(var(--top) + 58px); transform: none; text-align: right; } .clock svg { display: none; } .clock b { font-size: min(1.3rem, 7 * var(--vw)); }
+  .clock { left: auto; right: var(--edge-r); top: calc(var(--top) + 58px); transform: none; text-align: right; } .clock svg { display: none; } .clock b { font-size: min(1.3rem, 7 * var(--vw)); } .air { max-width: 7.5rem; margin-left: auto; }
 }
 @media (max-width: 560px) and (max-aspect-ratio: 1/1) {
   .pill { font-size: min(1rem, 5 * var(--vw)); }

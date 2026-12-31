@@ -20,6 +20,18 @@ export function hunt(w, { fits = () => true, creep = 0.3 } = {}) {
 /** In somebody's jaws: a press, a pause, a press. */
 export function struggle(w) { if (!w.p.jaws || w.careless) return null; if (w.n % 7 === 0) w.press('main'); else w.hold('main', false); return STILL; }
 
+/** What a player who reads the sign does when it is too hot or too dry: into the water, or into the shade, until the sign is gone. Not while a hunter is about. */
+export function cool(w) {
+  const { p, land, climate } = w;
+  const { sign } = p.body;
+  if (!sign || sign.kind === 'cold' || p.air || p.perch || p.life.hunt.by || p.life.all.some((c) => c.prey === p)) { w.cooler = null; return null; }
+  if (sign.level < 2 && !w.cooler) return null;
+  const helps = (h, x, z) => h >= p.s.zone[0] && (h < -0.12 || (sign.kind === 'hot' && h <= p.s.zone[1] && climate.at(x, h, z, p.hero.look).shade > 0.7));
+  if (helps(p.h, p.x, p.z)) return STILL;
+  if (!w.cooler || w.away(w.cooler) < 0.5) w.cooler = [6, 15, 40, 90].reduce((a, far) => a ?? spot(w, far, helps), null);
+  return w.cooler ? w.to(w.cooler.x, w.cooler.z) : null;
+}
+
 /** What a player with open eyes does when a hunter is about: runs when it has been seen, keeps still while somebody only looks round. Gives nothing when there is no danger. A careless one (w.careless) does none of it. */
 export function alert(w, away = null) {
   const { p, life } = w;

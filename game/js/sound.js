@@ -183,7 +183,7 @@ export default class Sound {
   chime(n = 3) { [392, 523.25, 659.25, 783.99].slice(0, n).forEach((f, i) => { this.tone(f, f, 0.55, 0.13, i * 0.11, 'triangle'); this.tone(f * 2, f * 2, 0.4, 0.04, i * 0.11); }); }
 
   /** The background: called every frame. */
-  update(dt, { hour, weather, under, place, night, coast = 0, still = false, danger = 0 }) {
+  update(dt, { hour, weather, climate, under, place, night, coast = 0, still = false, danger = 0 }) {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
     const set = (p, v) => p.setTargetAtTime(v, t, 0.3);
@@ -193,9 +193,10 @@ export default class Sound {
     set(this.rain.gain, weather.rain * 0.13);
     set(this.surf.gain, coast * (0.12 + 0.09 * Math.sin(t * 0.55)));
     set(this.dread.gain, danger ** 2 * 0.13);
+    this.chirp = ((this.chirp ?? 0) + dt * 26 * (climate?.quick ?? 1)) % (Math.PI * 2); // crickets are faster on a warm night
     const hush = 1 - 0.85 * danger; // insects and birds fall silent when a hunter is about
     const dark = place.open ? 0 : night * (1 - weather.rain * 0.8) * hush; // no insects out at sea
-    this.bugs.gain.setTargetAtTime(dark * (0.03 + 0.03 * Math.max(0, Math.sin(t * 26))) * (0.6 + 0.4 * Math.sin(t * 0.4)), t, 0.012);
+    this.bugs.gain.setTargetAtTime(dark * (0.03 + 0.03 * Math.max(0, Math.sin(this.chirp))) * (0.6 + 0.4 * Math.sin(t * 0.4)), t, 0.012);
     this.bugs2.gain.setTargetAtTime((0.018 + dark * 0.03) * smooth(-0.2, 0.6, Math.sin(t * 0.9)) * Math.max(0, Math.sin(t * 17)) * (place.open ? 0 : hush), t, 0.015);
     if (place.hum && this.hum?.id !== place.hum) { if (this.hum) set(this.hum, 0); this.hear(place.hum); }
     if (this.hum) set(this.hum, under && place.hum ? 0.3 : 0);

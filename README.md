@@ -69,6 +69,7 @@ Each world is a square of 512 by 512 m at 1 m detail.
 - The sea floor at the Cape, on the reef (2019) and in the Ten Thousand Islands (2024): NOAA. In the islands the laser reached 77 percent of the bottom.
 - Where sand, seagrass and reef lie: read from NOAA's aerial photograph of 2019 and the roughness of the measured floor. A rule sorts them. Nobody has checked it by diving.
 - Tide heights and sea level: NOAA.
+- How warm and damp the air is on a usual day late in May: NOAA's normals for the nearest weather stations, for some places the middle of two. The warmth of the spring, the lagoon, the sea, the reef, the marsh, the swamp and the mangrove channel: gauges of USGS, NOAA and the Florida Springs Institute.
 - Sun and moon: their paths for each site on 21 May, with a full moon. Plants look as they do on that day: no pink muhly grass, no ripe berries, and the ghost orchid shows only its roots.
 
 **Estimated**
@@ -78,6 +79,8 @@ Each world is a square of 512 by 512 m at 1 m detail.
 - The kinds of trees. They are chosen by height and ground from what grows at each site. In the scrub, southern magnolias stand in for bay trees.
 - Where each single coral, flower and blade of grass stands. The zones of the reef follow a study of Grecian Rocks from 1980.
 - How many corals are dead: most of the elkhorn and over half of the staghorn, outside the planted plot.
+- The warmth of the ponds in prairie, scrub and pine forest, the oxygen in still water, and the small climates under trees, over hot sand and in a burrow. Also what a hot spell, a dry spell or a breezy day changes.
+- From how many degrees on each animal suffers. What it does about it follows studies; the exact numbers are our choice.
 - The numbers of animals. There are more of them close together than on a real walk.
 - The steps of the food web. An animal stands one step above the average of what it eats.
 
@@ -85,6 +88,7 @@ Each world is a square of 512 by 512 m at 1 m detail.
 
 - A day passes in minutes, and hunters come more often than in a real day.
 - Beyond the mapped square the land repeats as a mirror image.
+- A body heats up, cools down or dries out within a minute, not in hours. First a sign appears, then the animal gets slower, and only after 20 seconds at the limit it loses a life.
 - Hints that people cannot see: fresh flowers sparkle for the butterfly, fish light up when a dolphin finds them by echo, buried acorns sparkle for the jay, and fish look larger to the osprey than they would from that height.
 - Dolphin, turtle and manatee need air about once a minute or two. In truth they can stay down longer.
 - Young are born, plants grow back and lost arms return within a day or less.
@@ -114,12 +118,13 @@ People press on wild Florida, and people help. Each place lists its events in `p
 | `game/js/heroes` | One file per animal you can play: body, camera, moves, words and goals. `heroes.js` explains the fields |
 | `game/js/player.js`, `story.js` | How the animal you play moves, and how its day goes |
 | `game/js/weather.js`, `sky.js` | Weather, sun and moon |
+| `game/js/climate.js`, `moods.js` | How warm and damp it is, what that does to your body, and what the wild animals do about it |
 | `game/js/people.js`, `events` | Human traces, and one file for each thing people do |
 | `game/js/land.js`, `ground.js`, `water.js`, `grass.js`, `flora.js`, `herd.js` | The surveyed land and everything drawn on it |
 | `game/js/light.js`, `view.js`, `post.js`, `sharp.js` | Light, the order of drawing, the finish, and the sharpness that adapts to the machine |
 | `tools/survey` | Turns public survey data into a place, with one file per site |
 | `tools/animals.mjs`, `plants.mjs`, `extras.mjs` | Pack models, facts, voices and pictures from a copy of Floridamon next to this folder |
-| `tests` | `npm test` checks the food web, the land and the goals. `npm run days` lives whole days as every animal in every place, without a screen |
+| `tests` | `npm test` checks the food web, the land, the climate and the goals. `npm run days` lives whole days as every animal in every place, without a screen |
 
 Add `?quality=low`, `mid` or `high` to the address to choose the detail by hand.
 

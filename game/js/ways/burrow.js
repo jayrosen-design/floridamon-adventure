@@ -1,4 +1,6 @@
 // The burrow of a gopher tortoise is a refuge for hundreds of other kinds. Small animals run into the nearest one when a hunter comes, and most of them sleep in it. Where a place has no burrows they live like everybody else.
+import { hides } from '../moods.js';
+
 const awake = ({ day }, hour) => !day || (day[0] < day[1] ? hour >= day[0] && hour <= day[1] : hour >= day[0] || hour <= day[1]);
 const DEEP = -5; // out of sight and out of reach
 
@@ -19,7 +21,7 @@ function settle(life, c, player) {
 
 function think(life, c, player) {
   if (!c.settled) settle(life, c, player);
-  const up = awake(c.s, life.hour);
+  const up = awake(c.s, life.hour) && !(life.climate && hides(life.climate, c.s)); // or too hot, or too cold
   if (c.den) {
     if (life.time < c.out || !up) return true;
     const a = life.rnd() * 6.28;

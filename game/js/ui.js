@@ -187,6 +187,15 @@ export default class Ui {
     if (night !== this.now.night) { this.now.night = night; $('clock').classList.toggle('night', night); }
   }
 
+  /** The thermometer under the clock, and how the body takes it: climate.js. */
+  air(warm, moist, sign) {
+    this.put('air', warm);
+    this.put('moist', moist);
+    this.put('feelText', sign?.text ?? '');
+    $('feel').hidden = !sign;
+    if (sign) $('feel').className = `seen feel ${sign.kind} ${sign.level > 1 ? 'much' : ''}`;
+  }
+
   /** Buttons and words that lie over the picture, the lowest first. */
   covers() { return ['main', 'second', 'extra', 'hint', 'find'].map($).filter((e) => !e.hidden && (e.type === 'button' || e.classList.contains('show'))).map((e) => e.getBoundingClientRect()).sort((a, b) => b.bottom - a.bottom); }
 

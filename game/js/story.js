@@ -87,7 +87,7 @@ export default class Story {
   update(dt, sun) {
     const { goal, player, mate, life } = this;
     if (!goal || !player.alive) return;
-    if (goal.kind === 'bask' && (player.h > -0.12 || player.perch) && player.still > 0.6 && sun > 0.02) { goal.have = Math.min(goal.need, goal.have + dt); if (goal.have >= goal.need) this.done(); }
+    if (goal.kind === 'bask' && (player.h > -0.12 || player.perch) && player.still > 0.6 && sun > 0.02) { goal.have = Math.min(goal.need, goal.have + dt * (life.climate?.warmth(player) ?? 1)); if (goal.have >= goal.need) this.done(); }
     if (goal.kind === 'cover') { if (player.still > 0.5 && this.covered) { goal.have += dt; if (goal.have >= goal.need) this.done(); } }
     if (goal.kind === 'high' && player.perch) this.done();
     this.hero.goals?.[goal.kind]?.step?.(this, dt, sun);
