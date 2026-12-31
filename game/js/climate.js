@@ -29,6 +29,7 @@ const DAYS = {
 export const BODIES = {
   american_alligator: { best: [28, 35], slow: 16, worst: 39.5, sun: 9, pace: 60, cool: 'Slide into the water.', warm: 'Lie in the sun.', night: 'At night the water is warmer than the air.' },
   great_blue_heron: { ease: 34, full: 51, pace: 30, cool: 'Stand in the water or in the shade, and rest.' },
+  sandhill_crane: { ease: 35, full: 52, pace: 30, cool: 'Stand in the water or in the shade, and rest.' },
   pig_frog: { best: [20, 33], slow: 10, worst: 39, sun: 4, pace: 14, dries: 0.0065, cool: 'Jump into the water.', warm: 'Stay in the water. It is warmer.', wet: 'A frog drinks through its skin. Get into the water.' },
   palamedes_swallowtail: { best: [28, 41], slow: 20, worst: 47, sun: 10, fly: 3, pace: 4, cool: 'Sit down in the shade.', warm: 'Open your wings in the sun. A cold butterfly flies badly.', night: 'The sun is going. Look for a place to sleep.' },
   north_american_river_otter: { ease: 33, full: 49, pace: 28, cool: 'Go for a swim.' },

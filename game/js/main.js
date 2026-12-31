@@ -84,7 +84,7 @@ const [first] = Object.keys(PLACES);
 const idsOf = (place) => [...new Set([...Object.keys(FAUNA[place.id]), ...place.animals, ...place.animals.flatMap((id) => HEROES[id].brings ?? [])].flatMap((id) => [id, SPECIES[id].wings, HEROES[id]?.also].filter(Boolean)).concat(Object.keys(Crowd.bodies(place))))];
 
 /** Sharp pictures for the animal that is played, on the ground and in the air, and the bodies only it needs. */
-const suit = (animal, place) => Promise.all([view.herd.dress(animal), SPECIES[animal].wings && view.herd.dress(SPECIES[animal].wings), view.herd.open(HEROES[animal].bodies?.(place.id) ?? [])]);
+const suit = (animal, place) => Promise.all([view.herd.dress(animal), SPECIES[animal].wings && view.herd.dress(SPECIES[animal].wings), view.herd.open(HEROES[animal].bodies?.(place.id) ?? []).then(() => Promise.all((HEROES[animal].bodies?.(place.id) ?? []).map((id) => id.startsWith(animal) && view.herd.dress(id))))]);
 
 /** Shows how far a place has loaded, but only to those who wait for it. */
 function bar() { if (['select', 'wait'].includes(g.mode) && g.share < 1) ui.busy(g.share, `Waking up ${g.place.name}`); else ui.busy(null); }

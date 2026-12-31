@@ -228,6 +228,12 @@ const ALSO = [
   ['red_tailed_hawk', 'red_winged_blackbird'],
   ['american_alligator', 'snowy_egret', 'boat_tailed_grackle'],
   ['pig_frog', 'halloween_pennant', 'eastern_pondhawk', 'whirligig_beetle'],
+  ['sandhill_crane', 'american_bird_grasshopper', 'everglades_crayfish'],
+  ['bobcat', 'sandhill_crane', 'sandhill_crane_young'],
+  ['american_alligator', 'sandhill_crane', 'sandhill_crane_young'],
+  ['raccoon', 'sandhill_crane_young'],
+  ['bald_eagle', 'sandhill_crane_young'],
+  ['red_tailed_hawk', 'sandhill_crane_young'],
   // the small fish feed everyone else
   ['great_barracuda', 'yellowtail_snapper', 'french_grunt', 'reef_silverside', 'sergeant_major'],
   ['nassau_grouper', 'french_grunt', 'bluehead', 'blue_chromis'],
