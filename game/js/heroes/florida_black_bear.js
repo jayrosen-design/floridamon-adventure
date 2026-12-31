@@ -14,7 +14,7 @@ const RUSH = 7.5; // m/s, for a moment
 const [UP, DOWN] = [1.2, 1.0]; // m/s on a trunk
 const MOUTH = 0.75; // m from the middle of its body to its mouth on a trunk
 const LASTS = { meal: 1.5, scoop: 1.5, stand: 2.8, rub: 3.6, rake: 2.2, nurse: 30 }; // seconds
-const ROAD = { pineland: [[139, -256], [144, -231], [150, -218], [158, -202], [172, -182], [190, -162], [209, -144], [228, -126], [247, -108], [256, -100]] }; // the sand road through the forest, where the laser survey shows it
+const ROAD = { pineland: [[138.5, -256], [143.6, -230.9], [149.7, -217.9], [157.9, -201.9], [171.2, -181.4], [189, -161.1], [208.4, -143.4], [227, -124.9], [246.5, -107.5], [256, -100]] }; // the sand road through the forest, where the laser survey shows it
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const near = (p, far) => p.cubs.length && p.cubs.every((c) => !c.tree && !c.lure && flat(c, p) < far);
 const shade = (p, { x, z, h } = p) => (p.life.climate?.at(x, h, z, p.hero.look).shade ?? 1) > 0.45;

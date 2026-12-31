@@ -126,18 +126,26 @@ function can() {
   lump(b, [0.46, 0.34, 0.12], [0.36, 0.03, 0.40], [0.05, 0.035, 0.08], 0.6);
   return b.done();
 }
-/** A forest pickup truck, 5 m long. */
+/** A dusty pickup truck, 5 m long. */
 function truck() {
   const b = new Build();
-  const [paint, glass, black] = [[0.20, 0.27, 0.20], [0.05, 0.07, 0.09], [0.03, 0.03, 0.03]];
-  b.box(0, 0.78, 0, 1.86, 0.52, 5.0, paint);
-  b.box(0, 1.10, 1.62, 1.78, 0.18, 1.6, paint);
-  b.box(0, 1.36, 0.30, 1.62, 0.62, 1.7, glass);
-  b.box(0, 1.70, 0.28, 1.60, 0.07, 1.55, paint);
-  [-0.88, 0.88].forEach((x) => b.box(x, 1.14, -1.6, 0.07, 0.24, 1.8, paint));
-  [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([x, z]) => b.add(new THREE.CylinderGeometry(0.40, 0.40, 0.27, 14), black, at(x * 0.82, 0.40, z * 1.55, 0, 0, Math.PI / 2)));
-  [-0.68, 0.68].forEach((x) => { b.box(x, 0.86, 2.5, 0.30, 0.20, 0.06, [1.8, 1.7, 1.45]); b.box(x, 0.86, -2.5, 0.16, 0.26, 0.05, [0.5, 0.03, 0.02]); });
-  b.box(0, 0.52, 2.5, 1.8, 0.18, 0.14, black);
+  const [paint, glass, black, chrome] = [[0.34, 0.33, 0.29], [0.04, 0.055, 0.07], [0.025, 0.025, 0.025], [0.40, 0.40, 0.39]];
+  const cab = (low, high, y, tall, wide, long, z, colour) => b.add(new THREE.CylinderGeometry(high, low, tall, 4, 1), colour, new THREE.Matrix4().makeTranslation(0, 0, z).multiply(new THREE.Matrix4().makeScale(wide, 1, long)).multiply(at(0, y, 0, 0, Math.PI / 4))); // a box that narrows upwards
+  b.box(0, 0.74, 0, 1.84, 0.44, 4.9, paint); // body, hood, roof
+  cab(1.30, 1.22, 1.05, 0.20, 0.98, 0.86, 1.62, paint);
+  cab(1.28, 1.00, 1.42, 0.56, 0.96, 1.10, 0.22, glass);
+  cab(1.02, 0.94, 1.74, 0.09, 0.98, 1.12, 0.20, paint);
+  [-0.86, 0.86].forEach((x) => { b.box(x, 1.10, -1.60, 0.08, 0.30, 1.70, paint); b.rod([x * 0.97, 1.14, 0.18], [x * 0.80, 1.72, 0.16], 0.045, paint); b.box(x * 1.19, 1.24, 0.92, 0.18, 0.15, 0.08, black); });
+  b.box(0, 1.10, -2.41, 1.76, 0.30, 0.08, paint);
+  b.box(0, 0.97, -1.60, 1.66, 0.03, 1.60, black);
+  [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([x, z]) => {
+    b.add(new THREE.CylinderGeometry(0.47, 0.47, 0.10, 18), black, at(x * 0.885, 0.47, z * 1.55, 0, 0, Math.PI / 2)); // the dark arch
+    b.add(new THREE.CylinderGeometry(0.39, 0.39, 0.26, 18), black, at(x * 0.83, 0.39, z * 1.55, 0, 0, Math.PI / 2));
+    b.add(new THREE.CylinderGeometry(0.20, 0.20, 0.28, 12), chrome, at(x * 0.84, 0.39, z * 1.55, 0, 0, Math.PI / 2));
+  });
+  b.box(0, 0.86, 2.46, 0.95, 0.20, 0.05, black);
+  [-0.68, 0.68].forEach((x) => { b.box(x, 0.87, 2.46, 0.32, 0.18, 0.06, [2.2, 2.0, 1.6]); b.box(x * 1.2, 0.92, -2.46, 0.13, 0.26, 0.05, [0.55, 0.03, 0.02]); });
+  [2.50, -2.50].forEach((z) => b.box(0, 0.55, z, 1.82, 0.16, 0.12, chrome));
   return b.done();
 }
 
