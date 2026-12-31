@@ -8,8 +8,8 @@ export default {
   site: 'Wet savannas near Post Office Bay, Apalachicola National Forest',
   line: 'Tall pines, waves of grass and plants that eat insects',
   at: [30.115, -85.024],
-  animals: ['palamedes_swallowtail', 'pig_frog', 'great_blue_heron', 'common_green_darner', 'marsh_rabbit', 'florida_black_bear'],
-  start: { palamedes_swallowtail: [-172, 60], pig_frog: [60, 150], great_blue_heron: [64, 146], common_green_darner: [100, 180], marsh_rabbit: [-120, 80], florida_black_bear: [170, -126] },
+  animals: ['palamedes_swallowtail', 'pig_frog', 'great_blue_heron', 'common_green_darner', 'marsh_rabbit', 'florida_black_bear', 'gopher_tortoise'],
+  start: { palamedes_swallowtail: [-172, 60], pig_frog: [60, 150], great_blue_heron: [64, 146], common_green_darner: [100, 180], marsh_rabbit: [-120, 80], florida_black_bear: [170, -126], gopher_tortoise: [152.2, -208.6] },
   seed: 61,
   north: -0.035,
   city: [0.89, -0.45], // towards Tallahassee, 80 km away
@@ -37,6 +37,7 @@ export default {
     { id: 'purple_thistle', gap: 4.5, size: [0.8, 1.1], at: (x, z, h, n, veg) => (h > 0.15 && veg < 1 ? 0.10 : 0) },
     { id: 'pickerelweed', gap: 1.6, size: [0.8, 1.1], at: (x, z, h, n) => (h > -0.4 && h < -0.03 ? smooth(0, 0.35, n(x * 0.05 - 14, z * 0.05, 2)) * 0.5 : 0) },
     { id: 'white_water_lily', gap: 1.4, size: [0.6, 1.0], float: true, at: (x, z, h, n) => (h < -0.25 ? smooth(0.2, 0.45, n(x * 0.045 - 50, z * 0.045 + 8, 2)) * 0.45 : 0) },
+    { id: 'gopher_burrow', gap: 22, size: [0.85, 1.05], stiff: true, at: (x, z, h, n, veg) => (h > 1.1 && veg < 3 ? 0.7 : 0) },
   ],
   /** How many of each live round the player. */
   fauna: { eastern_mosquitofish: 14, eastern_lubber: 2, blue_dasher: 6, common_green_darner: 4, palamedes_swallowtail: 3, gulf_fritillary: 3, big_dipper_firefly: 10, southern_leopard_frog: 6, pig_frog: 3, green_anole: 5, american_alligator: 1, florida_cottonmouth: 1, gopher_tortoise: 2, great_blue_heron: 1, eastern_kingbird: 1, turkey_vulture: 2, swallow_tailed_kite: 1, white_tailed_deer: 2, marsh_rabbit: 2, raccoon: 1, red_cockaded_woodpecker: 3, red_headed_woodpecker: 1, pine_warbler: 3, northern_bobwhite: 6, florida_black_bear: 1, gray_fox: 1, shermans_fox_squirrel: 1, eastern_diamondback_rattlesnake: 1, halloween_pennant: 4, southern_carpenter_bee: 1, lovebug: 2, water_strider: 4, white_ibis: 2, northern_mockingbird: 1, american_bird_grasshopper: 4 },

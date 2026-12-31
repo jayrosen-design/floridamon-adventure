@@ -18,6 +18,7 @@ const HOW = {
   florida_panther: { from: [22, 32], rush: 13, last: 6, tries: 2 },
   bobcat: { from: [18, 26], rush: 9, last: 5, tries: 2 },
   gray_fox: { from: [18, 26], rush: 8, last: 5, tries: 2 },
+  coyote: { from: [20, 30], rush: 10, last: 5, tries: 2 },
   raccoon: { from: [10, 16], rush: 3.5, last: 3.5, tries: 2 },
   north_american_river_otter: { from: [12, 18], rush: 4.5, last: 4, tries: 2 },
   burmese_python: { from: [8, 12], rush: 2.2, last: 2.4, tries: 1, lurks: true },

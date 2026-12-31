@@ -17,6 +17,7 @@
 // brings: animals that a place only holds when this one is played. coat: { uniforms, vertex, fragment } for a skin that changes. pose(p, herd, first): moves the bones without a clip.
 // comes(place): hunters that are there only while it is played, loaded when the day begins.
 // bodies(place): bodies that are loaded only when it is played there, such as its young. meets: animals the guide must know for it, though they do not live in its places.
+// gone(p, game): in free roam the visitor leaves its body.
 // Plant eaters take sense, show and the mark for their food from heroes/graze.js.
 import american_alligator from './heroes/american_alligator.js';
 import american_bison from './heroes/american_bison.js';
@@ -27,6 +28,7 @@ import florida_black_bear from './heroes/florida_black_bear.js';
 import florida_manatee from './heroes/florida_manatee.js';
 import common_green_darner from './heroes/common_green_darner.js';
 import caribbean_reef_octopus from './heroes/caribbean_reef_octopus.js';
+import gopher_tortoise from './heroes/gopher_tortoise.js';
 import great_blue_heron from './heroes/great_blue_heron.js';
 import great_hammerhead from './heroes/great_hammerhead.js';
 import loggerhead_sea_turtle from './heroes/loggerhead_sea_turtle.js';
@@ -56,5 +58,6 @@ export const HEROES = {
   sandhill_crane,
   florida_black_bear,
   great_hammerhead,
+  gopher_tortoise,
 };
 export default HEROES;

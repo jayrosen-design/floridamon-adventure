@@ -14,7 +14,7 @@ async function live(view, animal, options) {
   const w = begin(view, animal, options);
   const { p } = w;
   for (w.n = 0; w.time < LONG && p.alive && !w.asleep; w.n += 1) {
-    const free = p.state === 'free' && w.story.goal;
+    const free = ['free', 'shell', 'back'].includes(p.state) && w.story.goal; // in its shell, or on its back, a tortoise still has a choice
     w.step(1 / 30, struggle(w) ?? (free ? cool(w) ?? play(w) : undefined));
     if (!Number.isFinite(p.x + p.y + p.z)) throw new Error(`${animal} got lost in ${view.place.id}`);
   }
