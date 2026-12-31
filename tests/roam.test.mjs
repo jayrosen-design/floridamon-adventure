@@ -286,3 +286,36 @@ test('in free roam a wild tortoise can be taken over, outside and in its burrow,
   assert.ok(p.den === null);
   assert.ok(Math.abs(d.y - d.h) < 0.3 || d.den, `left at ${d.y}`);
 });
+
+test('in free roam a wild indigo snake can be taken over, on the ground and in a burrow, and is let go again', async () => {
+  const w = visit(await open('scrub'));
+  const { roam, g, life } = w;
+  const c = w.put('eastern_indigo_snake');
+  roam.choose({ c });
+  assert.equal(roam.be(), 'full');
+  let { player: p } = g;
+  const at = { x: c.x, z: c.z };
+  w.step(3);
+  assert.ok(p.den === null && !p.air);
+  assert.ok(Math.hypot(p.x - at.x, p.z - at.z) < 1 && Math.abs(p.y - p.h) < 0.3, 'it was moved');
+  assert.ok(p.coils.near(p.x, p.z)[0] < 0.2, 'its body lies somewhere else');
+  w.look.y = 1;
+  w.step(90);
+  assert.ok(Math.hypot(p.x - at.x, p.z - at.z) > 0.8, 'it does not move');
+  roam.release();
+  assert.ok(life.all.includes(c));
+  w.step(60);
+  assert.ok(Number.isFinite(c.x + c.y + c.z) && (Math.abs(c.y - c.h) < 0.3 || c.den));
+  const [hole] = burrows(life, c.x, c.z, 60);
+  const d = w.put('eastern_indigo_snake');
+  Object.assign(d, { x: hole.x, z: hole.z, h: life.land.height(hole.x, hole.z), y: -5, air: true, den: { x: hole.x, z: hole.z, fx: hole.x, fz: hole.z }, out: life.time + 99 });
+  roam.choose({ c: d });
+  roam.be();
+  p = g.player;
+  w.step(2);
+  assert.ok(p.den && !p.air && p.y < p.h - 0.4, `y ${p.y}, ground ${p.h}`);
+  roam.release();
+  w.step(2);
+  assert.ok(p.den === null);
+  assert.ok(Math.abs(d.y - d.h) < 0.3 || d.den, `left at ${d.y}`);
+});

@@ -344,11 +344,10 @@ const plan = (n) => {
   const food = eat(n - 1, `Catch ${n - 1} animals`, 'Tap Tongue and look at the ground. Arrows show which way your prey went. Follow the bright end.');
   const duel = { kind: 'duel', need: 1, text: 'Beat a rattlesnake', hint: 'Red arrows lead to a rattlesnake. Go close, wait until it draws back, and tap Dodge. When its strike hits nothing, tap Grab.', nice: 'Ruler of the forest' };
   const eggs = { kind: 'eggs', need: 1, text: 'Lay your eggs', hint: 'Go down to the end of a tortoise burrow. It is dark, damp and warm there, just right for your eggs.', nice: 'Safe in the dark' };
-  const refuge = { kind: 'refuge', need: 1, text: 'Share a burrow in the heat', hint: 'The sun is too strong now. Slip into a burrow and lie down beside its owner, the gopher tortoise.', nice: 'Good neighbors' };
+  const refuge = { kind: 'refuge', need: 1, text: 'Share a burrow in the heat', hint: 'When the sun gets strong, slip into a burrow with somebody at home, and lie down beside its owner, the gopher tortoise.', nice: 'Good neighbors' };
   const night = bed('Sleep in a burrow', 'Before it gets dark, go down into a tortoise burrow and curl up.');
-  if (n === 4) return [food, refuge, duel, night];
-  if (n > 5) return [food, duel, refuge, night];
-  return [food, duel, eggs, night];
+  if (n === 3) return [food, duel, eggs, night]; // once a year, so only on the first day
+  return n === 4 ? [food, refuge, duel, night] : [food, duel, refuge, night];
 };
 
 /** Small animals that sleep in burrows by day, in each place. */
@@ -397,7 +396,7 @@ function heard(what, data, p, game) {
     game.fed(data);
     if (VENOM.includes(data.s.id)) { ui.cheer(`${guide[data.s.id].name} eaten`); tell('ruler', 'Indigo snakes hunt every kind of snake, even venomous ones. That is why scientists named them after a Greek word for the ruler of the forest.', { long: 7500 }); }
   } else if (what === 'lodgers') data.forEach((c) => { if (!MET[c.s.id] || p.met.has(c.s.id)) return; p.met.add(c.s.id); effects.signs(c.s.id === OWNER ? 'heart' : 'spark', c.x, c.y + 0.16, c.z, 0.03, 2); ui.hint(MET[c.s.id], { long: 6000 }); });
-  else if (what === 'nest') rustle(); else if (what === 'swerve') { sound.flap(0.7); ui.hint('It missed you!', { long: 2200 }); } else if (what === 'deep') tell('deep', 'Too far out. Your trails are on land.'); else if (what === 'egg') { sound.chime(1); effects.signs('spark', data.x, data.y + 0.08, data.z, 0.03, 2); } else if (what === 'laid') { effects.signs('heart', p.x, p.y + 0.15, p.z, 0.05, 3); ui.hint(`${data.eggs} long white eggs. In about three months the young hatch, and nobody has to show them how to be a snake.`, { long: 8000 }); } else if (what === 'shared') { sound.chime(3); ui.hint('Outside the sand burns, down here it stays cool. Without the burrows of tortoises there would be far fewer indigo snakes.', { long: 7000 }); } else if (what === 'attack') rustle(0.2); else return false;
+  else if (what === 'nest') rustle(); else if (what === 'swerve') { sound.flap(0.7); ui.hint('It missed you!', { long: 2200 }); } else if (what === 'deep') tell('deep', 'Too far out. Your trails are on land.'); else if (what === 'egg') { sound.chime(1); effects.signs('spark', data.x, data.y + 0.08, data.z, 0.03, 2); } else if (what === 'laid') { effects.signs('heart', p.x, p.y + 0.15, p.z, 0.05, 3); ui.hint(`${data.eggs} long white eggs. In about three months the young hatch, and nobody has to show them how to be a snake.`, { long: 8000 }); } else if (what === 'shared') { sound.chime(3); ui.hint('Outside the sand burns, down here it stays cool. Many indigo snakes depend on the burrows that tortoises dig.', { long: 7000 }); } else if (what === 'attack') rustle(0.2); else return false;
   return true;
 }
 
@@ -479,10 +478,10 @@ export default {
     return { main: ['bite', 'Grab', {}], second: after(p) && !p.den ? ['run', 'Dart', { want: late(p), off: p.rest <= 0.12 }] : ['tongue', 'Tongue', { want: !p.lick }], extra: nests(p) ? ['egg', 'Nest', { want: true }] : ['hiss', 'Hiss', { hidden: p.state !== 'free' }], ready: 0 };
   },
   ends: {
-    eaten: () => ['The hawk was faster', 'A big hawk can carry off a snake. A grown indigo snake has few other enemies. Bushes and burrows keep it safe.'],
+    eaten: () => ['The hawk was faster', 'Big hawks hunt young indigo snakes. A grown one has few enemies, apart from people and their cars. Bushes and burrows keep it safe.'],
     road: () => ['A car did not stop', 'A long snake needs time to cross a road, and many indigo snakes die that way. If you see a snake cross, slow down and let it pass.'],
-    heat: () => ['The sun was too hot', 'A snake cannot sweat. On the hottest days an indigo snake stays down in a burrow until the sand cools.'],
-    cold: () => ['It got too cold', 'A cold snake can hardly move. That is why indigo snakes spend the winter nights deep in the burrows of tortoises.'],
+    heat: () => ['The sun was too hot', 'A snake cannot sweat. When the sand gets hot, an indigo snake needs the shade of a bush or a cool burrow.'],
+    cold: () => ['It got too cold', 'A cold snake can hardly move. A tortoise burrow stays mild when the night is cold, and in the morning the sun helps.'],
     hunger: () => ['You ran out of strength', 'An indigo snake is always on the move and needs a lot of land to find enough to eat. Where houses and roads cut it up, it goes hungry.'],
   },
   lessons: {
