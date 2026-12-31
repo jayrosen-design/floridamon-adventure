@@ -89,7 +89,7 @@ The buttons on the panels can be pointed at or touched. For comfort, only your o
 | Gopher tortoise | Cape Canaveral, Florida Scrub, Longleaf Pines | Grazes in the cool morning, digs a burrow and shares it with everybody when it burns |
 | Barred owl | Everglades, Silver Springs, Corkscrew Swamp | Hunts by ear at night, feeds its young and sings with its mate |
 | Eastern indigo snake | Cape Canaveral, Florida Scrub, Longleaf Pines | Follows trails with its tongue, wrestles a rattlesnake, shares burrows with tortoises |
-| Mexican free-tailed bat | Lake Alice | … |
+| Mexican free-tailed bat | Lake Alice | Flies out at dusk with thousands of others, hunts insects by echo, rides the high wind |
 | Atlantic sand fiddler crab | St. Marks | … |
 
 ## The places
