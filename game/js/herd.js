@@ -108,6 +108,7 @@ const FRAGMENT = /* glsl */`
     }
     #endif
     vec3 c = t.rgb * vR.x * mix(1.0, hollow, 0.35);
+    c *= 0.62 / max(0.62, max(c.r, max(c.g, c.b))); // even the whitest feathers swallow a third of the light
     #ifdef GLASS
     // clear skin between dark veins, a little golden, brighter where the light grazes it; vR.y: a share of a beating wing
     float veins = 1.0 - smoothstep(0.10, 0.34, dot(t.rgb, vec3(0.3, 0.6, 0.1)));
