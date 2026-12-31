@@ -90,7 +90,7 @@ def palm(id, seed, tall, r, crown, stalk_len, size, tiles, bark, nod, fall, spra
 
 def silver(p):
     """The leaf of the silver palm: from above, from below, and dead."""
-    return (fan_tile(p, 'top', 37, 316, 46, 3.0, bladed('#2b4d2c', '#6d9152', '#a59a62', 5), 400), fan_tile(p, 'under', 37, 316, 46, 3.0, bladed('#8f9d90', '#cbd4c9', '#ab9f7c', 5), 320),
+    return (fan_tile(p, 'top', 37, 316, 46, 3.0, bladed('#2b4d2c', '#6d9152', '#a59a62', 5), 400), fan_tile(p, 'under', 37, 316, 46, 3.0, bladed('#6f7d6e', '#a3ae9f', '#948a69', 5), 320),
             fan_tile(p, 'dry', 26, 300, 44, 3.0, bladed('#8b7350', '#bda67c', '#6b5638', 5), 144))
 
 
@@ -128,7 +128,7 @@ def key_thatch_palm():
         c.height = -ring * .004
 
     def tiles(p):
-        return (fan_tile(p, 'top', 47, 326, 49, 3.7, bladed('#48694a', '#8fa97d', '#b3a771', 5), 400), fan_tile(p, 'under', 47, 326, 49, 3.7, bladed('#a5b49c', '#d6decd', '#b9ab84', 5), 320),
+        return (fan_tile(p, 'top', 47, 326, 49, 3.7, bladed('#48694a', '#8fa97d', '#b3a771', 5), 400), fan_tile(p, 'under', 47, 326, 49, 3.7, bladed('#7f8f76', '#b0bba4', '#9c9170', 5), 320),
                 fan_tile(p, 'dry', 30, 300, 46, 3.6, bladed('#8f7a59', '#c2ad86', '#6b5638', 5), 144))
     palm('key_thatch_palm', 74, 3.9, .075, 21, .76, .58, tiles, bark, .60, .20, ('#ece8d2', '#fffef4'))
 
