@@ -432,11 +432,11 @@ export default {
   rests: ({ player: p }) => Boolean(p.perch) && !p.perch.rail && !p.mob && near(p, p.home) < 30,
   lessons: {
     cypress: ['Old trees with holes', 'Barred owls nest in the hollows of big old trees. Most of the old cypress forests of Florida were cut down for their wood. Corkscrew was saved, so here the owls still find hollows.', 'barred_owl'],
-    spring: ['Owls and cars', 'Mice run along roads, and owls fly low to catch them. Many are hit by cars. Food thrown out of a car window brings more mice, so take your trash home.', 'barred_owl'],
+    spring: ['Owls and cars', 'Food thrown out of a car window brings mice to the road, and the mice bring owls. Many owls are hit by cars there. Take every scrap home, even an apple core.', 'barred_owl'],
   },
   ends: {
     eaten: () => ['A great horned owl took you', 'It is bigger and stronger, and the one animal that hunts grown barred owls. When it hoots, they fall silent.'],
-    hunger: () => ['You ran out of food', 'In loud wind and rain an owl hears little, and may stay hungry all night.'],
+    hunger: () => ['You ran out of food', 'An owl that hears nothing goes hungry. Sit still for longer, and turn your head to every rustle. Noisy roads make it hard for real owls too.'],
   },
   /** The day starts in the evening, on the edge of the hollow. */
   born(p) {
