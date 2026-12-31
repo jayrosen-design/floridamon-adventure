@@ -73,7 +73,7 @@ export default class Ground {
       defines: { ...(bed && { BED: 1 }), ...(ground.spring && { SPRING: 1 }) },
       uniforms: {
         ...(bed && { uSandy: { value: new THREE.Vector3(...bed.sand) }, uRock: { value: new THREE.Vector3(...bed.rock) }, uWeed: { value: new THREE.Vector3(...bed.weed) } }),
-        tTurf: { value: pictures.turf }, tSoil: { value: pictures.earth }, tGravel: { value: pictures.rubble }, tLitter: { value: pictures[ground.litter ?? 'leaves'] },
+        tTurf: { value: pictures.turf }, tSoil: { value: pictures[ground.soil ?? 'earth'] }, tGravel: { value: pictures.rubble }, tLitter: { value: pictures[ground.litter ?? 'leaves'] },
         uDry: { value: new THREE.Vector3(...ground.dry) }, uSand: { value: ground.sand }, uSandCol: { value: new THREE.Vector3(...(ground.white ?? [0.40, 0.355, 0.285])) }, uMossy: { value: new THREE.Vector3(...ground.moss) },
         uTurf: { value: new THREE.Vector3(...grass.turf) }, uLowG: { value: new THREE.Vector3(...grass.low) }, uHighG: { value: new THREE.Vector3(...grass.high) }, uTide: { value: (place.water.mark ?? 0.4) - 0.3 }, uShell: { value: ground.shell ?? 0 }, uStrewn: { value: ground.strewn ?? 0 }, uMud: { value: new THREE.Vector3(...(ground.mud ?? [1, 1, 1])) }, uTallG: { value: grass.tall }, uGrassFar: U.uGrassFar ??= { value: 100 },
       },

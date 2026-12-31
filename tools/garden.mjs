@@ -82,6 +82,15 @@ export const GARDEN = {
   shore_mangrove: { from: 'red_mangrove', deep: 1.1, near: 3700, mid: 720, wood: [0.54] }, // a red mangrove with roots long enough for a sloping bank
   mangrove_seedling: { near: 480, mid: 260, stems: 0.45 },
   manatee_grass: { near: 1000, mid: 250, stems: 1 },
+  silver_palm: { near: 1900, mid: 420, stems: 0.9 }, // each leaf has two sheets, green above and silver below
+  key_thatch_palm: { near: 2000, mid: 460, stems: 0.9 },
+  rockland_pine: { near: 3000, mid: 760 },
+  pine_snag: { near: 420, mid: 150, wood: 0.95 },
+  locustberry: { near: 1400, mid: 320 },
+  pineland_croton: { near: 900, mid: 220 },
+  partridge_pea: { near: 700, mid: 180, stems: 0.6 },
+  caprock: { near: 2200, mid: 420, stems: 1 },
+  poisonwood: { near: 4200, mid: 950 },
   oyster_clump: { from: 'eastern_oyster', heap: 7, size: 0.075, near: 3000, mid: 500 },
 };
 export default GARDEN;
