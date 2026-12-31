@@ -180,7 +180,7 @@ function lurk(p) {
     return;
   }
   p.seen = Math.max(p.seen, 0.35); // it watches her, however still she stands
-  if (foe.prey && foe.alive && p.h < 0.08 && flat(foe, p) < 20) { foe.t = Math.max(foe.t, 1); return; }
+  if (foe.prey && foe.alive && p.h < 0.08 && flat(foe, p) < 20) { if (foe.state === 'hunt') foe.t = Math.max(foe.t, 1); return; }
   if (foe.prey) p.on('safe', foe);
   Object.assign(foe, { prey: null, state: 'idle', t: 3, food: 0.95 });
   p.foe = null;
@@ -192,8 +192,8 @@ function speak(p) {
   if (dog && says === 'alarm' && flat(dog, p) < 34 && dog.mode === 'nose') Object.assign(dog, { mode: 'look', since: 0 });
   if (!c || says === 'hush') return;
   if (says === 'alarm') { if (c.mode === 'heel' || c.mode === 'nurse') { drop(life, c, 14); p.on('drops', c); } } else if (says === 'hide') {
-    const at = pick(life, p);
-    if (at?.thick > THICK) { hide(c, at); p.on('goes', c); } else p.on('open');
+    const at = p.leaves > THICK && pick(life, p);
+    if (at) { hide(c, at); p.on('goes', c); } else p.on('open');
   } else if (c.away > 60) p.on('far'); else {
     if (c.mode === 'hide' && c.away < 16) heel(c);
     p.on('answer', c);

@@ -38,6 +38,9 @@ export const FAWN = {
     step(life, c, dt) {
       const m = doe(life, c);
       const { side } = c;
+      const alone = m !== c.kin; // you are somebody else now: nobody calls it, so it goes back to her by itself
+      if (alone && c.mode === 'nurse') heel(c);
+      if (alone && c.mode === 'hide') c.until = Math.min(c.until, life.time + 20);
       const d = flat(c, m);
       const [s, k] = [Math.sin(m.yaw), Math.cos(m.yaw)];
       let [to, speed, down, rest] = [null, 0, false, 'hide'];
@@ -63,7 +66,7 @@ export const FAWN = {
         if (off > (m.v > 0.3 ? 0.3 : 1.6)) to = at;
         speed = clamp(m.v + off * 0.9, 0.5, 7.5);
         if (m.low > 0.9 && !to) { down = true; rest = late(life) ? 'sleep' : 'rest'; }
-        if (d > FAR) { Object.assign(c, { mode: 'hide', until: 1e9, lies: true }); m.on?.('behind', c); }
+        if (d > FAR && !alone) { Object.assign(c, { mode: 'hide', until: 1e9, lies: true }); m.on?.('behind', c); }
       }
       if (lie(life, c, dt, down && !to, rest)) { c.v = 0; stand(life, c, dt); return; }
       go(life, c, dt, to, speed * (c.floats ? 0.35 : 1));
@@ -100,7 +103,7 @@ const DOG = {
         const a = c.turn + c.since * 0.42;
         to = near < 1.6 ? null : { x: young.x + Math.sin(a) * r, z: young.z + Math.cos(a) * r };
         speed = clamp(flat(c, to ?? c) * 0.7, 1.1, 3.4);
-        if (near < 2) { c.found += dt; if (c.found > 1.6) { Object.assign(c, { mode: 'home', since: 0 }); hide(young, bed(life, { x: 2 * young.x - c.x, z: 2 * young.z - c.z }, 9) ?? m, 'bolt'); m.on?.('found out', young); m.lose?.('found', c); } }
+        if (near < 2) { c.found += dt; if (c.found > 1.6) { Object.assign(c, { mode: 'home', since: 0 }); const k = 14 / Math.max(0.1, flat(young, c)); hide(young, bed(life, { x: young.x + (young.x - c.x) * k, z: young.z + (young.z - c.z) * k }, 8) ?? m, 'bolt'); m.on?.('found out', young); m.lose?.('found', c); } }
         if (d < 5) Object.assign(c, { mode: 'look', since: 0 });
       } else if (c.mode === 'look') {
         c.yaw = turnTo(c.yaw, Math.atan2(m.x - c.x, m.z - c.z), 6 * dt);

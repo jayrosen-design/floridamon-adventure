@@ -61,9 +61,10 @@ export function go(life, c, dt, to, speed) {
 
 /** Legs keep time with the ground covered. still: what it does while it stands. */
 export function gait(life, c, dt, still) {
-  const clip = c.floats ? 'swim' : c.v > 2.6 ? 'run' : c.v > 0.08 ? 'move' : still; // eslint-disable-line no-nested-ternary
+  const { clips } = life.herd.kinds[c.s.id].head;
+  const clip = c.floats ? (clips.swim ? 'swim' : 'move') : c.v > 2.6 ? 'run' : c.v > 0.08 ? 'move' : still; // eslint-disable-line no-nested-ternary
   life.play(c, clip);
-  const k = life.herd.kinds[c.s.id].head.clips[clip];
+  const k = clips[clip];
   life.advance(c, (dt / k.seconds) * (c.v > 0.08 && k.speed ? clamp(c.v / (k.speed * c.size), 0.4, 2.6) : 1));
 }
 

@@ -286,3 +286,37 @@ test('in free roam a wild tortoise can be taken over, outside and in its burrow,
   assert.ok(p.den === null);
   assert.ok(Math.abs(d.y - d.h) < 0.3 || d.den, `left at ${d.y}`);
 });
+
+test('a wild Key deer has a fawn when a visitor lives it, and the fawn finds her again when she is let go', async () => {
+  const w = visit(await open('keys'));
+  const { roam, g, life } = w;
+  const c = w.put('key_deer');
+  roam.choose({ c });
+  assert.equal(roam.be(), 'full');
+  let { player: p } = g;
+  w.step(30);
+  const young = p.fawn;
+  const far = () => Math.hypot(young.x - c.x, young.z - c.z);
+  assert.ok(young && life.all.includes(young) && young.mode === 'heel');
+  const at = life.land.find(life.rnd, p.x, p.z, 30, 60, (h) => h > 0.3, 200);
+  Object.assign(young, { x: at.x, z: at.z, h: at.h, mode: 'hide', until: 1e9, lies: true, low: 1 });
+  roam.release();
+  assert.ok(life.all.includes(c) && far() > 25);
+  w.step(900);
+  assert.ok(young.mode === 'heel' && far() < 12, `${young.mode}, ${far().toFixed(0)} m away`);
+  roam.choose({ c });
+  roam.be();
+  assert.equal(g.player, p);
+  Object.assign(p, { state: 'nurse', t: 0 });
+  Object.assign(young, { mode: 'nurse', drinks: false });
+  roam.release();
+  w.step(120);
+  assert.equal(young.mode, 'heel', 'it drinks from nobody');
+  roam.choose({ c });
+  roam.be();
+  roam.morning();
+  ({ player: p } = g);
+  w.step(30);
+  assert.equal(life.all.filter((k) => k.s.id === 'key_deer_fawn').length, 1, 'the fawn of yesterday is there twice');
+  assert.ok(p.fawn !== young && p.alive);
+});

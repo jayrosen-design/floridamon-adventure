@@ -19,7 +19,8 @@ function drink(w) {
   const { p, story } = w;
   const what = story.hero.buttons(p, story).main[1];
   if (['Taste', 'Drink'].includes(what)) return tap(w);
-  return walk(w, ['cross', 'lead'].includes(story.goal.kind) ? story.mark() : story.hero.goals.water.mark(story), 0.3) ?? STILL;
+  const { kind } = story.goal;
+  return walk(w, story.hero.goals[['cross', 'lead'].includes(kind) && p.body.dry < 0.6 ? kind : 'water'].mark(story), 0.3) ?? STILL; // its own mark: story.mark() shows food to whoever is hungry
 }
 
 /** A car comes: she waits at the edge. */
