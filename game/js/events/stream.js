@@ -65,7 +65,7 @@ export class Stream {
           p.y -= 2.3 * smoothstep(0.0, 3.5, s) * (1.0 - smoothstep(7.0, 20.0, s)); // they let themselves fall out of the house first
           on *= 1.0 - 2.0 * uWhen.w; side *= 1.0 - 2.0 * uWhen.w;
           float dist = length(p - cameraPosition);
-          float size = max(1.15, dist * 0.018) * here * smoothstep(full, full * 0.86, s); // the far ones stay large enough to be seen as a trail of smoke
+          float size = max(1.15, dist * 0.026) * here * smoothstep(full, full * 0.86, s); // the far ones stay large enough to be seen as a trail of smoke
           float beat = sin(uTime * 56.0 + who.w * 300.0);
           vec3 q = position;
           float wing = max(abs(q.x) - 0.018, 0.0);

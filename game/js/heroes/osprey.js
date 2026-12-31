@@ -278,6 +278,7 @@ const HOME = {
   mangrove: 'Your nest is on a channel marker. The young can fly by now, but they still come home to be fed.',
   spring: 'Your nest is on a dead cypress. The young are nearly as big as you, and will soon fly.',
   canaveral: 'People built this platform for ospreys. The young are nearly as big as you, and will soon fly.',
+  campus: 'In this town ospreys nest on tall poles and fish in the lake. The young are nearly as big as you, and will soon fly.',
 };
 
 function heard(what, data, p, game) {
