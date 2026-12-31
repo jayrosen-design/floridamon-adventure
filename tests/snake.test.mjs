@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { crossed } from '../game/js/heroes/eastern_indigo_snake.js';
 import { challenge, faces, open as bare } from '../game/js/heroes/snake_duel.js';
+import { coat } from '../game/js/heroes/snake_skin.js';
 import { shine } from '../game/js/heroes/snake_trails.js';
 import { SPECIES } from '../game/js/species.js';
 import HEROES from '../game/js/heroes.js';
@@ -224,6 +225,13 @@ test('its button icons replace nobody else\'s', () => {
     assert.ok(!shared.includes(name), `${name} is an icon of ui.js`);
     Object.entries(HEROES).forEach(([id, h]) => assert.ok(id === 'eastern_indigo_snake' || !h.icons?.[name], `${name} belongs to ${id}`));
   });
+});
+
+test('the gleam of its scales is among the shaders for WebGPU', () => {
+  // tools/shaders.mjs can miss the skin of the last animal of a place, and says nothing
+  const { code } = JSON.parse(readFileSync('game/data/shaders.json', 'utf8'));
+  const [violet] = coat.fragment.match(/vec3\(0\.62, 0\.30, 1\.0\)/);
+  assert.ok(violet && code.some((text) => /vec3<f32>\(0\.62f, 0\.3f, 1f\)/.test(text)), 'Run node tools/shaders.mjs again.');
 });
 
 test('a car hits it wherever its body lies on the lane', () => {

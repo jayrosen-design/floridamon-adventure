@@ -6,8 +6,8 @@ import { begin, open } from './stage.mjs';
 const view = await open('scrub');
 
 /** Watches the wild animals at one spot while nobody plays. */
-function watch(x, z, hour, seconds, look) {
-  const w = begin(view, 'palamedes_swallowtail', { seed: 7 });
+function watch(x, z, hour, seconds, look, seed = 7) {
+  const w = begin(view, 'palamedes_swallowtail', { seed });
   const nobody = { ...w.p, x, z, y: 40, alive: false, seen: 0, id: '', grace: 9 };
   w.life.all.length = 0;
   w.life.hour = hour;
@@ -18,15 +18,16 @@ function watch(x, z, hour, seconds, look) {
 
 test('a jay family has one guard on a bush while the others feed on the ground', () => {
   let [guarded, fed, n] = [0, 0, 0];
-  watch(-100, 30, 9, 120, (life, t) => {
+  // three mornings, because on some of them the family soon wanders out of sight
+  [7, 1, 3].forEach((seed) => watch(-100, 30, 9, 120, (life, t) => {
     const jays = life.all.filter((c) => c.s.id === 'florida_scrub_jay');
     const home = jays.find((c) => !c.lead);
     if (t < 20 || !home || home.hidden > life.time) return;
     n += 1;
     if (home.guard?.perch && home.guard.y > home.guard.h + 0.4) guarded += 1;
     if (jays.filter((c) => !c.perch && !c.air).length >= 2) fed += 1;
-  });
-  assert.ok(n > 600, `the family was in the open for ${n} steps`);
+  }, seed));
+  assert.ok(n > 1800, `the family was in the open for ${n} steps`);
   assert.ok(guarded / n > 0.6, `guarded ${guarded} of ${n}`);
   assert.ok(fed / n > 0.4, `fed ${fed} of ${n}`);
 });
