@@ -100,7 +100,7 @@ export default class Phone {
   fit() {
     const { clientWidth: w, clientHeight: h } = $('glass').parentElement;
     if (!w || !h) return;
-    const k = clamp(Math.min(w / (WIDE + 20), (h - 52) / (TALL + 20)), 0.76, 1.25);
+    const k = clamp(Math.min(w / (WIDE + 20), (h - 52) / (TALL + 20)), Math.min(0.76, w / (WIDE + 20)), 1.25);
     this.high = Math.min(TALL, Math.floor((h - 52) / k) - 20);
     this.cam.shape = WIDE / this.high;
     Object.entries({ '--k': k, '--high': `${this.high}px` }).forEach(([name, v]) => $('glass').style.setProperty(name, v));

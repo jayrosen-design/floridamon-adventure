@@ -145,7 +145,7 @@ a.plain { display: grid; place-items: center; color: inherit; text-align: center
 [data-roam=lead] :is(.self, .goal, .acts, #petOff) { display: none; }
 .hud .letgo { bottom: auto; top: calc(var(--top) + 62px); padding-inline: 18px; }
 @container hud (max-width: 44rem) { [data-roam] .pet:not([hidden]) { width: auto; right: var(--edge-r); bottom: calc(var(--foot) + 116px); padding: 8px 12px; } .pet img { width: 48px; height: 48px; } .acts { gap: 6px; } .acts button { padding-inline: 12px; font-size: .95rem; } [data-roam=watch] .hud:has(.pet:not([hidden])) .hint { bottom: calc(var(--foot) + 262px); } [data-roam=lead] .pet:not([hidden]) { right: auto; width: min(17rem, 62%); bottom: auto; top: var(--top); } .hud .letgo { top: calc(var(--top) + 112px); } }
-@container hud (max-height: 26rem) { .tools button { min-height: 48px; } .pet img { width: 44px; height: 44px; } [data-roam] .pet:not([hidden]) { left: calc(var(--edge) + 78px); bottom: var(--foot); padding: 8px 12px; } }
+@container hud (max-height: 26rem) { .tools { grid-template-rows: repeat(4, auto); grid-auto-flow: column; } .tools button { min-height: 48px; } .pet img { width: 44px; height: 44px; } [data-roam] .pet:not([hidden]) { left: calc(var(--edge) + 150px); bottom: var(--foot); padding: 8px 12px; } .sheet { left: calc(var(--edge) + 150px); } }
 
 /* ---- the photographer ---- */
 .finder { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; }
@@ -177,7 +177,7 @@ a.plain { display: grid; place-items: center; color: inherit; text-align: center
 .glass p { position: absolute; inset: auto calc(24px * var(--k, 1)) 40%; z-index: 1; padding: 14px 16px; border-radius: 16px; background: var(--paper); font-weight: 700; text-align: center; }
 .sees { position: absolute; left: 50%; top: 50%; translate: -50% -50%; border: 3px solid rgb(255 255 255 / .8); border-block-color: transparent; border-radius: 26px; }
 .calls .hint { max-width: min(400px, calc(100% - 32px)); }
-@container hud (max-width: 44rem) { .phone { bottom: calc(var(--foot) + 150px); } .sees { visibility: hidden; } .calls .hint { bottom: calc(var(--foot) + 8px); left: calc(50% - 90px); width: calc(100% - 210px); } }
+@container hud (max-width: 44rem) { .phone { bottom: calc(var(--foot) + 150px); } .phone > div:first-child { flex-direction: row-reverse; justify-content: flex-end; } .sees { visibility: hidden; } .calls .hint { bottom: calc(var(--foot) + 8px); left: calc(50% - 90px); width: calc(100% - 210px); } }
 @container hud (max-height: 26rem) { .phone { left: auto; right: calc(var(--edge-r) + 196px); width: 320px; top: 4px; bottom: 4px; } .phone > * { margin-left: auto; } .sees { visibility: hidden; } }
 
 /* ---- in your own room, see xr.js: the page is clear, and the canvas only shows itself where it lies over the picture of the camera ---- */
