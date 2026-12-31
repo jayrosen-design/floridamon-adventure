@@ -4,7 +4,7 @@
 import { Ride } from '../props.js';
 import { around, clamp, damp, smooth, turnTo } from '../util.js';
 import { bark, cling, crawl, leave, mount, trunks } from './bear_climb.js';
-import { call, gather, litter, SAFE, visit } from './bear_family.js';
+import { call, gather, litter, visit } from './bear_family.js';
 import { SCENTS, sniff, stock } from './bear_nose.js';
 import Scene from './bear_things.js';
 import { bed, eat } from './goals.js';
@@ -303,9 +303,9 @@ const SAYS = {
   down: ['Your cubs come down, tail first.', 3600],
   back: ['Your cub comes back to you.', 3600],
   bare: ['No strong trunk is close by. Go to the mark and call there.', 4200],
-  looks: ['He looks up, but they are out of his reach. Wait, or call to warn him off.', 6000],
+  looks: ['He looks up at them. Wait, or call to warn him off.', 6000],
   told: ['You huff and pop your jaws. He has understood, and he leaves.', 5200],
-  over: ['Everybody is across. Fences and tunnels under big roads help bears to do this alive.', 7000],
+  over: ['Everybody is across. Some big roads in Florida have a tunnel for bears.', 7000],
   rubbed: ['Hair and scent stay on the bark. Other bears will read them.', 5600],
 };
 const crumbs = (effects, x, y, z, n, tone = -0.6) => { for (let i = 0; i < n; i += 1) effects.add('dust', x + (Math.random() - 0.5) * 0.7, y + 0.06, z + (Math.random() - 0.5) * 0.7, { size: 0.02 + Math.random() * 0.03, vx: (Math.random() - 0.5) * 1.6, vy: 1 + Math.random() * 1.3, vz: (Math.random() - 0.5) * 1.6, fall: 5, life: 0.4 + Math.random() * 0.4, tone, strong: 2.4 }); };
@@ -403,13 +403,13 @@ export default {
     hunger: () => ['You ran out of strength', 'A mother has to find food for herself and make milk for her cubs. She needs a big forest where something is ripe in every season.'],
     male: () => ['He drove you away from your cubs', 'Big males are a danger for cubs in their first spring. A tree close by is their best protection.'],
     stings: () => ['The stings were too much', 'Bears put up with many stings for honey and grubs, and they run when it gets too bad.'],
-    trash: () => ['You were not afraid of people any more', 'A bear that learns to eat trash comes back for it, and it often has to be killed. People can stop that: lock up trash and pet food, and never feed a bear.'],
-    road: () => ['A truck hit you', 'Cars kill more than 200 bears in Florida in an average year. Slow drivers, fences and tunnels under the road save many.'],
+    trash: () => ['You were not afraid of people any more', 'A bear that learns to eat trash comes back for it. Many such bears are killed, by cars or because they come too close to people. Lock up trash and pet food, and never feed a bear.'],
+    road: () => ['A truck hit you', 'Cars kill more than 200 bears in Florida in an average year. Drive slowly at dusk and dawn. In some places bears can now walk through a tunnel under the road.'],
   },
   lessons: {
-    pineland: ['Back from a few hundred', 'In the 1970s only a few hundred black bears were left in Florida. They were protected, and so were big forests like this one. Today there are about 4,000.', 'florida_black_bear'],
-    cypress: ['A gardener with fur', 'A bear swallows berries whole, and the seeds come out unharmed somewhere else, with a heap of fertilizer. So a bear plants new bushes wherever it walks.', 'saw_palmetto'],
-    scrub: ['Many small forests', 'The bears round Lake Wales Ridge live in pieces of forest and scrub between ranches and groves. They walk from one to the next, so ranch land that stays green keeps them together.', 'florida_black_bear'],
+    pineland: ['Back from a few hundred', 'In the 1970s only a few hundred black bears were left in Florida. The state protected them, and big public forests like this one gave them room. Today there are about 4,000.', 'florida_black_bear'],
+    cypress: ['A gardener with fur', 'A bear swallows berries whole, and the seeds come out unharmed somewhere else, with a heap of fertilizer. That way a bear can plant new bushes wherever it walks.', 'saw_palmetto'],
+    scrub: ['Many small forests', 'The bears round Lake Wales Ridge live in pieces of forest and scrub between ranches and groves. They walk from one to the next, so it helps them when a ranch stays a ranch and is not covered with houses.', 'florida_black_bear'],
   },
   changed: 'Nobody can see a smell. The threads of color show what a bear knows through its nose, which finds food more than a mile away. Honey, trash, a male and a road rarely come on one day, and berries and bees are drawn a little larger than they are.',
 };
