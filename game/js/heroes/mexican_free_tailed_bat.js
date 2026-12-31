@@ -115,11 +115,11 @@ function show(dt, p, game) {
     if (!first) ui.hint(goal.hint, { long: 5200 });
   }
   if (goal?.kind === 'out' && p.perch && crowd(p)) tell('go', 'They are leaving! Push, or tap Let go.', { long: 5000 });
-  if (p.lone > 4 && !p.hunter) tell('lone', 'You are alone in the open sky, and a hawk watches from a branch. Get back into the river of bats.', { bad: true, long: 5200 });
+  if (p.lone > 4 && !p.hunter) tell('lone', `You are alone in the open sky, and a hawk can see you in this light. ${g.hour < 12 ? 'Fly home, in between the boards.' : 'Get back into the river of bats.'}`, { bad: true, long: 5200 });
   if (p.air && crowd(p)?.home === false && g.place.seats.some(([x, z]) => flat({ x, z }, p) < 45)) tell('people', 'People stand at the fence and look up. They came to see you. Nobody has to fear a bat that is left alone.', { long: 6500 });
   if (p.rain > 0.5) tell('rain', 'Heavy rain! It drowns your echoes and makes your wings heavy. Free-tailed bats wait for it to end at home.', { long: 6500 });
   if (p.lamps.some((l) => flat(l, p) < 12)) tell('lamp', 'Lamps draw moths out of the dark. The food is easy, but an owl can see you here too.', { long: 6000 });
-  if (goal?.kind === 'bed' && g.hour < 12 && g.hour > 4.6 && !p.perch) tell('home', 'It will be light soon. The others dive home now.', { long: 5000 });
+  if (goal?.kind === 'bed' && g.hour < 12 && g.hour > 4.6 && !p.perch) tell('home', 'It will be light soon. Dive home as the others do, before the hawk can see.', { long: 5000 });
 }
 
 export default {
@@ -172,7 +172,7 @@ export default {
     if (!p.air) return { main: p.bark ? ['trunk', 'Climb', { want: true }] : ['beats', 'Flap hard', { want: true, off: p.rest < 0.05 }], second: ['letgo', 'Let go', { hidden: true }], extra: ['echo', 'Call', { hidden: true }] };
     let main = ['scoop', 'Scoop', { off: !p.hot }];
     if (p.nook) main = ['hold', 'Hold on', { want: kind === 'bed' || p.rain > 0.5 }]; else if (!p.hot && open(p) && height(p) < 14) main = ['sip', 'Drink', { want: kind === 'out' }];
-    return { main, second: dives(p) ? ['stoop', 'Dive', { want: p.last?.fall > 0 }] : ['lift', 'Climb', { want: kind === 'wind' && height(p) < WIND, off: p.rest < 0.05 }], extra: ['echo', 'Call'] };
+    return { main, second: dives(p) ? ['stoop', 'Dive', { want: p.last?.fall > 0 || kind === 'bed' }] : ['lift', 'Climb', { want: kind === 'wind' && height(p) < WIND, off: p.rest < 0.05 }], extra: ['echo', 'Call'] };
   },
   heard,
   show,

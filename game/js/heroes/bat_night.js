@@ -69,8 +69,9 @@ export function insects(p, dt) {
   if (p.hatch > 0) return;
   p.hatch = 0.35;
   const up = p.bugs.filter((b) => b.high).length;
-  if (p.bugs.length - up < LOW * (1 - 0.8 * p.rain)) p.bugs.push(hatch(p, false));
-  if (up < UP * (1 - p.rain) && p.y - topOf(life, p.x, p.z) > 8) p.bugs.push(hatch(p, true));
+  const dark = life.hour > 19.5 || life.hour < 6.8 ? 1 : 0.2; // by day most of them hide
+  if (p.bugs.length - up < LOW * dark * (1 - 0.8 * p.rain)) p.bugs.push(hatch(p, false));
+  if (up < UP * dark * (1 - p.rain) && p.y - topOf(life, p.x, p.z) > 8) p.bugs.push(hatch(p, true));
 }
 
 // ---- the crowd ----
@@ -154,12 +155,12 @@ const SEEKER = { think: () => true,
   } };
 const FOOT = { raccoon: { ...SPECIES.raccoon, id: 'raccoon', walk: 0.75, run: 1.9, way: SEEKER }, snake: { ...SPECIES.eastern_indigo_snake, id: 'yellow_rat_snake', walk: 0.45, run: 0.9, way: SEEKER } };
 
-/** Whoever flies alone at dusk is seen by the hawk at the houses. Later an owl calls before it comes, and lamps show it the way. On the ground a snake or a raccoon follows its nose. */
+/** Whoever flies alone while there is light is seen by the hawk at the houses. At night an owl calls before it comes, and lamps show it the way. On the ground a snake or a raccoon follows its nose. */
 export function dangers(p, dt) {
   const { life, life: { rnd, hour, hunt: { level } } } = p;
   if (p.hunter) { if (!life.all.includes(p.hunter)) p.hunter = null; else if (p.hunter.state !== 'hunt' && gap(p.hunter, p) > 45) { drop(life, p.hunter); p.hunter = null; } }
-  const { fall = 20.28 } = life.view.sky ?? {};
-  const dusk = hour > fall - 0.2 && hour < fall + 1.1;
+  const { rise = 6.55, fall = 20.28 } = life.view.sky ?? {};
+  const dusk = hour > rise - 0.2 && hour < fall + 1.1; // it can see until the last light, and from the first on
   const h = house(p);
   if (h && dusk && p.air && !p.flow?.in && flat(h, p) < 120 && !under(p)) p.lone += dt; else p.lone = Math.max(0, p.lone - dt * 2);
   if (p.lone > 9 / level.often && !p.hunter && p.grace <= 0 && life.byId.red_shouldered_hawk) { p.lone = -40; send(p, 'hawk'); }

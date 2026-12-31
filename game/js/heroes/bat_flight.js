@@ -136,6 +136,7 @@ export function fly(p, dt, way, push, input) {
   if (rides) to = Math.atan2(p.flow.x - p.x, p.flow.z - p.z);
   p.stoop = p.stoop && (input.held.second || p.stoopFor > 0) && tall > 1.7 && !(f && f.y > p.y - 0.4);
   p.stoopFor = Math.max(0, p.stoopFor - dt);
+  const homes = house(p) && flat(house(p), p) < 34; // round its house it comes down by itself
   const climbs = input.held.second && !p.stoop && p.lifts && p.rest > 0.04 && tall < TOP;
   if (!input.held.second) p.lifts = false;
   const near = f ? smooth(9, 2.5, gap(p, f)) : 0;
@@ -160,7 +161,7 @@ export function fly(p, dt, way, push, input) {
   const [sx, sz] = [Math.sin(p.yaw), Math.cos(p.yaw)];
   const top = (d) => topOf(life, p.x + sx * d, p.z + sz * d);
   const low = Math.max(topOf(life, p.x, p.z), h ? 0 : Math.max(top(p.v * 0.5), top(p.v * 1.1) - 1.5, top(p.v * 1.9) - 4));
-  if (climbs) p.high = Math.min(TOP, Math.max(p.high, p.y - low) + 6.5 * dt); else if (p.high < 15 && p.high > 3.4) p.high -= dt * 0.8;
+  if (climbs) p.high = Math.min(TOP, Math.max(p.high, p.y - low) + 6.5 * dt); else if (p.high > 3.4 && (p.high < 15 || homes)) p.high -= dt * (homes ? 4 : 0.8);
   let wish = low + p.high;
   if (rides) wish = Math.max(p.flow.high, low + 1);
   if (p.nook) wish = p.nook.y - 0.55; else if (h) wish = Math.min(wish, p.y);

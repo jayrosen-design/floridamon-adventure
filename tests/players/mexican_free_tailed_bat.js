@@ -20,6 +20,7 @@ function home(w) {
   if (p.perch) { if (story.bed) w.press('extra'); return STILL; }
   if (p.nook) { tap(w, 'main', 5); return STILL; }
   const h = w.place.houses[1];
+  if (p.y - Math.max(p.h, 0) > 16 && w.away(h) < 60) tap(w, 'second', 8); // down in a dive, as the others do
   if (Math.hypot(p.x - h.x, p.z - h.z) < 14 && p.y - p.h > 4) return w.to(h.x, h.z + 30, 1); // too high: round again
   return w.to(h.x, h.z, 1);
 }
