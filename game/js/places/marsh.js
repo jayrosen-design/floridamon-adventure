@@ -10,7 +10,7 @@ export default {
   at: [30.074, -84.177],
   notes: 'NOAA measured the floor of the bay here. The game has no tide. Its water stands halfway between low and high, and at high tide it would come 17 inches higher, up to the dark line on the banks. The pool behind the road lies a foot higher in truth, and how deep it is was estimated.',
   animals: ['american_alligator', 'great_blue_heron', 'north_american_river_otter', 'marsh_rabbit', 'osprey'],
-  start: { american_alligator: [-40, 246], great_blue_heron: [-160, -196], north_american_river_otter: [-160, -196], marsh_rabbit: [-60, 60], osprey: [150, 120] },
+  start: { american_alligator: [-40, 246], great_blue_heron: [-160, -196], north_american_river_otter: [-160, -196], marsh_rabbit: [-126, 180], osprey: [150, 120] },
   night: 'The lighthouse flashes over the dark rushes',
   seed: 71,
   yaw: 2.2,
@@ -27,6 +27,7 @@ export default {
   north: 2.164, // the map is turned by 124 degrees, so that the bay lies in the east of the game
   city: [-0.67, 0.74], // towards Tallahassee, 40 km away
   glow: 0.2,
+  warms: 1.5, // warm air that carries an osprey rises only from ground above this: the tide soaks the marsh, and the breeze from the bay cools the narrow beach
   shore: 240, // beyond this the floor of the bay stays the same for ever
   dune: 172, // the marsh lies west of this line, the beach and the bay east of it
   marsh: ['sand_fiddler_crab', 'eastern_mosquitofish', 'american_alligator', 'florida_cottonmouth', 'north_american_river_otter', 'marsh_rabbit', 'peninsula_cooter', 'clapper_rail', 'seaside_sparrow', 'diamondback_terrapin', 'red_winged_blackbird'],

@@ -33,7 +33,7 @@ def shape(s):
     H = nd.gaussian_filter(G, .6) - s.level; top = s.top.copy()
     H = H + (np.minimum(H, -1) - H) * smooth(474, 494, x)  # the game goes on for ever with the floor at the edge of the map. There the bay is 0.5 to 0.9 m deep, but the 1 m measured 140 m further out is truer for the open bay, so the last 20 m sink to that
     built = ((x > 421) & (x < 459) & (y > 427) & (y < 443)) | ((x > 401) & (x < 413) & (y > 450) & (y < 461)); top[built] = 0  # the lighthouse, the house and a shed stand in the game as bodies
-    top[(H < -.2) | (x > 478)] = 0
+    top[(H < -.2) | (x > 478)] = 0; top = np.where(top > 12, 12 + (top - 12) * .15, top)  # two trees beside the house are 19 and 15 m tall and some 17 m wide. The oak of the game is much wider than tall, so 13 and 12.5 m bring its crown nearer to the true width
     rush = nd.gaussian_filter(np.clip(top, 0, .6), 2); wood = smooth(.8, 2, nd.gaussian_filter(top, 1.5)); levee = nd.gaussian_filter((((x > 396) & (y > 440)) | (y > line - 13) & (y < line + 13) | (x > np.interp(y, [0, 220, 300, 400, 440], [414, 424, 434, 436, 400]))).astype('f8'), 2)
     path = near(WALKS, 3) | near([ROAD + [(446, 476)], [(-9, 453), (0, 454)]], 7) | (x > 397) & (x < 446) & (y > 473) & (y < 512) & (y > 484 + (x - 398) * .55) & (lum > 125) | (x > 397) & (x < 446) & (y > 472) & (y < 492)
     marsh = (1 - levee) * smooth(.28, .42, H)
