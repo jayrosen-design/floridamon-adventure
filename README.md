@@ -1,6 +1,6 @@
 # Floridamon Adventures
 
-Live a day as a wild animal in the real Florida: twenty-one animals, from a dragonfly to a bison, in twelve real places from the Panhandle to the Keys. Eat, hide, find a mate or feed your young, and sleep, while weather, day and night and a whole food chain go on around you.
+Live a day as a wild animal in the real Florida: twenty-three animals, from a dragonfly to a bison, in twelve real places from the Panhandle to the Keys. Eat, hide, find a mate or feed your young, and sleep, while weather, day and night and a whole food chain go on around you.
 
 By **jayrosen-design**. It runs in the browser, on phones and computers, in your own room and in VR.
 
@@ -30,7 +30,7 @@ A link can open a place, or an animal there: `#paynes`, `#paynes/pig_frog`.
 
 **Free roam** on the title screen, or **Let go and watch** on the pause card, turns you into a visitor whom no animal sees, hears or smells. Fly through the place, dive, and watch what happens without you.
 
-- **Follow an animal, or live its life.** Tap one to see what it is doing and how hungry it is. "Live as it" takes it over as it is, with its hunger, its family and its goal. Let go again, and it lives on by itself. The twenty-one animals of the game have their full day; most other kinds can be led ("Lead it").
+- **Follow an animal, or live its life.** Tap one to see what it is doing and how hungry it is. "Live as it" takes it over as it is, with its hunger, its family and its goal. Let go again, and it lives on by itself. The twenty-three animals of the game have their full day; most other kinds can be led ("Lead it").
 - **Take care of the land.** The tray holds plants and trees, food, helps such as an osprey platform or a cage for a turtle nest, boats, and things that do not belong there, such as a traffic cone. Animals never come running because something was put down. Those that pass by may sniff, perch, hide, get tangled or stay away, as studies describe. An animal can also be protected for a while.
 - **Change the sky.** Hour, weather, and hot, dry or windy days.
 - **Photograph it.** Five lenses from 16 to 600 mm with their real field of view, depth of field and shutter times. A photo gets points for sharpness, light, size, behavior and composition, and each place has nine pictures to find. Food can bring an animal closer, and a pine cone or a shell makes it look up or move off. Neither ever hits an animal. Photos stay in the browser and can be saved as files.
@@ -82,12 +82,14 @@ The buttons on the panels can be pointed at or touched. For comfort, only your o
 | Marsh rabbit | Everglades, Paynes Prairie, Corkscrew Swamp, Longleaf Pines, St. Marks, Big Pine Key | Nibbles at night, vanishes in the water, lines its nest with fur |
 | Osprey | Cape Canaveral, Silver Springs, Ten Thousand Islands, Lake Alice, St. Marks, Big Pine Key | Soars, hovers, dives for fish and feeds its young |
 | American bison | Paynes Prairie | Grazes with her herd, rolls in dust and mud, keeps her calf close |
-| Key deer | Big Pine Key | … |
+| Key deer | Big Pine Key | Hides her fawn, browses leaves and berries, tastes every hole for sweet water, leads a dog away |
 | Florida sandhill crane | Paynes Prairie, Florida Scrub | Walks with its family, digs up food for its colts, dances with its mate, stands up to hunters with open wings |
 | Florida black bear | Corkscrew Swamp, Florida Scrub, Longleaf Pines | Follows its nose, climbs for honey, sends its cubs up trees |
 | Great hammerhead | Coral Reef | Feels rays through the sand, holds them down with its head, never stops swimming |
 | Gopher tortoise | Cape Canaveral, Florida Scrub, Longleaf Pines | Grazes in the cool morning, digs a burrow and shares it with everybody when it burns |
-| Barred owl | Everglades, Silver Springs, Corkscrew Swamp | … |
+| Barred owl | Everglades, Silver Springs, Corkscrew Swamp | Hunts by ear at night, feeds its young and sings with its mate |
+| Eastern indigo snake | Cape Canaveral, Florida Scrub, Longleaf Pines | … |
+| Mexican free-tailed bat | Lake Alice | … |
 
 ## The places
 
@@ -152,7 +154,9 @@ Each world is a square of 512 by 512 m at 1 m detail.
 - Most fish in Silver Springs, by weight, are now blue tilapia from abroad. The game shows only native fish.
 - At Lake Alice the chapel, the roofs and the parking lots are left out, and the lit houses beyond the north rim are invented. The osprey pole stands at the lake; the real nests are on light poles at the ball fields. Bats far away are drawn larger than life. Up to half a million of them have lived here, but a count in the fall of 2024 found fewer than 100,000, and nobody is sure why.
 - On Big Pine Key the houses, the parking lot and the power line are left out. At St. Marks the pool behind the road lies a foot lower than in truth.
-- The hammerhead feels a buried ray from 4.4 m away and sees it as rings. In nature this sense reaches less than half a meter. Smells show as threads for the hammerhead and the bear.
+- The hammerhead feels a buried ray from 4.4 m away and sees it as rings. In nature this sense reaches less than half a meter. Smells show as threads for the hammerhead and the bear, and the owl sees sounds as rings of light.
+- Salty water holes on Big Pine Key have a white rim. A real Key deer has to taste. We found no record of an alligator taking a Key deer at the Blue Hole; they do catch other white-tailed deer.
+- A young owl that falls climbs back in seconds. A real one may need an hour.
 - The bison's wallow fills with water at once. The bulls of the Paynes herd were moved away in 2012, so there are probably no small calves there now.
 - The tortoise walks faster than in truth, its tunnel is a little wider, and its guests arrive one after another.
 - One kind of firefly, the big dipper firefly, stands for all of them. In Florida it lives mostly in the north.
@@ -224,7 +228,7 @@ Any static host can serve the `game` folder. On Vercel, set the root directory t
   - Atlantic ghost crab: [Taylor, deVries and Elias](https://rs.figshare.com/articles/media/Ghost_crab_aggressive_behavior_from_Growling_from_the_gut_co-option_of_the_gastric_mill_for_acoustic_communication_in_ghost_crabs/9698735), CC BY 4.0
   - Bachman's sparrow: [Tom Field](https://www.inaturalist.org/observations/103346290), CC BY 4.0
   - Bald eagle: [Hans Lütgens / Tierstimmenarchiv, Museum für Naturkunde Berlin](https://suche.tierstimmenarchiv.de/?unique_id=TSA:Haliaeetus_leucocephalus_Lue_59_3_1), CC BY-SA 4.0
-  - Barred owl: [Aaron Stoll](https://www.inaturalist.org/observations/40866422), CC0 1.0
+  - Barred owl: [Aaron Stoll](https://www.inaturalist.org/observations/40866422), CC0 1.0; [steve b](https://www.inaturalist.org/observations/198025860), CC0 1.0; [Bailey Pleasant](https://www.inaturalist.org/observations/288898222), CC0 1.0
   - Boat-tailed grackle: [Mike Tilley](https://www.inaturalist.org/observations/71257956), CC BY 4.0
   - Bobcat: [Bob Nieman](https://www.inaturalist.org/observations/56997232), CC BY 4.0
   - Carolina wren: [CJ Campbell](https://www.inaturalist.org/observations/72817799), CC BY 4.0
@@ -293,4 +297,4 @@ Any static host can serve the `game` folder. On Vercel, set the root directory t
   - Willet: [Conway Hawn](https://www.inaturalist.org/observations/220562124), CC0 1.0
   - Wood duck: [smokeybear33](https://www.inaturalist.org/observations/336616067), CC0 1.0
   - Wood stork: [Lyndsey](https://www.inaturalist.org/observations/54671904), CC BY 4.0
-  - Re-created from descriptions, not recorded: American crocodile, Atlantic blue tang, Atlantic goliath grouper, Atlantic sand fiddler crab, Atlantic tarpon, Beach mouse, Burmese python, Caribbean spiny lobster, Eastern diamondback rattlesnake, Eastern indigo snake, Eastern lubber grasshopper, Florida cottonmouth, Florida manatee, Foureye butterflyfish, French angelfish, Gopher frog, Gopher tortoise, Green iguana, Hawksbill sea turtle, Long-spined sea urchin, Magnificent frigatebird, Nassau grouper, Queen angelfish, Red drum, Sheepshead, Southern carpenter bee, Southern yellowjacket, Spotted seatrout, Stoplight parrotfish, Striped mullet, Turkey vulture, Zebra longwing.
+  - Re-created from descriptions, not recorded: American crocodile, Atlantic blue tang, Atlantic goliath grouper, Atlantic sand fiddler crab, Atlantic tarpon, Beach mouse, Burmese python, Caribbean spiny lobster, Eastern diamondback rattlesnake, Eastern indigo snake, Eastern lubber grasshopper, Florida cottonmouth, Florida manatee, Foureye butterflyfish, French angelfish, Gopher frog, Gopher tortoise, Green iguana, Hawksbill sea turtle, Long-spined sea urchin, Magnificent frigatebird, Nassau grouper, Queen angelfish, Red drum, Sheepshead, Southern carpenter bee, Southern yellowjacket, Spotted seatrout, Stoplight parrotfish, Striped mullet, Turkey vulture, Yellow rat snake, Zebra longwing.
