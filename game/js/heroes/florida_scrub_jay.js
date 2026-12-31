@@ -282,12 +282,12 @@ function guard(story, dt) {
   p.wish = [nest.post];
   p.duty ??= { n: 0, wait: 5 };
   const d = p.duty;
-  if (d.foe && !life.all.includes(d.foe)) d.foe = null; // something else got it first
+  if (d.foe && (!life.all.includes(d.foe) || life.time - d.since > 50)) Object.assign(d, { foe: null, wait: 3 }); // something else got it first, or it went after other prey
   if (on) { nest.guard = p; nest.watch = life.time + 3; } // the others feed round whoever keeps watch
   if (d.foe) {
     if (d.foe.s.id === 'red_tailed_hawk' && !d.cried && far(d.foe, nest) < 58) { d.cried = true; p.on('cry', d.foe); }
     if (late(p, d.foe)) { const lost = missed(p, d.foe); p.on('late', { foe: d.foe, lost }); Object.assign(d, { foe: null, wait: 14, n: d.n + 1 }); } // what was missed comes again in another shape
-  } else if (on) { d.wait -= dt; if (d.wait <= 0) Object.assign(d, { foe: send(p, d.n), cried: false }); }
+  } else if (on) { d.wait -= dt; if (d.wait <= 0) Object.assign(d, { foe: send(p, d.n), cried: false, since: life.time }); }
   if (p.state !== 'call') p.told = false;
   else if (!p.told) {
     p.told = true;
