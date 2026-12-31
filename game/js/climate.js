@@ -14,6 +14,7 @@ const PLACES = {
   scrub: { low: 19.4, high: 32.2, dew: 19.1, peak: 15.5, water: [28, 3], oxygen: [2, 6] },
   pineland: { low: 18.6, high: 30.2, dew: 20, peak: 15, water: [27, 2.5], oxygen: [2, 6] },
   mangrove: { low: 21.1, high: 31.3, dew: 20.8, peak: 13.5, breeze: 0.15, water: [28.2, 1.2], oxygen: [3, 6] },
+  campus: { low: 17.7, high: 31.3, dew: 18.8, peak: 15.5, water: [27.5, 2.5], oxygen: [2, 6.5] },
 };
 
 // What kind of day it is, as steps from the usual one. odds: how much likelier each kind of weather becomes.

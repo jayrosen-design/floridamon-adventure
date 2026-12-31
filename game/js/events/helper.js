@@ -50,6 +50,7 @@ function garden(b, x, y, z, land) {
 
 // what they do at each place: the sentence, and what stands there
 const WORK = {
+  campus: { say: 'The university checks how many bats live in these houses. If there are fewer, people look for the reason.', tools: scope, hours: [18.6, 21.4] },
   canaveral: { say: 'Rangers marked this sea turtle nest. A screen keeps raccoons out, and the hatchlings still get through.', tools: nest },
   cypress: { say: 'Biologists count the birds of the swamp year after year. That is how we know that wood storks nest here less often than they once did.', tools: scope },
   everglades: { say: 'This team looks for Burmese pythons. Since these giant snakes came here from Asia, rabbits and raccoons have become rare.', tools: sack },
@@ -79,7 +80,8 @@ export default class Helper {
   update(dt, time, hour, player) {
     const { people, x, z, y } = this;
     const far = Math.hypot(player.x - x, player.z - z);
-    const here = hour > 8 && hour < 17.5;
+    const [from, to] = this.hours ?? [8, 17.5];
+    const here = hour > from && hour < to;
     this.set.show(far < (this.under ? 50 : 100), far < 40 && !this.under);
     if (this.divers) {
       if (here && far < 50) [0, 1].forEach((i) => { const a = time * 0.05 + i * 2.6; const [px, pz] = [x + Math.sin(a) * 1.7, z + Math.cos(a) * 1.5]; this.divers.put(px, people.land.height(px, pz) + 0.75 + Math.sin(time * 0.9 + i) * 0.06, pz, 1, a + Math.PI, time * 1.6 + i, 0.22, 3); });

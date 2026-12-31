@@ -21,6 +21,7 @@ const MEASURED = {
   scrub: { low: 66, high: 89, damp: 49 },
   pineland: { low: 64.5, high: 85.5, damp: 57 },
   mangrove: { low: 69, high: 87.5, damp: 55, water: 28.2 },
+  campus: { low: 62.6, high: 87.4, damp: 48 },
 };
 const views = {};
 const view = async (id) => { views[id] ??= await open(id); return views[id]; };

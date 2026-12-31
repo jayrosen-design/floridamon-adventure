@@ -4,8 +4,8 @@ import { COMMON, U } from '../light.js';
 import { at, Build, LAMPS, Many, onward, paint, Ride, track } from '../props.js';
 import { clamp, smooth } from '../util.js';
 
-const HALF = 3; // metres from the middle of the road to its edge
-const FAST = 11; // metres a second, 25 miles an hour
+// a place may say in street: half, metres from the middle of the road to its edge; fast, metres a second; solid, a yellow line without gaps; say, what a passing car teaches
+const USUAL = { half: 3, fast: 11, solid: false, say: 'Cars kill more Florida panthers than anything else does. Fences and tunnels under a road let animals cross alive.' }; // 11 m/s: 25 miles an hour
 
 function car() {
   const b = new Build();
@@ -21,10 +21,10 @@ function car() {
 }
 
 /** Old asphalt with a yellow line, laid on the ground. */
-function lay(points, land) {
+function lay(points, land, { half, solid }) {
   const line = track(onward(points)).filter((p) => Math.max(Math.abs(p.x), Math.abs(p.z)) < 420);
   const b = new Build();
-  const across = [-HALF, -1.2, -0.06, 0.06, 1.2, HALF];
+  const across = [-half, -1.2, -0.06, 0.06, 1.2, half];
   const rows = [];
   for (let i = 1; i < line.length; i += 1) {
     const [p, q] = [line[i - 1], line[i]];
@@ -34,14 +34,14 @@ function lay(points, land) {
   const spots = rows.map(([x, z], i) => {
     const [a, c] = [rows[Math.max(0, i - 1)], rows[Math.min(rows.length - 1, i + 1)]];
     const d = Math.hypot(c[0] - a[0], c[1] - a[1]);
-    return across.map((s) => { const [px, pz] = [x + ((c[1] - a[1]) / d) * -s, z + ((c[0] - a[0]) / d) * s]; return [px, land.height(px, pz) + (Math.abs(s) === HALF ? 0.01 : 0.07), pz]; });
+    return across.map((s) => { const [px, pz] = [x + ((c[1] - a[1]) / d) * -s, z + ((c[0] - a[0]) / d) * s]; return [px, land.height(px, pz) + (Math.abs(s) === half ? 0.01 : 0.07), pz]; });
   });
   for (let i = 1; i < spots.length; i += 1) {
     for (let k = 1; k < across.length; k += 1) {
       const [a, c, e, f] = [spots[i - 1][k - 1], spots[i - 1][k], spots[i][k], spots[i][k - 1]];
       const g = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array([...a, ...c, ...e, ...a, ...e, ...f]), 3));
       g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(Array.from({ length: 18 }, (_, v) => (v % 3 === 1 ? 1 : 0))), 3));
-      b.add(g, k === 3 && i % 6 < 4 ? [0.50, 0.36, 0.05] : [0.115, 0.112, 0.105]);
+      b.add(g, k === 3 && (solid || i % 6 < 4) ? [0.50, 0.36, 0.05] : [0.115, 0.112, 0.105]);
     }
   }
   return b.done();
@@ -65,7 +65,8 @@ export default class Road {
   constructor(people) {
     this.people = people;
     const { place, land, rnd } = people;
-    const mesh = new THREE.Mesh(lay(place.road, land), paint({ ROAD: 1 }, { extra: { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 } }));
+    this.kind = { ...USUAL, ...place.street };
+    const mesh = new THREE.Mesh(lay(place.road, land, this.kind), paint({ ROAD: 1 }, { extra: { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 } }));
     people.group.add(mesh);
     this.bodies = new Many(car(), 2, people);
     this.beams = [0, 1].map(() => { const m = new THREE.Mesh(new THREE.PlaneGeometry(7, 20, 4, 8).rotateX(-Math.PI / 2).translate(0, 0, 12), beam()); m.renderOrder = 5; m.visible = false; people.group.add(m); return m; });
@@ -83,31 +84,31 @@ export default class Road {
       const dusk = hour > 17.5 && hour < this.gate + 0.4;
       this.wait = (dusk ? 22 : 60) + people.rnd() * (dusk ? 25 : 70);
       const free = cars.find((c) => !c.on);
-      if (free && hour > 6 && hour < this.gate + 0.4 && free.nearest(player).off < 130) Object.assign(free, { tone: people.rnd(), hit: false, told: false, kind: false }).call(player, 170, FAST, hour > this.gate ? 1 : null);
+      if (free && hour > 6 && hour < this.gate + 0.4 && free.nearest(player).off < 130) Object.assign(free, { tone: people.rnd(), hit: false, told: false, kind: false }).call(player, 170, this.kind.fast, hour > this.gate ? 1 : null);
     }
     cars.forEach((c, i) => {
       if (c.on) this.drive(c, dt, dark, player, life);
       const m = this.beams[i];
       m.visible = c.on && dark > 0.2;
-      m.position.set(c.x - Math.cos(c.yaw) * 1.5, 0, c.z + Math.sin(c.yaw) * 1.5);
+      m.position.set(c.x - Math.cos(c.yaw) * (this.kind.half / 2), 0, c.z + Math.sin(c.yaw) * (this.kind.half / 2));
       m.rotation.y = c.yaw;
     });
     bodies.done();
   }
 
   drive(c, dt, dark, player, life) {
-    const { people } = this;
+    const { people, kind: { half, fast, say } } = this;
     // drivers brake for whoever is on the road; in the dark they see it late
     const slow = life.all.some((a) => a.s.kind === 'walk' && !a.air && Math.abs(a.x - c.x) < 24 && c.blocked(a, 1.6, 20));
     const me = player.alive && player.y - player.h < 1.4 && c.blocked(player, 1.9, 26 - dark * 20);
-    c.step(dt, slow || me ? 0 : FAST, slow || me ? 1.3 : 0.5);
-    const right = 1.5; // cars keep to the right
+    c.step(dt, slow || me ? 0 : fast, slow || me ? 1.3 : 0.5);
+    const right = half / 2; // cars keep to the right
     const [x, z] = [c.x - Math.cos(c.yaw) * right, c.z + Math.sin(c.yaw) * right];
     this.bodies.put(x, people.land.height(x, z) + 0.05, z, 1, c.yaw, 0, 0, c.tone);
     people.crew.push({ x, y: 1, z });
     const d = Math.hypot(player.x - x, player.z - z);
     c.hum = (c.hum ?? 0) - dt; // eslint-disable-line no-param-reassign
-    if (c.hum <= 0) { c.hum = 0.16; people.on('hear', { x, z, reach: 120, type: 'lowpass', from: 330 + c.v * 26, to: 260 + c.v * 22, q: 0.8, long: 0.5, loud: 0.05 + 0.42 * clamp(c.v / FAST), attack: 0.12 }); } // eslint-disable-line no-param-reassign
+    if (c.hum <= 0) { c.hum = 0.16; people.on('hear', { x, z, reach: 120, type: 'lowpass', from: 330 + c.v * 26, to: 260 + c.v * 22, q: 0.8, long: 0.5, loud: 0.05 + 0.42 * clamp(c.v / fast), attack: 0.12 }); } // eslint-disable-line no-param-reassign
     if (!player.alive) return;
     const [side, ahead] = c.from(player);
     if (ahead > -3 && ahead < 95 && Math.abs(side) < 11 && player.y - player.h < 3) {
@@ -117,7 +118,7 @@ export default class Road {
     const off = Math.hypot(player.x - x, player.z - z) < 3.2 && Math.abs(side + right) < 1.2;
     if (off && c.v > 3 && !c.hit && player.y - player.h < 1.2 && player.grace <= 0) { c.hit = true; people.on('harm', 'road'); } // eslint-disable-line no-param-reassign
     if (slow && c.v < 1 && d < 60 && !c.kind) { c.kind = true; people.on('road', { say: 'The driver stops and lets an animal cross. That saves lives on every road.', good: true, long: 6000 }); } // eslint-disable-line no-param-reassign
-    if (ahead < -12 && d < 70) people.on('road', { say: 'Cars kill more Florida panthers than anything else does. Fences and tunnels under a road let animals cross alive.', long: 7500 });
+    if (ahead < -12 && d < 70) people.on('road', { say, long: 7500 });
   }
 
   close() { LAMPS.value = 0; }

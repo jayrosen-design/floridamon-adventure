@@ -45,8 +45,8 @@ test('an animal nobody hunts has an easy life, and more hunters never make it ea
 });
 
 test('names on the map never touch or cover a dot, stay on the chart and leave room for a finger', () => {
-  // the nine places, four of them close together in the south
-  const spots = [[25.386, -80.6], [29.607, -82.3], [28.7, -80.67], [25.108, -80.306], [29.216, -82.053], [26.375, -81.608], [27.17, -81.359], [25.807, -81.389], [30.115, -85.024]].map(([lat, lon]) => toMap(lon, lat));
+  // the places, four of them close together in the south, two next door to each other in the north
+  const spots = [[25.386, -80.6], [29.607, -82.3], [28.7, -80.67], [25.108, -80.306], [29.216, -82.053], [26.375, -81.608], [27.17, -81.359], [25.807, -81.389], [30.115, -85.024], [29.643, -82.362]].map(([lat, lon]) => toMap(lon, lat));
   [[332, 0], [362, 0], [740, 0], [488, 300], [600, 330], [560, 700], [680, 800], [1000, 840], [1010, 970]].forEach(([wide, tall]) => {
     const [w, h] = [Math.min(185, wide / 2), 44];
     const { spots: at, high } = arrange(spots, wide, tall, w, h);
