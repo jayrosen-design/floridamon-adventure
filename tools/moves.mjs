@@ -1,5 +1,5 @@
 // Movements the Floridamon models do not have, posed on their own bones. t runs from 0 to 1.
-import { Quaternion, Vector3 } from 'three';
+import { Euler, Quaternion, Vector3 } from 'three';
 
 const { sin, cos, PI } = Math;
 const TAU = PI * 2;
@@ -129,6 +129,51 @@ function creep(rig, p, low) {
   rig.turn(p, 'tail3', -8 * low, 0, 0);
   stand(rig, p, spots);
 }
+/** A turn about the axes of the whole animal, in degrees. */
+const about = (x, y, z) => new Quaternion().setFromEuler(new Euler((x * PI) / 180, (y * PI) / 180, (z * PI) / 180));
+/** A bear on a trunk 0.64 m thick, which lies under its belly here: every paw is laid against the bark. steps: per leg how far ahead it reaches and how far it is lifted. */
+function hug(rig, p, steps, sway = 0, breath = 0) {
+  const [r, turn] = [0.32, feet(rig, p).map((f) => f.turn)];
+  p[rig.index.spine0].t.y -= 0.30 - breath;
+  p[rig.index.spine0].t.z -= 0.02;
+  rig.turn(p, 'spine0', -3, sway, 0);
+  const spots = steps.map(([ahead, up], i) => {
+    const q = i % 2 ? -1 : 1;
+    const a = i < 2 ? 0.80 : 0.72;
+    const out = r + (i < 2 ? 0.10 : 0.09) + 0.07 * up;
+    return { at: new Vector3(q * sin(a) * out, cos(a) * out - r, (i < 2 ? 0.60 : -0.42) + ahead), turn: turn[i].clone().premultiply(about(i < 2 ? -30 : 24, 0, q * -46)) };
+  });
+  stand(rig, p, spots);
+}
+/** A bear on its hind legs, tilted back by some degrees; the forelegs hang. */
+function upright(rig, p, tilt, up = 0, sway = 0) {
+  const spots = feet(rig, rig.pose());
+  const hip = p[rig.index.spine0];
+  hip.t.y += up - 0.03;
+  hip.t.z -= 0.06;
+  rig.turn(p, 'spine0', -tilt, 0, sway);
+  rig.turn(p, 'spine1', 6, 0, 0);
+  ['L', 'R'].forEach((s, i) => { rig.turn(p, `arm${s}`, tilt - 30, 0, (i ? 1 : -1) * 4); rig.turn(p, `forearm${s}`, -14, 0, 0); rig.turn(p, `paw${s}`, 34, 0, 0); });
+  const arms = feet(rig, p);
+  [1, -1].forEach((q, i) => { spots[i + 2].at.set(q * 0.16, 0.11, -0.46 + i * 0.05); });
+  stand(rig, p, [arms[0], arms[1], spots[2], spots[3]]);
+}
+/** A cub's body made from its mother's: a big head and ears on a short body with short, thick legs. name: her movement, or a clip of the model with its length. */
+const cub = (name, more = {}) => ({
+  get seconds() { return more.seconds ?? MOVES[name].seconds; },
+  get fps() { return more.fps ?? MOVES[name].fps; },
+  get speed() { return more.speed ?? MOVES[name]?.speed; },
+  at(rig, t) {
+    const p = MOVES[name]?.at(rig, t) ?? rig.sample(name, t * rig.clips[name].seconds);
+    const low = () => feet(rig, p).reduce((sum, { at }) => sum + at.y / 4, 0);
+    const was = low();
+    p[rig.index.head].s.multiply(new Vector3(1.34, 1.34, 1.16));
+    ['spine1', 'spine2'].forEach((n) => { p[rig.index[n]].t.z *= 0.8; });
+    ['L', 'R'].forEach((s) => { p[rig.index[`ear${s}`]].s.multiplyScalar(1.25); p[rig.index[`arm${s}`]].s.multiply(new Vector3(1.12, 0.84, 1.12)); p[rig.index[`thigh${s}`]].s.multiply(new Vector3(1.05, 0.84, 1.05)); });
+    p[rig.index.spine0].t.y -= low() - was;
+    return p;
+  },
+});
 /** Both front flippers of a sea turtle: up lifts them, back sweeps them along the shell, twist turns the blade. */
 function flippers(rig, p, up, back, twist = 0, bend = 0, lean = 0) {
   [['L', 1], ['R', -1]].forEach(([s, q]) => {
@@ -865,5 +910,162 @@ const MOVES = {
   /** The feet are thrown forward and open, wings back out of the way, then they clench. */
   ospreyStrike: { seconds: 0.5, fps: 36, at: (rig, t) => osprey(rig, 'eat', 3.95 + 0.72 * t) },
   ospreyShake: { seconds: 0.95, fps: 40, at: (rig, t) => osprey(rig, 'eat', 6.65 + 0.95 * t) },
+  // ---- the black bear ----
+  /** Up a trunk, forepaws and hind paws in turn. The game tilts the body so that its belly is on the bark; backwards it is the way down. */
+  bearClimb: { seconds: 1, fps: 20, loop: true, speed: 0.27, at(rig, t) { const p = rig.pose(); hug(rig, p, [0, 0.5, 0.55, 0.05].map((lag) => { const u = (t + lag) % 1; return [track(u, [0, 0.15], [0.62, -0.15], [1, 0.15]), track(u, [0.62, 0], [0.8, 1], [1, 0])]; }), 1.5 * sin(TAU * t)); rig.turn(p, 'neck', -8, 5 * sin(TAU * t), 0); return p; } },
+  /** Holds on up there and looks around. */
+  bearCling: { seconds: 5, fps: 8, loop: true, at(rig, t) { const p = rig.pose(); hug(rig, p, [[0.08, 0], [-0.06, 0], [0.02, 0], [-0.05, 0]], 0, 0.006 * sin(TAU * 2 * t)); const look = track(t, [0, 0], [0.18, 1], [0.4, 1], [0.6, -1], [0.85, -1], [1, 0]); rig.turn(p, 'neck', -24, 24 * look, 0); rig.turn(p, 'head', -4, 26 * look, 0); return p; } },
+  /** One forepaw goes into the hole and brings the comb to the mouth. */
+  bearScoop: {
+    seconds: 1.5,
+    fps: 20,
+    at(rig, t) {
+      const p = rig.pose();
+      const [into, eats] = [track(t, [0, 0], [0.22, 1], [0.38, 1], [0.6, 0]), track(t, [0.4, 0], [0.6, 1], [0.86, 1], [1, 0])];
+      hug(rig, p, [[0.1, 0], [-0.06, 0], [0.02, 0], [-0.05, 0]], 0);
+      rig.turn(p, 'neck', -10 - 6 * eats, -8 * into, 0);
+      rig.turn(p, 'head', 14 * eats, 0, 5 * eats * sin(TAU * 3 * t));
+      rig.turn(p, 'jaw', 14 * eats * (0.5 + 0.5 * sin(TAU * 4 * t)), 0, 0);
+      const spots = feet(rig, p);
+      spots[1].at.lerp(new Vector3(-0.02, 0.06, 0.78), into).lerp(rig.at(p, 'jaw').add(new Vector3(-0.03, -0.07, 0.06)), eats);
+      stand(rig, p, spots);
+      return p;
+    },
+  },
+  /** Upright on the hind legs, the nose in the wind. */
+  bearStand: { seconds: 3, fps: 12, loop: true, at(rig, t) { const p = rig.pose(); upright(rig, p, 74, 0.02 * sin(TAU * t)); const sniff = 0.5 + 0.5 * sin(TAU * 4 * t); rig.turn(p, 'neck', 26, 16 * sin(TAU * t), 0); rig.turn(p, 'head', 18 - 7 * sniff, 10 * sin(TAU * t - 0.5), 0); return p; } },
+  /** Its back against a trunk: up and down, and from side to side. */
+  bearRub: { seconds: 1.4, fps: 18, loop: true, at(rig, t) { const p = rig.pose(); upright(rig, p, 86, 0.05 * sin(TAU * t) - 0.05, 6 * sin(TAU * t + 0.8)); rig.turn(p, 'neck', 10, 0, 9 * sin(TAU * t)); rig.turn(p, 'head', -6, 0, 9 * sin(TAU * t - 0.4)); return p; } },
+  /** Sits like a child, holds the food in its forepaws and eats. */
+  bearSit: {
+    seconds: 2.4,
+    fps: 14,
+    loop: true,
+    at(rig, t) {
+      const p = rig.pose();
+      const chew = 0.5 - 0.5 * cos(TAU * 4 * t);
+      const up = 0.5 - 0.5 * cos(TAU * t);
+      const hip = p[rig.index.spine0];
+      hip.t.y -= 0.40;
+      rig.turn(p, 'spine0', -58, 0, 0);
+      rig.turn(p, 'spine1', 14, 0, 0);
+      rig.turn(p, 'spine2', 10, 0, 0);
+      rig.turn(p, 'neck', 26 + 5 * up, 0, 0);
+      rig.turn(p, 'head', 16, 0, 4 * sin(TAU * t));
+      rig.turn(p, 'jaw', 13 * chew, 0, 0);
+      const spots = feet(rig, rig.pose());
+      const mouth = rig.at(p, 'jaw');
+      [1, -1].forEach((q, i) => {
+        spots[i].at.set(q * 0.07, mouth.y - 0.13 - 0.08 * (1 - up), mouth.z + 0.09);
+        spots[i].turn.premultiply(about(0, 0, q * -60)).premultiply(about(-40, 0, 0));
+        spots[i + 2].at.set(q * 0.21, 0.1, -0.12);
+        spots[i + 2].turn.premultiply(about(-62, q * 18, 0));
+      });
+      stand(rig, p, spots);
+      return p;
+    },
+  },
+  /** Both forepaws pull at a log or tear the ground open, the nose close by. */
+  bearDig: {
+    seconds: 1.1,
+    fps: 22,
+    loop: true,
+    at(rig, t) {
+      const p = rig.pose();
+      const spots = feet(rig, p);
+      const pull = track(t, [0, 0], [0.25, -0.4], [0.6, 1], [1, 0]);
+      p[rig.index.spine0].t.z -= 0.06 + 0.05 * pull;
+      p[rig.index.spine0].t.y -= 0.05;
+      rig.turn(p, 'spine1', 9, 0, 0);
+      rig.turn(p, 'neck', 32 + 4 * pull, 6 * sin(TAU * t), 0);
+      rig.turn(p, 'head', 2, 0, 0);
+      [0, 1].forEach((i) => {
+        const u = (t + i * 0.5) % 1;
+        spots[i].at.z += 0.2 * track(u, [0, 0], [0.22, 1], [0.55, -0.4], [0.7, 0], [1, 0]) + 0.06;
+        spots[i].at.y += 0.14 * track(u, [0, 0], [0.12, 1], [0.24, 0.1], [0.55, 0], [0.64, 0.3], [0.74, 0], [1, 0]);
+      });
+      stand(rig, p, spots);
+      return p;
+    },
+  },
+  /** On its belly, the chin on the forepaws. */
+  bearSleep: {
+    seconds: 5,
+    fps: 6,
+    loop: true,
+    at(rig, t) {
+      const p = rig.pose();
+      const breath = 0.5 - 0.5 * cos(TAU * t);
+      p[rig.index.spine0].t.y -= 0.36 - 0.012 * breath;
+      rig.turn(p, 'spine0', -4, 0, 0);
+      rig.turn(p, 'spine1', 4, 0, 0);
+      rig.turn(p, 'neck', 14, 10, 0);
+      rig.turn(p, 'head', -14, 8, 6);
+      const spots = feet(rig, rig.pose());
+      [1, -1].forEach((q, i) => {
+        spots[i].at.set(q * 0.13, 0.07, 0.66);
+        spots[i].turn.premultiply(about(-8, q * -14, 0));
+        spots[i + 2].at.set(q * 0.27, 0.08, -0.2);
+        spots[i + 2].turn.premultiply(about(0, q * 22, 0));
+      });
+      stand(rig, p, spots);
+      return p;
+    },
+  },
+  /** Only the head and the top of the back are out of the water, and all four legs paddle. */
+  bearSwim: {
+    seconds: 1.1,
+    fps: 16,
+    loop: true,
+    speed: 0.75,
+    at(rig, t) {
+      const p = rig.pose();
+      rig.turn(p, 'spine0', -6, 0, 2 * sin(TAU * t));
+      rig.turn(p, 'neck', -20, 0, 0);
+      rig.turn(p, 'head', 18, 0, 0);
+      [['L', 0], ['R', 0.5]].forEach(([s, lag]) => {
+        const [a, b] = [sin(TAU * (t + lag)), sin(TAU * (t + lag + 0.45))];
+        rig.turn(p, `arm${s}`, -22 + 34 * a, 0, 0);
+        rig.turn(p, `forearm${s}`, 26 + 26 * cos(TAU * (t + lag)), 0, 0);
+        rig.turn(p, `thigh${s}`, 6 + 26 * b, 0, 0);
+        rig.turn(p, `shin${s}`, 20 + 18 * cos(TAU * (t + lag + 0.45)), 0, 0);
+      });
+      return p;
+    },
+  },
+  /** A low moan: the head forward, the mouth a little open. */
+  bearCall: { seconds: 2, fps: 14, at(rig, t) { const p = rig.sample('idle', 0); const up = track(t, [0, 0], [0.2, 1], [0.8, 1], [1, 0]); rig.turn(p, 'neck', 7 * up, 0, 0); rig.turn(p, 'head', -14 * up, 0, 0); rig.turn(p, 'jaw', 13 * track(t, [0.1, 0], [0.25, 1], [0.42, 0.5], [0.55, 1], [0.8, 0]), 0, 0); return p; } },
+  /** Ears back, a blow of air, a paw that slaps the ground, and the teeth clap together. */
+  bearHuff: {
+    seconds: 1.3,
+    fps: 24,
+    at(rig, t) {
+      const p = rig.pose();
+      const spots = feet(rig, p);
+      const low = track(t, [0, 0], [0.15, 1], [0.8, 1], [1, 0]);
+      const slap = track(t, [0.05, 0], [0.2, 1], [0.3, 0], [1, 0]);
+      const lunge = track(t, [0.12, 0], [0.3, 1], [0.6, 0.6], [1, 0]);
+      p[rig.index.spine0].t.y -= 0.04 * low;
+      p[rig.index.spine0].t.z += 0.1 * lunge;
+      rig.turn(p, 'spine1', 5 * low, 0, 0);
+      rig.turn(p, 'neck', 20 * low, 0, 0);
+      rig.turn(p, 'head', -20 * low, 0, 0);
+      rig.turn(p, 'jaw', 20 * low * Math.max(0, sin(TAU * 4 * t)) ** 0.5, 0, 0);
+      ['L', 'R'].forEach((s) => rig.turn(p, `ear${s}`, -45 * low, 0, 0));
+      spots[0].at.y += 0.22 * slap; spots[0].at.z += 0.14 * lunge;
+      stand(rig, p, spots);
+      return p;
+    },
+  },
+  // ---- her cubs: the same body with a big head, big ears and short legs ----
+  cubIdle: cub('idle', { seconds: 10, fps: 6 }),
+  cubEat: cub('eat', { seconds: 11, fps: 8 }),
+  cubMove: cub('move', { seconds: 1.18, fps: 20, speed: 0.36 }),
+  cubRun: cub('run'),
+  cubClimb: cub('bearClimb'),
+  cubCling: cub('bearCling'),
+  cubSit: cub('bearSit'),
+  cubSleep: cub('bearSleep'),
+  cubSwim: cub('bearSwim'),
 };
 export default MOVES;
