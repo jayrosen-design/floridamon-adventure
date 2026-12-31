@@ -52,6 +52,7 @@ export const BODIES = {
   gopher_tortoise: { best: [26, 35], slow: 13, worst: 40.5, sun: 15, pace: 50, cool: 'Go down into a burrow, or lie in the shade.', warm: 'Lie in the sun.', night: 'It is warmer in your burrow.' },
   barred_owl: { ease: 32, full: 49, pace: 28, cool: 'Sit still in the shade.' },
   eastern_indigo_snake: { best: [26, 34], slow: 12, worst: 40, sun: 11, pace: 55, cool: 'Go down into a burrow, or lie in the shade.', warm: 'Lie in the sun.', night: 'It is warmer in a burrow.' },
+  mexican_free_tailed_bat: { ease: 34, full: 52, pace: 16, cool: 'Fly up. The air is cooler there.' },
 };
 const SIGNS = { hot: ['Getting hot', 'Too hot'], cold: ['Getting cold', 'Too cold'], dry: ['Skin is drying', 'Skin too dry'] };
 const SAYS = { hot: 'You are too hot.', cold: 'You are too cold.', dry: 'Your skin is drying out.' };

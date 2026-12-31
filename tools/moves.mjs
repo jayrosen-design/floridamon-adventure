@@ -466,6 +466,30 @@ function owlFeet(rig, p, k, shut) {
 }
 const OWL_NOTES = [0.055, 0.16, 0.277, 0.335, 0.515, 0.605, 0.705, 0.785]; // when the notes begin in game/data/sounds/barred_owl.mp3, as shares of three seconds
 
+const max0 = (x) => Math.max(0, x);
+const batEars = (rig, p, l, r) => { rig.turn(p, 'earL', -l, 0, -l * 0.5); rig.turn(p, 'earR', -r, 0, r * 0.5); };
+/** Opens both wings of a bat, or one, away from how they are held in flight. lift: up, sweep: back at the shoulder, elbow, hand: the same at the next joints, tip: how the hand bends up. */
+function batWings(rig, p, { side = null, lift = 0, sweep = 0, elbow = 0, hand = 0, tip = 0 }) {
+  [['L', 1], ['R', -1]].forEach(([s, q]) => {
+    if (side && s !== side) return;
+    rig.turn(p, `wing${s}0`, 0, q * sweep, q * lift);
+    rig.turn(p, `wing${s}1`, 0, q * elbow, q * tip * 0.3);
+    rig.turn(p, `wing${s}2`, 0, q * hand, q * tip);
+    rig.turn(p, `wing${s}3`, 0, q * hand * 0.12, q * tip * 0.6);
+  });
+}
+/** Folds a wing, k from 0 (open) to 1: the forearm along the body, the hand back along the forearm, and the skin in narrow pleats. swing, lift: of the shoulder, for a walk on the wrists. */
+function batFold(rig, p, s, k, swing = 0, lift = 0) {
+  const q = s === 'L' ? 1 : -1;
+  rig.turn(p, `wing${s}0`, 0, q * (34 * k) + swing * q, q * (-30 * k + lift));
+  rig.turn(p, `wing${s}1`, 0, q * -98 * k, 0);
+  rig.turn(p, `wing${s}2`, 0, q * 158 * k, 0);
+  rig.turn(p, `wing${s}3`, 0, q * 14 * k, 0);
+  p[rig.index[`wing${s}1`]].s.z *= 1 - 0.55 * k;
+}
+/** Head down at a board, belly to the wood, the wings folded. */
+function batBed(rig, l = 1, r = 1) { const p = rig.pose(); rig.turn(p, 'root', 90, 0, 0); rig.turn(p, 'head', -24, 0, 0); batFold(rig, p, 'L', l); batFold(rig, p, 'R', r); return p; }
+
 const MOVES = {
   // ---- a dragonfly ----
   darnerFly: { seconds: 1 / 30, fps: 300, loop: true, beats: 1, at(rig, t) { const p = rig.pose(); four(rig, p, t, { up: 30 }); return p; } },
@@ -485,23 +509,73 @@ const MOVES = {
     at(rig, t) { const p = rig.pose(); basket(rig, p, 2.5); rig.turn(p, 'head', 10 + 7 * sin(TAU * t * 2), 5 * sin(TAU * t), 0); rig.turn(p, 'lip', 9 + 9 * sin(TAU * t * 3), 0, 0); four(rig, p, t * 18, { up: 30 }); return p; },
   },
   darnerHang: { seconds: 6, fps: 6, loop: true, at(rig, t) { const p = hangs(rig); nods(rig, p, t); return p; } },
-  // ---- a bat asleep: head down, belly to the wood, the hands folded back along the arms ----
-  batHang: {
-    seconds: 5,
-    fps: 6,
+  // ---- a bat: at the wood head down, belly to the board; in the air on long, narrow wings ----
+  batHang: { seconds: 5, fps: 6, loop: true, at(rig, t) { const p = batBed(rig); rig.turn(p, 'head', 3 * sin(TAU * t), 5 * sin(TAU * t * 2), 0); batEars(rig, p, 14 * max0(sin(TAU * t * 3)) ** 6, 10 * max0(sin(TAU * t * 2 + 1)) ** 6); return p; } },
+  /** Deep asleep: the ears lie down, and only the breath moves. */
+  batSleep: { seconds: 4, fps: 6, loop: true, at(rig, t) { const p = batBed(rig); rig.turn(p, 'head', 16 + 1.5 * sin(TAU * t), 0, 0); rig.turn(p, 'root', 1.2 * sin(TAU * t), 0, 0); batEars(rig, p, 38, 38); return p; } },
+  /** Awake: one long wing is stretched out along the board, then the other, and a yawn. */
+  batWake: {
+    seconds: 4.2,
+    fps: 14,
+    at(rig, t) {
+      const p = batBed(rig, track(t, [0.05, 1], [0.22, 0.25], [0.34, 0.25], [0.46, 1]), track(t, [0.4, 1], [0.58, 0.25], [0.68, 0.25], [0.82, 1]));
+      const yawn = track(t, [0.7, 0], [0.8, 1], [0.88, 1], [0.95, 0]);
+      rig.turn(p, 'head', -18 * yawn, 16 * track(t, [0, 0], [0.22, -1], [0.4, 0], [0.6, 1], [0.72, 0]), 0);
+      rig.turn(p, 'jaw', 34 * yawn, 0, 0);
+      batEars(rig, p, 22 * yawn, 22 * yawn);
+      return p;
+    },
+  },
+  /** Wriggles up between two boards: hips and shoulders in turn, and the wrists push. */
+  batSqueeze: { seconds: 0.7, fps: 20, loop: true, at(rig, t) { const p = batBed(rig, 1 - 0.1 * max0(sin(TAU * t)), 1 - 0.1 * max0(-sin(TAU * t))); const w = sin(TAU * t); rig.turn(p, 'body', 0, 9 * w, 0); rig.turn(p, 'head', -6, -14 * w, 0); rig.turn(p, 'tail0', 0, -10 * w, 0); return p; } },
+  /** On the ground it walks on folded wings: wrist after wrist, the belly low. */
+  batCrawl: {
+    seconds: 0.6,
+    fps: 24,
     loop: true,
     at(rig, t) {
       const p = rig.pose();
-      rig.turn(p, 'root', 90, 0, 0);
-      rig.turn(p, 'head', -24 + 3 * sin(TAU * t), 5 * sin(TAU * t * 2), 0);
-      [['L', 1], ['R', -1]].forEach(([s, q]) => {
-        rig.turn(p, `wing${s}0`, 0, q * 34, q * -30);
-        rig.turn(p, `wing${s}1`, 0, q * -98, 0);
-        rig.turn(p, `wing${s}2`, 0, q * 158, 0);
-        rig.turn(p, `wing${s}3`, 0, q * 14, 0);
-      });
+      const w = sin(TAU * t);
+      p[rig.index.root].t.y += 0.014;
+      rig.turn(p, 'root', -9, 4 * w, 0);
+      rig.turn(p, 'head', -4, -6 * w, 0);
+      rig.turn(p, 'tail0', 10, -8 * w, 0);
+      batFold(rig, p, 'L', 0.92, 13 * w, -16 + 10 * max0(cos(TAU * t)));
+      batFold(rig, p, 'R', 0.92, -13 * w, -16 + 10 * max0(-cos(TAU * t)));
       return p;
     },
+  },
+  /** Wings held still and a little raised, only the tips feel the air. */
+  batGlide: { seconds: 1.2, fps: 12, loop: true, at(rig, t) { const p = rig.pose(); batWings(rig, p, { lift: 9 + 2 * sin(TAU * t), sweep: 6, tip: -10 + 3 * sin(TAU * t + 1) }); rig.turn(p, 'tail0', 3 * sin(TAU * t), 0, 0); return p; } },
+  /** Straight down: the wings half closed, the hands swept back, the ears flat. */
+  batDive: { seconds: 0.5, fps: 20, loop: true, at(rig, t) { const p = rig.pose(); batWings(rig, p, { lift: 6, sweep: 24, elbow: -46, hand: 88, tip: 2 * sin(TAU * t) }); rig.turn(p, 'head', -8, 0, 0); batEars(rig, p, 26, 26); return p; } },
+  /** One wing sweeps the insect in, the tail skin catches it like a bag, and the head goes down to it. All of it between two wing beats. */
+  batScoop: {
+    seconds: 0.5,
+    fps: 44,
+    at(rig, t) {
+      const p = rig.pose();
+      const reach = track(t, [0, 0], [0.24, 1], [0.44, 0.55], [0.66, 0]);
+      const bag = track(t, [0.08, 0], [0.34, 1], [0.68, 1], [0.94, 0]);
+      const bite = track(t, [0.36, 0], [0.56, 1], [0.70, 1], [0.88, 0]);
+      const beat = track(t, [0.62, 0], [0.80, 1], [1, 0]);
+      rig.turn(p, 'root', -32 * bag, 0, 9 * reach);
+      rig.turn(p, 'body', 18 * bite, 0, 0);
+      rig.turn(p, 'head', 52 * bite, 0, 0);
+      rig.turn(p, 'jaw', 30 * track(t, [0.30, 0], [0.48, 1], [0.58, 0], [0.66, 0.6], [0.74, 0], [0.82, 0.5], [0.9, 0]), 0, 0);
+      ['tail0', 'tail1', 'tail2'].forEach((k, i) => rig.turn(p, k, -[66, 46, 26][i] * bag, 0, 0));
+      batWings(rig, p, { side: 'R', lift: -46 * reach + 26 * bag * (1 - reach) - 34 * beat, sweep: -34 * reach, elbow: 26 * reach, hand: 30 * reach, tip: -18 * reach });
+      batWings(rig, p, { side: 'L', lift: 34 * reach + 18 * bag * (1 - reach) - 34 * beat, sweep: 10 * reach, tip: 14 * reach });
+      return p;
+    },
+  },
+  /** Skims the water: wings high and beating short, head low, mouth open. */
+  batDrink: {
+    seconds: 0.4,
+    fps: 40,
+    loop: true,
+    beats: 4,
+    at(rig, t) { const p = rig.pose(); const w = sin(TAU * t * 4); batWings(rig, p, { lift: 30 + 14 * w, sweep: 4, tip: -8 - 12 * cos(TAU * t * 4) }); rig.turn(p, 'root', 4, 0, 0); rig.turn(p, 'head', 20, 0, 0); rig.turn(p, 'jaw', 26 + 6 * sin(TAU * t * 2), 0, 0); rig.turn(p, 'tail0', 10, 0, 0); return p; },
   },
   darnerShiver: { seconds: 0.2, fps: 120, loop: true, beats: 5, at(rig, t) { const p = hangs(rig); four(rig, p, t * 5, { up: 7, ahead: 0.5, twist: 4, lift: 9 }); return p; } },
   darnerLay: {

@@ -376,5 +376,33 @@
   "help": "Stay on the trail in the pineland. It also grows right beside the path.",
   "source": "https://www.fws.gov/species/narrowpod-sensitive-pea-chamaecrista-lineata-var-keyensis",
   "sourceName": "USFWS"
+ },
+ {
+  "id": "corn_earworm",
+  "name": "Corn earworm moth",
+  "sci": "Helicoverpa zea",
+  "group": "Insects and spiders",
+  "size": "Wings 1.25 to 1.75 inches across",
+  "eats": "Nectar. The caterpillars eat corn, tomatoes and many other plants.",
+  "about": "It flies all night and hides among plants by day. Great numbers of these moths travel north from the southern states. Free-tailed bats follow them high into the sky and eat them there.",
+  "status": "Not listed",
+  "risk": "It is in no danger. Farmers call it a pest, because its caterpillars eat the kernels of corn.",
+  "help": "Welcome bats, ladybugs and birds. They eat many moths, eggs and caterpillars, and need no spray.",
+  "source": "https://edis.ifas.ufl.edu/publication/IN302",
+  "sourceName": "UF/IFAS"
+ },
+ {
+  "id": "june_beetle",
+  "name": "June beetle",
+  "sci": "Phyllophaga",
+  "group": "Insects and spiders",
+  "size": "Half an inch to 1 inch long",
+  "eats": "Leaves of trees. The young eat roots.",
+  "about": "It spends one to four years in the soil as a fat white grub. In May or June the beetles come out, eat and mate in the evening, and go back to the ground at dawn to lay eggs. Bats catch many of them.",
+  "status": "Not listed",
+  "risk": "It is in no danger. Many grubs together can harm a lawn or a field.",
+  "help": "Turn off porch lights on summer nights. They draw the beetles in, and many die beneath them.",
+  "source": "https://edis.ifas.ufl.edu/publication/IN202",
+  "sourceName": "UF/IFAS"
  }
 ]
