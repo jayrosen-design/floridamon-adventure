@@ -324,7 +324,7 @@ export default class Ground {
           }
           #endif
           #ifdef FLAT
-          if (hole.z > 0.0) c *= mix(1.0, 0.03, smoothstep(1.12, 0.92, door + (sandy1.b - 0.5) * 0.2) * (1.0 - hole.w)); // no light comes back out of a hole
+          if (hole.z > 0.0) c *= mix(1.0, 0.03, smoothstep(1.32, 1.06, door + (sandy1.b - 0.5) * 0.2) * (1.0 - hole.w)); // no light comes back out of a hole
           #endif
           // flames light the ground in front of them, embers glow behind
           if (ash > -4.0 && ash < 14.0) c += (min(dull, vec3(0.2)) * vec3(5.0, 1.7, 0.35) * smoothstep(-3.0, 0.0, ash) * smoothstep(4.0, 1.0, ash) + vec3(0.75, 0.15, 0.02) * smoothstep(0.62, 0.76, texture(uNoise, q * 1.7).g + 0.05 * sin(uTime * 3.0 + q.x * 5.0)) * smoothstep(9.0, 2.0, ash) * step(0.0, ash)) * (1.0 - wet);

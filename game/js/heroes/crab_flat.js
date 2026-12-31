@@ -117,7 +117,7 @@ export default class Flat {
     this.balls = balls(BALLS);
     this.way = lights(WAY);
     group.add(this.mesh, this.balls.mesh, this.way.mesh);
-    group.addEventListener('removed', () => { this.hide(); view.small(false); });
+    group.addEventListener('removed', () => { this.hide(); view.small?.(false); });
   }
 
   hide() { this.middle.set(1e4, 1e4, 0.001, 0); [this.mesh, this.balls.mesh, this.way.mesh].forEach((m) => { m.visible = false; }); }

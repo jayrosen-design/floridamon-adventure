@@ -8,6 +8,18 @@ const down = (w) => way(w.p.den.view + Math.PI);
 
 /** In the hole: down to its end, or up and out. */
 const deep = (w, s) => (Math.abs(w.p.down - s) < 0.012 ? STILL : w.p.down < s ? down(w) : up(w)); // eslint-disable-line no-nested-ternary
+/** To a spot on the sand, but round his hole and not into it. */
+function go(w, x, z) {
+  const { p, p: { home: h } } = w;
+  const [dx, dz] = [x - p.x, z - p.z];
+  const far = Math.hypot(dx, dz);
+  const [nx, nz] = [dz / far, -dx / far];
+  const off = (h.x - p.x) * nx + (h.z - p.z) * nz;
+  const on = ((h.x - p.x) * dx + (h.z - p.z) * dz) / far;
+  if (on < 0 || on > far || Math.abs(off) > 0.035) return w.to(x, z);
+  const side = off > 0 ? -0.06 : 0.06;
+  return w.to(h.x + nx * side, h.z + nz * side);
+}
 const home = (w) => { if (!w.p.homing && w.n % 5 === 0) w.press('extra'); return STILL; };
 
 /** Behind the door until it is safe out there. */
@@ -28,7 +40,7 @@ function graze(w) {
   if (w.ate !== key) { w.ate = key; w.spot = (w.spot ?? 0) + 1; }
   const a = w.spot * 2.4;
   const at = { x: p.home.x + Math.sin(a) * (0.1 + 0.012 * (w.spot % 25)), z: p.home.z + Math.cos(a) * (0.1 + 0.012 * (w.spot % 25)) };
-  if (w.away(at) > 0.03 && !w.there) return w.to(at.x, at.z);
+  if (w.away(at) > 0.03 && !w.there) return go(w, at.x, at.z);
   w.there = w.ate === key;
   if (w.n % 8 === 0) w.press('second');
   if (w.sat === key) { w.tries += 1; if (w.tries > 120) { w.spot += 1; w.tries = 0; w.there = false; } } else { w.sat = key; w.tries = 0; w.there = false; }
@@ -40,7 +52,7 @@ export default (w) => {
   const { kind } = story.goal;
   const { by } = life.hunt;
   w.hold('second', false);
-  if (p.jaws) { if (w.n % 7 === 0) w.press('main'); return STILL; }
+  if (p.jaws) return STILL;
   const seen = !w.careless && by && ['stalk', 'set', 'rush'].includes(by.hunts) && w.away(by) < 14;
   if (seen) w.fled = w.time + 4;
   const wet = p.home.h < 0.05;
@@ -59,7 +71,7 @@ export default (w) => {
     if (p.den) return p.den.plug > 0 ? open(w) : up(w);
     if (!p.foe) return STILL;
     if (w.away(p.foe) < 0.1) { if (w.n % 8 === 0) w.press('main'); return STILL; }
-    return w.to(p.foe.x, p.foe.z);
+    return go(w, p.foe.x, p.foe.z);
   }
   if (kind === 'court') {
     if (p.she?.k >= 1) return p.den ? deep(w, 0.2) : home(w);
