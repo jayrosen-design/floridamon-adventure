@@ -96,7 +96,7 @@ export const GARDEN = {
   black_needlerush: { near: 1000, mid: 260, stems: 0.9 },
   glasswort: { near: 1200, mid: 260, stems: 0.9 },
   southern_red_cedar: { near: 3600, mid: 760 },
-  saltbush: { near: 2200, mid: 420 },
+  saltbush: { near: 1800, mid: 250 },
   periwinkle_rush: { near: 600, mid: 160, stems: 1 },
   spanish_needles: { near: 900, mid: 200, stems: 0.6 },
 };
