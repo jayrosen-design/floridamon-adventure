@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import Crowd from './crowd.js';
 import Hunt from './hunt.js';
 import { CHUNK, HALF } from './land.js';
-import { leads } from './moods.js';
+import { weathers } from './moods.js';
 import { FLOWERS, SPECIES } from './species.js';
 import Swarms, { dance } from './swarms.js';
 import { around, clamp, damp, lerp, random, smooth, TAU, turnTo } from './util.js';
@@ -166,7 +166,7 @@ export default class Life {
     if (c.state === 'hunt') { this.chase(c, player); return; }
     if (c.food < 0.62 && s.eats.size && !c.air) { const prey = this.seek(c, player); if (prey?.hurt && !s.way && !player.hero?.alone) { this.hunt.take(c, 'stalk', player); return; } if (prey) { c.state = 'hunt'; c.prey = prey; c.t = rnd.range(7, 14); c.aims = this.time + (prey.hurt ? 1.3 : 0); return; } }
     if (c.t > 0) return;
-    if (this.climate && leads(this, c)) return; // too hot, too cold or too dry: moods.js
+    if (this.climate && weathers(this, c)) return; // too hot, too cold or too dry: moods.js
     this.choose(c);
   }
 

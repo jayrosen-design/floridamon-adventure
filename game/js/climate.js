@@ -24,20 +24,20 @@ const DAYS = {
   breezy: { low: -2.5, high: -3.5, dew: -3, wind: 0.25, odds: { mist: 0.3, storm: 0.3 }, news: 'A fresh breeze today. It is cooler than usual.' },
 };
 
-// The bodies. pace: seconds until a body has gone most of the way (a day lasts minutes). cool, warm, wet: what helps.
+// The bodies. pace: seconds until a body has gone most of the way (a day lasts minutes). cool, warm, wet: what helps; night: against the cold after five o'clock.
 // Warm-blooded: it feels fine up to ease and is overheated at full. Cold-blooded: best is where it moves well, slow where it hardly moves, worst where it dies; sun and fly are what the sun and its own flight muscles add.
-const BODIES = {
-  american_alligator: { best: [28, 35], slow: 16, worst: 39.5, sun: 9, pace: 60, cool: 'Slide into the water.', warm: 'Lie in the sun.' },
+export const BODIES = {
+  american_alligator: { best: [28, 35], slow: 16, worst: 39.5, sun: 9, pace: 60, cool: 'Slide into the water.', warm: 'Lie in the sun.', night: 'At night the water is warmer than the air.' },
   great_blue_heron: { ease: 34, full: 51, pace: 30, cool: 'Stand in the water or in the shade, and rest.' },
   pig_frog: { best: [20, 33], slow: 10, worst: 39, sun: 4, pace: 14, dries: 0.0065, cool: 'Jump into the water.', warm: 'Stay in the water. It is warmer.', wet: 'A frog drinks through its skin. Get into the water.' },
-  palamedes_swallowtail: { best: [28, 41], slow: 20, worst: 47, sun: 10, fly: 3, pace: 4, cool: 'Sit down in the shade.', warm: 'Open your wings in the sun. A cold butterfly flies badly.' },
+  palamedes_swallowtail: { best: [28, 41], slow: 20, worst: 47, sun: 10, fly: 3, pace: 4, cool: 'Sit down in the shade.', warm: 'Open your wings in the sun. A cold butterfly flies badly.', night: 'The sun is going. Look for a place to sleep.' },
   north_american_river_otter: { ease: 33, full: 49, pace: 28, cool: 'Go for a swim.' },
   bottlenose_dolphin: { ease: 31, full: 37, pace: 60, cold: 9, cool: 'Dive. Deep water is cooler.', warm: 'Swim to warmer water.' },
   florida_scrub_jay: { ease: 34, full: 51, pace: 20, cool: 'Rest deep in the oaks. There is shade.' },
   florida_panther: { ease: 32, full: 48, pace: 40, cool: 'Lie down in the shade.' },
   loggerhead_sea_turtle: { best: [20, 31], slow: 9, worst: 36, sun: 5, pace: 60, cool: 'Dive. Deep water is cooler.', warm: 'Swim to warmer water.' },
   florida_manatee: { ease: 32, full: 38, pace: 60, cold: 20, cool: 'Dive. Deep water is cooler.', warm: 'Swim to a spring. It is warm all year.' },
-  common_green_darner: { best: [22, 41], slow: 12, worst: 47, sun: 10, fly: 6, pace: 4, cool: 'Sit down on a stem in the shade.', warm: 'Sit in the sun and shiver.' },
+  common_green_darner: { best: [22, 41], slow: 12, worst: 47, sun: 10, fly: 6, pace: 4, cool: 'Sit down on a stem in the shade.', warm: 'Sit in the sun and shiver.', night: 'The sun is going. Look for a place to sleep.' },
   caribbean_reef_octopus: { best: [20, 29.6], slow: 12, worst: 33, sun: 0, pace: 40, cool: 'Go deeper. There the water is cooler.', warm: 'Stay in your den.' },
   marsh_rabbit: { ease: 31, full: 46, pace: 22, cool: 'Sit still in the shade, or go into the water.' },
   osprey: { ease: 33.5, full: 53, pace: 30, cool: 'Glide high up, or rest with open wings.' },
@@ -206,7 +206,8 @@ export default class Climate {
     const was = body.sign?.kind === kind ? body.sign.level : 0;
     const level = much > (was > 1 ? 0.65 : 0.75) ? 2 : much > (was ? 0.35 : 0.45) ? 1 : 0; // eslint-disable-line no-nested-ternary
     if (level !== (body.sign?.level ?? 0) || (level && kind !== body.sign.kind)) {
-      body.sign = level ? { kind, level, text: SIGNS[kind][level - 1], tip: `${SAYS[kind]} ${b[HELP[kind]]}` } : null;
+      const help = (kind === 'cold' && (this.hour > 17 || this.hour < 5) && b.night) || b[HELP[kind]];
+      body.sign = level ? { kind, level, text: SIGNS[kind][level - 1], tip: `${SAYS[kind]} ${help}` } : null;
       if (level > was && !(this.said[kind + level] > this.time)) { this.said[kind + level] = this.time + 80; p.on('feels', body.sign); }
     }
     body.strain = much > 0.95 && p.state !== 'sleep' ? body.strain + dt : Math.max(0, body.strain - 2 * dt);
@@ -216,11 +217,11 @@ export default class Climate {
   /** How well the sun warms a body here: about 1 on a clear morning, a third of that without any sun. */
   warmth(p) { return 0.35 + this.at(p.x, p.y, p.z, p.hero.look).sun * 0.75; }
 
-  /** What the thermometer by the clock says. */
+  /** What the thermometer by the clock says. A visitor in free roam has no body and no kind (p.s is null). */
   words(p) {
-    const { here } = this;
+    const here = p.s ? this.here : this.at(p.x, p.y, p.z);
     if (!here) return ['', ''];
-    if (p.h < 0 && under(p)) return [`Water ${fahrenheit(here.water)}°F`, `Air ${fahrenheit(this.air)}°F`];
+    if (here.water !== null && (p.s ? under(p) : p.y < 0)) return [`Water ${fahrenheit(here.water)}°F`, `Air ${fahrenheit(this.air)}°F`];
     const [air, felt] = [fahrenheit(here.air), fahrenheit(feels(here.air, here.rh))];
     return [`${air}°F${felt > air + 1 ? `, feels\u00a0like\u00a0${felt}°F` : ''}`, `Humidity ${Math.round(here.rh)}%`];
   }

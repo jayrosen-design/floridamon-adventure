@@ -1,7 +1,8 @@
 // The climate: does the weather of a place follow what was measured there, and do bodies follow the weather in a way that is fair?
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import Climate, { feels } from '../game/js/climate.js';
+import Climate, { BODIES, feels } from '../game/js/climate.js';
+import { HEROES } from '../game/js/heroes.js';
 import { hides } from '../game/js/moods.js';
 import PLACES from '../game/js/places.js';
 import { random } from '../game/js/util.js';
@@ -218,6 +219,16 @@ test('a butterfly is weak in the cool of the morning until it sits in the sun', 
   assert.ok(w.p.body.core > 28 && w.p.body.vigor === 1, `sun: ${w.p.body.core.toFixed(1)} degrees`);
 });
 
+test('every animal has a tip for whatever can go wrong, and at night it does not speak of the sun', async () => {
+  const w = begin(await view('everglades'), 'american_alligator');
+  const tip = (id, kind, hour) => { const p = { id, body: { ...w.p.body, hot: 0, cold: 0, dry: 0, sign: null, [kind]: 0.9 }, on() {}, lose() {} }; w.climate.hour = hour; w.climate.tell(p, BODIES[id], 0.1); return p.body.sign.tip; };
+  Object.keys(HEROES).forEach((id) => {
+    const b = BODIES[id];
+    const kinds = ['hot', ...(b.best || b.cold ? ['cold'] : []), ...(b.dries ? ['dry'] : [])];
+    kinds.forEach((kind) => [9, 21].forEach((hour) => { const t = tip(id, kind, hour); assert.ok(!t.includes('undefined') && !(hour === 21 && /in the sun/.test(t)), `${id}, ${kind} at ${hour}: ${t}`); }));
+  });
+});
+
 test('cold water weakens a manatee, and the spring does not', async () => {
   const w = begin(await view('canaveral'), 'florida_manatee');
   w.climate.force({ heat: -20 });
@@ -229,6 +240,15 @@ test('cold water weakens a manatee, and the spring does not', async () => {
   pass(s, 0, 8);
   hold(s, { x: s.p.x, z: s.p.z }, 200);
   assert.equal(s.p.body.sign, null);
+});
+
+test('a visitor in free roam, who has no kind and no body, can read the thermometer', async () => {
+  const w = begin(await view('spring'), 'florida_manatee');
+  const c = pass(w, 6, 14);
+  const ghost = { ghost: true, id: '', s: null, alive: false, x: w.p.x, y: 1, z: w.p.z, h: w.p.h, hero: { back: 2.4 } };
+  assert.match(c.words(ghost).join(' '), /^\d+°F.* Humidity \d+%$/);
+  assert.match(c.words({ ...ghost, y: -1 }).join(' '), /^Water 74°F Air \d+°F$/);
+  c.body(ghost, 0.1); // does nothing, and does not fail
 });
 
 test('tortoises stay in the burrow when it is too hot or too cool', async () => {

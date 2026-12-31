@@ -16,7 +16,7 @@ export function mood(climate, s) {
   if (s.glows) return air < 18 || rh < 60 ? { way: 'perch', much: 0.8, still: 2 } : null;
   if (kind === 'flit') { const over = /blue_dasher|darner|pennant|pondhawk/.test(id) ? 21 : 24; return thorax < over ? { way: 'perch', much: 0.9, still: 3 } : thorax > 46 ? { way: 'perch', much: 0.6, still: 1.5 } : null; } // eslint-disable-line no-nested-ternary
   if (/alligator|crocodile/.test(id)) return air > 31 && beam > 0.5 ? { way: 'water', much: 0.8 } : air < 28 && beam > 0.45 && climate.hour < 12.5 ? { way: 'bask', much: 0.6 } : null; // eslint-disable-line no-nested-ternary
-  if (/frog/.test(id)) return rh < 65 ? { way: 'water', much: 0.7 } : air > 20 && rh > 80 && light < 0.1 ? { way: 'hop', much: 0.6 } : null; // eslint-disable-line no-nested-ternary
+  if (/frog/.test(id)) return rh < 65 ? { way: 'water', much: 0.7 } : air > 20 && rh > 68 && light < 0.1 ? { way: 'hop', much: 0.8 * smooth(60, 90, rh) } : null; // eslint-disable-line no-nested-ternary
   if (LIZARDS.includes(id)) return sand > 46 ? { way: 'shade', much: 0.8 } : air < 20 && beam > 0.4 ? { way: 'bask', much: 0.7 } : null; // eslint-disable-line no-nested-ternary
   const hot = beam * (BEASTS.includes(id) ? smooth(27, 35, air) : kind === 'bird' || BIRDS.includes(id) ? smooth(28, 37, air) : 0); // eslint-disable-line no-nested-ternary
   return hot > 0.1 ? { way: 'shade', much: 0.9 * hot, still: 1 + 2 * hot } : null;
@@ -45,9 +45,10 @@ const WAYS = {
   /** Out on the bank, in the sun. */
   bask(life, c, rnd) {
     const { climate, land } = life;
-    const [lo, hi] = [Math.max(0.02, c.s.like[0]), Math.max(0.1, c.s.like[1])];
-    if (c.h > 0 && climate.at(c.x, c.y, c.z).shade < 0.3) return rest(c, rnd.range(15, 40));
-    return walk(c, land.find(rnd, c.x, c.z, 1, 20, (h, x, z) => h >= lo && h <= hi && climate.at(x, h, z).shade < 0.3, 24));
+    const [lo, hi] = [Math.max(0.02, c.s.like[0]), Math.max(c.s.like[1], Math.min(0.6, c.s.zone[1]))];
+    if (c.h > 0 && climate.at(c.x, c.y, c.z).shade < 0.4) return rest(c, rnd.range(15, 40));
+    const at = [7, 14, 28].reduce((near, far) => near ?? land.find(rnd, c.x, c.z, 1, far, (h, x, z) => h >= lo && h <= hi && climate.at(x, h, z).shade < 0.4, 24), null); // the nearest bank
+    return walk(c, at, 40);
   },
   /** An insect stays on its leaf. */
   perch(life, c, rnd) {
@@ -62,7 +63,7 @@ const WAYS = {
 };
 
 /** Called for an animal that has nothing else to do. True: the weather has decided. */
-export function leads(life, c) {
+export function weathers(life, c) {
   const { climate } = life;
   const m = climate.mood(c.s);
   if (m.way && c.rest > 0) return true; // an insect on its leaf
