@@ -178,6 +178,9 @@ async function collect() {
         for (const animal of g.place.animals) {
           game.settle(animal);
           await game.view.herd.dress(animal).catch(() => {}); // eslint-disable-line no-await-in-loop
+          // the game may be loading the sharp skin already, and only then its shader is made, with that of a coat
+          const body = game.view.herd.kinds[animal];
+          for (let i = 0; i < 200 && body?.hero && !body.lods[0].mesh.material.defines.BUMPS; i += 1) await new Promise((r) => { setTimeout(r, 50); }); // eslint-disable-line no-await-in-loop
           game.start();
           const p = g.player;
           // what is built only when it is needed

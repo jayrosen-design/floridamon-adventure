@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { HEROES } from '../game/js/heroes.js';
 import { mark } from '../tools/shaders.mjs';
 
 const data = JSON.parse(readFileSync(new URL('../game/data/shaders.json', import.meta.url)));
@@ -15,4 +16,9 @@ test('no shader needs more than every card can do', () => {
     assert.ok(s.attributes.length <= 8, 'more than 8 vertex buffers');
     assert.ok(data.shared.textures.length + s.textures.length <= 16, 'more than 16 pictures');
   });
+});
+
+test('a skin that can change is among them, or its animal would not be drawn', () => {
+  const lists = Object.values(data.shaders).map((s) => s.fields.map(([name]) => name));
+  Object.entries(HEROES).filter(([, h]) => h.coat).forEach(([id, { coat }]) => assert.ok(lists.some((l) => Object.keys(coat.uniforms).every((name) => l.includes(name))), `the coat of ${id} is missing`));
 });

@@ -247,7 +247,13 @@ const goals = {
   },
   bed: {
     step({ player: p, life }) {
-      p.mob.stays = life.hour > 18.6; // no more moving on tonight
+      const { mob, land } = p;
+      const wet = land.height(mob.x, mob.z) < 0.15;
+      if (wet && !mob.to && !(mob.seeks > life.time)) { // nobody lies down in the wet: they go up to dry ground first
+        const dry = (h) => h > 0.22;
+        Object.assign(mob, { seeks: life.time + 4, after: true, to: pasture(life, mob, 6, 40, dry) ?? pasture(life, mob, 30, 90, dry) });
+      }
+      mob.stays = !wet && life.hour > 18.6; // no more moving on tonight
       p.down = p.still > 2.5 && !(p.wakes > life.time) && p.h > 0.06 && company(p) < 12 && (life.hour > 17 || life.hour < 6 || p.low > 0);
     },
     mark: first(({ player: p }) => (company(p) < 11 && p.h > 0.06 ? null : above(p.mob, 1.6, p.land))),
