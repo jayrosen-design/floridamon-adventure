@@ -25,6 +25,7 @@ import florida_panther from './heroes/florida_panther.js';
 import florida_manatee from './heroes/florida_manatee.js';
 import common_green_darner from './heroes/common_green_darner.js';
 import caribbean_reef_octopus from './heroes/caribbean_reef_octopus.js';
+import gopher_tortoise from './heroes/gopher_tortoise.js';
 import great_blue_heron from './heroes/great_blue_heron.js';
 import loggerhead_sea_turtle from './heroes/loggerhead_sea_turtle.js';
 import marsh_rabbit from './heroes/marsh_rabbit.js';
@@ -48,5 +49,6 @@ export const HEROES = {
   caribbean_reef_octopus,
   marsh_rabbit,
   osprey,
+  gopher_tortoise,
 };
 export default HEROES;

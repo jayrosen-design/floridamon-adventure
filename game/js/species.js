@@ -166,6 +166,9 @@ export const SPECIES = {
   gray_fox: beast({ zone: [0.02, 9], like: [0.3, 9], walk: 0.8, run: 7.5, sight: 14, far: 80, eats: ['marsh_rabbit', 'northern_bobwhite'], day: [18, 8.5], reach: 0.6, bite: [0.1, 0.4], feed: 0.7 }),
   shermans_fox_squirrel: beast({ zone: [0.12, 9], like: [0.4, 9], walk: 0.6, run: 5, sight: 8, far: 50, feed: 0.45, eats: [], grazes: true, day: [6.5, 19.3] }),
   eastern_diamondback_rattlesnake: { kind: 'walk', zone: [0.1, 9], like: [0.3, 9], walk: 0.1, run: 0.9, sight: 5, far: 50, feed: 0.6, reach: 0.5, eats: ['marsh_rabbit', 'shermans_fox_squirrel'], fearless: true, day: [7, 21] },
+  virginia_opossum: beast({ like: [0.3, 9], walk: 0.35, run: 1.9, eats: [], grazes: true, far: 50, sight: 6, feed: 0.5, reach: 0.4, day: [19, 6.3] }), // this one and the next two come with the tortoise you play (heroes/gopher_tortoise.js)
+  beach_mouse: beast({ way: burrow, like: [0.5, 9], walk: 0.3, run: 2.4, eats: [], grazes: true, far: 30, sight: 5, feed: 0.25, reach: 0.15, day: [19, 6.4] }),
+  coyote: beast({ zone: [0.02, 9], like: [0.3, 9], walk: 1.0, run: 9, sight: 20, far: 100, eats: ['eastern_cottontail', 'marsh_rabbit', 'florida_mouse', 'gopher_tortoise'], day: [16, 11], reach: 0.7, bite: [0.1, 0.4], feed: 0.8 }),
   // from Asia, let loose by people; the marsh rabbit you play in the Everglades brings it in (heroes/marsh_rabbit.js)
   burmese_python: { kind: 'walk', wet: true, zone: [-1.2, 2], like: [-0.2, 0.4], walk: 0.1, run: 1.7, swim: 0.35, dart: 1.6, sight: 5, far: 44, feed: 1, reach: 0.7, eats: ['marsh_rabbit', 'raccoon', 'white_ibis', 'great_egret'], fearless: true, day: [17, 9] },
   // the Ten Thousand Islands

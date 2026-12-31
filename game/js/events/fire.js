@@ -95,8 +95,8 @@ export default class Fire {
     if (this.now !== null || hour < 9 || hour > 17 || U.uWet.value > 0.35 || U.uRain.value > 0.05) return false;
     const { rnd } = this.people;
     const { x: wx, y: wz } = U.uWind.value;
-    let best = null;
-    for (let i = 0; i < 90; i += 1) { // the patch that burns best, not too near and rather not in front of our eyes
+    let best = player.smoke ? { x: player.smoke.x + wx * 14, z: player.smoke.z + wz * 14, far: 0 } : null; // the day of a tortoise asks for it right there
+    for (let i = 0; i < 90 && !player.smoke; i += 1) { // the patch that burns best, not too near and rather not in front of our eyes
       const [a, far] = [rnd() * 6.283, i < 45 ? rnd.range(48, 80) : rnd.range(80, 260)];
       const at = { x: player.x + Math.sin(a) * far, z: player.z + Math.cos(a) * far };
       let share = 0;
@@ -169,6 +169,7 @@ export default class Fire {
   }
 
   update(dt, time, hour, player, life) {
+    if (player.smoke?.lit === false) { if (this.start(player, life, 12)) player.smoke.lit = true; else player.smoke = null; } // eslint-disable-line no-param-reassign
     if (this.now === null) return;
     const { people } = this;
     this.now += dt;
@@ -255,7 +256,7 @@ export default class Fire {
     const { people, told } = this;
     const t = this.since(p.x, p.z);
     if (far < 26 && t > -20 && t < 1) people.threat = { x: close.x, y: close.y + 0.3, z: close.z };
-    if (!told.comes && (t > -14 || far < 12) && t < 0) { told.comes = true; people.on('fire', { say: p.hero.flits || p.air ? 'The flames come closer. Fly up or to the side, out of the smoke.' : 'The flames come closer. Step aside, or go to water, a burrow or bare ground.', bad: true, long: 6500 }); }
+    if (!told.comes && !p.den && (t > -14 || far < 12) && t < 0) { told.comes = true; people.on('fire', { say: p.hero.flits || p.air ? 'The flames come closer. Fly up or to the side, out of the smoke.' : 'The flames come closer. Step aside, or go to water, a burrow or bare ground.', bad: true, long: 6500 }); }
     if (!told.burnt && t > 0.3 && t < BURNS * 0.8 && !p.under && p.h > 0.02 && p.y - p.h < 0.9 && p.grace <= 0) { told.burnt = true; people.on('harm', 'fire'); }
   }
 

@@ -25,6 +25,7 @@ function think(life, c, player) {
   if (c.den) {
     if (life.time < c.out || !up) return true;
     const a = life.rnd() * 6.28;
+    if (c.b) Object.assign(c, { x: c.den.fx, z: c.den.fz, h: life.land.height(c.den.fx, c.den.fz), b: null, pitch: 0 }); // it sat in the tunnel of a tortoise that somebody plays
     Object.assign(c, { den: null, air: false, y: c.h, v: 0, state: 'go', goal: { x: c.x + Math.sin(a) * 3, z: c.z + Math.cos(a) * 3 }, t: 8, food: Math.max(c.food, 0.5) });
     return true;
   }
@@ -43,7 +44,7 @@ function think(life, c, player) {
 }
 
 function step(life, c, dt) {
-  if (c.den) { c.y = DEEP; return; }
+  if (c.den) { if (!life.house?.(c, dt)) c.y = DEEP; return; } // house: the player is at home in the same burrow, and sees who comes in
   life.walker(c, dt);
   if (c.bound && c.hole && Math.hypot(c.hole.x - c.x, c.hole.z - c.z) < 0.55) Object.assign(c, { den: c.hole, bound: false, air: true, y: DEEP, v: 0, goal: null, state: 'den', out: life.time + life.rnd.range(12, 30) });
 }
