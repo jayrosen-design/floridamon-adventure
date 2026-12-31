@@ -193,6 +193,33 @@ const osprey = (rig, clip, second) => { const p = rig.sample(clip, second); p[ri
 /** One wing beat out of the film, which closes into a loop. */
 const beatOf = (clip, from, to, legs) => ({ seconds: to - from, fps: 40, loop: true, at(rig, t) { const p = osprey(rig, clip, from + (to - from) * t); return legs === undefined ? p : claws(rig, p, legs); } });
 
+/** An owl's open wings: how high arm, elbow and hand stand, and how far they are drawn back. */
+const owlWings = (rig, p, arm, elbow, hand, back = 0) => [['L', 1], ['R', -1]].forEach(([s, q]) => { rig.turn(p, `wing${s}0`, 0, q * back, q * arm); rig.turn(p, `wing${s}1`, 0, q * back * 0.6, q * elbow); rig.turn(p, `wing${s}2`, 0, q * back * 0.6, q * hand); });
+/** One beat of its wings: a slow, deep stroke down, then the hand folds and the wing comes up. */
+function owlBeat(rig, p, t, much = 1) {
+  const beat = (v) => { const u = ((v % 1) + 1) % 1; return u < 0.55 ? [cos((PI * u) / 0.55), 0] : [-cos((PI * (u - 0.55)) / 0.45), sin((PI * (u - 0.55)) / 0.45) ** 2]; };
+  const [a, b, c] = [beat(t), beat(t - 0.06), beat(t - 0.12)];
+  const pull = sin(TAU * (t - 0.02)) * much;
+  [['L', 1], ['R', -1]].forEach(([s, q]) => {
+    rig.turn(p, `wing${s}0`, 7 * pull, 0, q * (7 + 34 * much * a[0]));
+    rig.turn(p, `wing${s}1`, 4 * pull, -q * 9 * b[1], q * (-4 + 8 * much * b[0] - 10 * b[1]));
+    rig.turn(p, `wing${s}2`, 3 * pull, q * 26 * c[1], q * (-9 + 13 * much * c[0] - 18 * c[1]));
+  });
+  const lift = sin(TAU * (t - 0.3)) * much;
+  p[rig.index.body].t.y += 0.012 * lift;
+  rig.turn(p, 'body', -1.6 * lift);
+  rig.turn(p, 'head', 1.6 * lift);
+  return p;
+}
+/** Its eyelids: 0 open, 1 shut. The young have none. */
+const owlLids = (rig, p, k) => ['lidL', 'lidR'].forEach((n) => { if (has(rig, n)) p[rig.index[n]].s.setScalar(0.72 + 0.28 * k); });
+/** Its legs from under the tail (0) to stretched out in front (1), claws open (0) or shut (1). */
+function owlFeet(rig, p, k, shut) {
+  ['L', 'R'].forEach((s, i) => { rig.turn(p, `thigh${s}`, -128 * k, 0, (i ? 1 : -1) * 6 * k); rig.turn(p, `shin${s}`, 22 * k); rig.turn(p, `foot${s}`, -52 * k + 30 * shut); rig.turn(p, `toes${s}`, -40 * k + 62 * shut); });
+  return p;
+}
+const OWL_NOTES = [0.055, 0.16, 0.277, 0.335, 0.515, 0.605, 0.705, 0.785]; // when the notes begin in game/data/sounds/barred_owl.mp3, as shares of three seconds
+
 const MOVES = {
   // ---- a dragonfly ----
   darnerFly: { seconds: 1 / 30, fps: 300, loop: true, beats: 1, at(rig, t) { const p = rig.pose(); four(rig, p, t, { up: 30 }); return p; } },
@@ -865,5 +892,97 @@ const MOVES = {
   /** The feet are thrown forward and open, wings back out of the way, then they clench. */
   ospreyStrike: { seconds: 0.5, fps: 36, at: (rig, t) => osprey(rig, 'eat', 3.95 + 0.72 * t) },
   ospreyShake: { seconds: 0.95, fps: 40, at: (rig, t) => osprey(rig, 'eat', 6.65 + 0.95 * t) },
+  // ---- the barred owl: in the air on the bones of sculpt/owl.mjs, on its feet on those of Floridamon ----
+  owlGlide: { seconds: 3, fps: 10, loop: true, at(rig, t) { const p = rig.pose(); owlWings(rig, p, 10 + 1.2 * sin(TAU * t), -7, -11 + 1.6 * sin(TAU * t - 0.8)); return p; } },
+  owlFlap: { seconds: 0.36, fps: 60, loop: true, at: (rig, t) => owlBeat(rig, rig.pose(), t) },
+  /** The same with something in its claws: the feet hang down below the belly and hold together. */
+  owlCarry: { seconds: 3, fps: 10, loop: true, at(rig, t) { const p = rig.pose(); owlWings(rig, p, 10 + 1.2 * sin(TAU * t), -7, -11 + 1.6 * sin(TAU * t - 0.8)); return owlFeet(rig, p, 0.42, 1); } },
+  owlHaul: { seconds: 0.33, fps: 60, loop: true, at: (rig, t) => owlFeet(rig, owlBeat(rig, rig.pose(), t), 0.42, 1) },
+  /** Upright before the branch, wings and tail against the air, feet out. */
+  owlBrake: { seconds: 0.34, fps: 50, loop: true, at(rig, t) { const p = owlBeat(rig, rig.pose(), t, 0.62); rig.turn(p, 'body', -38); rig.turn(p, 'neck', 16); rig.turn(p, 'head', 22); rig.turn(p, 'tail', 30); return owlFeet(rig, p, 0.55, 0); } },
+  /** Feet first at the end of a drop: the claws swing up in front of the face and open, the wings go back and up. */
+  owlStrike: {
+    seconds: 0.4,
+    fps: 40,
+    at(rig, t) {
+      const p = rig.pose();
+      const k = track(t, [0, 0], [0.55, 1], [1, 1]);
+      owlWings(rig, p, 10 + 40 * k, -7 - 8 * k, -11 - 14 * k, 16 * k);
+      rig.turn(p, 'body', -30 * k);
+      rig.turn(p, 'neck', 14 * k);
+      rig.turn(p, 'head', 18 * k);
+      rig.turn(p, 'tail', 24 * k);
+      return owlFeet(rig, p, k, track(t, [0.75, 0], [1, 1]));
+    },
+  },
+  /** The model's own calm looking about, with a slow blink now and then. */
+  owlIdle: { seconds: 11, fps: 10, loop: true, at(rig, t) { const p = rig.sample('idle', 11 * t); owlLids(rig, p, Math.max(...[0.12, 0.47, 0.86].map((at) => track(t, [at, 0], [at + 0.01, 1], [at + 0.025, 1], [at + 0.036, 0])))); return p; } },
+  /** Bows, swells and hoots its notes in time with the recording: who cooks for you, who cooks for you all. */
+  owlCall: {
+    seconds: 3,
+    fps: 24,
+    at(rig, t) {
+      const p = rig.sample('idle', 0);
+      const lean = track(t, [0, 0], [0.05, 1], [0.93, 1], [1, 0]);
+      const hoot = OWL_NOTES.reduce((most, at, i) => Math.max(most, track(t, [at - 0.03, 0], [at + 0.01, 1], [at + (i === 7 ? 0.09 : 0.03), 0.9], [at + (i === 7 ? 0.14 : 0.06), 0])), 0);
+      rig.turn(p, 'body', 24 * lean + 3 * hoot);
+      rig.turn(p, 'chest', 3 * hoot);
+      rig.turn(p, 'neck', -8 * lean + 7 * hoot);
+      rig.turn(p, 'head', -14 * lean - 7 * hoot);
+      rig.turn(p, 'tail', -10 * lean - 5 * hoot);
+      p[rig.index.chest].s.multiplyScalar(1 + 0.05 * lean + 0.045 * hoot);
+      return p;
+    },
+  },
+  /** By day it sits upright and fluffed, its chin on its chest, and breathes slowly. */
+  owlSleep: {
+    seconds: 5,
+    fps: 5,
+    loop: true,
+    at(rig, t) {
+      const p = rig.sample('idle', 0);
+      const air = sin(TAU * t);
+      p[rig.index.chest].s.multiplyScalar(1.04 + 0.012 * air);
+      rig.turn(p, 'body', -3);
+      rig.turn(p, 'neck', 9 + air);
+      rig.turn(p, 'head', 15);
+      owlLids(rig, p, 1);
+      return p;
+    },
+  },
+  /** A young one that cannot fly walks up a trunk: bill and one foot hold, the other foot reaches, the wings row. */
+  owlClimb: {
+    seconds: 1,
+    fps: 20,
+    loop: true,
+    at(rig, t) {
+      const p = rig.sample('idle', 0);
+      const w = sin(TAU * t);
+      rig.turn(p, 'body', 8 + 6 * cos(TAU * t * 2), 6 * w, 5 * w);
+      rig.turn(p, 'neck', -10 + 16 * cos(TAU * t * 2), 0, 0);
+      rig.turn(p, 'head', -14 - 10 * cos(TAU * t * 2), -5 * w, 0);
+      [['L', 1], ['R', -1]].forEach(([s, q]) => {
+        rig.turn(p, `thigh${s}`, -34 - 26 * q * w, 0, q * 12);
+        rig.turn(p, `foot${s}`, -30, 0, 0);
+        rig.turn(p, `wing${s}`, 0, -q * 14, q * (30 + 16 * sin(TAU * t + q)));
+      });
+      return p;
+    },
+  },
+  /** A hungry young one leans forward, sways its head and hisses. */
+  owlBeg: {
+    seconds: 2,
+    fps: 16,
+    loop: true,
+    at(rig, t) {
+      const p = rig.sample('idle', 0);
+      const cry = track(t, [0, 0], [0.12, 1], [0.55, 1], [0.7, 0]);
+      rig.turn(p, 'body', 16 * cry);
+      rig.turn(p, 'neck', -4 * cry, 7 * sin(TAU * t * 2) * (1 - cry), 0);
+      rig.turn(p, 'head', -20 * cry, 0, 11 * sin(TAU * t));
+      [['L', 1], ['R', -1]].forEach(([s, q]) => rig.turn(p, `wing${s}`, 0, 0, q * 9 * cry * (1 + 0.4 * sin(TAU * t * 9))));
+      return p;
+    },
+  },
 };
 export default MOVES;
