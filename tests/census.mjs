@@ -13,6 +13,7 @@ const BIRDS = /heron|egret|ibis|spoonbill|stork|crane|pelican|gull|anhinga|galli
 const sort = (id) => (INSECTS.test(id) ? 'insects' : BIRDS.test(id) ? 'birds' : 'others'); // eslint-disable-line no-nested-ternary
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 const mid = (list) => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)] ?? 0;
+const top = (list) => [...list].sort((a, b) => a - b)[Math.floor(list.length * 0.9)] ?? 0;
 
 /** Counts what is in view now: at least four pixels long, birds ten, not behind trees or tall grass, and in water only what the water lets through. */
 export function count(w, camera) {
@@ -75,7 +76,7 @@ export function tell(frames) {
   const of = (list, k) => list.map((f) => f[k]);
   const [land, water] = [frames.filter((f) => !f.under), frames.filter((f) => f.under)];
   const share = (list, k) => (list.length ? Math.round((100 * list.filter((f) => f[k] > 0).length) / list.length) : 0);
-  return { land: land.length, all: mid(of(land, 'all')), insects: mid(of(land, 'insects')), withInsects: share(land, 'insects'), birds: mid(of(land, 'birds')), withBirds: share(land, 'birds'), water: water.length, fish: mid(of(water, 'fish')), least: water.length ? Math.min(...of(water, 'fish')) : 0, kinds: Math.round(sum(frames.map((f) => f.kinds.size)) / frames.length) };
+  return { land: land.length, all: mid(of(land, 'all')), insects: mid(of(land, 'insects')), withInsects: share(land, 'insects'), birds: mid(of(land, 'birds')), mostBirds: top(of(land, 'birds')), others: mid(of(land, 'others')), mostOthers: top(of(land, 'others')), withBirds: share(land, 'birds'), water: water.length, fish: mid(of(water, 'fish')), least: water.length ? Math.min(...of(water, 'fish')) : 0, kinds: Math.round(sum(frames.map((f) => f.kinds.size)) / frames.length) };
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -87,7 +88,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
         const { w, frames, cost } = await live(view, animal, { seed: s * 5, careless: process.argv.includes('--careless'), most: process.argv.includes('--careless') ? 130 : 420 }); // eslint-disable-line no-await-in-loop
         const t = tell(frames);
         if (process.argv.includes('--json')) console.log(JSON.stringify({ place: id, animal, seed: s, ...t, hunts: w.hunts, hits: w.hits, danger: Math.round(w.danger), time: Math.round(w.time), alive: w.p.alive }));
-        else console.log(`${id.padEnd(11)}${animal.padEnd(27)} land: ${String(t.all).padStart(4)} in view, insects ${String(t.insects).padStart(3)} (in ${t.withInsects}% of pictures), birds ${String(t.birds).padStart(3)} (${t.withBirds}%) | under water: ${t.water ? `${t.fish} (least ${t.least})` : '-'} | ${t.kinds} kinds | ${w.hunts} hunts, ${w.danger.toFixed(0)} s hunted, ${w.grabs} grabs, ${w.hits} wounds, ${w.slips} slips, ${w.p.alive ? 'alive' : `dead: ${w.p.end.why}`} after ${w.time.toFixed(0)} s | ${cost.toFixed(2)} ms a step`);
+        else console.log(`${id.padEnd(11)}${animal.padEnd(27)} land: ${String(t.all).padStart(4)} in view, insects ${String(t.insects).padStart(3)} (in ${t.withInsects}% of pictures), birds ${String(t.birds).padStart(3)} (${t.withBirds}%, a tenth of the time over ${t.mostBirds}), bigger animals ${t.others} (${t.mostOthers}) | under water: ${t.water ? `${t.fish} (least ${t.least})` : '-'} | ${t.kinds} kinds | ${w.hunts} hunts, ${w.danger.toFixed(0)} s hunted, ${w.grabs} grabs, ${w.hits} wounds, ${w.slips} slips, ${w.p.alive ? 'alive' : `dead: ${w.p.end.why}`} after ${w.time.toFixed(0)} s | ${cost.toFixed(2)} ms a step`);
       }
     }
   }

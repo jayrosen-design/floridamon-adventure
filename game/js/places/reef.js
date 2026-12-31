@@ -47,23 +47,23 @@ export default {
     { id: 'sargassum', float: true, reach: 2.4, gap: 3.9, size: [0.7, 1.7], at: (x, z, h, n) => 0.30 * smooth(0.28, 0.5, n(x * 0.045 + 5, z * 0.012, 2)) }, // in lines along the wind
   ],
   /** How many of each live round the player. */
-  fauna: { striped_mullet: 7, atlantic_blue_tang: 24, yellowtail_snapper: 5, french_grunt: 6, sergeant_major: 5, blue_chromis: 6, bluehead: 6, reef_silverside: 10, gray_snapper: 4, stoplight_parrotfish: 9, foureye_butterflyfish: 8, french_angelfish: 4, queen_angelfish: 3, nassau_grouper: 2, goliath_grouper: 1, green_moray: 2, great_barracuda: 3, nurse_shark: 2, bull_shark: 1, southern_stingray: 2, spotted_eagle_ray: 2, green_sea_turtle: 2, hawksbill_sea_turtle: 1, loggerhead_sea_turtle: 1, bottlenose_dolphin: 3, caribbean_spiny_lobster: 5, queen_conch: 4, long_spined_urchin: 8, caribbean_reef_octopus: 2, moon_jelly: 5, brown_pelican: 2, laughing_gull: 3, magnificent_frigatebird: 2 },
+  fauna: { striped_mullet: 7, atlantic_blue_tang: 8, yellowtail_snapper: 5, french_grunt: 6, sergeant_major: 5, blue_chromis: 6, bluehead: 6, reef_silverside: 10, gray_snapper: 4, stoplight_parrotfish: 5, foureye_butterflyfish: 4, french_angelfish: 2, queen_angelfish: 2, nassau_grouper: 1, goliath_grouper: 1, green_moray: 2, great_barracuda: 2, nurse_shark: 1, bull_shark: 1, southern_stingray: 1, spotted_eagle_ray: 1, green_sea_turtle: 1, hawksbill_sea_turtle: 1, loggerhead_sea_turtle: 1, bottlenose_dolphin: 3, caribbean_spiny_lobster: 5, queen_conch: 4, long_spined_urchin: 8, caribbean_reef_octopus: 2, moon_jelly: 5, brown_pelican: 1, laughing_gull: 2, magnificent_frigatebird: 1 },
   /** The many: schools, flocks and insects, see crowd.js. */
   crowd: [
-    { id: 'brown_pelican', way: 'fleet', n: 8, line: true, glides: true, away: [10, 38], pace: 9 },
-    { id: 'laughing_gull', way: 'fleet', n: 9, loose: true, glides: true, away: [8, 30], pace: 6 },
-    { id: 'magnificent_frigatebird', way: 'fleet', n: 5, circles: true, away: [30, 75] },
+    { id: 'brown_pelican', way: 'fleet', n: 4, line: true, glides: true, away: [10, 38], pace: 9, every: [60, 150] },
+    { id: 'laughing_gull', way: 'fleet', n: 3, loose: true, glides: true, away: [8, 30], pace: 6, every: [60, 150] },
+    { id: 'magnificent_frigatebird', way: 'fleet', n: 2, circles: true, away: [30, 75], every: [60, 150] },
     // small fish that feed on the drifting plankton hang over the corals in clouds
-    { id: 'blue_chromis', way: 'school', n: 21, of: 7, cloud: true, apart: 3.4, hover: [0.7, 2.6], mat: 0.35 },
-    { id: 'sergeant_major', way: 'school', n: 26, of: 6, cloud: true, apart: 3, hover: [0.5, 2.4], mat: 0.3 },
-    { id: 'bluehead', way: 'school', n: 34, of: 7, cloud: true, apart: 4, hover: [0.15, 0.9], mat: 0.35 },
-    { id: 'reef_silverside', way: 'school', n: 260, of: 3, apart: 2, hover: [0.4, 1.8] },
-    { id: 'french_grunt', way: 'school', n: 36, of: 6, apart: 1.7, hover: [0.25, 1.1], pace: 0.12, mat: 0.3 },
-    { id: 'atlantic_blue_tang', way: 'school', n: 34, of: 3, apart: 2.3, hover: [0.5, 2] },
-    { id: 'yellowtail_snapper', way: 'school', n: 16, of: 6, apart: 3.2, hang: [0.8, 3.2] },
-    { id: 'gray_snapper', way: 'school', n: 14, of: 3, apart: 1.8, hover: [0.3, 1], pace: 0.12 },
-    { id: 'stoplight_parrotfish', way: 'school', n: 5, of: 3, apart: 2.4, hover: [0.3, 1.2] },
-    { id: 'foureye_butterflyfish', way: 'school', n: 4, of: 5, cloud: true, apart: 5, hover: [0.2, 1.2], mat: 0.35 },
+    { id: 'blue_chromis', way: 'school', n: 14, of: 4, cloud: true, apart: 8, far: 14, hover: [0.7, 2.6], mat: 0.35 },
+    { id: 'sergeant_major', way: 'school', n: 10, of: 4, cloud: true, apart: 5, far: 14, hover: [0.5, 2.4], mat: 0.3 },
+    { id: 'bluehead', way: 'school', n: 20, of: 5, cloud: true, apart: 14, far: 13, hover: [0.15, 0.9], mat: 0.35 },
+    { id: 'reef_silverside', way: 'school', n: 160, apart: 2, hover: [0.4, 1.8] },
+    { id: 'french_grunt', way: 'school', n: 16, of: 4, apart: 1.9, far: 15, hover: [0.25, 1.1], pace: 0.12, mat: 0.3 },
+    { id: 'atlantic_blue_tang', way: 'school', n: 10, of: 2, apart: 2.3, far: 18, hover: [0.5, 2] },
+    { id: 'yellowtail_snapper', way: 'school', n: 8, of: 3, apart: 5, far: 16, hang: [0.8, 3.2] },
+    { id: 'gray_snapper', way: 'school', n: 8, of: 2, apart: 1.8, hover: [0.3, 1], pace: 0.12 },
+    { id: 'stoplight_parrotfish', way: 'school', n: 3, of: 2, apart: 4, far: 13, hover: [0.3, 1.2] },
+    { id: 'foureye_butterflyfish', way: 'school', n: 2, of: 4, cloud: true, apart: 5, far: 12, hover: [0.2, 1.2], mat: 0.35 },
   ],
   /** Who is heard by day and by night, near or far. */
   chorus: { day: ['laughing_gull', 'laughing_gull', 'royal_tern'], night: ['laughing_gull'] },

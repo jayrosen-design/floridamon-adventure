@@ -31,7 +31,8 @@ export default class Story {
     if (goal.kind === 'mate') {
       const s = player.s;
       const { far, size } = hero.mate;
-      const at = life.land.find(this.rnd, player.x, player.z, ...far, (h) => h >= s.like[0] && h <= s.like[1], 200) ?? { x: player.x + far[0], z: player.z };
+      const look = (from, to, [low, high]) => life.land.find(this.rnd, player.x, player.z, from, to, (h) => h >= low && h <= high, 400);
+      const at = look(...far, s.like) ?? look(far[0] * 0.4, far[1] * 2, s.like) ?? look(far[0] * 0.4, far[1] * 2, s.zone) ?? { x: player.x, z: player.z }; // never where it could not stand
       this.mate = life.add(s, at.x, at.z, { keep: true, mate: true, size: player.size * size });
     }
     this.on('goal', goal);

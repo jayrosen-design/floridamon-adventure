@@ -41,13 +41,23 @@ test('two hunters never hunt the player at once', () => {
   for (let i = 0; i < 1200 && w.p.alive; i += 1) { w.step(0.05, { x: 0.2, y: 0.9 }); assert.ok(w.life.all.filter((c) => c.hunts).length <= 1); }
 });
 
-test('every place is full of life round the player', async () => {
-  const least = { everglades: 150, paynes: 150, canaveral: 110, reef: 300, spring: 130, cypress: 130, scrub: 80, pineland: 90, mangrove: 130 };
-  for (const [id, n] of Object.entries(least)) {
+test('every place holds as many animals as one would meet there: never empty, never a zoo', async () => {
+  // birds and bigger animals within 60 m on land; fish within 15 m on the reef, where surveys of the Florida Keys count 186 in a circle of 7.5 m (Bohnsack and others, 1999)
+  const bird = (s) => Boolean(s.wings) || ['bird', 'soar', 'hawk'].includes(s.kind);
+  for (const id of ['everglades', 'paynes', 'canaveral', 'spring', 'cypress', 'scrub', 'pineland', 'mangrove', 'reef']) {
     const view = id === 'everglades' ? marsh : await open(id); // eslint-disable-line no-await-in-loop
     const w = begin(view, view.place.animals[0], { seed: 2 });
     for (let i = 0; i < 40; i += 1) w.step(0.05);
-    const many = w.life.all.length + w.life.crowd.bands.reduce((a, b) => a + b.list.filter((m) => m.show > 0.5).length, 0);
-    assert.ok(many >= n, `${id}: only ${many}`);
+    const long = (c) => Math.max(...view.herd.kinds[c.s.id].head.size) * c.size;
+    const here = [...w.life.all, ...w.life.crowd.bands.filter((b) => b.on).flatMap((b) => b.list.filter((m) => m.show > 0.5 && !(m.out > 0)).map((m) => ({ ...m, s: b.s })))];
+    const near = (far, fits) => here.filter((c) => Math.hypot(c.x - w.p.x, c.z - w.p.z) < far && fits(c)).length;
+    const birds = near(60, (c) => bird(c.s));
+    const big = near(60, (c) => !bird(c.s) && c.s.kind === 'walk' && long(c) > 0.7);
+    const flies = near(20, (c) => c.s.kind === 'flit');
+    const fish = near(15, (c) => c.s.kind === 'fish');
+    if (id === 'reef') { assert.ok(fish >= 150 && fish <= 744, `reef: ${fish} fish within 15 m`); continue; } // eslint-disable-line no-continue
+    assert.ok(birds >= 3 && birds <= 45, `${id}: ${birds} birds within 60 m`);
+    assert.ok(big <= 14, `${id}: ${big} big animals within 60 m`);
+    assert.ok(flies >= 8 && flies <= 100, `${id}: ${flies} insects within 20 m`);
   }
 });

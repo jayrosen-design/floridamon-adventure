@@ -78,12 +78,12 @@ Each world is a square of 512 by 512 m at 1 m detail.
 - The kinds of trees. They are chosen by height and ground from what grows at each site. In the scrub, southern magnolias stand in for bay trees.
 - Where each single coral, flower and blade of grass stands. The zones of the reef follow a study of Grecian Rocks from 1980.
 - How many corals are dead: most of the elkhorn and over half of the staghorn, outside the planted plot.
-- The numbers of animals. There are more of them close together than on a real walk.
+- The numbers of animals. On the reef they follow dive surveys of the Florida Keys, which counted 186 fish on average in a circle of 7.5 m ([Bohnsack and others, 1999](https://repository.library.noaa.gov/view/noaa/30889)). The game shows about 260, because a school of 160 silversides is always near. On land there are few counts. There the kinds follow what people recorded in May at each site, and the size of a group is an estimate: cranes in pairs, one flock of waders now and then, a vulture or two in the sky. A test (`tests/hunt.test.mjs`) keeps every place between empty and crowded.
 - The steps of the food web. An animal stands one step above the average of what it eats.
 
 **Changed for play**
 
-- A day passes in minutes, and hunters come more often than in a real day.
+- A day passes in minutes. Hunters come more often than in a real day, and what an animal eats lives closer by.
 - Beyond the mapped square the land repeats as a mirror image.
 - Hints that people cannot see: fresh flowers sparkle for the butterfly, fish light up when a dolphin finds them by echo, buried acorns sparkle for the jay, and fish look larger to the osprey than they would from that height.
 - Dolphin, turtle and manatee need air about once a minute or two. In truth they can stay down longer.

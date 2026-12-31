@@ -1,11 +1,19 @@
 // The many: schools of fish, flocks of birds, insects round the player, crabs on the mud. They follow a few simple rules each, so that hundreds cost less than the handful of animals in life.js that think for themselves.
-// A place lists them as crowd: [{ id, way, n: how many in one group, of: how many groups, … }]. One of the many becomes a real animal of life.js as soon as somebody hunts it.
+// A place lists them as crowd: [{ id, way, n: how many in one group, of: how many groups, every: [from, to] seconds without a flock before the next one comes, … }]. One of the many becomes a real animal of life.js as soon as somebody hunts it.
 import { FLOWERS, SPECIES } from './species.js';
 import { around, clamp, damp, lerp, random, TAU, turnTo } from './util.js';
 
 const awake = ([from, to], hour) => (from < to ? hour >= from && hour <= to : hour >= from || hour <= to);
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const AGAIN = 50; // seconds until another takes the place of one that was eaten
+
+/** Half of the groups that come and go are not there yet when the day begins. */
+function later(band) {
+  const { rule: { every }, rnd } = band;
+  if (!every || rnd() < 0.5) return false;
+  Object.assign(band, { on: false, wait: rnd.range(0.2, 1) * every[0] });
+  return true;
+}
 
 /** The way of each kind of group: make(crowd, band) sets it out, step(crowd, band, dt) moves it. */
 const WAYS = {};
@@ -125,7 +133,7 @@ WAYS.school = {
 // ---- birds ----
 /** Birds on their way across the sky: a V, a line that rises and falls, or vultures that circle in rising air. */
 WAYS.fleet = {
-  make(crowd, band) { WAYS.fleet.settle(crowd, band, true); },
+  make(crowd, band) { if (!later(band)) WAYS.fleet.settle(crowd, band, true); },
   settle(crowd, band, fresh = false) {
     const { rnd, rule, list } = band;
     const { player, view, life: { land } } = crowd;
@@ -153,6 +161,7 @@ WAYS.fleet = {
   step(crowd, band, dt) {
     const { rule, list } = band;
     const { player, view, time } = crowd;
+    if (!band.on) { band.wait -= dt; if (band.wait <= 0) WAYS.fleet.settle(crowd, band); return; }
     if (rule.circles) { band.x += Math.sin(band.yaw) * 1.1 * dt; band.z += Math.cos(band.yaw) * 1.1 * dt; } else {
       band.yaw += Math.sin(time * 0.11 + band.k) * 0.05 * dt;
       band.x += Math.sin(band.yaw) * band.v * dt;
@@ -162,7 +171,7 @@ WAYS.fleet = {
     const off = Math.abs(around(view, Math.atan2(band.x - player.x, band.z - player.z)));
     const d = flat(band, player);
     band.gone = off > 0.85 || d > 150 ? band.gone + dt : 0;
-    if (band.gone > (rule.pause ?? 1.2)) { WAYS.fleet.settle(crowd, band); return; }
+    if (band.gone > 1.2) { band.on = false; band.wait = rule.every ? band.rnd.range(...rule.every) : 0; return; }
     for (let i = 0; i < list.length; i += 1) {
       const m = list[i];
       const at = WAYS.fleet.place(band, m, i, time);
@@ -180,7 +189,7 @@ WAYS.fleet = {
 
 /** Birds that feed on the ground or in the shallows, burst up when something comes too near, circle and land elsewhere. */
 WAYS.flock = {
-  make(crowd, band) { band.list.forEach((m) => { m.clip = 'idle'; }); WAYS.flock.settle(crowd, band, true); }, // eslint-disable-line no-param-reassign
+  make(crowd, band) { band.list.forEach((m) => { m.clip = 'idle'; }); if (!later(band)) WAYS.flock.settle(crowd, band, true); }, // eslint-disable-line no-param-reassign
   spot(crowd, band, x, z, from, to) {
     const { rnd, s, rule } = band;
     const [lo, hi] = rule.ground ?? s.like ?? s.zone;
@@ -219,6 +228,12 @@ WAYS.flock = {
       band.fx = band.x + Math.sin(a) * 18; band.fz = band.z + Math.cos(a) * 18;
       list.forEach((m) => { m.wait = (from ? Math.hypot(m.x - from.x, m.z - from.z) * 0.05 : 0) + rnd() * (from ? 0.35 : 2.5); });
       if (from) life.on('burst', { x: band.x, y: 1, z: band.z, s, n: list.length, size: 1 }, from);
+    } else if (band.state === 'up' && band.t <= 0 && rule.every && rnd() < 0.6) { // on to another marsh
+      const a = Math.atan2(band.fx - player.x, band.fz - player.z);
+      Object.assign(band, { state: 'off', fx: player.x + Math.sin(a) * 400, fz: player.z + Math.cos(a) * 400, cy: 16 });
+    } else if (band.state === 'off' && list.every((m) => m.out > 0 || flat(m, player) > 90)) {
+      Object.assign(band, { on: false, wait: rnd.range(...rule.every) });
+      return;
     } else if (band.state === 'up' && band.t <= 0) {
       const [n, f] = rule.away ?? [14, 48];
       const at = crowd.open(rnd, n, f, (x, z, wide) => WAYS.flock.spot(crowd, band, x, z, 0, wide)) ?? WAYS.flock.spot(crowd, band, band.x, band.z, 10, f);
@@ -230,7 +245,7 @@ WAYS.flock = {
       if (m.out > 0) m.out -= dt; else {
         m.show = Math.min(1, m.show + dt);
         m.wait = Math.max(0, (m.wait ?? 0) - dt);
-        const up = band.state === 'up';
+        const up = band.state !== 'feed';
         if (up && !m.air && m.wait <= 0) { m.air = true; m.vy = 2.8; m.vx = Math.sin(m.yaw) * 1.5; m.vz = Math.cos(m.yaw) * 1.5; }
         if (m.air) {
           // round a common middle that moves, or down to its own place

@@ -159,10 +159,10 @@ export default class Hunt {
     const go = Math.max(s.walk, life.swims(c) ? s.swim ?? 0 : 0);
     const size = s.kind === 'fish' ? c.size : 1;
     if (c.hunts === 'search' || c.hunts === 'lost') {
-      c.eye = clamp(c.eye + dt * ((reachable && !player.air ? see * 1.7 * level.eye : 0) - (c.hunts === 'lost' ? 0.09 : 0.17)));
+      c.eye = clamp(c.eye + dt * ((reachable && !player.air ? see * 2.6 * level.eye : 0) - (c.hunts === 'lost' ? 0.09 : 0.14)));
       if (c.eye >= 1 && reachable && player.grace <= 0) { this.notice(c, player); return; }
       if (!c.told && d < own.from[0] * 0.9) { c.told = true; life.on('near', c); }
-      if (c.since > (c.hunts === 'lost' ? 8 : 24)) { this.leave(player, c.hunts === 'lost'); return; }
+      if (c.since > (c.hunts === 'lost' ? 8 : 24 + 12 * c.eye)) { this.leave(player, c.hunts === 'lost'); return; }
       if (!c.goal || flat(c, c.goal) < 0.6 + s.reach * 0.5) {
         // it does not know where we are, only that something is there
         const mid = c.hunts === 'lost' ? c.sure : player;
