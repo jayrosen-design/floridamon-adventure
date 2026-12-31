@@ -1,6 +1,7 @@
 // What the hands do in a headset: controllers, bare hands, and simple pointers that only know "select". All of it ends in the same stick and buttons as on the page.
 import * as THREE from 'three';
-import { clamp } from './util.js';
+import { around, clamp } from './util.js';
+import { heading, pitch } from './xr_look.js';
 
 const DEAD = 0.18; // a stick at rest is never quite still
 const REACH = 0.08; // metres a pinched hand is drawn away for full speed
@@ -97,7 +98,7 @@ export default class Hands {
 
   // ---- bare hands ----
   hand(s, frame, put) {
-    const { space, head, g } = this.xr;
+    const { space, head } = this.xr;
     const { hand, handedness } = s.source;
     const left = handedness === 'left';
     const at = (name) => { const joint = hand.get(name); const pose = joint && frame.getJointPose(joint, space); return pose || null; };
@@ -113,7 +114,7 @@ export default class Hands {
     turned.set(0, -1, 0).applyQuaternion(q.copy(wrist.transform.orientation));
     way.copy(head.position).sub(wrist.transform.position);
     const shows = way.length() < 0.7 && turned.dot(way.normalize()) > 0.75;
-    s.palm = shows && g.mode === 'play' ? (s.palm ?? 0) + this.xr.dt : 0;
+    s.palm = shows && this.xr.live ? (s.palm ?? 0) + this.xr.dt : 0;
     if (s.palm > 0.5) { s.palm = 0; this.xr.pause(); }
     if (shows) { this.drop(s); return; }
     const [first, second] = [pinch('main', index), pinch('second', middle)];
@@ -198,10 +199,17 @@ export default class Hands {
   /** The stick of the page and that of the hands together. */
   stick(page) {
     if (this.short > 0) { this.short -= this.xr.dt; if (this.short <= 0) this.xr.input.act('main', false); }
-    if (this.xr.phone.both) return { ...page, x: 0, y: 0 };
+    const { phone, g, led, inside, turn, head } = this.xr;
+    const still = { ...page, x: 0, y: 0, turn: 0, tilt: 0, manual: false };
+    if (phone.both) return still;
     const [x, y] = [page.x + this.move.x, page.y + this.move.y];
     const l = Math.max(1, Math.hypot(x, y));
-    return { x: x / l, y: y / l, turn: 0, tilt: 0, manual: false };
+    const go = { ...still, x: x / l, y: y / l };
+    if (g.player?.s !== null || !led) return go;
+    // a visitor without a body goes where the game leads its camera: in VR that turns with the head, and round a model the stick is turned instead
+    const off = around(led.way, heading(head.quaternion) + turn);
+    if (inside) return { ...go, turn: off, tilt: pitch(head.quaternion) - led.down };
+    return { ...go, x: go.x * Math.cos(off) - go.y * Math.sin(off), y: go.y * Math.cos(off) + go.x * Math.sin(off), tilt: 0.1 - led.down };
   }
 
   // ---- the floor ----

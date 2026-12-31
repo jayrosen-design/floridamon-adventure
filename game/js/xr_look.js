@@ -18,6 +18,9 @@ export function heading(q) {
   return Math.atan2(ahead.x + above.x, ahead.z + above.z);
 }
 
+/** How far something looks down, as an angle. */
+export const pitch = (q) => -Math.asin(ahead.set(0, 0, -1).applyQuaternion(q).y);
+
 const EDGE = /* glsl */`
 uniform vec4 uDisc;
 float edgeAt(vec2 d) { float a = atan(d.y, d.x); return uDisc.z * (1.0 + 0.016 * sin(a * 3.0 + 1.0) + 0.009 * sin(a * 7.0 + 2.0) + 0.005 * sin(a * 17.0)); }

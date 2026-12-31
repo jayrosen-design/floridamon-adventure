@@ -35,7 +35,8 @@ describe('in a room and in a headset', { skip: !chromium && 'no Playwright here'
       async enter(kind, from) {
         const { game } = window;
         document.querySelector(`${from} [data-xr=${kind}]`).click();
-        while (!game.xr.on) await wait(20); // eslint-disable-line no-await-in-loop
+        for (let i = 0; i < 100 && !game.xr.on; i += 1) await wait(50); // eslint-disable-line no-await-in-loop
+        if (!game.xr.on) throw new Error(`the button "${kind}" starts nothing`);
         fake.frames(2);
         await wait(20);
         fake.frames(2);
@@ -148,14 +149,18 @@ describe('in a room and in a headset', { skip: !chromium && 'no Playwright here'
         await help.settle();
         follow.shake = 1; // the page would shake now
         g.player.pitch = 0.6;
+        const { look } = view;
+        view.look = (at) => { view.camera.lookAt(1, 2, 3); view.camera.position.x += 50; look.call(view, at); }; // and some animals lead the camera themselves
         fake.frames(3);
+        delete view.look;
         const { x, z } = view.camera.quaternion;
-        return { mode: fake.asked.at(-1)[0], seen: help.seen(), level: [x, z], scale: xr.scale, open: xr.panel.open, hud: xr.panel.hud.mesh.visible };
+        const far = Math.hypot(view.camera.position.x - g.player.x, view.camera.position.z - g.player.z);
+        return { far, mode: fake.asked.at(-1)[0], seen: help.seen(), level: [x, z], scale: xr.scale, open: xr.panel.open, hud: xr.panel.hud.mesh.visible };
       });
       assert.equal(r.mode, 'immersive-vr');
       assert.equal(r.seen.clear, 0, 'nothing of the room is seen');
       assert.ok(r.seen.other > 0.02 && r.seen.tones > 40, `two eyes, two pictures: ${JSON.stringify(r.seen)}`);
-      assert.ok(Math.hypot(...r.level) < 1e-6, 'a level head has a level view');
+      assert.ok(Math.hypot(...r.level) < 1e-6 && r.far < 10, `a level head has a level view: ${r.level}, ${r.far} m behind`);
       assert.deepEqual([r.open, r.hud], [false, true]);
       assert.deepEqual(faults, []);
     });
@@ -317,6 +322,80 @@ describe('in a room and in a headset', { skip: !chromium && 'no Playwright here'
       assert.ok(r.drag.far > 0.2 && !r.drag.told.length, `drag: ${JSON.stringify(r.drag)}`);
       assert.ok(r.gaze.far > 0.2 && !r.gaze.told.length, `gaze: ${JSON.stringify(r.gaze)}`);
       assert.equal(r.mode, 'play');
+      assert.deepEqual(faults, []);
+    });
+
+    test('a visitor without a body stands where the game leads its camera, and goes where it looks', async () => {
+      const r = await page.evaluate(async () => {
+        const { fake, game: { xr, g, view, input }, help } = window;
+        const { player, mode } = g;
+        const { step } = xr;
+        // as in free roam: no species, no body, and a camera that the game itself sets in every step
+        const eye = { x: player.x, y: 4, z: player.z };
+        let way = 1;
+        let tilt = 0.3;
+        g.player = { s: null, x: player.x, y: 0, z: player.z, yaw: 1, v: 0, size: 1, hearts: 3, food: 1, rest: 1, flash: 0, hero: { back: 6 } };
+        g.mode = 'roam';
+        xr.step = (dt) => {
+          const look = input.read(dt);
+          way += look.turn;
+          tilt += look.tilt;
+          eye.x += (Math.sin(way) * look.y - Math.cos(way) * look.x) * dt * 3;
+          eye.z += (Math.cos(way) * look.y + Math.sin(way) * look.x) * dt * 3;
+          view.camera.position.copy(eye);
+          view.camera.lookAt(eye.x + Math.sin(way), eye.y - Math.tan(tilt), eye.z + Math.cos(way));
+          view.under = false;
+          view.look(view.focus.set(eye.x, 0, eye.z));
+          view.draw(dt);
+        };
+        fake.sources = [];
+        const left = fake.source('left', { gamepad: fake.pad() });
+        fake.aim(left, { x: -0.2, y: 1.2, z: 0 }, { x: -3, y: 4, z: -1 });
+        /** Pushes the stick to the front for half a second. Returns how far off its way was from where the head looks. */
+        const walk = () => {
+          fake.frames(4);
+          const from = { ...eye };
+          left.gamepad.axes[3] = -1;
+          fake.frames(10, 50);
+          left.gamepad.axes[3] = 0;
+          fake.frames(1);
+          const c = view.camera;
+          const front = c.getWorldDirection(c.position.clone());
+          const [x, z] = [eye.x - from.x, eye.z - from.z];
+          return { far: Math.hypot(x, z), off: Math.abs(x * front.z - z * front.x) / Math.hypot(x, z) / Math.hypot(front.x, front.z), ahead: x * front.x + z * front.z > 0 };
+        };
+        const out = {};
+        fake.head = { at: { x: 0.2, y: 1.7, z: 0.1 }, yaw: 0.9, pitch: 0 }; // the wearer has turned and leans
+        out.vr = walk();
+        out.stands = Math.hypot(view.camera.position.x - eye.x, view.camera.position.y - eye.y, view.camera.position.z - eye.z);
+        const before = view.camera.position.toArray();
+        g.mode = 'paused';
+        fake.frames(6); // the head keeps its lean while the game rests, and must not wander off
+        out.drift = Math.hypot(...view.camera.position.toArray().map((v, i) => v - before[i]));
+        g.mode = 'roam';
+        out.seen = help.seen();
+        // the same round a model
+        xr.inside = false;
+        Object.assign(xr, { home: null, placed: true });
+        xr.rim.group.visible = true;
+        fake.head.pitch = -0.7;
+        fake.frames(3);
+        out.room = walk();
+        out.finite = [...xr.mid.toArray(), xr.scale, ...view.camera.position.toArray()].every(Number.isFinite);
+        xr.inside = true;
+        xr.rim.group.visible = false;
+        Object.assign(xr, { step, home: null, scale: 1 });
+        Object.assign(g, { player, mode });
+        fake.sources = [];
+        fake.head = { at: { x: 0, y: 1.6, z: 0 }, yaw: 0.3, pitch: 0 };
+        fake.frames(20, 50); // until the panel is before the eyes again
+        return out;
+      });
+      assert.ok(r.vr.far > 0.5 && r.vr.ahead && r.vr.off < 0.05, `VR: ${JSON.stringify(r.vr)}`);
+      assert.ok(r.stands < 0.5, `it stands where the game has put it, and leans: ${r.stands} m`);
+      assert.ok(r.drift < 1e-6, `it stays there on pause: ${r.drift} m`);
+      assert.ok(r.seen.clear === 0 && r.seen.tones > 20, JSON.stringify(r.seen));
+      assert.ok(r.finite && r.room.far > 0.5 && r.room.ahead && r.room.off < 0.05, `room: ${JSON.stringify(r)}`);
       assert.deepEqual(faults, []);
     });
 

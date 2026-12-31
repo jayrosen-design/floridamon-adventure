@@ -7,7 +7,7 @@ import { U } from './light.js';
 import { around, clamp, damp, smooth } from './util.js';
 import { seaHeight } from './water.js';
 import Hands from './xr_hands.js';
-import Rim, { dress, heading, Lens, X } from './xr_look.js';
+import Rim, { dress, heading, Lens, pitch, X } from './xr_look.js';
 import Panel from './xr_panel.js';
 import Phone from './xr_phone.js';
 
@@ -24,8 +24,8 @@ export function prepare(canvas) {
   canvas.getContext = (...how) => { // eslint-disable-line no-param-reassign
     delete canvas.getContext; // eslint-disable-line no-param-reassign
     const gl = canvas.getContext(...how);
-    const own = gl?.getContextAttributes.bind(gl);
-    if (gl) gl.getContextAttributes = () => ({ ...own(), depth: true, antialias: true });
+    const own = gl?.getContextAttributes?.bind(gl);
+    if (own) gl.getContextAttributes = () => ({ ...own(), depth: true, antialias: true });
     return gl;
   };
 }
@@ -51,6 +51,7 @@ export default class Xr {
     X.uGotUsed = this.view.post.finish.u.tint;
     this.behind = new Follow(new THREE.PerspectiveCamera(56, 1.2)); // where the visitor of VR stands
     this.view1 = new THREE.PerspectiveCamera(); // three.js writes the pose of the head into it
+    this.kept = new THREE.PerspectiveCamera(); // the camera as the head holds it
     this.hands = new Hands(this);
     this.panel = new Panel(this);
     this.phone = new Phone(this);
@@ -68,6 +69,9 @@ export default class Xr {
     $('xrEdges').addEventListener('click', () => { this.edges = !this.edges; this.tell(); });
     $('xrLeave').addEventListener('click', () => this.stop());
     this.tell();
+    // the page was opened again for XR, see start()
+    const again = document.querySelector(`#title [data-xr="${new URLSearchParams(window.location.search).get('xr') === 'vr' ? 'vr' : 'room'}"]`);
+    if (new URLSearchParams(window.location.search).has('xr') && !again.hidden) { again.textContent = `Ready. ${again.textContent}`; again.focus(); }
   }
 
   /** Shows the buttons that make sense now. */
@@ -82,10 +86,11 @@ export default class Xr {
 
   // ---- start and end ----
   async start(kind, button) {
-    // ==== XR needs the WebGL renderer. With any other the page opens again with it, and the button is pressed once more ====
+    // ==== XR needs the WebGL renderer. With any other the page opens again with it, and asks for one more tap, because a session only starts in one ====
     if (!this.view.renderer.isWebGLRenderer) {
       const ask = new URLSearchParams(window.location.search);
       ask.set('gpu', 'webgl');
+      ask.set('xr', kind);
       window.location.search = ask;
       return;
     }
@@ -127,7 +132,7 @@ export default class Xr {
   /** kind: 'room', 'vr' or 'camera'. paged: the page lies over the picture and can be touched. */
   begin(kind, paged) {
     const { view, follow, input, ui, g } = this;
-    Object.assign(this, { on: true, kind, paged, inside: kind === 'vr', size: 1, wide: 0, turn: 0, home: null, placed: false, spotted: null, last: performance.now(), narrow: 0, dip: 0, lost: 0 });
+    Object.assign(this, { on: true, kind, paged, inside: kind === 'vr', size: 1, wide: 0, turn: 0, home: null, led: null, placed: false, spotted: null, last: performance.now(), narrow: 0, dip: 0, lost: 0 });
     this.base = paged ? 0.45 : 0.75; // half the width of the model, in metres
     this.glass = ['near', 'far', 'fov'].map((k) => [k, view.camera[k]]);
     view.xr = this;
@@ -138,7 +143,7 @@ export default class Xr {
     view.renderer.setClearColor(this.inside ? 0x0b2428 : 0x000000, this.inside ? 1 : 0);
     // the eye is where the head is, and the stick is heard in the direction in which the head looks. These stand before the methods of the classes until the end
     follow.reset = () => { this.home = null; };
-    follow.update = () => { this.stand(); return view.under; };
+    follow.update = (dt, p) => { this.stand(p); return view.under; };
     input.read = (dt) => this.hands.stick(Object.getPrototypeOf(input).read.call(input, dt));
     document.body.classList.toggle('room', paged);
     document.body.classList.toggle('filmed', kind === 'camera');
@@ -198,12 +203,15 @@ export default class Xr {
     if (view.land && this.g.life && !this.placing && !this.warm) view.draw(0); else this.render(0);
   }
 
+  /** Somebody is on the way: an animal, or a visitor without a body. */
+  get live() { return this.g.mode === 'play' || this.g.mode === 'roam'; }
+
   /** From the page: what the finish would have done to the picture. */
   get finish() { return this.view.post.finish.u; }
 
   // ---- where the world stands ----
   /** The model still needs its place in the room. */
-  get placing() { return this.on && !this.inside && !this.placed && this.g.mode === 'play'; }
+  get placing() { return this.on && !this.inside && !this.placed && this.live; }
 
   /** Looks for the floor or a table where the wearer points, or in the middle of the screen. */
   aim(frame) {
@@ -220,7 +228,7 @@ export default class Xr {
     Object.assign(this, { placed: true, spotted: null });
     this.mark.visible = false;
     this.hands.done();
-    if (this.g.mode === 'play') this.ui.hint(this.help, { long: 7000 });
+    this.ui.hint(this.help, { long: 7000 });
   }
 
   /** The floor ahead: in front of the feet, and with a phone where the middle of the screen looks. */
@@ -247,9 +255,9 @@ export default class Xr {
   }
 
   /** Works out where the eyes are in the world. Once in every frame. */
-  stand() {
+  stand(p = this.g.player) {
     this.fresh = true;
-    const { view, g: { player: p, life }, head, group } = this;
+    const { view, g: { life }, head, group } = this;
     if (p && life && view.land) if (this.inside) this.follows(p, life); else this.model(p);
     const k = this.scale ?? 1;
     this.q.setFromAxisAngle(UP, this.turn);
@@ -263,6 +271,7 @@ export default class Xr {
     if (this.session) this.eyes(k); else camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
     camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
+    this.kept.copy(camera, false);
     this.eye.copy(camera.position);
     if (!this.inside) { this.eye.sub(this.mid).clampLength(0, this.wide * 1.1).add(this.mid); view.under = false; }
   }
@@ -304,7 +313,7 @@ export default class Xr {
     if (!this.home) {
       this.home = p;
       Object.assign(this, { wide, foot });
-      if (!this.placed) { this.before(); this.turn = (this.g.mode === 'play' ? p.yaw : p.yaw + 2.5) - heading(this.head.quaternion); }
+      if (!this.placed) { this.before(); this.turn = (this.live ? p.yaw : p.yaw + 2.5) - heading(this.head.quaternion); }
     }
     this.wide = damp(this.wide, wide, 1.2, dt);
     this.foot = damp(this.foot, foot, 1.5, dt);
@@ -313,20 +322,47 @@ export default class Xr {
     this.reach = this.wide * 1.1;
     X.uDisc.value.set(p.x, p.z, this.wide, this.foot);
     this.follow.view = heading(this.head.quaternion) + this.turn;
-    U.uGap.value.set(p.x, p.y + hero.look * 0.6, p.z, hero.back * 0.26);
+    U.uGap.value.set(p.x, p.y + (hero.look ?? 0) * 0.6, p.z, hero.back * 0.26);
+  }
+
+  /** In VR. The head may lean and duck, but not into the ground, and not half into the water. */
+  follows(p, life) {
+    const { dt, head, scale } = this;
+    const { land } = this.view;
+    const was = this.mid.clone();
+    const below = p.s === null ? this.visits() : this.trails(p, life);
+    this.spot.copy(this.home);
+    const eye = head.position.clone().sub(this.home).multiplyScalar(this.scale).applyAxisAngle(UP, this.turn).add(this.mid);
+    const ground = land.height(eye.x, eye.z);
+    const sea = seaHeight(eye.x, eye.z, -ground);
+    const high = Math.max(below ? Math.min(eye.y, sea - 0.12) : Math.max(eye.y, sea + 0.12), ground + 0.12);
+    this.mid.y += high - eye.y;
+    this.view.under = below && high < sea;
+    const speed = this.dip < 1 && scale === this.scale ? was.sub(this.mid).length() / dt / scale : 0;
+    this.narrow = damp(this.narrow, this.edges ? smooth(0.4, 4, speed) * 0.9 : 0, 4, dt);
+    this.dip = Math.max(0, this.dip - dt * 2.5);
+    this.reach = 0;
+  }
+
+  /** A visitor without a body stands where the game has put the camera. */
+  visits() {
+    const { led, head } = this;
+    this.scale = 1;
+    if (!this.home) { this.home = head.position.clone(); this.turn = led.way - heading(head.quaternion); }
+    this.mid.copy(led.at);
+    return led.under;
   }
 
   /** Behind the animal, as on the page, but the world never tilts and never turns by itself. */
-  follows(p, life) {
+  trails(p, life) {
     const { behind, dt, head } = this;
-    const { land } = this.view;
     const looks = heading(head.quaternion);
     this.scale = clamp(p.hero.back / 2.4, 0.16, 1); // the smaller the animal, the smaller are we
     if (!this.home) {
       this.home = head.position.clone();
       behind.reset(p);
       Object.assign(behind, { sunk: p.under ? 1 : 0, air: p.air || p.perch ? 1 : 0, stay: 0 }); // no slow way there: the eye begins where it belongs
-      if (this.g.mode !== 'play') behind.view = p.yaw + 2.6; // whoever chooses sees its face
+      if (!this.live) behind.view = p.yaw + 2.6; // whoever chooses sees its face
       this.turn = behind.view - looks;
     }
     const view = looks + this.turn;
@@ -334,23 +370,11 @@ export default class Xr {
     this.lost = Math.abs(around(view, behind.view)) > 0.9 && p.v > 0.05 ? this.lost + dt : 0;
     if (this.lost > 0.8) { this.lost = 0; this.dip = 1; behind.view = view; behind.new = true; }
     this.follow.view = view;
-    const was = this.mid.clone();
     const { below } = behind;
     behind.update(dt, p, { turn: 0, tilt: 0, manual: true }, life);
     if (below !== behind.below) { this.dip = 1; behind.new = true; behind.update(dt, p, { turn: 0, tilt: 0, manual: true }, life); } // through the skin of the water with a blink as well
-    this.spot.copy(this.home);
     this.mid.copy(behind.camera.position);
-    // the head may lean and duck, but not into the ground, and not half into the water
-    const eye = head.position.clone().sub(this.home).multiplyScalar(this.scale).applyAxisAngle(UP, this.turn).add(this.mid);
-    const ground = land.height(eye.x, eye.z);
-    const sea = seaHeight(eye.x, eye.z, -ground);
-    const high = behind.below ? Math.min(eye.y, sea - 0.12) : Math.max(eye.y, sea + 0.12);
-    this.mid.y += Math.max(high, ground + 0.12) - eye.y;
-    this.view.under = behind.below && Math.max(high, ground + 0.12) < sea;
-    const speed = this.dip < 1 ? was.sub(this.mid).length() / dt / this.scale : 0;
-    this.narrow = damp(this.narrow, this.edges ? smooth(0.4, 4, speed) * 0.9 : 0, 4, dt);
-    this.dip = Math.max(0, this.dip - dt * 2.5);
-    this.reach = 0;
+    return behind.below;
   }
 
   /** In place of View.look: what is in sight. */
@@ -359,7 +383,11 @@ export default class Xr {
     const { camera, frustum, herd } = view;
     view.focus.copy(focus);
     if (!this.session) view.resize();
-    if (!this.fresh) this.stand();
+    if (this.fresh) camera.copy(this.kept, false); // an animal that leads the camera itself, as an osprey in its dive, cannot do so here
+    else {
+      if (!this.led || !camera.position.equals(this.kept.position)) this.led = { at: camera.position.clone(), way: heading(camera.quaternion), down: pitch(camera.quaternion), under: view.under };
+      this.stand();
+    }
     herd.speck = (4 / (this.session ? this.lines : view.ph)) * 2 * Math.tan((camera.fov * Math.PI) / 360);
     if (this.inside) { frustum.setFromProjectionMatrix(view.m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); return; }
     // of the model everything is in sight, and nothing else
@@ -391,7 +419,7 @@ export default class Xr {
     const thick = [uFog.value, uMist.value, uAbsorb.value.clone()];
     if (!inside) { uFog.value = 0; uMist.value = 0; uAbsorb.value.multiplyScalar(0.4); X.uAlarm.value = Math.max(this.finish.fear.value, Math.min(1, this.finish.hurt.value)); }
     if (view.place) post.adapt(view.camera, dt);
-    if (inside) this.lens.set(this.narrow, { ...this.finish, blink: { value: Math.max(this.finish.blink.value, this.dip) } });
+    if (inside) this.lens.set(this.narrow, { ...this.finish, blink: { value: Math.max(this.g.mode === 'play' ? this.finish.blink.value : 0, this.dip) } });
     const undress = dress(scene, !inside);
     renderer.xr.enabled = Boolean(this.session);
     renderer.render(scene, view.camera);
