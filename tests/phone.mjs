@@ -40,7 +40,7 @@ async function pose({ id, plant }) {
     const y = s.c ? s.c.y + (g.life.herd.kinds[id].head.high * long) / Math.max(...g.life.herd.kinds[id].head.size) / 2 : s.y;
     const wet = y < 0 && land.height(x, z) < -0.1;
     const zoom = long < 0.25 ? 5 : long < 1 ? 2 : 1; // eslint-disable-line no-nested-ternary
-    const d = Math.max(0.12, (long * zoom) / (plant ? 1.1 : 0.72));
+    const d = Math.max(0.12, (long * zoom) / (plant ? 1.1 : 0.54));
     [0.9, -0.9, 1.5, -1.5, 0.4, -0.4, 2.2, -2.2].forEach((turn) => [0.16, 0.45, 0.9].forEach((up) => {
       const way = (yaw ?? 0) + turn;
       const eye = { x: x + Math.sin(way) * Math.cos(up) * d, y: y + Math.sin(up) * d, z: z + Math.cos(way) * Math.cos(up) * d };
@@ -61,7 +61,7 @@ async function pose({ id, plant }) {
     phone.ready = true;
     phone.sent = 0;
     step(i ? 0.001 : 0.02);
-    await new Promise((f) => { setTimeout(f, 60); });
+    for (let n = 0; n < 200 && !(phone.ready && phone.sent); n += 1) await new Promise((f) => { setTimeout(f, 20); }); // until the app has taken the picture
   }
   const it = phone.truth().find((s) => s.id === id);
   return it ? { size: it.size, x: it.x, y: it.y } : { size: 0 };
@@ -72,9 +72,9 @@ const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--ena
 const results = [];
 const done = new Set();
 for (const place of places.length ? places : Object.keys(PLACES)) {
-  const page = await browser.newPage({ viewport: { width: 400, height: 811 } }); // as tall and narrow as the phone's own picture
+  const page = await browser.newPage({ viewport: { width: 400, height: 811 }, reducedMotion: 'reduce' }); // as tall and narrow as the phone's own picture, and sharp, as if held still
   page.on('pageerror', (e) => { process.exitCode = 1; console.log('PAGE ERROR', e.message); });
-  await page.goto(`http://localhost:${server.address().port}/?place=${place}&gpu=webgl&quality=medium&app=${encodeURIComponent(process.env.APP ?? 'http://localhost:4173/')}`);
+  await page.goto(`http://localhost:${server.address().port}/?place=${place}&gpu=webgl&quality=mid&app=${encodeURIComponent(process.env.APP ?? 'http://localhost:4173/')}`);
   await page.waitForFunction(() => window.game?.g.life, null, { timeout: 120000 });
   await page.evaluate(() => { window.requestAnimationFrame = () => 0; Object.defineProperty(window.game.view, 'scale', { get: () => 1, set() {} }); document.getElementById('visit').click(); });
   await page.evaluate(() => { window.game.g.hour = 10; window.game.panel.roam.pace = 'stop'; window.game.panel.roam.weather('clear'); window.game.step(0.03); document.getElementById('toolPhone').click(); });
@@ -90,7 +90,7 @@ for (const place of places.length ? places : Object.keys(PLACES)) {
     await page.waitForFunction(() => window.game.panel.phone.cam.on, null, { timeout: 30000 });
     const seen = await page.evaluate(pose, kind);
     if (!seen) { results.push({ place, ...kind, how: 'not found' }); continue; } // eslint-disable-line no-continue
-    await page.waitForTimeout(200);
+    await page.waitForTimeout(300); // the app's video is a little behind
     await page.evaluate(() => { window.game.panel.phone.last = null; });
     if (keep) writeFileSync(`${keep}/${kind.id}.jpg`, Buffer.from((await app.evaluate(() => { const v = document.querySelector('video'); const c = Object.assign(document.createElement('canvas'), { width: v.videoWidth, height: v.videoHeight }); c.getContext('2d').drawImage(v, 0, 0); return c.toDataURL('image/jpeg', 0.9); })).split(',')[1], 'base64'));
     await app.locator('.shutter').click();
