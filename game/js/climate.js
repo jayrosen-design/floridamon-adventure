@@ -35,6 +35,7 @@ export const BODIES = {
   bottlenose_dolphin: { ease: 31, full: 37, pace: 60, cold: 9, cool: 'Dive. Deep water is cooler.', warm: 'Swim to warmer water.' },
   florida_scrub_jay: { ease: 34, full: 51, pace: 20, cool: 'Rest deep in the oaks. There is shade.' },
   florida_panther: { ease: 32, full: 48, pace: 40, cool: 'Lie down in the shade.' },
+  florida_black_bear: { ease: 31, full: 47, pace: 45, cool: 'Lie down in the shade, or take a bath.' },
   loggerhead_sea_turtle: { best: [20, 31], slow: 9, worst: 36, sun: 5, pace: 60, cool: 'Dive. Deep water is cooler.', warm: 'Swim to warmer water.' },
   florida_manatee: { ease: 32, full: 38, pace: 60, cold: 20, cool: 'Dive. Deep water is cooler.', warm: 'Swim to a spring. It is warm all year.' },
   common_green_darner: { best: [22, 41], slow: 12, worst: 47, sun: 10, fly: 6, pace: 4, cool: 'Sit down on a stem in the shade.', warm: 'Sit in the sun and shiver.', night: 'The sun is going. Look for a place to sleep.' },

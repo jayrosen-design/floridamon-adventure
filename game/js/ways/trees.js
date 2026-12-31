@@ -7,7 +7,7 @@ import { around, clamp, damp, turnTo } from '../util.js';
 const awake = ([from, to], hour) => (from < to ? hour >= from && hour <= to : hour >= from || hour <= to);
 
 /** The trees round a spot that a table knows. */
-function trees(life, x, z, reach, table) {
+export function trees(life, x, z, reach, table) {
   const { land, flora } = life;
   const out = [];
   const cell = (v) => Math.floor((v + HALF) / CHUNK);
