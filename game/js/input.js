@@ -56,6 +56,12 @@ export default class Input {
     this.held[name] = on;
   }
 
+  /** A key that went down or up on the phone of free roam, or null when all are up. */
+  key(code, down) { if (!code) this.down.clear(); else if (down && this.on) this.down.add(KEYS[code]); else this.down.delete(KEYS[code]); }
+
+  /** Turns the view as a finger on the phone does, in shares of the phone's height. */
+  pull(x, y) { this.turned -= x * 3; this.tilted += y * 2.5; }
+
   /** True once for every press. */
   took(name) { const h = this.hit[name]; this.hit[name] = false; return h; }
 

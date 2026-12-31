@@ -1,9 +1,11 @@
 // Voices are real recordings from Floridamon. Wind, rain, insects, water and thunder are made on the spot.
 import { get } from './load.js';
+import Score from './score.js';
 import { clamp, smooth } from './util.js';
 
 export default class Sound {
-  constructor(on, guide) {
+  constructor(on, guide, songs = true) {
+    this.score = new Score(songs);
     this.on = on;
     this.guide = guide;
     this.clips = {};
@@ -46,27 +48,13 @@ export default class Sound {
     low.frequency.value = 260;
     [55, 58.2, 82.6].forEach((f) => { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.connect(low); o.start(); });
     low.connect(this.dread).connect(this.out);
+    this.score.open(ctx, this.out);
     ctx.resume().catch(() => {});
   }
 
   set(on) {
     this.on = on;
     if (this.ctx) this.out.gain.setTargetAtTime(on ? 0.9 : 0, this.ctx.currentTime, 0.05);
-    if (this.tune) this.tune.volume = on ? this.loud : 0;
-  }
-
-  /** Music: a quiet recording from Floridamon. */
-  music(name, loud = 0.3) {
-    this.loud = loud;
-    if (this.name === name) { if (this.tune) { this.tune.volume = this.on ? loud : 0; if (this.tune.paused) this.tune.play().catch(() => {}); } return; }
-    this.name = name;
-    this.tune?.pause();
-    this.tune = null;
-    if (!name) return;
-    this.tune = new Audio(`data/music/${name}.mp3`);
-    this.tune.loop = true;
-    this.tune.volume = this.on ? loud : 0;
-    this.tune.play().catch(() => {});
   }
 
   async clip(id) {

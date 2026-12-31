@@ -103,7 +103,7 @@ export const TASKS = [
 
 export default class Camera {
   constructor(game, roam) {
-    Object.assign(this, { game, roam, on: false, lens: LENSES[4], focal: 400, wish: 5.6, far: 10, aim: null, track: null, film: null, box: { w: 1, h: 1 }, upright: false });
+    Object.assign(this, { game, roam, on: false, lens: LENSES[4], focal: 400, wish: 5.6, far: 10, aim: null, track: null, film: null, box: { w: 1, h: 1 }, upright: false, shape: 0 }); // shape: width by height of a phone's picture
   }
 
   get stop() { const { lens, focal } = this; const k = lens.to > lens.from ? (focal - lens.from) / (lens.to - lens.from) : 0; return Math.max(this.wish, lens.open[0] + (lens.open[1] - lens.open[0]) * k); }
@@ -124,9 +124,9 @@ export default class Camera {
   update(dt) {
     const { game: { view, g }, roam, lens } = this;
     const { camera } = view;
-    this.upright = camera.aspect < 0.8;
-    const wide = this.upright ? 2 / 3 : 1.5;
-    const h = this.film ? 1 : Math.min(this.upright ? 0.64 : 0.72, (0.94 * camera.aspect) / wide); // the picture is a part of what is seen
+    this.upright = camera.aspect < 0.8 && !this.shape;
+    const wide = this.shape || (this.upright ? 2 / 3 : 1.5);
+    const h = this.film ? 1 : this.shape ? Math.min(1, camera.aspect / wide) : Math.min(this.upright ? 0.64 : 0.72, (0.94 * camera.aspect) / wide); // eslint-disable-line no-nested-ternary -- the picture is a part of what is seen
     this.box = { h, w: (h * wide) / camera.aspect };
     const half = this.tall / 2 / this.focal;
     camera.fov = (Math.atan(half / h) * 360) / Math.PI;

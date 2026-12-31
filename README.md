@@ -32,8 +32,13 @@ Open the address it prints (Node 22 or newer). `npm install` is only needed for 
 - **Take care of the land.** The tray holds plants and trees, food, helps such as an osprey platform or a cage for a turtle nest, boats, and things that do not belong there, such as a traffic cone. Animals never come running because something was put down. Those that pass by may sniff, perch, hide, get tangled or stay away, as studies describe. An animal can also be protected for a while.
 - **Change the sky.** Hour, weather, and hot, dry or windy days.
 - **Photograph it.** Five lenses from 16 to 600 mm with their real field of view, depth of field and shutter times. A photo gets points for sharpness, light, size, behavior and composition, and each place has nine pictures to find. Food can bring an animal closer, and a pine cone or a shell makes it look up or move off. Neither ever hits an animal. Photos stay in the browser and can be saved as files.
+- **Pull out your phone.** It runs the real web app [Floridamon](https://floridamon.vercel.app), which finds itself at the place in the game. Its camera sees the 3D world: it names the animals and plants it is pointed at, and the game says whether that was right. What it finds here is kept apart from real sightings and is never counted among them. The phone needs the internet.
 
 You fly where you look. Space and Shift go straight up and down. With the camera out, Space takes the photo and Shift throws.
+
+## Music
+
+Sixteen songs by jayrosen-design, made for this game with [Suno](https://suno.com). Every place has its own, and there are others for the night, storms, being hunted, free roam, photographs and the end of a day. The song of a place falls silent for a while after two rounds, so that only the real voices are heard. "Music on" on the pause card turns the songs off and leaves all other sounds.
 
 ## In your room and in VR
 
@@ -180,7 +185,8 @@ Any static host can serve the `game` folder. On Vercel, set the root directory t
 
 ## Credits
 
-- Animals, plants, facts and music: [Floridamon](https://github.com/jayrosen-design/floridamon) by jayrosen-design.
+- Animals, plants and facts: [Floridamon](https://github.com/jayrosen-design/floridamon) by jayrosen-design.
+- Soundtrack: jayrosen-design, made with Suno.
 - Elevation, lidar, aerial photographs and sea floor: US Geological Survey, US Department of Agriculture and NOAA, public domain.
 - Zones of the reef: [Eugene A. Shinn, Geologic history of Grecian Rocks, 1980](https://pubs.usgs.gov/publication/70012372).
 - Sound under water: snapping shrimp on a Florida reef, NOAA and the US Navy (SanctSound), CC0 1.0.

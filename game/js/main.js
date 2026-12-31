@@ -35,14 +35,14 @@ const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ask = new URLSearchParams(window.location.search);
 
 // ---- what is remembered between visits ----
-const saved = { met: [], ate: [], sound: true, days: 0, log: [], nerve: 'wild' };
+const saved = { met: [], ate: [], sound: true, music: true, days: 0, log: [], nerve: 'wild' };
 try { Object.assign(saved, JSON.parse(localStorage.getItem('floridamon-adventures') ?? '{}')); } catch { /* storage is off */ }
 const [met, ate] = [new Set(saved.met), new Set(saved.ate)];
 const keep = () => { try { localStorage.setItem('floridamon-adventures', JSON.stringify({ ...saved, met: [...met], ate: [...ate] })); } catch { /* storage is off */ } };
 
 const [guide, coast] = await Promise.all(['guide', 'map'].map((name) => get(`data/${name}.json`, 'json')));
 const ui = new Ui(guide);
-const sound = new Sound(saved.sound, guide);
+const sound = new Sound(saved.sound, guide, saved.music);
 const book = new Book(guide, met, ate);
 const school = new School(guide, saved.log);
 school.onClear = keep;
@@ -314,7 +314,6 @@ function map() { g.mode = 'map'; ui.view('map'); input.on = false; bar(); }
 
 async function select(id) {
   sound.wake();
-  sound.music('home', 0.22);
   g.mode = 'select';
   const place = PLACES[id];
   if (!place.animals.includes(g.animal)) [g.animal] = place.animals;
@@ -333,7 +332,6 @@ function pick(id) { g.animal = id; ui.chosen(id, g.place, g.web); if (g.life) se
 function start(day = 1) {
   if (!g.life) return;
   sound.wake();
-  sound.music(null);
   settle(g.animal, day);
   const p = g.player;
   g.story = new Story(p, g.life, day, g.seed);
@@ -399,12 +397,12 @@ function begun() {
 function wander(world = false) {
   if (!g.life) return;
   sound.wake();
-  sound.music(null);
   const { player: p, story, day } = g;
   if (!world) settle(g.animal, 1, true);
   g.roam = new Roam(game, tale, heard);
   panel.garden.open();
   panel.photo.open(g.roam, panel.garden);
+  panel.phone.open(g.roam);
   Object.assign(g, { story: null, diary: null, night: null, dying: 0, blink: 0, wake: false });
   Object.assign(g.roam, { onLive: begun, onGone: watching });
   if (world) g.roam.adopt(p, story, day); else g.roam.begin();
@@ -418,7 +416,6 @@ function wander(world = false) {
 /** Straight from the map into a place, as a visitor. */
 async function visit(id) {
   sound.wake();
-  sound.music('home', 0.22);
   g.mode = 'wait';
   ui.view('wait');
   ui.live(g.place?.id === id && Boolean(g.life));
@@ -433,6 +430,7 @@ const plots = { // what a caretaker left standing in each place
   set(id, state) { this.all[id] = state; try { localStorage.setItem('floridamon-gardens', JSON.stringify(this.all)); } catch { /* storage is off */ } },
 };
 const panel = new RoamPanel(ui, {
+  input,
   release: () => { g.roam.release(); watching(); },
   read: (id) => { g.held = g.mode; g.mode = 'paused'; input.on = false; card('guide', id); },
   album: () => { g.held = g.mode; g.mode = 'paused'; input.on = false; card('album'); },
@@ -465,7 +463,6 @@ function report() {
   g.mode = 'report';
   input.release();
   input.on = false;
-  sound.music('home', 0.2);
   const n = life.stats.eaten;
   const time = turn().toLowerCase();
   $('nextDay').textContent = `Next ${time}`;
@@ -515,9 +512,8 @@ function back(name) {
 /** Leaves the day, for the choice of an animal or the map. */
 function leave() {
   ['paused', 'day', 'lost'].forEach((d) => ui.close(d));
-  if (g.roam) { panel.photo.close(); panel.garden.close(); panel.set(null, null); input.roams = false; }
+  if (g.roam) { panel.photo.close(); panel.phone.close(); panel.garden.close(); panel.set(null, null); input.roams = false; }
   Object.assign(g, { story: null, night: null, diary: null, roam: null });
-  sound.music('home', 0.22);
   settle(g.animal);
 }
 
@@ -559,7 +555,7 @@ $('guide').addEventListener('cancel', (e) => { if (screen() === 'entry') { e.pre
 book.onRead = () => enter('entry');
 
 let visits = false; // whether the map leads into free roam
-const toMap = (roams) => { visits = roams; $('mapTitle').textContent = roams ? 'Where do you want to look round?' : 'Where do you want to live?'; sound.wake(); sound.music('home', 0.22); enter('map'); map(); };
+const toMap = (roams) => { visits = roams; $('mapTitle').textContent = roams ? 'Where do you want to look round?' : 'Where do you want to live?'; sound.wake(); enter('map'); map(); };
 ui.on('play', () => toMap(false));
 ui.on('openRoam', () => toMap(true));
 ui.on('visit', () => { if (g.life) wander(); });
@@ -590,10 +586,13 @@ document.querySelectorAll('.nerve').forEach((b) => b.addEventListener('click', (
 }));
 ui.on('sound', () => { saved.sound = !saved.sound; sound.set(saved.sound); ui.sound(saved.sound); keep(); });
 ui.sound(saved.sound);
+ui.on('music', () => { saved.music = !saved.music; sound.score.on = saved.music; ui.music(saved.music); keep(); });
+ui.music(saved.music);
+setInterval(() => sound.score.tend(0.25, { mode: g.mode, place: g.place, night: view.sky ? 1 - view.sky.day : 0, rain: g.weather?.rain ?? 0, danger: g.mode === 'play' ? g.life?.hunt.danger ?? 0 : 0, photo: panel.photo.on, done: $('day').open }), 250);
 ['day', 'lost'].forEach((d) => $(d).addEventListener('cancel', (e) => e.preventDefault()));
 input.onPause = pause;
 input.onTouch = () => sound.wake();
-document.addEventListener('visibilitychange', () => { if (document.hidden && xr.session && !xr.paged) return; if (document.hidden) { pause(); sound.ctx?.suspend(); sound.tune?.pause(); } else if (sound.ctx) { sound.ctx.resume(); if (sound.name) sound.tune?.play().catch(() => {}); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden && xr.session && !xr.paged) return; if (document.hidden) { pause(); sound.ctx?.suspend(); sound.score.hush(true); } else if (sound.ctx) { sound.ctx.resume(); sound.score.hush(false); } });
 
 // ---- one frame ----
 let last = performance.now();
@@ -738,7 +737,7 @@ function step(dt) {
   const playing = g.mode === 'play';
   const { roam } = g;
   const roams = g.mode === 'roam';
-  if (xr.on && panel.photo.on) panel.photo.put(false); // its finder is made for a page
+  if (xr.on) { panel.photo.put(false); panel.phone.put(false); } // they are made for a page
   if (playing) g.hour = (g.hour + dt * (g.night !== null && g.night !== undefined ? 0.9 : (roam ? roam.hours(g.story.pace(g.hour, sky.rise, sky.fall)) : g.story.pace(g.hour, sky.rise, sky.fall)))) % 24;
   else if (roams) g.hour = (g.hour + dt * roam.hours()) % 24;
   else if (g.mode === 'title') g.hour = 8 + ((g.time * 0.01) % 2);
@@ -748,7 +747,7 @@ function step(dt) {
   g.climate.update(dt, g.hour, sky);
   const night = 1 - sky.day;
   const look = input.read(dt);
-  const { cam } = panel.photo;
+  const { cam } = panel.phone.cam?.on ? panel.phone : panel.photo;
   if (cam?.film) Object.assign(look, { x: 0, y: 0, turn: 0, tilt: 0, zoom: 0 }); // nobody moves while the shutter is open
   if (!roams) p.look = playing ? follow.view : Math.atan2(p.x - camera.position.x, p.z - camera.position.z); // where the eye looks: most of the many gather there
   const threat = playing && people?.threat;
@@ -818,6 +817,7 @@ function step(dt) {
   if (g.beat >= 1) { g.beat %= 1; sound.heart(danger); if (danger > 0.8) buzz(18); }
   u.fear.value = playing ? danger * (still ? 0.8 : 0.72 + 0.28 * Math.exp(-g.beat * 5)) : 0;
   view.draw(dt);
+  panel.phone.send(performance.now());
   sound.update(dt, { hour: g.hour, weather, climate: g.climate, under: view.under, place, night, coast: place.water.waves * smooth(-90, 40, p.x), still: !playing && !roams, danger: playing ? danger : 0 });
 }
 

@@ -44,12 +44,18 @@
   <div class="mark eye" id="eye" hidden aria-hidden="true"><i><svg viewBox="0 0 24 24"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z"/><circle cx="12" cy="12" r="2.6"/></svg></i></div>
   <div class="tools" id="tools" role="toolbar" aria-label="Visitor's tools" aria-orientation="vertical" focusgroup="toolbar wrap block">
     <button type="button" id="toolShow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.500 12s3.500-6 9.500-6 9.500 6 9.500 6-3.500 6-9.500 6-9.500-6-9.500-6z"/><circle cx="12" cy="12" r="2.600"/></svg><span>Show me</span></button>
+    <button type="button" id="toolPhone" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.500" y="2.500" width="11" height="19" rx="2.500"/><path d="M10.500 18.500h3"/></svg><span>Phone</span></button>
     <button type="button" id="toolCamera" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.500h4L8.500 5h7L17 7.500h4v12H3z"/><circle cx="12" cy="13" r="4"/></svg><span>Camera</span></button>
     <button type="button" id="toolAlbum"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 5"/><circle cx="16" cy="9" r="1.500"/></svg><span>Album</span></button>
     <button type="button" id="toolAdd" aria-expanded="false" aria-controls="thingSheet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Add</span></button>
     <button type="button" id="toolSky" aria-expanded="false" aria-controls="skySheet"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v2.500M12 19v2.500M2.500 12H5M19 12h2.500M5.300 5.300L7 7M17 17l1.700 1.700M18.700 5.300L17 7M7 17l-1.700 1.700"/></svg><span>Sky</span></button>
     <button type="button" id="toolNotes" aria-expanded="false" aria-controls="noteSheet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.500h12v17H6zM9 8h6M9 12h6M9 16h4"/></svg><span>Notes</span></button>
   </div>
+  <div class="sees" id="sees" aria-hidden="true" hidden></div>
+  <section class="phone" id="phone" aria-label="Phone" hidden>
+    <div><button class="plain" id="phoneZoom" type="button" aria-label="Zoom" hidden>1×</button><button class="round" id="phoneOff" type="button" aria-label="Put the phone away"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="glass" id="glass"><p id="phoneLine" hidden>No signal here. Floridamon needs the internet. You can also <a href="https://floridamon.vercel.app" target="_blank" rel="noopener">open it beside the game</a>.</p></div>
+  </section>
   <section class="cam" id="cam" aria-label="Camera" hidden>
     <label><span>Lens</span><select id="camLens"></select></label>
     <label><span>Zoom</span><input type="range" id="camZoom" min="0" max="1" step="0.01"></label>
@@ -89,6 +95,7 @@
 <main>
 <section class="screen title" id="title">
   <h1><span>Floridamon</span> <span>Adventures</span></h1>
+  <a class="sister" href="https://floridamon.vercel.app" target="_blank" rel="noopener"><img src="data/floridamon.webp" alt="" width="56" height="56"><span>The app <span>Floridamon: meet real animals where you stand</span></span></a>
   <div class="foot">
     <p class="lead">Live a day as a wild animal, in real places mapped from the air.</p>
     <div class="row">
@@ -131,6 +138,7 @@
     <button class="big" id="resume" type="button" autofocus>Keep going</button>
     <button class="plain" id="pausedGuide" type="button">Field guide</button>
     <button class="plain" id="sound" type="button" aria-pressed="true">Sound on</button>
+    <button class="plain" id="music" type="button" aria-pressed="true">Music on</button>
     <button class="plain nerve" type="button">Hunters: wild</button>
     <button class="plain" id="watch" type="button">Let go and watch</button>
     <button class="plain" data-xr="room" type="button" hidden>Play in your room</button>
@@ -139,6 +147,7 @@
     <button class="plain" id="xrEdges" type="button" hidden>Dark edges when moving: on</button>
     <button class="plain" id="restart" type="button">Start this day over</button>
     <button class="plain" id="quit" type="button">Back to the map</button>
+    <a class="plain" href="https://floridamon.vercel.app" target="_blank" rel="noopener">Open the app Floridamon</a>
     <button class="plain" id="xrLeave" type="button" hidden>Leave your room</button>
   </div>
   <p class="keys">Keys: WASD or arrows to move, Q and E to look, Space for the big button, Shift for the second, F to call or sleep, C to creep.</p>
@@ -228,7 +237,7 @@
     <p>Models, facts and voices come from Floridamon. Who eats whom follows the foods it names, and the single steps are our choice. Every entry in the field guide names its source.</p>
   </div>
   <div class="text" id="credits" role="tabpanel" aria-labelledby="tabCredits" hidden>
-    <p>Floridamon Adventures is a game by jayrosen-design. Models, facts, pictures and music come from Floridamon by jayrosen-design.</p>
+    <p>Floridamon Adventures is a game by jayrosen-design. Models, facts and pictures come from Floridamon by jayrosen-design. The soundtrack was made for this game by jayrosen-design with Suno.</p>
     <p>Elevation, lidar and aerial photographs: US Geological Survey, US Department of Agriculture and NOAA. Map of Florida: US Census Bureau through us-atlas. Drawn with three.js. Fonts: National Park and Atkinson Hyperlegible Next.</p>
     <h2>Voices</h2>
     <ul class="dots" id="voices"></ul>

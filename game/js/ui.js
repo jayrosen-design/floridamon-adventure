@@ -252,6 +252,8 @@ export default class Ui {
 
   sound(on) { $('sound').textContent = on ? 'Sound on' : 'Sound off'; $('sound').setAttribute('aria-pressed', String(on)); }
 
+  music(on) { $('music').textContent = on ? 'Music on' : 'Music off'; $('music').setAttribute('aria-pressed', String(on)); }
+
   // ---- cards ----
   fact(prefix, [title, text, id]) {
     $(prefix[0]).textContent = title;

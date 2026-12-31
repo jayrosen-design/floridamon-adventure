@@ -1,6 +1,7 @@
 // What free roam shows on the page: the column of tools, the card of the animal the visitor follows, the sky and the notes.
 import { $, face, make, picture, times } from './dom.js';
 import Garden from './garden.js';
+import Phone from './phone.js';
 import PhotoPanel from './photo_panel.js';
 import { clamp, inText } from './util.js';
 
@@ -23,7 +24,7 @@ function rove(bar) {
 
 export default class RoamPanel {
   constructor(ui, act, game, store) {
-    Object.assign(this, { ui, act, roam: null, now: {}, left: 0, garden: new Garden(game, store), photo: new PhotoPanel(ui, game, { album: act.album, place: act.place, begin: () => { this.sheet(null); this.garden.hand = null; this.garden.show(null); this.roam.choose(null); } }) });
+    Object.assign(this, { ui, act, roam: null, now: {}, left: 0, garden: new Garden(game, store), photo: new PhotoPanel(ui, game, { album: act.album, place: act.place, begin: () => { this.begin(); this.phone.put(false); } }), phone: new Phone(ui, game, { input: act.input, begin: () => { this.begin(); this.photo.put(false); } }) });
     this.garden.onPick = () => { this.sheet(null); this.roam.choose(null); this.left = 0; };
     rove($('tools'));
     $('tools').addEventListener('click', (e) => { if (e.detail) e.target.closest('button')?.blur(); }); // after the mouse, the space bar belongs to the game again
@@ -41,12 +42,15 @@ export default class RoamPanel {
     $('hud').addEventListener('keydown', (e) => { if (e.key !== 'Escape' || !this.open) return; e.stopPropagation(); const b = Object.keys(this.sheets).find((k) => this.sheets[k] === this.open); this.sheet(null); $(b).focus(); });
   }
 
+  /** The visitor's hands are free for the camera or the phone. */
+  begin() { this.sheet(null); this.garden.hand = null; this.garden.show(null); this.roam.choose(null); }
+
   /** mode: 'watch' as a visitor, 'lead' an animal, 'live' as one, or null when free roam is over. */
   set(roam, mode) {
     this.roam = roam;
     if (mode) document.body.dataset.roam = mode; else delete document.body.dataset.roam;
     $('letGo').hidden = !roam || mode === 'watch';
-    if (mode !== 'watch') { this.photo.put(false); this.sheet(null); this.garden.hand = null; this.garden.show(null); }
+    if (mode !== 'watch') { this.photo.put(false); this.phone.put(false); this.sheet(null); this.garden.hand = null; this.garden.show(null); }
     this.left = 0;
     this.now = {};
     this.ui.now = {};
@@ -59,7 +63,7 @@ export default class RoamPanel {
     this.open = id;
     Object.entries(this.sheets).forEach(([b, s]) => { $(s).hidden = s !== id; $(b).setAttribute('aria-expanded', String(s === id)); });
     this.now.notes = null;
-    if (id) this.garden.hand = null;
+    if (id) { this.garden.hand = null; this.phone.put(false); }
     if (id === 'thingSheet') this.garden.list();
   }
 
@@ -151,6 +155,7 @@ export default class RoamPanel {
   update(dt, hour) {
     this.left -= dt;
     this.photo.update(dt);
+    this.phone.update();
     this.time(hour);
     if (this.left > 0) return;
     this.left = 0.2;
