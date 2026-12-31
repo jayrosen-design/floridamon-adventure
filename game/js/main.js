@@ -40,15 +40,6 @@ const book = new Book(guide, met, ate);
 const school = new School(guide, saved.log);
 school.onClear = keep;
 
-/** Phones and small machines get a lighter picture. */
-function tier() {
-  if (QUALITY[ask.get('quality')]) return QUALITY[ask.get('quality')];
-  const touch = window.matchMedia('(pointer: coarse)').matches;
-  const weak = (navigator.deviceMemory ?? 8) <= 3 || (navigator.hardwareConcurrency ?? 8) <= 3;
-  if (weak) return QUALITY.low;
-  return touch ? QUALITY.mid : QUALITY.high;
-}
-
 /** WebGPU draws where it works; ?gpu=webgl or ?gpu=webgpu chooses by hand. */
 async function modern() {
   const want = ask.get('gpu');
@@ -56,8 +47,19 @@ async function modern() {
   try { return await (await import('./gpu.js')).openGpu(canvas, want === 'webgpu'); } catch (e) { console.warn('No WebGPU, so WebGL draws.', e); return null; }
 }
 
-let view;
 const renderer = await modern();
+
+/** Phones and small machines get a lighter picture. */
+function tier() {
+  if (ask.get('quality') === 'ultra') return renderer ? QUALITY.ultra : QUALITY.high;
+  if (QUALITY[ask.get('quality')]) return QUALITY[ask.get('quality')];
+  const touch = window.matchMedia('(pointer: coarse)').matches;
+  const weak = (navigator.deviceMemory ?? 8) <= 3 || (navigator.hardwareConcurrency ?? 8) <= 3;
+  if (weak) return QUALITY.low;
+  return touch ? QUALITY.mid : QUALITY.high;
+}
+
+let view;
 try { view = new View(canvas, tier(), renderer); } catch { ui.busy(0, 'This game needs WebGL 2, which this browser does not offer.'); throw new Error('No WebGL 2'); }
 const input = new Input(canvas, $('stick'), { main: $('main'), second: $('second'), extra: $('extra') });
 const effects = new Effects(view.quality);

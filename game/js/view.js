@@ -13,10 +13,13 @@ import { clamp, lerp, smooth } from './util.js';
 import Water, { seaHeight } from './water.js';
 
 export const QUALITY = {
-  high: { name: 'high', pixels: 2.6e6, ratio: 2, samples: 4, shadow: 2048, shadowReach: 34, mirror: 0.5, mirrorGrass: true, grass: { dense: 56, reach: [17, 46, 110] }, flora: 1.15, far: 14, ripples: true, shafts: true },
-  mid: { name: 'mid', pixels: 1.15e6, ratio: 2, samples: 4, shadow: 1024, shadowReach: 22, mirror: 0.36, mirrorGrass: false, grass: { dense: 32, reach: [12, 32, 82] }, flora: 0.85, far: 10, ripples: true, shafts: true },
-  low: { name: 'low', pixels: 6e5, ratio: 1.25, samples: 0, shadow: 1024, shadowReach: 18, mirror: 0.25, mirrorGrass: false, grass: { dense: 16, reach: [9, 24, 58] }, flora: 0.65, far: 8, ripples: false, shafts: false },
+  high: { name: 'high', pixels: 2.6e6, ratio: 2, samples: 4, shadow: 2048, shadowReach: 34, mirror: 0.5, mirrorGrass: true, grass: { dense: 56, reach: [17, 46, 110], near: [2.2, 4, 9] }, flora: 1.15, far: 14, ripples: true, shafts: true },
+  mid: { name: 'mid', pixels: 1.15e6, ratio: 2, samples: 4, shadow: 1024, shadowReach: 22, mirror: 0.36, mirrorGrass: false, grass: { dense: 32, reach: [12, 32, 82], near: [1.5, 4, 9] }, flora: 0.85, far: 10, ripples: true, shafts: true },
+  low: { name: 'low', pixels: 6e5, ratio: 1.25, samples: 0, shadow: 1024, shadowReach: 18, mirror: 0.25, mirrorGrass: false, grass: { dense: 16, reach: [9, 24, 58], near: [1, 4, 9] }, flora: 0.65, far: 8, ripples: false, shafts: false },
 };
+
+// only with WebGPU: the card chooses the blades of grass itself, so there can be several times as many, see meadow.js
+QUALITY.ultra = { ...QUALITY.high, pixels: 3.7e6, shadow: 4096, shadowReach: 44, grass: { dense: 196, reach: [20, 56, 150], near: [2.5, 10, 16], cut: true } };
 
 export default class View {
   /** renderer: the one with WebGPU, see gpu.js. Without it WebGL draws. */
@@ -133,6 +136,7 @@ export default class View {
     const shore = water.fill(eye, frustum); // from below its surface is seen too, but nothing is mirrored
     const wet = under ? 1e9 : shore * 0.8; // a little less, because waves bend the mirror
     grass.fill(eye, frustum, wet);
+    if (grass.meadow) { grass.meadow.thin.value = this.scale ** 2; grass.meadow.sow(renderer, camera); } // a slow machine gets fewer blades
     flora.fill(eye, frustum, ahead, reach, wet);
     shadow.aim(ahead, U.uSun.value, reach);
     renderer.setRenderTarget(shadow.target);

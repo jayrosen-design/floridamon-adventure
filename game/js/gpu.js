@@ -6,7 +6,7 @@ import { U } from './light.js';
 
 const STEP = 256; // blocks of values start at multiples of this
 const ROOM = 4 << 20; // bytes for the values of one frame // eslint-disable-line no-bitwise
-const BOTH = 3; // seen by the vertex and the fragment shader
+const ALL = 7; // seen by every kind of shader
 
 /** The name of a shader in data/shaders.json. */
 export function keyOf({ vertex, fragment, defines }) {
@@ -73,6 +73,7 @@ export default class Gpu {
     this.materials = new WeakMap();
     this.commons = new Map();
     this.pointers = { frustum: new THREE.Frustum(), view: new THREE.Matrix4(), model: new THREE.Matrix4(), normal: new THREE.Matrix3(), at: new THREE.Vector4() };
+    this.eye = new THREE.Vector3();
     const { shared } = shaders;
     this.common = this.layout(shared.size, shared.textures.map(([, kind], i) => [null, kind, i * 2 + 1, false]));
   }
@@ -94,7 +95,7 @@ export default class Gpu {
 
   clear() { this.wipe = true; }
 
-  dispose() { this.flush(); this.device.destroy(); }
+  dispose() { this.over = true; this.flush(); this.device.destroy(); }
 
   // ---- commands ----
   /** The list of commands that is being written. It goes to the card when the game is done with the frame. */
@@ -145,24 +146,26 @@ export default class Gpu {
   }
 
   // ---- shaders ----
-  /** textures: name, kind, binding, and whether it is read without a sampler. */
-  layout(size, textures) {
-    const key = `${size > 0} ${textures.map(([, ...t]) => t)}`;
+  /** textures: name, kind, binding, and whether it is read without a sampler. stores: name, binding, and whether the shader writes into it. */
+  layout(size, textures, stores = []) {
+    const key = `${size > 0} ${textures.map(([, ...t]) => t)} ${stores.map(([, ...t]) => t)}`;
     if (!this.layouts.has(key)) {
-      const entries = size ? [{ binding: 0, visibility: BOTH, buffer: { hasDynamicOffset: true } }] : [];
+      const entries = size ? [{ binding: 0, visibility: ALL, buffer: { hasDynamicOffset: true } }] : [];
       textures.forEach(([, kind, binding, bare]) => {
-        entries.push({ binding, visibility: BOTH, texture: { sampleType: kind === 'shadow' ? 'depth' : `${bare ? 'unfilterable-' : ''}float`, viewDimension: kind === 'array' ? '2d-array' : '2d' } }); // eslint-disable-line no-nested-ternary
-        if (!bare) entries.push({ binding: binding + 1, visibility: BOTH, sampler: { type: kind === 'shadow' ? 'comparison' : 'filtering' } });
+        entries.push({ binding, visibility: ALL, texture: { sampleType: kind === 'shadow' ? 'depth' : `${bare ? 'unfilterable-' : ''}float`, viewDimension: kind === 'array' ? '2d-array' : '2d' } }); // eslint-disable-line no-nested-ternary
+        if (!bare) entries.push({ binding: binding + 1, visibility: ALL, sampler: { type: kind === 'shadow' ? 'comparison' : 'filtering' } });
       });
+      stores.forEach(([, binding, writes]) => entries.push({ binding, visibility: writes ? 4 : 5, buffer: { type: writes ? 'storage' : 'read-only-storage' } }));
       this.layouts.set(key, this.device.createBindGroupLayout({ entries }));
     }
     return this.layouts.get(key);
   }
 
-  /** The values and pictures of one shader, bound together. pictures: as many as textures. */
-  bind(layout, size, textures, pictures) {
+  /** The values and pictures of one shader, bound together. pictures: as many as textures. buffers: as many as stores. */
+  bind(layout, size, textures, pictures, stores = [], buffers = []) {
     const entries = size ? [{ binding: 0, resource: { buffer: this.ring, size } }] : [];
     textures.forEach(([, , binding, bare], i) => { entries.push({ binding, resource: pictures[i].view }); if (!bare) entries.push({ binding: binding + 1, resource: pictures[i].sampler }); });
+    stores.forEach(([, binding], i) => entries.push({ binding, resource: { buffer: buffers[i].buffer } }));
     return this.device.createBindGroup({ layout, entries });
   }
 
@@ -174,16 +177,16 @@ export default class Gpu {
     if (r) return r;
     const key = keyOf({ vertex: m.vertexShader, fragment: m.fragmentShader, defines: m.defines });
     const shader = this.shaders.shaders[key];
-    if (!shader) { this.missing.add(key); console.error(`Shader ${key} is not in data/shaders.json. Run node tools/shaders.mjs.`, m.fragmentShader.slice(-300)); r = { shader: null }; } else {
+    if (!shader) { this.missing.add(key); console.error(`Shader ${key} is not in data/shaders.json. Run node tools/shaders.mjs.`, (m.fragmentShader || m.vertexShader).slice(-300)); r = { shader: null }; } else {
       if (!shader.name) {
         shader.name = key;
-        shader.layout = this.layout(shader.size, shader.textures);
-        const bare = !shader.size && !shader.textures.length;
+        shader.layout = this.layout(shader.size, shader.textures, shader.stores);
+        const bare = !shader.size && !shader.textures.length && !shader.stores.length;
         shader.pipeline = this.device.createPipelineLayout({ bindGroupLayouts: bare ? [this.common] : [this.common, shader.layout] });
         shader.bare = bare;
         this.info.programs.push(key);
       }
-      r = { shader, pipelines: new Map(), pictures: [], group: null };
+      r = { shader, pipelines: new Map(), bound: [], group: null };
     }
     this.materials.set(m, r);
     return r;
@@ -193,7 +196,7 @@ export default class Gpu {
   corners(g, shader) {
     g.shapes ??= new Map(); // eslint-disable-line no-param-reassign
     let c = g.shapes.get(shader);
-    const now = shader.attributes.map(([name]) => { const a = g.attributes[name]; return a ? this.data.buffer(a, false) : null; });
+    const now = shader.attributes.map(([name]) => { const a = g.attributes[name]; return a ? this.data.buffer(a) : null; });
     if (!c || now.some((b, i) => b !== c.list[i])) {
       const buffers = shader.attributes.map(([, shaderLocation], i) => { const b = now[i]; return b ? { arrayStride: b.stride, stepMode: b.step, attributes: [{ shaderLocation, offset: 0, format: b.format }] } : { arrayStride: 0, attributes: [{ shaderLocation, offset: 0, format: 'float32' }] }; });
       c = { list: now, buffers, key: buffers.map((b) => `${b.arrayStride}${b.stepMode?.[0]}${b.attributes[0].format}`).join() };
@@ -250,26 +253,10 @@ export default class Gpu {
     if (!camera.parent && camera.matrixWorldAutoUpdate) camera.updateMatrixWorld();
     if (this.info.autoReset) this.info.reset();
     this.info.render.frame += 1;
-    const { data, target, shaders: { shared } } = this;
+    const { data, target } = this;
     const goal = target && data.target(target);
     const list = this.list(scene, camera).filter((d) => { d.r = this.material(d.m); return d.r.shader; }); // eslint-disable-line no-param-reassign
-    // first everything is brought to the card: this may send off what was drawn before
-    if (this.at + (list.length + 2) * STEP * 4 > ROOM) this.flush();
-    const seen = new Set();
-    const fresh = (t, kind) => { const p = !t || (target && t.renderTarget === target) ? data.empty[kind] : data.texture(t, kind); return p; };
-    list.forEach((d) => {
-      if (!seen.has(d.g)) { seen.add(d.g); data.geometry(d.g); }
-      d.pictures = d.r.shader.textures.map(([name, kind]) => fresh(d.m.uniforms[name].value, kind)); // eslint-disable-line no-param-reassign
-    });
-    const pictures = shared.textures.map(([name, kind]) => fresh(U[name].value, kind));
-    this.open();
-    [...pictures, ...list.flatMap((d) => d.pictures)].forEach((p) => { p.used = this.turn; });
-    // what all shaders share
-    const { numbers, whole } = this;
-    const from = this.room(shared.size);
-    const camera4 = { viewMatrix: camera.matrixWorldInverse, projectionMatrix: camera.projectionMatrix, cameraPosition: this.pointers.eye ??= new THREE.Vector3(), uFlip: target ? -1 : 1 };
-    camera4.cameraPosition.setFromMatrixPosition(camera.matrixWorld);
-    shared.fields.forEach(([name, type, at, many]) => { const v = camera4[name] ?? U[name]?.value; if (v !== undefined && v !== null) put(numbers, whole, (from + at) / 4, type, v, many); });
+    const [pictures, from] = this.ready(list, camera);
     const pass = this.begin(this.wipe || this.autoClear);
     pass.setBindGroup(0, this.group(pictures), [from]);
     let [last, bound] = [null, null];
@@ -286,18 +273,63 @@ export default class Gpu {
       const p = this.pipeline(r, m, c, goal, o.matrixWorld.determinant() < 0);
       if (p !== last) { pass.setPipeline(p); last = p; }
       if (!shader.bare) {
-        if (!r.group || d.pictures.some((x, i) => x !== r.pictures[i])) { r.group = this.bind(shader.layout, shader.size, shader.textures, d.pictures); r.pictures = d.pictures; }
-        pass.setBindGroup(1, r.group, shader.size ? [this.values(shader, m, o, camera)] : []);
+        pass.setBindGroup(1, this.own(d), shader.size ? [this.values(shader, m, o, camera)] : []);
       }
       if (bound !== c) { c.list.forEach((b, i) => { pass.setVertexBuffer(i, b?.buffer ?? data.nothing); if (b) b.used = this.turn; }); bound = c; }
       if (index) {
-        const b = data.buffer(index, true);
+        const b = data.buffer(index, 'index');
         b.used = this.turn;
         pass.setIndexBuffer(b.buffer, b.format);
-        pass.drawIndexed(count, many, start);
+        if (g.indirect) pass.drawIndexedIndirect(data.buffer(g.indirect.counts, 'counts').buffer, g.indirect.offset); else pass.drawIndexed(count, many, start);
       } else pass.draw(count, many, start);
       this.info.render.calls += 1;
-      this.info.render.triangles += (count / 3) * many;
+      if (!g.indirect) this.info.render.triangles += (count / 3) * many; // else only the card knows
+    });
+    pass.end();
+  }
+
+  /** Brings everything to the card that the list needs: this may send off what was drawn before. Then writes the values that all shaders share, and tells where they lie. */
+  ready(list, camera) {
+    const { data, target, numbers, whole, shaders: { shared } } = this;
+    if (this.at + (list.length + 2) * STEP * 4 > ROOM) this.flush();
+    const seen = new Set();
+    const fresh = (t, kind) => (!t || (target && t.renderTarget === target) ? data.empty[kind] : data.texture(t, kind)); // nobody can read what is being drawn
+    list.forEach((d) => {
+      const { m, g, r: { shader } } = d;
+      if (!seen.has(g)) { seen.add(g); data.geometry(g); }
+      d.pictures = shader.textures.map(([name, kind]) => fresh(m.uniforms[name].value, kind)); // eslint-disable-line no-param-reassign
+      d.buffers = shader.stores.map(([name]) => data.buffer(m.uniforms[name].value, m.uniforms[name].value === g.indirect?.counts ? 'counts' : 'store')); // eslint-disable-line no-param-reassign
+    });
+    const pictures = shared.textures.map(([name, kind]) => fresh(U[name].value, kind));
+    this.open();
+    [...pictures, ...list.flatMap((d) => [...d.pictures, ...d.buffers])].forEach((p) => { p.used = this.turn; });
+    const from = this.room(shared.size);
+    this.eye.setFromMatrixPosition(camera.matrixWorld);
+    const seenBy = { viewMatrix: camera.matrixWorldInverse, projectionMatrix: camera.projectionMatrix, cameraPosition: this.eye, uFlip: target ? -1 : 1 };
+    shared.fields.forEach(([name, type, at, many]) => { const v = seenBy[name] ?? U[name]?.value; if (v !== undefined && v !== null) put(numbers, whole, (from + at) / 4, type, v, many); });
+    return [pictures, from];
+  }
+
+  /** What belongs to one material: its pictures and buffers. */
+  own({ r, pictures, buffers }) {
+    const all = [...pictures, ...buffers];
+    if (!r.group || all.some((x, i) => x !== r.bound[i])) { const { shader } = r; r.group = this.bind(shader.layout, shader.size, shader.textures, pictures, shader.stores, buffers); r.bound = all; } // eslint-disable-line no-param-reassign
+    return r.group;
+  }
+
+  /** Lets the card work something out before it is drawn. jobs: m, a material whose vertexShader is the program; g, the body it is for; groups, how often it runs. */
+  compute(jobs, camera) {
+    const list = jobs.map((j) => ({ ...j, r: this.material(j.m) })).filter((d) => d.r.shader);
+    if (!list.length) return;
+    const [pictures, from] = this.ready(list, camera);
+    const pass = this.encoder.beginComputePass();
+    pass.setBindGroup(0, this.group(pictures), [from]);
+    list.forEach((d) => {
+      const { shader } = d.r;
+      shader.program ??= this.device.createComputePipeline({ layout: shader.pipeline, compute: { module: this.module(shader.code[0]) } });
+      pass.setPipeline(shader.program);
+      pass.setBindGroup(1, this.own(d), [this.values(shader, d.m, null, camera)]);
+      pass.dispatchWorkgroups(...d.groups);
     });
     pass.end();
   }
@@ -350,8 +382,10 @@ export async function openGpu(canvas, forced) {
   const adapter = await navigator.gpu?.requestAdapter({ powerPreference: 'high-performance' });
   if (!adapter || (adapter.info?.isFallbackAdapter && !forced)) return null;
   const [device, shaders] = await Promise.all([adapter.requestDevice(), fetch('data/shaders.json').then((r) => r.json())]);
-  device.lost.then(({ reason, message }) => { if (reason !== 'destroyed') giveUp(message); });
   device.onuncapturederror = ({ error }) => giveUp(error.message);
   // the canvas comes last: once it belongs to WebGPU, WebGL cannot have it any more
-  try { return new Gpu(canvas, device, shaders); } catch (e) { giveUp(e); return new Promise(() => {}); }
+  let gpu;
+  try { gpu = new Gpu(canvas, device, shaders); } catch (e) { giveUp(e); return new Promise(() => {}); }
+  device.lost.then(({ message }) => { if (!gpu.over) giveUp(message); });
+  return gpu;
 }

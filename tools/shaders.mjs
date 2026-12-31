@@ -74,9 +74,17 @@ const CAMERA = [['viewMatrix', 'mat4', 0], ['projectionMatrix', 'mat4', 0], ['ca
 const OBJECT = [['modelMatrix', 'mat4', 0], ['modelViewMatrix', 'mat4', 0], ['normalMatrix', 'mat3', 0]];
 const CORNER = [['position', 'vec3', 0, ''], ['normal', 'vec3', 0, ''], ['uv', 'vec2', 0, '']];
 
+/** Takes out the buffers that lie in the shader as lists: [name, binding, does it write]. Only WebGPU has them. */
+function stores(text, first) {
+  const list = [];
+  const rest = text.replace(/(readonly\s+)?\bbuffer\s+(\w+)\s*\{\s*(\w+)\s+(\w+)\[\]\s*;\s*\}\s*;/g, (all, only, block, type, name) => { list.push([name, first + list.length, !only]); return `layout(std430, set = 1, binding = ${first + list.length - 1}) ${only ?? ''}buffer ${block} { ${type} ${name}[]; };`; });
+  return [list, rest];
+}
+
 /** Reads both halves of a shader: what each of them declares, and what is left. */
 async function read({ vertex, fragment, defines, own }) {
-  const [v, f] = await Promise.all([plain(vertex, defines, 'vert'), plain(fragment, defines, 'frag')]);
+  const works = Boolean(defines.COMPUTE); // the card only works something out, nothing is drawn
+  const [v, f] = await Promise.all([plain(vertex, defines, works ? 'comp' : 'vert'), works ? '' : plain(fragment, defines, 'frag')]);
   const [attributes, v1] = take(v, 'attribute');
   const [out, v2] = take(v1, 'varying');
   const [vu, v3] = take(v2, 'uniform');
@@ -85,7 +93,8 @@ async function read({ vertex, fragment, defines, own }) {
   const uniforms = [...vu, ...fu.filter(([n]) => !vu.some(([k]) => k === n))];
   CORNER.forEach((c) => { if (uses(v3, c[0]) && !attributes.some(([n]) => n === c[0])) attributes.push(c); });
   const mine = [...OBJECT.filter(([n]) => uses(v3, n)), ...uniforms.filter(([n, type]) => own.includes(n) && !TEXTURES[type])]; // what lies in its own block
-  return { body: { vert: v3, frag: f2 }, attributes, out, into, uniforms, own: new Set(own), mine };
+  const [lists, v4] = stores(v3, 31);
+  return { body: { [works ? 'comp' : 'vert']: v4, ...(!works && { frag: f2 }) }, attributes, out, into, uniforms, own: new Set(own), mine, stores: lists };
 }
 
 /** Writes one half again for Vulkan. shared: the values and pictures that all shaders have in common. */
@@ -124,17 +133,17 @@ function write(s, stage, shared) {
     at += (v[1].startsWith('mat') ? Number(v[1][3]) : 1) * (v[2] || 1);
   });
   if (vert) s.attributes.forEach(([n, type], i) => lines.push(`layout(location = ${i}) in ${type} ${n};`));
-  else if (uses(body, 'gl_FragColor')) { lines.push('layout(location = 0) out vec4 outColour;'); body = body.replace(/\bgl_FragColor\b/g, 'outColour'); }
+  else if (stage === 'frag' && uses(body, 'gl_FragColor')) { lines.push('layout(location = 0) out vec4 outColour;'); body = body.replace(/\bgl_FragColor\b/g, 'outColour'); }
   names.forEach(([n, full]) => { if (uses(body, n)) lines.push(`#define ${n} ${full}`); });
   // GL has the depth from -1 to 1, and its first row of pixels at the bottom
   if (vert) body = `${body.replace(/\bvoid\s+main\s*\(\s*(?:void)?\s*\)/, 'void draw()')}\nvoid main() { draw(); gl_Position.y *= S.uFlip; gl_Position.z = (gl_Position.z + gl_Position.w) * 0.5; }`;
   return [`${lines.join('\n')}\n${body}`, between];
 }
 
-/** On to WGSL, without what is never called. */
+/** On to WGSL. The optimiser clears away what is never used and works out what is fixed: the texts get a third shorter. */
 async function wgsl([text, between], stage) {
   const spirv = await tool('glslangValidator', (f, t) => ['-V', '--target-env', 'vulkan1.0', '-S', stage, '-o', t, f], text, stage, 'spv');
-  const small = await tool('spirv-opt', (f, t) => ['--eliminate-dead-functions', '--eliminate-dead-variables', '--eliminate-dead-const', f, '-o', t], spirv, 'spv', 'spv');
+  const small = await tool('spirv-opt', (f, t) => ['-O', f, '-o', t], spirv, 'spv', 'spv');
   const out = (await tool('naga', (f, t) => ['--keep-coordinate-space', f, t], small, 'spv', 'wgsl')).toString();
   let clean = out.replace(/^ +/gm, '').replace(/\n+/g, '\n').replace(/(textureSample\w*\([^;]*?, i32\([^()]+)\)/g, '$1 + 0.5f)'); // GL takes the nearest layer of a stack, not the one below
   const [open, close] = stage === 'vert' ? [clean.indexOf('struct VertexOutput'), '}'] : [clean.indexOf('@fragment'), '->'];
@@ -178,6 +187,9 @@ async function collect() {
         }
       }
       const { U } = await import('/js/light.js');
+      // the finest grass is made only for WebGPU
+      const [{ default: Grass }, { QUALITY }] = await Promise.all(['/js/grass.js', '/js/view.js'].map((f) => import(f)));
+      new Grass(g.place, game.view.land, QUALITY.ultra); // eslint-disable-line no-new
       return made.map(([m, stack]) => ({
         vertex: m.vertexShader, fragment: m.fragmentShader, defines: m.defines, own: Object.keys(m.uniforms).filter((k) => m.uniforms[k] !== U[k]), from: [...stack.matchAll(/\/(js\/[\w/]+\.js)/g)].map((f) => f[1]),
       }));
@@ -224,24 +236,26 @@ async function main() {
   const code = [];
   const put = (text) => { const i = code.indexOf(text); return i < 0 ? code.push(text) - 1 : i; };
   const shaders = {};
-  const texts = await Promise.all(all.map((s) => Promise.all(['vert', 'frag'].map((stage) => wgsl(write(s, stage, shared), stage)))));
+  const texts = await Promise.all(all.map((s) => Promise.all(Object.keys(s.body).map((stage) => wgsl(write(s, stage, shared), stage)))));
   all.forEach((s, i) => {
-    const [vert, frag] = texts[i];
+    const [vert, frag = ''] = texts[i];
     const own = s.uniforms.filter(([n, type]) => s.own.has(n) && TEXTURES[type]);
     const has = (n) => [vert, frag].some((t) => uses(t, n));
     const mine = block(s.mine);
     shaders[keys[i]] = {
-      code: [put(vert), put(frag)],
+      code: texts[i].map(put),
       two: /@location\(1\)/.test(frag.slice(frag.indexOf('@fragment')).split('->')[1] ?? '') || frag.includes('struct FragmentOutput'), // writes into two pictures at once
       size: mine.size,
       fields: mine.fields,
       // name, kind, binding, and whether it is looked up without a sampler
       textures: own.map(([n, type], k) => [n, SHORT[type], k * 2 + 1, !has(`${n}_s`)]).filter(([n]) => has(`${n}_t`)),
-      attributes: [...vert.slice(vert.indexOf('@vertex')).split('->')[0].matchAll(/@location\((\d+)\)/g)].map(([, n]) => [s.attributes[n][0], Number(n)]),
+      stores: s.stores,
+      attributes: s.body.comp ? [] : [...vert.slice(vert.indexOf('@vertex')).split('->')[0].matchAll(/@location\((\d+)\)/g)].map(([, n]) => [s.attributes[n][0], Number(n)]),
     };
   });
   writeFileSync(path.join(root, 'game/data/shaders.json'), JSON.stringify({ mark: mark(), shared: { size, fields, textures: shared.textures.map(([n, type]) => [n, SHORT[type]]) }, code, shaders }));
   console.log(`${keys.length} shaders, ${code.length} parts, ${Math.round(code.join('').length / 1024)} KB`);
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) try { await main(); } finally { if (work) rmSync(work, { recursive: true }); }
+// it tries to clear away more than once: after a mistake other parts may still be writing
+if (process.argv[1] === fileURLToPath(import.meta.url)) try { await main(); } finally { if (work) rmSync(work, { recursive: true, maxRetries: 5 }); }

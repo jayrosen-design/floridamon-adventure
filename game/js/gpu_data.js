@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 
 const { Float32BufferAttribute, SRGBColorSpace } = THREE;
-const BUFFER = { VERTEX: 0x20, INDEX: 0x10, COPY: 0x08, UNIFORM: 0x40 };
+const COPY = 0x08;
+const USES = { vertex: 0x20, index: 0x10, store: 0x80, counts: 0x180 }; // counts: what drawIndexedIndirect reads
 const TEXTURE = { COPY: 0x02, SAMPLED: 0x04, TARGET: 0x10 };
 
 // ---- numbers of the corners ----
@@ -55,7 +56,7 @@ export default class Data {
     this.halvers = new Map();
     this.memory = gpu.info.memory;
     // what a shader gets where the game has nothing to give
-    this.nothing = this.device.createBuffer({ size: 16, usage: BUFFER.VERTEX });
+    this.nothing = this.device.createBuffer({ size: 16, usage: USES.vertex });
     const make = (format, layers, usage) => this.device.createTexture({ size: [1, 1, layers], format, usage: TEXTURE.SAMPLED | usage }); // eslint-disable-line no-bitwise
     const black = make('rgba8unorm', 1, TEXTURE.COPY);
     this.device.queue.writeTexture({ texture: black }, new Uint8Array([0, 0, 0, 255]), {}, [1, 1]);
@@ -68,18 +69,22 @@ export default class Data {
   }
 
   // ---- buffers ----
-  /** Brings an attribute, or an index, up to date on the card. */
-  buffer(attribute, index) {
+  /** Brings an attribute up to date on the card. use: one of USES. */
+  buffer(attribute, use = 'vertex') {
     let b = this.buffers.get(attribute);
+    if (attribute.bytes) { // room for what the card works out itself
+      if (!b) { b = { buffer: this.device.createBuffer({ size: attribute.bytes, usage: USES.store }) }; this.buffers.set(attribute, b); }
+      return b;
+    }
     if (b && b.version === attribute.version) return b;
     if (b && b.length === attribute.array.length) { this.refresh(b, attribute); return b; }
     if (b) this.gpu.discard(b.buffer);
-    let format = index ? { Uint16Array: 'uint16', Uint32Array: 'uint32' }[attribute.array.constructor.name] : formatOf(attribute);
+    let format = use === 'vertex' ? formatOf(attribute) : { Uint16Array: 'uint16', Uint32Array: 'uint32' }[attribute.array.constructor.name] ?? 'numbers';
     const odd = !format; // it needs another shape than the game keeps it in
     const source = odd ? floats(attribute) : attribute;
     if (odd) format = formatOf(source);
     const { array } = source;
-    const buffer = this.device.createBuffer({ size: Math.max(4, Math.ceil(array.byteLength / 4) * 4), usage: (index ? BUFFER.INDEX : BUFFER.VERTEX) | BUFFER.COPY, mappedAtCreation: true }); // eslint-disable-line no-bitwise
+    const buffer = this.device.createBuffer({ size: Math.max(4, Math.ceil(array.byteLength / 4) * 4), usage: USES[use] | COPY, mappedAtCreation: true }); // eslint-disable-line no-bitwise
     new array.constructor(buffer.getMappedRange(0, buffer.size)).set(array);
     buffer.unmap();
     const step = attribute.isInstancedBufferAttribute ? 'instance' : 'vertex';
@@ -109,12 +114,12 @@ export default class Data {
         g.removeEventListener('dispose', gone);
         this.known.delete(g);
         this.memory.geometries -= 1;
-        [g.index, ...Object.values(g.attributes)].forEach((a) => { const b = a && this.buffers.get(a); if (b) { this.gpu.discard(b.buffer); this.buffers.delete(a); } });
+        [g.index, ...Object.values(g.attributes), ...(g.owns ?? [])].forEach((a) => { const b = a && this.buffers.get(a); if (b) { this.gpu.discard(b.buffer); this.buffers.delete(a); } });
       };
       g.addEventListener('dispose', gone);
     }
-    if (g.index) this.buffer(g.index, true);
-    Object.values(g.attributes).forEach((a) => this.buffer(a, false));
+    if (g.index) this.buffer(g.index, 'index');
+    Object.values(g.attributes).forEach((a) => this.buffer(a));
   }
 
   // ---- pictures ----
