@@ -78,10 +78,11 @@
       Object.assign(this, { depth, antialias, alpha, ignoreDepthValues: true, framebufferWidth: fake.size[0] * fake.eyes.length, framebufferHeight: fake.size[1] });
       fake.gl = gl;
       const [w, h] = [this.framebufferWidth, this.framebufferHeight];
+      const was = gl.getParameter(gl.TEXTURE_BINDING_2D); // three.js remembers what it has bound
       const picture = gl.createTexture();
       gl.bindTexture(gl.TEXTURE_2D, picture);
       gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, w, h);
-      gl.bindTexture(gl.TEXTURE_2D, null);
+      gl.bindTexture(gl.TEXTURE_2D, was);
       this.framebuffer = gl.createFramebuffer();
       gl.bindFramebuffer(gl.FRAMEBUFFER, this.framebuffer);
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, picture, 0);
