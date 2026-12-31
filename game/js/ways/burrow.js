@@ -25,7 +25,7 @@ function think(life, c, player) {
   if (c.den) {
     if (life.time < c.out || !up) return true;
     const a = life.rnd() * 6.28;
-    if (c.b) Object.assign(c, { x: c.den.fx, z: c.den.fz, h: life.land.height(c.den.fx, c.den.fz), b: null, pitch: 0 }); // it sat in the tunnel of a tortoise that somebody plays
+    if (c.b) Object.assign(c, { x: c.den.fx, z: c.den.fz, h: life.land.height(c.den.fx, c.den.fz), b: null, pitch: 0, tone: 1 }); // it sat in the tunnel of a tortoise that somebody plays
     Object.assign(c, { den: null, air: false, y: c.h, v: 0, state: 'go', goal: { x: c.x + Math.sin(a) * 3, z: c.z + Math.cos(a) * 3 }, t: 8, food: Math.max(c.food, 0.5) });
     return true;
   }

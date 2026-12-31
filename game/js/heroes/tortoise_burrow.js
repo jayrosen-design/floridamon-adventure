@@ -40,8 +40,8 @@ const FRAGMENT = /* glsl */`
     if (vPart.x < 0.5) c = mix(c, vec3(0.085, 0.052, 0.030), smoothstep(0.011, 0.003, root) * smoothstep(1.25, 0.10, vPart.y) * 0.8);
     float day = exp(-max(vPart.z, 0.0) * 1.15); // daylight from the mouth
     float near = exp(-pow(distance(vP, uMe.xyz) / uMe.w, 2.0));
-    vec3 light = vec3(0.046, 0.043, 0.043) + vec3(0.46, 0.41, 0.35) * near;
-    if (vPart.x < 0.5) light = light * 0.42 + (uUp * 0.55 + uSunCol * 0.04) * exp(-max(vPart.y, 0.0) * 1.7);
+    vec3 light = vec3(0.075, 0.068, 0.062) + vec3(0.62, 0.54, 0.44) * near;
+    if (vPart.x < 0.5) light = light * 0.33 + (uUp * 0.55 + uSunCol * 0.04) * exp(-max(vPart.y, 0.0) * 1.7);
     else light = light * (0.42 + 0.58 * clamp(n.y * 0.5 + 0.5, 0.0, 1.0)) + (uUp * 1.1 + uSunCol * 0.10) * day;
     if (vPart.x > 1.5) c = mix(vec3(0.20, 0.115, 0.055), vec3(0.012, 0.011, 0.012), vPart.y) + (vPart.y > 0.5 ? 0.10 * pow(max(n.y, 0.0), 12.0) : 0.0);
     gl_FragColor = vec4(c * light, 1.0);
@@ -52,17 +52,16 @@ const FRAGMENT = /* glsl */`
 const SOIL = { scrub: [[0.52, 0.49, 0.44], [0.50, 0.34, 0.16]], pineland: [[0.34, 0.29, 0.22], [0.50, 0.35, 0.19]], canaveral: [[0.56, 0.49, 0.37], [0.58, 0.47, 0.31]] };
 
 export class Burrow {
-  /** x, z, turn: where the mouth is and where it looks to. size: how big the heap of sand is. long: how far it is dug. */
-  constructor(land, { x, z, turn, size = 1, key = null, plant = null }, long = LONG) {
+  /** x, z, turn: where the mouth is and where it looks to. plant: the heap of sand, one of the plants of the land. long: how far it is dug. */
+  constructor(land, { x, z, turn, key, plant }, long = LONG) {
     Object.assign(this, { land, x, z, turn, key, plant, long, h: land.height(x, z) });
-    this.size = plant ? undefined : size;
     this.deep = clamp(this.h - 0.2, 0.5, DEEP);
     [this.dx, this.dz] = [-Math.sin(turn), -Math.cos(turn)]; // the way in
     this.in = Math.atan2(this.dx, this.dz);
     this.view = Math.atan2(this.dz, -this.dx); // seen from the side, the way in always leads to the right
   }
 
-  get heaped() { return this.plant ? this.plant.s : this.size; }
+  get heaped() { return this.plant.s; }
 
   /** A spot of the tunnel: s metres in, and side metres towards the eye. */
   at(s, side = 0) { return { x: this.x + this.dx * s - this.dz * side, z: this.z + this.dz * s + this.dx * side }; }
@@ -90,7 +89,7 @@ export class Burrow {
     if (Math.abs(x) > 1.4 || z < 0 || z > 1.6) return 0;
     const lane = Math.exp(-((x / 0.17) ** 2)) * smooth(0, 0.1, z) * smooth(1.35, 0.5, z);
     const sand = this.heaped * (0.10 * Math.exp(-(((Math.abs(x) - 0.36) / 0.16) ** 2 + ((z - 0.22) / 0.34) ** 2)) + 0.035 * Math.exp(-((x / 0.75) ** 4 + ((z - 0.5) / 0.8) ** 4)) + 0.17 * Math.exp(-((x / 0.62) ** 2 + ((z - 0.78) / 0.42) ** 2)) * (1 - 0.45 * lane));
-    return Math.max(0, this.h - 0.02 + sand - this.land.height(p.x, p.z));
+    return Math.max(0, this.plant.y + sand - this.land.height(p.x, p.z));
   }
 
   /** How wide and how high it is at a spot. The end is a small room, just big enough to turn round in. */
@@ -163,7 +162,7 @@ function section(b) {
   const [above, below, wall] = [[], [], []];
   [...coarse.map((v) => -v).reverse(), ...inside, b.long + 0.001, ...coarse.map((v) => b.long + v)].forEach((s) => {
     const open = s >= 0 && s <= b.long;
-    const top = Math.max(b.ground(s, CUT), s > 0 ? b.h - 0.02 + b.heaped * 0.225 * Math.exp(-(((s - 0.14) / 0.44) ** 2)) : -9);
+    const top = Math.max(b.ground(s, CUT), s > 0 ? b.plant.y + b.heaped * 0.225 * Math.exp(-(((s - 0.14) / 0.44) ** 2)) : -9);
     const floor = open ? b.floor(s) : s < 0 ? top - 0.02 : b.floor(b.long); // eslint-disable-line no-nested-ternary
     const [wide, high] = open ? b.room(s).map((v) => Math.max(v, CUT * 1.05)) : [0, 0]; // the last bit is closed by the lid below
     const share = open ? Math.sqrt(1 - (CUT / wide) ** 2) : 0;
@@ -282,10 +281,10 @@ export default class Inside {
     const { me } = this;
     const near = Math.exp(-(((x - me.value.x) ** 2 + (y - me.value.y) ** 2 + (z - me.value.z) ** 2) / me.value.w ** 2));
     const up = U.uUp.value.y;
-    return clamp((0.07 + 0.52 * near + up * 1.1 * Math.exp(-Math.max(s, 0) * 1.15)) / Math.max(up, 0.02), 0, 5);
+    return clamp((0.12 + 0.66 * near + up * 1.1 * Math.exp(-Math.max(s, 0) * 1.15)) / Math.max(up, 0.02), 0, 5);
   }
 
-  /** Puts the eye beside the tunnel. s: where the tortoise is. wide: 0 close to it, 1 far enough to see everybody. */
+  /** Puts the eye beside the tunnel. s: where the tortoise is. wide: 0 close to it, 1 far enough to see everybody, and what goes on above. */
   look(dt, s, wide) {
     const { b, camera } = this;
     const quick = this.new ? 1e4 : 1;
@@ -295,8 +294,9 @@ export default class Inside {
     const top = b.ground(this.s);
     const half = Math.tan((FOV * Math.PI) / 360);
     const tall = camera.aspect < 0.8;
-    const far = Math.max(lerp(tall ? 0.62 : 0.95, tall ? 1.3 : 1.9, this.wide) / (half * camera.aspect), lerp(0.62, 1.3, this.wide) / half);
-    const mid = lerp(y + 0.22 - 0.24 * smooth(0, 0.9, top - y), y + 0.12, this.wide); // the words stand low in the picture, so the tunnel runs above them
+    const [low, high] = [b.floor(b.long) - 0.25, b.h + 0.75];
+    const far = Math.max(lerp(tall ? 0.5 : 0.8, tall ? 1.3 : 2.3, this.wide) / (half * camera.aspect), lerp(0.5, (high - low) / 2, this.wide) / half);
+    const mid = lerp(y + 0.22 - 0.16 * smooth(0, 0.9, top - y), (low + high) / 2, this.wide); // a little sky at the door, the tunnel in the middle further down
     const eye = b.at(this.s, CUT + far);
     const at = b.at(this.s);
     this.high = damp(this.high ?? mid, mid, 4 * quick, dt);

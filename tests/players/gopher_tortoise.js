@@ -42,7 +42,8 @@ export default (w) => {
   const { hot } = p.body;
   const flees = danger(w);
   if (flees) return flees;
-  if (!w.careless) { if (hot > 0.45 || w.people.threat) w.cooling = true; else if (hot < 0.08 && !w.people.threat) w.cooling = false; }
+  const { sand } = w.climate; // everybody says so when it gets too hot out there
+  if (!w.careless) { if (hot > 0.45 || sand > 50 || w.people.threat) w.cooling = true; else if (hot < 0.08 && sand < 48 && !w.people.threat) w.cooling = false; }
   if (w.cooling && kind !== 'dig') return home(w, p.hole ?? p.home);
   if (p.food < (kind === 'bed' ? 0.5 : 0.3)) w.hungry = true; else if (p.food > 0.7) w.hungry = false;
   if (w.hungry || w.careless) return graze(w);

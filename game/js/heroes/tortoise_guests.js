@@ -11,7 +11,7 @@ export const GUESTS = {
 /** Two that nobody has to wait for: they live in there. */
 export const LODGERS = [['crickets', 1.4], ['beetles', 3.1]];
 export const TOLD = {
-  crickets: 'Gopher crickets hang from the ceiling. They live in burrows like yours, and gopher frogs eat them.',
+  crickets: 'Gopher crickets hang from the ceiling. They live in burrows like yours. Gopher frogs like to eat crickets.',
   beetles: 'Tiny black beetles. Some kinds live only in tortoise burrows. They clear away your dung.',
   florida_mouse: 'A Florida mouse. It digs a small side tunnel off yours and builds its nest there.',
   gopher_frog: 'A gopher frog. It spends most of the year in tortoise burrows, and comes out at night to hunt insects.',

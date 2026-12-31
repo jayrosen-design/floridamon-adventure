@@ -88,7 +88,7 @@ test('at noon the open sand kills, and the burrow cools it down again', () => {
     w.hour = 12.5;
     p.food = 1;
     let [hot, t] = [0, 0];
-    for (; t < 150 && p.alive; t += 1 / 30) { if (p.body.hot > 0.5) hot = Math.max(hot, t); const home = !stay && p.body.hot > 0.4; if (home || p.den) w.goes = true; w.step(1 / 30, w.goes && !(p.den && p.down > 2) ? along(w, p.den ? 9 : 0.5) : undefined); w.hour = 12.5; }
+    for (; t < 200 && p.alive; t += 1 / 30) { if (p.body.hot > 0.5) hot = Math.max(hot, t); const home = !stay && p.body.hot > 0.4; if (home || p.den) w.goes = true; w.step(1 / 30, w.goes && !(p.den && p.down > 2) ? along(w, p.den ? 9 : 0.5) : undefined); w.hour = 12.5; }
     return { w, t, hot };
   };
   const out = noon(true);

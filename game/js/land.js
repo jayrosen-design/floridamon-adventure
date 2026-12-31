@@ -69,11 +69,19 @@ export default class Land {
     return this.cover[(j * SIZE + k) * 4 + channel] / 255;
   }
 
+  /** How high a burrow lies: on the lowest ground round it, so that its heap of sand never hangs in the air. */
+  sit(x, z, s) {
+    let low = this.height(x, z);
+    for (let a = 0; a < 6.28; a += 0.785) low = Math.min(low, this.height(x + Math.sin(a) * 1.2 * s, z + Math.cos(a) * 1.2 * s));
+    return low - 0.02;
+  }
+
   /** One plant into its square; big ones also stop walkers. */
   put(kind, x, z, s, turn, tone, float, gap) {
     const c = Math.floor((z + HALF) / CHUNK) * ACROSS + Math.floor((x + HALF) / CHUNK);
     const big = gap > 4;
-    this.chunks[c].push({ kind, x, y: float ? 0.004 : this.height(x, z) - (big ? 0.12 : 0.03) * s, z, s, turn, tone, float });
+    const y = this.place.plants[kind].id === 'gopher_burrow' ? this.sit(x, z, s) : this.height(x, z) - (big ? 0.12 : 0.03) * s;
+    this.chunks[c].push({ kind, x, y: float ? 0.004 : y, z, s, turn, tone, float });
     if (big) this.solids[c].push([x, z, (STOUT[this.place.plants[kind].id] ?? 0.32) * Math.min(s, 1.2)]);
   }
 

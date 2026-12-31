@@ -21,13 +21,15 @@ const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 // ---- food ----
 /** What it eats in each place: grasses, and the plants of its list that grow there. The first one stands for the grass between the plants. */
 const MENU = { scrub: ['wiregrass', 'prickly_pear'], pineland: ['wiregrass', 'tickseed', 'orange_milkwort'], canaveral: ['beach_sunflower', 'prickly_pear'] };
+const CLUMP = ['beach_sunflower']; // wide enough for a bite here, a bite there and one more
 /** Low plants with some light, not the bare sand and not the deep shade. */
 const low = (land, x, z, h) => (h < 0.15 ? 0 : clamp(0.25 + land.coverAt(x, z, 1) * 0.8 + land.coverAt(x, z, 0) * 0.35 - land.coverAt(x, z, 2) * 0.5 - land.coverAt(x, z, 3) * 0.3));
 
 /** Everything to eat round a spot, nearest first. */
 function food(life, x, z, far) {
   const [grass, ...more] = MENU[life.place.id];
-  const plants = life.tops(x, z, far, (k) => more.includes(k.id) || k.id === grass).map((t) => ({ key: t.key, id: t.id, x: t.fx, y: t.h, z: t.fz, d: Math.hypot(t.fx - x, t.fz - z) })).filter(life.full);
+  const bite = (t, i, out = 0) => { const [bx, bz] = [t.fx + Math.sin(t.fx + i * 2.09) * out, t.fz + Math.cos(t.fx + i * 2.09) * out]; return { key: `${t.key} ${i}`, id: t.id, x: bx, y: t.h, z: bz, d: Math.hypot(bx - x, bz - z) }; };
+  const plants = life.tops(x, z, far, (k) => more.includes(k.id) || k.id === grass).flatMap((t) => (CLUMP.includes(t.id) ? [0, 1, 2].map((i) => bite(t, i, 0.4)) : [bite(t, 0)])).filter(life.full);
   const leaves = grass === 'wiregrass' ? patches(life, low, x, z, far).map((f) => ({ ...f, id: grass })) : [];
   return [...plants, ...leaves].sort((a, b) => a.d - b.d);
 }
@@ -153,9 +155,11 @@ function steer(p, dt, way, push, input) {
   const h = land.height(p.x, p.z);
   if (h < hero.deepest && h < p.h) { const [sx, sz] = land.slope(p.x, p.z, 0.4); const g = Math.hypot(sx, sz) || 1; p.x += (sx / g) * p.v * dt * 1.2; p.z += (sz / g) * p.v * dt * 1.2; p.on('wet'); } // it never swims
   p.h = land.height(p.x, p.z);
-  p.y = damp(p.y, p.h + (p.hole?.heap(p) ?? 0) + (p.over ?? 0) * 0.15, 14, dt);
+  p.y = damp(p.y, p.h + (p.hole?.heap(p) ?? 0) + (p.over ?? 0) * 0.15 - (p.state === 'nest' ? 0.02 : 0), 14, dt);
   p.over = damp(p.over ?? 0, p.state === 'back' ? 1 : 0, 5, dt); // 1: it lies on its back
+  const { pitch } = p;
   life.lean(p, dt);
+  if (p.hole) { const [a, b] = [0.12, -0.12].map((d) => { const at = { x: p.x + Math.sin(p.yaw) * d, z: p.z + Math.cos(p.yaw) * d }; return land.height(at.x, at.z) + p.hole.heap(at); }); p.pitch = damp(pitch, -Math.atan((a - b) / 0.24), 8, dt); } // up and down over the heap
   if (p.over > 0.01) p.roll = Math.PI * smooth(0, 1, p.over) + (p.state === 'back' ? p.sway * 0.5 : 0);
   if (['attack', 'dig', 'nest'].includes(p.state)) { life.advance(p, dt / clips[p.clip].seconds); return; }
   const quick = Boolean(p.homing);
@@ -206,7 +210,7 @@ function opened(p) {
 function sprout({ land, life: { flora } }, { x, z, turn }, s = 0.3) {
   const c = land.chunkAt(Math.floor((x + 256) / 32), Math.floor((z + 256) / 32));
   const kind = flora.kinds.findIndex((k) => k.id === 'gopher_burrow');
-  const plant = { kind, x: (x - c.ox) * c.fx, y: land.height(x, z) - 0.02, z: (z - c.oz) * c.fz, s, turn, tone: 0.5, float: false, set: true };
+  const plant = { kind, x: (x - c.ox) * c.fx, y: land.sit(x, z, s), z: (z - c.oz) * c.fz, s, turn, tone: 0.5, float: false, set: true };
   land.chunks[c.index].push(plant);
 }
 
@@ -339,8 +343,8 @@ const goals = {
       p.site ??= lot(p);
       const { b } = p.site;
       goal.have = b ? 1 + Math.round((b.long - START) / b.each) : 0;
-      if (b) b.plant.s = 0.3 + 0.65 * smooth(START, LONG, b.long);
-      if (goal.have >= goal.need && p.state === 'free') { Object.assign(p, { home: b, room: undefined }); story.done(); }
+      if (b) { b.plant.s = 0.3 + 0.65 * smooth(START, LONG, b.long); b.plant.y = p.land.sit(b.x, b.z, b.plant.s); }
+      if (goal.have >= goal.need && p.state === 'free') { p.guests.forEach((c, i) => Object.assign(c, { late: -i, goes: true })); Object.assign(p, { home: b, room: undefined, guests: [], crowd: false }); story.done(); } // whoever sits in the old burrow does not count for the new one
     },
     mark: ({ player: p }) => { if (!p.site || p.state !== 'free' || job(p, p.story)) return null; return p.site.b ? door(p, p.site.b) : { x: p.site.x, y: p.site.h + 0.3, z: p.site.z }; },
   },
@@ -351,7 +355,7 @@ const goals = {
 function lot(p) {
   const { land, home, life } = p;
   const good = (h, x, z) => h > home.h - 0.6 && h > 1 && land.coverAt(x, z, 3) < 0.5 && burrows(life, x, z, 7).length === 0 && !land.clearOf({ x, z }, 1.2) && !life.tops(x, z, 1.1, (k) => k.top > 0.5).length;
-  const at = land.find(life.rnd, home.x, home.z, 9, 18, good, 300) ?? land.find(life.rnd, home.x, home.z, 9, 40, (h) => h > 0.9, 200) ?? { ...home.at(-9), h: home.h };
+  const at = land.find(life.rnd, home.x, home.z, 7.5, 13, good, 300) ?? land.find(life.rnd, home.x, home.z, 9, 40, (h) => h > 0.9, 200) ?? { ...home.at(-9), h: home.h };
   let best = [-1e9, 0];
   for (let a = 0; a < 6.28; a += 0.4) { let k = 1e9; for (let s = 1; s < LONG + 1; s += 0.6) k = Math.min(k, land.height(at.x - Math.sin(a) * s, at.z - Math.cos(a) * s)); if (k > best[0]) best = [k, a]; } // into the slope, never out of it
   return { ...at, turn: best[1], b: null };
@@ -456,6 +460,7 @@ function press(p, input) {
 function heard(what, data, p, game) {
   const { sound, effects, ui, tell, follow, g } = game;
   const sand = (loud = 0.2, wait = 0) => sound.burst({ type: 'bandpass', from: 1500, to: 600, q: 0.5, long: 0.35, loud, wait, attack: 0.05 });
+  if (what === 'eat') { tell('seeds', 'You plant as you go: many seeds pass through you and grow where you leave them.', { long: 6000 }); return false; }
   const blink = () => { g.wake = true; g.blink = 1; }; // the eyes need a moment for the dark, and for the light
   if (what === 'enter') { blink(); sand(0.14); } else if (what === 'leave') { blink(); follow.reset(p); } else if (what === 'dash') sand(0.2); // eslint-disable-line no-param-reassign
   else if (what === 'shell') { sound.burst({ type: 'highpass', from: 1700, to: 900, long: 0.5, loud: 0.2, attack: 0.04 }); tell('shell', 'You let out your breath and pull in your head and legs. Hold the button to stay. It does not help against cars.', { long: 6500 }); } else if (what === 'egg') { sound.chime(1); effects.signs('spark', data.x, data.y + 0.08, data.z, 0.03, 2); } else if (what === 'covered') {
