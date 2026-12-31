@@ -55,6 +55,7 @@ export default class Life {
         }
       }
       if (s.day && s.kind === 'flit' && !awake(s.day, this.hour)) return;
+      if (s.way?.away?.(this, player, s)) return; // bats by day
       const want = Math.round(f.count * clamp(f.plenty, 0.25, 1.3));
       let guard = 0;
       while (n < want && guard < 4) { guard += 1; n += this.arrive(s, player, fresh ? Math.max(2.5, far * 0.12) : far * 0.72, far, Math.min(s.group, want - n)); }
@@ -96,6 +97,7 @@ export default class Life {
     if (s.wings && this.place.open) { c.air = true; this.takeOff(c); c.y = c.alt; } // nowhere to land: always on the wing
     if (s.kind === 'hawk') Object.assign(c, this.twig(x, z), { food: rnd.range(0.5, 1), v: 0 });
     if (s.kind === 'flit') { c.air = true; c.y = Math.max(c.h, 0) + rnd.range(0.2, 1); }
+    s.way?.begin?.(this, c);
     this.all.push(c);
     return c;
   }
@@ -153,7 +155,7 @@ export default class Life {
     const { s } = c;
     if (c.state === 'strike' || c.hunts || c.drive) return; // hunt.js leads the one that is after the player, drive.js the one that a visitor leads
     if (this.things?.think(c, player)) return; // busy with something that a caretaker put there
-    if (s.kind === 'hawk') { this.watch(c, player); return; }
+    if (s.kind === 'hawk' && !s.way) { this.watch(c, player); return; }
     if (s.way?.think?.(this, c, player)) return;
     const danger = this.scared(c, player);
     if (danger) { this.flee(c, danger); return; }

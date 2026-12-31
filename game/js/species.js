@@ -13,6 +13,7 @@ import treetop from './ways/treetop.js';
 import covey from './ways/covey.js';
 import pecker from './ways/pecker.js';
 import treeCrab from './ways/tree_crab.js';
+import bat from './ways/bat.js';
 
 const fish = (o) => ({ kind: 'fish', zone: [-9, -0.22], walk: 0.35, run: 2.4, sight: 2.2, far: 26, feed: 0.2, ...o });
 const wader = (o) => ({ kind: 'bird', zone: [-0.42, 0.7], like: [-0.36, 0.02], walk: 0.4, run: 1.1, sight: 11, far: 62, feed: 0.5, reach: 0.75, bite: [0.28, 0.45], day: [6, 19.7], ...o });
@@ -178,6 +179,14 @@ export const SPECIES = {
   upside_down_jelly: { kind: 'walk', group: 5, zone: [-1.5, -0.3], like: [-1.1, -0.4], walk: 0.004, run: 0.006, sight: 0.1, far: 26, feed: 0.1, eats: [], fearless: true, size: [0.8, 1.35] },
   green_heron: wader({ wings: 'green_heron_flying', zone: [-0.24, 0.8], like: [-0.18, 0.3], walk: 0.25, run: 0.9, sight: 8, far: 44, feed: 0.35, reach: 0.4, eats: ['eastern_mosquitofish', 'sand_fiddler_crab', 'mangrove_tree_crab'] }),
   florida_stone_crab: { kind: 'walk', deep: true, zone: [-9, -0.1], walk: 0.07, run: 0.8, sight: 1, far: 26, feed: 0.4, reach: 0.12, eats: [], grazes: true, day: [18.5, 7], size: [0.5, 0.75] },
+  // Lake Alice: who lives next door to people
+  mexican_free_tailed_bat: { kind: 'hawk', way: bat, zone: [-9, 9], walk: 7, run: 9, sight: 16, far: 60, feed: 0.3, eats: ['giant_leopard_moth'], day: [20.5, 6], size: [0.94, 1.06] },
+  giant_leopard_moth: bug({ over: 'grass', walk: 1.1, run: 2.8, high: [0.5, 2.6], day: [20.4, 5.6], feed: 0.2, far: 24 }),
+  mississippi_kite: soarer({ eats: ['common_green_darner', 'blue_dasher', 'eastern_pondhawk', 'american_bird_grasshopper', 'brown_anole'], alt: [16, 32], day: [6.8, 20.4] }),
+  brown_anole: { kind: 'walk', zone: [0.05, 9], walk: 0.2, run: 1.8, sight: 1.6, far: 20, feed: 0.15, reach: 0.12, eats: BUGS, day: [7.5, 19] },
+  eastern_gray_squirrel: beast({ zone: [0.12, 9], like: [0.4, 9], walk: 0.6, run: 5, sight: 7, far: 46, feed: 0.4, eats: [], grazes: true, day: [6.2, 19.6] }),
+  nine_banded_armadillo: beast({ zone: [0.05, 9], like: [0.3, 9], walk: 0.4, run: 4, sight: 4, far: 50, feed: 0.7, eats: [], grazes: true, day: [18.5, 7.5] }),
+  pond_slider: { kind: 'walk', way: bask, wet: true, zone: [-5, 0.4], like: [-2.2, -0.3], walk: 0.1, run: 0.5, swim: 0.32, dart: 1.6, sight: 6, far: 50, feed: 0.6, reach: 0.3, eats: ['eastern_mosquitofish'], grazes: true, day: [6.5, 20], size: [0.75, 1.05] },
 };
 /** New prey for hunters named above: [hunter, prey, …]. One line for each addition. */
 const ALSO = [
@@ -246,6 +255,15 @@ const ALSO = [
   ['roseate_spoonbill', 'bay_anchovy'],
   ['double_crested_cormorant', 'pinfish'],
   ['north_american_river_otter', 'pinfish', 'gray_snapper'],
+  ['american_alligator', 'pond_slider', 'nine_banded_armadillo'],
+  ['north_american_river_otter', 'pond_slider'],
+  ['red_shouldered_hawk', 'brown_anole', 'eastern_gray_squirrel', 'mexican_free_tailed_bat'],
+  ['red_tailed_hawk', 'eastern_gray_squirrel'],
+  ['barred_owl', 'eastern_gray_squirrel', 'mexican_free_tailed_bat'],
+  ['great_blue_heron', 'brown_anole'],
+  ['great_egret', 'brown_anole'],
+  ['green_heron', 'brown_anole'],
+  ['american_green_treefrog', 'giant_leopard_moth'],
 ];
 /** Kinds named above that live by a way of their own as well. */
 SPECIES.gopher_tortoise.way = burrow;
