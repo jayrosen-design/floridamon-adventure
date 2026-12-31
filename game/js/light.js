@@ -340,26 +340,31 @@ vec3 murk(vec3 c, vec3 d, float wet) {
   }
   return c * exp(-w * uSight) + hang;
 }
-// how an echo looks by the way it has come: gold close by, green farther off, violet from far away
-vec3 echoTone(float d) { return mix(mix(vec3(1.0, 0.64, 0.32), vec3(0.20, 0.82, 0.74), smoothstep(2.5, 14.0, d)), vec3(0.50, 0.40, 1.0), smoothstep(15.0, 46.0, d)); }
-// the world as a bat hears it: a call runs out, what it meets throws it back and shines for a moment. Smooth water throws it on, away from the bat, and stays dark but for the spot right below
+// how an echo looks by the way it has come: pale green close by, blue-green farther off, violet from far away. Gold is kept for what a bat can eat
+vec3 echoTone(float d) { return mix(mix(vec3(0.56, 0.96, 0.72), vec3(0.16, 0.76, 0.80), smoothstep(2.0, 14.0, d)), vec3(0.50, 0.40, 1.0), smoothstep(15.0, 46.0, d)); }
+// the world as a bat hears it: a call runs out, what it meets throws it back and shines for a moment, with a line at every step of the way, as the lines on a map show a hill. Smooth water throws the call on, away from the bat, and stays dark but for the spot right below; nothing under it answers
 vec3 heard(vec3 c, vec3 p) {
   vec3 grey = vec3(0.3, 0.59, 0.11);
-  float skin = min(dot(c, grey) / max(dot(uUp + uSunCol * 0.4, grey), 0.004), 1.2); // pale and open things stand out
-  float back = 0.0, front = 0.0;
+  float pale = dot(c, grey), skin = min(pale / max(dot(uUp + uSunCol * 0.4, grey), 0.004), 1.2); // pale and open things stand out
+  vec3 hue = mix(vec3(1.0), min(c / max(pale, 0.0001), vec3(2.0)), 0.55); // and keep a little of their own color, so that fur looks warm
+  float back = 0.0, front = 0.0, line = 0.0;
   for (int i = 0; i < 3; i += 1) {
     float d = distance(p, uCall[i].xyz), past = uCall[i].w - d;
-    if (uEars.y > 0.5) { back = exp(-d * 0.055); break; }
+    float edge = abs(fract(log(d + 1.0) * 3.4) - 0.5), mark = smoothstep(0.13, 0.02, edge) * smoothstep(1.0, 3.0, d);
+    if (uEars.y > 0.5) { back = exp(-d * 0.045); line = back * mark; break; }
     if (past < 0.0) continue;
-    float k = smoothstep(uEars.z, uEars.z * 0.2, d);
-    back = max(back, k * exp(-past * 0.036));
-    front = max(front, k * exp(-past * past * 2.2));
+    float k = smoothstep(uEars.z, uEars.z * 0.3, d), wide = 0.35 + d * 0.05;
+    float b = k * exp(-past * 0.036);
+    back = max(back, b);
+    line = max(line, b * mark);
+    front = max(front, k * exp(-past * past / (wide * wide)));
   }
   vec3 to = p - uGap.xyz;
   float far = length(to);
-  if (abs(p.y) < 0.12 && landAt(p.xz) < -0.03) { float below = smoothstep(0.955, 1.0, -to.y / max(far, 0.01)); back *= 0.10 + 1.6 * below; front *= 0.16; }
-  vec3 seen = c * mix(vec3(1.0), vec3(0.34, 0.33, 0.50), uEars.x);
-  return seen + echoTone(far) * (0.05 + skin) * (back * 0.62 + front * 0.55) * uEars.x * 0.5;
+  if (p.y < 0.12 && landAt(p.xz) < -0.03) { float below = smoothstep(0.955, 1.0, -to.y / max(far, 0.01)); back *= 0.10 + 1.6 * below; line *= 0.12; front *= 0.25; }
+  float other = smoothstep(0.14, 0.25, far); // itself it knows without a call
+  vec3 seen = c * mix(vec3(1.0), mix(vec3(2.0), vec3(0.42, 0.42, 0.62), other), uEars.x);
+  return seen + echoTone(far) * hue * ((0.17 + skin) * back * 0.50 + (0.25 + skin) * line * 0.30 + (0.25 + skin) * front * 0.55) * (0.6 + 0.4 * other) * uEars.x;
 }
 // the colour of the water between the eye and a thing, then the haze of the air
 vec3 veil(vec3 c, vec3 p) {

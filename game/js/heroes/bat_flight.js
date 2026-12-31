@@ -163,7 +163,7 @@ export function fly(p, dt, way, push, input) {
   const low = Math.max(topOf(life, p.x, p.z), h ? 0 : Math.max(top(p.v * 0.5), top(p.v * 1.1) - 1.5, top(p.v * 1.9) - 4));
   if (climbs) p.high = Math.min(TOP, Math.max(p.high, p.y - low) + 6.5 * dt); else if (p.high > 3.4 && (p.high < 15 || homes)) p.high -= dt * (homes ? 4 : 0.8);
   let wish = low + p.high;
-  if (rides) wish = Math.max(p.flow.high, low + 1);
+  if (rides || (p.flow?.d < 45 && p.rode < 6 && !f && !p.sips)) wish = Math.max(p.flow.high, low + 1); // until it has joined the others it rises to them by itself
   if (p.nook) wish = p.nook.y - 0.55; else if (h) wish = Math.min(wish, p.y);
   if (f) wish = clamp(f.y, floor + 0.25, TOP + 8);
   if (p.sip > 0) wish = 0.05;

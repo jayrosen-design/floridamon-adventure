@@ -105,6 +105,7 @@ function show(dt, p, game) {
   // between the boards the eye looks up from below; in a dive it looks down
   const tilt = p.perch ? -0.42 : p.stoop ? 0.42 : p.lifts ? -0.16 : null; // eslint-disable-line no-nested-ternary
   if (tilt !== null && follow.free > 0.8) follow.tilt = damp(follow.tilt, tilt, 2.6, dt);
+  Object.assign(p.hero, { far: damp(p.hero.far, p.perch ? 0.72 : 1.25, 2, dt), high: damp(p.hero.high, p.perch ? -0.02 : 0.3, 2, dt) }); // and it comes close to a bat that hangs, from below the boards
   if (p.last && follow.free > 0.6) follow.view += around(follow.view, Math.atan2(p.last.x - p.x, p.last.z - p.z)) * (1 - Math.exp(-dt * 1.6 * clamp(gap(p, p.last) / 3)));
   const { goal } = g.story ?? {};
   if (goal?.kind === 'out' && goal.phase !== goal.told) {
@@ -131,7 +132,7 @@ export default {
   fears: 'Hawks at dusk, owls at night, and the ground', flight: 'Fold your wings and dive, or turn sharply!', fed: 'You ate',
   begin: 20.25, bed: [4.95, 17],
   bodies: () => ['yellow_rat_snake'], meets: ['corn_earworm', 'june_beetle', 'yellow_rat_snake'],
-  changed: 'Real calls are far too high for us, and over in a hundredth of a second. Here you hear them low, and see them run out slowly. Hawks and owls come more often than on a real night, a sip is one tap, and a bat on the ground gets up more easily than a real one.',
+  changed: 'Real calls are far too high for us, and over long before you could blink. Here you hear them low, and see them run out slowly. Hawks and owls come more often than on a real night, a sip is one tap, and a bat on the ground gets up more easily than a real one.',
   icons: {
     scoop: '<path d="M2 8c3-3 6-3 8 0 0 0 1-2 2-2s2 2 2 2c2-3 5-3 8 0-3 1-4 3-5 6-2-1-3 0-5 3-2-3-3-4-5-3-1-3-2-5-5-6zM12 20h.01"/>',
     sip: '<path d="M4 7c4 0 6 2 8 5 2-3 4-5 8-5M12 12v3M2 19c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/>',

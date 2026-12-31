@@ -1,12 +1,12 @@
 // A bat sees with its ears: every call runs out as a wave, and whatever sends an echo back shines for a moment. The picture itself is made in light.js (heard); here are the calls, and the insects that glint in them.
-// A real call is over in a hundredth of a second. These waves are slowed down, or nobody could follow them.
+// A real call lasts about 15 thousandths of a second (Gillam et al. 2007). These waves are slowed down, or nobody could follow them.
 import * as THREE from 'three';
 import { COMMON, LIGHT, U } from '../light.js';
 import { clamp, damp, lerp, smooth } from '../util.js';
 import { gap } from './bat_night.js';
 
 const still = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-const [FAST, FAR, LOUD] = [42, 46, 95]; // how fast a wave runs (m/s), how far a common call carries, and a loud one
+const [FAST, FAR, LOUD] = [30, 46, 95]; // how fast a wave runs (m/s), how far a common call carries, and a loud one
 const RING = 13; // m/s of the small rings that run to an insect
 const WAVES = 3;
 
@@ -21,10 +21,11 @@ export function listen(p, dt) {
   const f = p.last?.alive ? p.last : null;
   p.quick = f && !p.perch ? smooth(17, 1.5, gap(p, f)) : 0; // how fast it calls, 0 to 1
   p.callIn -= dt;
-  p.waveIn -= dt;
-  if (p.callIn <= 0 && !p.down) {
-    p.callIn = f ? lerp(0.55, 0.055, p.quick ** 0.7) : 0.95;
-    if (p.waveIn <= 0) { p.waveIn = p.perch ? 2.2 : 0.95; shout(p, p.perch ? 14 : FAR); } // the picture does not flicker, however fast it calls
+  const rests = p.perch || p.down;
+  p.waveIn = Math.min(p.waveIn - dt, rests ? 1.4 : 0.95);
+  if (p.waveIn <= 0) { p.waveIn = rests ? 1.4 : 0.95; p.callIn = 0; shout(p, rests ? 14 : Math.max(FAR, p.y * 2)); } // high up the calls are longer and lower and carry down to the trees. The picture has its own steady beat and does not flicker, however fast it calls
+  if (p.callIn <= 0) {
+    p.callIn = f ? lerp(0.55, 0.055, p.quick ** 0.7) : 2;
     if (f) p.rings.push({ f, t: 0, k: p.quick });
     p.on('chirp', { k: p.quick });
   }
@@ -72,7 +73,7 @@ class Glints {
         float blob(vec2 p, vec2 r) { return smoothstep(1.25, 0.75, length(p / r)); }
         void main() {
           vec2 p = vUv; float r = length(p);
-          vec3 tone = echoTone(distance(vP, uGap.xyz));
+          vec3 tone = vec3(1.0, 0.76, 0.40);
           if (vL.x > 1.5) { // a ring of sound on its way
             float a = smoothstep(max(vS * 2.6, 0.10), 0.0, abs(r - 1.0)) * vL.y;
             if (a < 0.01) discard;
@@ -126,7 +127,7 @@ export function picture(p, dt, { g, view }) {
   uEars.value.x = damp(uEars.value.x, 1 - smooth(0.12, 0.62, view.sky.day), 1.5, dt);
   uEars.value.y = still ? 1 : 0;
   uCall.value.forEach((c, i) => { const w = p.waves[i]; if (w) { c.set(w.x, w.y, w.z, w.r); } else c.w = -1; });
-  uEars.value.z = clamp(p.waves[0]?.far ?? FAR, 10, LOUD);
+  uEars.value.z = damp(uEars.value.z, clamp(p.waves[0]?.far ?? FAR, 10, LOUD), 3, dt);
   if (still) uCall.value[0].set(p.x, p.y, p.z, 1);
 }
 
