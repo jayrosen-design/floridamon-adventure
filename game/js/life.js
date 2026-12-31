@@ -136,7 +136,7 @@ export default class Life {
   // ---- thinking ----
   scared(c, player) {
     const { s } = c;
-    const thing = this.things?.scare(c); // a boat, a fire or a helper of the caretaker
+    const thing = this.things?.scare(c) ?? this.fire?.(c); // a boat, a fire or a helper of the caretaker, or the planned fire of the place
     if (thing) return thing;
     if (this.alarm && !s.fearless) { const a = this.alarm; if (Math.hypot(c.x - a.x, c.z - a.z) < a.r) return a; }
     // people on the boardwalk are kept at a distance, but animals there are used to them

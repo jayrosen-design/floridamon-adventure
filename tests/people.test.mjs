@@ -4,6 +4,7 @@ import test from 'node:test';
 import { U } from '../game/js/light.js';
 import PLACES from '../game/js/places.js';
 import { Ride } from '../game/js/props.js';
+import { SPECIES } from '../game/js/species.js';
 import { begin, open } from './stage.mjs';
 
 const views = {};
@@ -64,6 +65,20 @@ test('a planned fire warns early, burns once at most, and spares who is in water
   const wet = w.land.find(w.life.rnd, w.p.x, w.p.z, 0, 60, (h) => h < -0.5, 200);
   stay(w, 90, wet);
   assert.equal(count(w, 'harm'), 0);
+});
+
+test('wild animals run from a planned fire', async () => {
+  const w = await day('pineland', 'marsh_rabbit', 2);
+  U.uWet.value = 0; U.uRain.value = 0;
+  const fire = event(w, 'fire');
+  w.hour = 11;
+  assert.ok(fire.start(w.p, w.life, 11), 'nothing burns');
+  const at = fire.cells.find((v) => v.t > 20);
+  stay(w, at.t - 12);
+  const c = w.life.add(SPECIES.gray_fox, at.x, at.z, { state: 'rest', t: 60, keep: true });
+  let ran = false;
+  for (let i = 0; i < 12 * 30 && !ran; i += 1) { stay(w, 1 / 30); ran = c.state === 'flee'; }
+  assert.ok(ran, `the fox stayed in the flames (${c.state})`);
 });
 
 test('a car is announced long before it comes, brakes in daylight, and wounds once at most in the dark', async () => {
