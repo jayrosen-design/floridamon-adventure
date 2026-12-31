@@ -2,7 +2,7 @@
 
 Live a day as a wild animal in the real Florida: fourteen animals, from a dragonfly to a manatee, in nine real places from the Panhandle to the Keys. Eat, hide, find a mate or feed your young, and sleep, while weather, day and night and a whole food chain go on around you.
 
-By **jayrosen-design**. It runs in the browser, on phones and computers.
+By **jayrosen-design**. It runs in the browser, on phones and computers, in your own room and in VR.
 
 ![A heron at Paynes Prairie, in the game](game/data/pictures/place_paynes.webp)
 
@@ -23,6 +23,27 @@ Open the address it prints (Node 22 or newer). `npm install` is only needed for 
 | Call, dance, breathe, sleep | Third button | F | X |
 
 **For classrooms.** "For teachers" on the title screen has three short tasks for every place, with notes on what to look for. The tasks fit the Florida standards SC.4.L.17.3 and SC.4.L.17.4. Every day ends with a report that can be copied, and the last 60 days stand in a table. Nobody signs in, and nothing that is played leaves the device. A link that ends in `#` and the id of a place, such as `#canaveral`, opens that place.
+
+## In your room and in VR
+
+On a device that can do it, the title, the choice of an animal and the pause card have a button **Play in your room** or **Play in VR**. In your room, a round piece of the land stands on your floor or table like a model, with the animal in its middle. In VR you stand in the place yourself, behind the animal. The page must come from a secure address (`https`, or `localhost`).
+
+| Device | What it does |
+| --- | --- |
+| Android phone or tablet with Chrome and ARCore | Finds your floor. Tap to put the model down, then walk round it. Spread two fingers to make it bigger, twist them to turn it |
+| iPhone, iPad and other phones without WebXR | Shows the picture of the camera behind the model. It feels how you turn the device, but cannot follow your steps. Two fingers bring you closer, take you round, and up or down. The picture is not recorded and not sent |
+| Quest 3, Quest 2 and other headsets | The model in your room (in gray on Quest 2), or VR, sitting or standing |
+
+| | Controllers | Bare hands |
+| --- | --- | --- |
+| Move | Left stick | Pinch with the left hand, then draw it away |
+| Turn in steps | Right stick. Up and down makes the model bigger or smaller | Turn your head, or walk |
+| Big button | Trigger | Pinch with the right hand |
+| Second button | Grip | Thumb and middle finger of the right hand |
+| Third button | A or X | Thumb and middle finger of the left hand |
+| Pause and menu | B or Y | Hold your palm before your eyes |
+
+The buttons on the panels can be pointed at or touched. For comfort, only your own head tilts the view in VR, and the edges of the picture go dark while you move. The pause card can switch that off.
 
 ## The animals
 
@@ -116,10 +137,11 @@ People press on wild Florida, and people help. Each place lists its events in `p
 | `game/js/weather.js`, `sky.js` | Weather, sun and moon |
 | `game/js/people.js`, `events` | Human traces, and one file for each thing people do |
 | `game/js/land.js`, `ground.js`, `water.js`, `grass.js`, `flora.js`, `herd.js` | The surveyed land and everything drawn on it |
+| `game/js/xr.js`, `xr_look.js`, `xr_hands.js`, `xr_panel.js`, `xr_phone.js` | Your own room and VR: sessions and where the world stands, how it is cut and colored, controllers and hands, the panels, and phones |
 | `game/js/light.js`, `view.js`, `post.js`, `sharp.js` | Light, the order of drawing, the finish, and the sharpness that adapts to the machine |
 | `tools/survey` | Turns public survey data into a place, with one file per site |
 | `tools/animals.mjs`, `plants.mjs`, `extras.mjs` | Pack models, facts, voices and pictures from a copy of Floridamon next to this folder |
-| `tests` | `npm test` checks the food web, the land and the goals. `npm run days` lives whole days as every animal in every place, without a screen |
+| `tests` | `npm test` checks the food web, the land and the goals. `npm run days` lives whole days as every animal in every place, without a screen. `xr.test.mjs` plays in a browser with a stand-in for a headset, and is skipped when Playwright is not installed |
 
 Add `?quality=low`, `mid` or `high` to the address to choose the detail by hand.
 
