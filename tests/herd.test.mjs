@@ -33,3 +33,16 @@ test('nothing that stands in the picture, or throws its shadow into it, is left 
   join(a, b, [[a.data, b.data]]);
   assert.deepEqual([a.n, b.n, ...b.data.array], [0, 3, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2]);
 });
+
+test('a body that was cut off on its way is fetched anew for the next place, and never twice at once', async () => {
+  const herd = Object.assign(Object.create(Herd.prototype), { kinds: {}, coming: {} });
+  let asked = 0;
+  herd.kind = () => { asked += 1; const n = asked; return new Promise((done, fail) => { setTimeout(() => (n === 1 ? fail(new Error('cut off')) : done({ n })), 10); }); };
+  const first = herd.open(['key_deer']);
+  const [one, two] = [herd.open(['key_deer']), herd.open(['key_deer'])];
+  await assert.rejects(first);
+  await Promise.all([one, two]);
+  assert.equal(herd.kinds.key_deer.n, 2);
+  assert.equal(asked, 2);
+  assert.deepEqual(herd.coming, {});
+});

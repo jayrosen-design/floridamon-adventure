@@ -192,6 +192,7 @@ Any static host can serve the `game` folder. On Vercel, set the root directory t
 - Elevation, lidar, aerial photographs and sea floor: US Geological Survey, US Department of Agriculture and NOAA, public domain.
 - Zones of the reef: [Eugene A. Shinn, Geologic history of Grecian Rocks, 1980](https://pubs.usgs.gov/publication/70012372).
 - Sound under water: snapping shrimp on a Florida reef, NOAA and the US Navy (SanctSound), CC0 1.0.
+- Roads and paths at Lake Alice: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL.
 - Map of Florida: US Census Bureau through [us-atlas](https://github.com/topojson/us-atlas).
 - [three.js](https://threejs.org), MIT license.
 - Fonts: National Park and Atkinson Hyperlegible Next, SIL Open Font License.

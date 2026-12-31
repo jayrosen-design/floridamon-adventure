@@ -178,7 +178,8 @@ export default class Herd {
   async open(ids, step = () => {}, many = {}) {
     await Promise.all(ids.map(async (id) => {
       if (this.kinds[id]) return;
-      this.coming[id] ??= this.kind(id).then((k) => { this.kinds[id] = k; }).finally(() => { delete this.coming[id]; });
+      if (this.coming[id]) await this.coming[id].catch(() => {}); // it may have been cut off when somebody chose another place: then it is fetched anew
+      if (!this.kinds[id]) this.coming[id] ??= this.kind(id).then((k) => { this.kinds[id] = k; }).finally(() => { delete this.coming[id]; });
       await this.coming[id];
       step();
     }));
