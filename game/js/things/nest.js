@@ -70,7 +70,7 @@ export default class Nests {
     const { head } = w.life.herd.kinds[TURTLE];
     for (let i = 0; i < YOUNG; i += 1) {
       const [a, r] = [w.rnd() * 6.28, w.rnd() * 0.25];
-      const c = w.life.add(this.kind, t.x + Math.sin(a) * r, t.z + Math.cos(a) * r, { keep: true, size: (LONG / head.size[2]) * w.rnd.range(0.92, 1.08), yaw: w.rnd() * 6.28, waits: 1 + i * 0.9 + w.rnd() * 2, pull: w.rnd() });
+      const c = w.life.add(this.kind, t.x + Math.sin(a) * r, t.z + Math.cos(a) * r, { keep: true, size: (LONG / head.size[2]) * w.rnd.range(0.92, 1.08), tone: 0.5, yaw: w.rnd() * 6.28, waits: 1 + i * 0.9 + w.rnd() * 2, pull: w.rnd() });
       this.young.push(c);
     }
     this.score = { t, sea: 0, lost: 0 };

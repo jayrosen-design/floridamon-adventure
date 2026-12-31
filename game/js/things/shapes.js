@@ -37,8 +37,12 @@ export class Body extends Build {
     this.add(g, colour, at(x, y, z, ...turn));
   }
 
-  /** A dry leaf or a crumb: as few corners as possible. */
-  leaf([x, y, z], [w, d], colour, turn = [0, 0, 0]) { this.add(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), colour, at(x, y, z, ...turn)); }
+  /** A dry leaf, pointed at both ends and a little folded: as few corners as possible. */
+  leaf([x, y, z], [w, d], colour, turn = [0, 0, 0]) {
+    const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 0, d / 2, w / 2, w * 0.2, 0, 0, 0, -d / 2, 0, 0, d / 2, 0, 0, -d / 2, -w / 2, w * 0.2, 0], 3));
+    g.computeVertexNormals();
+    this.add(g, colour, at(x, y, z, ...turn));
+  }
 
   chip([x, y, z], size, colour, turn = [0, 0, 0]) { this.add(new THREE.BoxGeometry(...size), colour, at(x, y, z, ...turn)); }
 
@@ -65,9 +69,13 @@ export class Body extends Build {
 
   ball([x, y, z], r, colour, round = 10) { this.add(new THREE.SphereGeometry(r, round, Math.max(4, round * 0.7)), colour, at(x, y, z)); }
 
-  /** Loose corners: a list of triangles, with normals of their own or flat ones. */
+  /** Loose corners: a list of triangles, with normals of their own or flat ones. Each triangle is turned to the side its normals point to. */
   sheet(points, colour, normals = null) {
     const g = new THREE.BufferGeometry();
+    for (let i = 0; normals && i < points.length; i += 9) {
+      const [a, b, c] = [0, 3, 6].map((k) => new THREE.Vector3().fromArray(points, i + k));
+      if (b.clone().sub(a).cross(c.clone().sub(a)).dot(new THREE.Vector3().fromArray(normals, i)) < 0) [points, normals].forEach((l) => { const [q, r] = [l.slice(i + 3, i + 6), l.slice(i + 6, i + 9)]; l.splice(i + 3, 6, ...r, ...q); });
+    }
     g.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
     if (normals) g.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3)); else g.computeVertexNormals();
     this.add(g, colour);
@@ -119,11 +127,11 @@ export class Body extends Build {
     return this;
   }
 
-  /** The bare lists, for the heap that draws all things at once. */
-  lists() { return { p: Float32Array.from(this.p), n: Float32Array.from(this.n), c: Float32Array.from(this.c) }; }
+  /** The bare lists, for the heap that draws all things at once. cast: how many corners throw a shadow. */
+  lists() { return { p: Float32Array.from(this.p), n: Float32Array.from(this.n), c: Float32Array.from(this.c), cast: this.cast ?? this.p.length / 3 }; }
 }
 
-const LETTERS = { S: '111100111001111', L: '100100100100111', O: '111101101101111', W: '101101111111101', P: '111101111100100', E: '111100110100111', D: '110101101101110', N: '110101101101101', A: '010101111101101', K: '101110100110101', M: '101111111101101', I: '111010010010111', U: '101101101101111', B: '110101110101110', R: '110101110101101', F: '111100110100100', T: '111010010010010', G: '111100101101111', H: '101101111101101', X: '101101010101101', C: '111100100100111', Y: '101101010010010' };
+const LETTERS = { S: '111100111001111', L: '100100100100111', O: '111101101101111', W: '101101111111101', P: '111101111100100', E: '111100110100111', D: '110101101101110', N: '110101101101101', A: '010101111101101', K: '101110100110101', M: '101111111101101', I: '111010010010111', U: '101101101101111', B: '110101110101110', R: '110101110101101', F: '111100110100100', T: '111010010010010', G: '111100101101111', H: '101101111101101', X: '101101010101101', C: '111100100100111', Y: '101101010010010', Z: '111001010100111' };
 /** A line of block letters on a flat sign, its middle at (x, y, z), looking to +z. */
 export function write(b, words, [x, y, z], size, colour) {
   const step = size / 5;

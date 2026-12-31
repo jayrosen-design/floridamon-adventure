@@ -22,8 +22,9 @@ function bat() {
   [1, -1].forEach((s) => {
     b.add(new THREE.ConeGeometry(0.006, 0.016, 4), fur, new THREE.Matrix4().setPosition(s * 0.008, y + 0.018, 0.042));
     const wing = new THREE.BufferGeometry();
-    const [a, c, d, e, f, g] = [[0.012, 0.02], [0.055, 0.045], [0.125, 0.012], [0.095, -0.022], [0.055, -0.018], [0.014, -0.035]].map(([x, z]) => [z, y, s * x]); // turned by a quarter, so that the swing of a leg is the beat of a wing
-    wing.setAttribute('position', new THREE.Float32BufferAttribute([a, c, f, a, f, g, c, d, e, c, e, f].flat(), 3));
+    const rim = [[0.012, 0.022], [0.03, 0.04], [0.145, 0.004], [0.108, -0.012], [0.092, -0.038], [0.068, -0.024], [0.05, -0.05], [0.03, -0.034], [0.012, -0.04]].map(([x, z]) => [z, y, s * x]); // turned by a quarter, so that the swing of a leg is the beat of a wing
+    const wrist = [0.052, y + 0.004, s * 0.055];
+    wing.setAttribute('position', new THREE.Float32BufferAttribute(rim.slice(1).flatMap((r, i) => [...wrist, ...rim[i], ...r]), 3));
     wing.computeVertexNormals();
     b.add(wing, [0.03, 0.02, 0.016], null, s);
   });
@@ -62,7 +63,7 @@ export default class Helps {
   tick(t) {
     const { w } = this;
     const { life } = w;
-    if (t.id === 'nest_box' && !t.used && t.t > 40) { const c = life.all.find((d) => d.s.id === 'wood_duck' && away(d, t) < 45 && w.react.calm(d) && !w.react.busy.has(d)); if (c) w.react.begin(c, t, moveIn); }
+    if (t.id === 'nest_box' && !t.used && t.t > 40 && !w.react.has(t)) { const c = life.all.find((d) => d.s.id === 'wood_duck' && away(d, t) < 45 && w.react.calm(d) && !w.react.busy.has(d)); if (c) w.react.begin(c, t, moveIn); }
     if (t.id === 'bat_house' && !t.used && t.t > 60 && U.uDay.value < 0.5) { t.used = true; w.count('nests', 'bats'); w.tell('nest', t, null, 'Bats have moved into the bat house. Now they fly out for the night and hunt insects.'); }
     if (t.id === 'osprey_platform' && !t.bird && t.t > 30 && life.hour > 7 && life.hour < 19) { t.bird = life.all.find((c) => c.s.id === 'osprey' && !c.keep && !c.hunts && c.state !== 'dive' && away(c, t) < 150 && !w.all.some((o) => o.bird === c)) ?? null; }
     if (t.id === 'camera') life.all.forEach((c) => { if (warm(c.s) && !c.air && away(c, t) < 7 && !w.tally.photos[c.s.id]) { w.count('photos', c.s.id); w.tell('photo', t, c, `Click! The camera has a picture of a ${called(c.s.id)}.`); } });
@@ -207,7 +208,7 @@ export default class Helps {
 
 /** What the wrong food does, bite by bite. */
 export function fed(w, t, c) {
-  const n = w.count('fed', t.id);
+  w.count('fed', t.id);
   if (t.id === 'gator_food' && /alligator|crocodile/.test(c.s.id)) {
     c.meals = (c.meals ?? 0) + 1;
     if (c.meals < 2) { w.tell('fed', t, c, `${the(c)} takes the chicken. Now it begins to link people with food.`); return; }
@@ -223,8 +224,8 @@ export function fed(w, t, c) {
   }
   if (t.id === 'bread') {
     const crowd = w.life.all.filter((o) => o !== c && o.s.kind !== 'fish' && !o.air && away(o, t) < 6).length;
-    if (crowd >= 2 && !t.sick) { t.sick = true; w.count('hurt', c.s.id); w.tell('sick', t, c, 'The bread has brought many animals close together. That is how they make each other sick.'); return; }
-    if (n === 1 || !t.said) { t.said = true; w.tell('eat', t, c, `${the(c)} fills up on bread. There is almost nothing in it that it needs.`); }
+    if (t.said && crowd >= 2 && !t.sick) { t.sick = true; w.count('hurt', c.s.id); w.tell('sick', t, c, 'The bread has brought many animals close together. That is how they make each other sick.'); return; }
+    if (!t.said) { t.said = true; w.tell('eat', t, c, `${the(c)} fills up on bread. There is almost nothing in it that it needs.`); }
     return;
   }
   if (!t.said) { t.said = true; w.tell('eat', t, c, `${the(c)} found the ${t.name}.`); }

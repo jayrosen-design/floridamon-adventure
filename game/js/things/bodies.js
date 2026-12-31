@@ -24,7 +24,7 @@ function cone() {
   b.soft([0, 0.018, 0], [0.37, 0.036, 0.37], 0.012, BLACK);
   b.turned([[0.150, 0.034], [0.150, 0.046], [0.132, 0.055], [0.128, 0.06], [0.112, 0.17], [0.1111, 0.172], [0.091, 0.30], [0.0905, 0.302], [0.0815, 0.37], [0.081, 0.372], [0.066, 0.475], [0.0655, 0.477], [0.034, 0.69], [0.030, 0.705], [0.024, 0.706], [0.022, 0.69], [0.05, 0.4], [0.115, 0.05]], (x, y, z) => { const white = (y > 0.301 && y < 0.3715) || (y > 0.171 && y < 0.301 && y > 0.21) || (y > 0.476 && y < 0.6); return Math.hypot(x, z) < 0.105 - y * 0.14 ? [0.10, 0.02, 0.003] : mix(white && y > 0.4 ? WHITE : ORANGE, [0.05, 0.04, 0.035], 0.7 * smooth(0.72, 0.95, spots(x, y * 0.4, z, 33))); }, null, 28);
   b.turned([[0.0915, 0.302], [0.0823, 0.369]], WHITE, null, 28); // the second reflecting band
-  return b.dirty(0.35, 0.65);
+  return b.dirty(0.3, 0.4);
 }
 
 function barrel() {
@@ -34,7 +34,7 @@ function barrel() {
   b.turned([...rows, [0.245, 0.965], [0.23, 0.985], [0.0, 0.99]], (x, y, z) => mix(y < 0.18 || (y > 0.34 && y < 0.50) || (y > 0.66 && y < 0.82) || y > 0.955 ? ORANGE : WHITE, [0.05, 0.045, 0.04], 0.6 * smooth(0.68, 0.98, spots(x, y * 0.5, z, 17))), null, 30);
   b.turned([[0.30, 0], [0.37, 0.004], [0.385, 0.03], [0.375, 0.065], [0.31, 0.075], [0.292, 0.09]], BLACK, null, 30);
   b.frame([[-0.085, 0.97, 0], [-0.085, 1.045, 0], [0.085, 1.045, 0], [0.085, 0.97, 0]], 0.014, ORANGE);
-  return b.dirty(0.45, 0.6);
+  return b.dirty(0.4, 0.38);
 }
 
 function ball() {
@@ -96,7 +96,7 @@ function tire() {
   for (let i = 0; i < 44; i += 1) [-0.052, -0.018, 0.018, 0.052].forEach((h, k) => { const a = ((i + (k % 2) * 0.5) / 44) * TAU; b.add(new THREE.BoxGeometry(0.014, 0.028, 0.034), rubber, at(Math.sin(a) * 0.308, y + h, Math.cos(a) * 0.308, 0, a + Math.PI / 2 + (k < 2 ? 0.25 : -0.25), 0)); });
   b.turned([[0, 0.055], [0.25, 0.055]], [0.045, 0.045, 0.03], null, 24); // rain water with leaves inside
   for (let i = 0; i < 9; i += 1) { const [a, r] = [i * 2.4, 0.06 + (i % 4) * 0.035]; b.leaf([Math.sin(a) * r, 0.058, Math.cos(a) * r], [0.05, 0.022], [0.14, 0.085, 0.03], [0, a * 3, 0]); }
-  return b.dirty(0.16, 0.55);
+  return b.dirty(0.12, 0.22);
 }
 
 function cart() {
@@ -128,6 +128,7 @@ function gnome() {
     b.add(new THREE.SphereGeometry(0.05, 12, 8), worn([0.05, 0.03, 0.018]), scaled(s * 0.048, 0.045, 0.03, 0.8, 0.7, 1.35));
     b.stick([s * 0.045, 0.05, 0], [s * 0.045, 0.13, 0], 0.036, 0.042, worn([0.09, 0.07, 0.05]), 10);
     b.stick([s * 0.105, 0.245, 0], [s * 0.115, 0.165, 0.055], 0.03, 0.026, worn([0.03, 0.09, 0.22]), 9);
+    b.ball([s * 0.103, 0.247, 0], 0.031, worn([0.03, 0.09, 0.22]), 12);
     b.ball([s * 0.112, 0.155, 0.065], 0.024, worn([0.34, 0.20, 0.13]));
   });
   b.turned([[0.10, 0.10], [0.112, 0.125], [0.108, 0.18], [0.092, 0.24], [0.06, 0.285], [0, 0.29]], worn([0.03, 0.09, 0.22]), at(0, 0, 0), 18);
@@ -173,13 +174,13 @@ function bag() {
   for (let i = 0; i < p.count; i += 1) {
     const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)];
     const a = Math.atan2(x, z);
-    const k = 1 + 0.12 * Math.sin(a * 7 + y * 5) + 0.08 * Math.sin(a * 13 - y * 9) + 0.05 * Math.cos(y * 15 + a * 3);
-    p.setXYZ(i, x * k * 0.17, y * 0.19 + 0.02 * Math.sin(a * 3), z * k * 0.12);
+    const k = 1 + 0.07 * Math.sin(a * 7 + y * 5) + 0.05 * Math.sin(a * 13 - y * 9) + 0.04 * Math.cos(y * 15 + a * 3);
+    p.setXYZ(i, x * k * 0.18, y * 0.20 + 0.02 * Math.sin(a * 3), z * k * 0.095);
   }
   g.computeVertexNormals();
-  const white = (x, y, z) => (Math.abs(y - 0.02) < 0.045 && z > 0.05 && spots(x, 0, 0, 90) > 0.45 ? [0.30, 0.04, 0.035] : mix([0.36, 0.37, 0.37], [0.20, 0.22, 0.22], spots(x, y, z, 31)));
+  const white = (x, y, z) => mix([0.38, 0.385, 0.385], [0.30, 0.315, 0.32], spots(x, y, z, 31));
   b.add(g, white);
-  [1, -1].forEach((s) => b.pipe([[-0.05, -0.12, s * 0.07], [-0.045, -0.20, s * 0.085], [0, -0.225, s * 0.09], [0.045, -0.20, s * 0.085], [0.05, -0.12, s * 0.07]], 0.009, white, 5));
+  [1, -1].forEach((s) => b.pipe([[-0.085, -0.12, s * 0.045], [-0.075, -0.23, s * 0.06], [0, -0.285, s * 0.065], [0.075, -0.23, s * 0.06], [0.085, -0.12, s * 0.045]], 0.0095, white, 5));
   return b;
 }
 
@@ -236,8 +237,9 @@ function mirror() {
   const b = new Body(17);
   const tilt = at(0, 0, 0, -0.13);
   const add = (g, c, m) => b.add(g, c, tilt.clone().multiply(m));
-  // glass: the ground below, bushes in the middle and the sky on top, with one bright streak
-  add(new THREE.PlaneGeometry(0.50, 1.46, 14, 40), (x, y) => { const s = 0.5 + 0.5 * Math.sin(x * 31 + 2 * Math.sin(y * 9)); const low = mix([0.12, 0.12, 0.07], [0.045, 0.075, 0.03], smooth(0.45, 0.6 + 0.06 * s, y)); const c = mix(low, [0.24, 0.32, 0.40], smooth(0.86 + 0.14 * s, 0.93 + 0.14 * s, y)); return mix(c, [0.40, 0.42, 0.44], 0.55 * smooth(0.035, 0.0, Math.abs(((x * 0.8 + y * 0.5) % 0.42) - 0.21) - 0.04)); }, at(0, 0.80, 0.017));
+  // glass: the ground below, bushes in the middle and the sky on top, with two bright streaks
+  add(new THREE.PlaneGeometry(0.50, 1.46, 26, 76), (x, y) => { const s = 0.5 + 0.3 * Math.sin(x * 19) + 0.2 * Math.sin(x * 47 + 1); const low = mix([0.13, 0.125, 0.075], [0.045, 0.075, 0.03], smooth(0.42, 0.62, y)); return mix(low, mix([0.27, 0.33, 0.38], [0.17, 0.27, 0.38], smooth(0.9, 1.5, y)), smooth(0.80 + 0.12 * s, 0.86 + 0.14 * s, y)); }, at(0, 0.80, 0.017));
+  [[0.52, 0.13], [0.80, 0.045]].forEach(([y, w]) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-0.246, y, 0.0185, 0.246, y + 0.42, 0.0185, -0.246, y + w, 0.0185, -0.246, y + w, 0.0185, 0.246, y + 0.42, 0.0185, 0.246, y + 0.42 + w, 0.0185], 3)); g.computeVertexNormals(); add(g, (x, h) => mix([0.36, 0.39, 0.40], h > 0.85 ? [0.33, 0.37, 0.40] : [0.25, 0.27, 0.23], 0.5), new THREE.Matrix4()); });
   const wood = (x, y, z) => mix([0.10, 0.045, 0.02], [0.17, 0.09, 0.04], spots(x * 2, y * 0.4, z, 45));
   [[0, 0.045, 0.60, 0.05], [0, 1.555, 0.60, 0.05]].forEach(([x, y, w, h]) => add(new THREE.BoxGeometry(w, h, 0.04), wood, at(x, y, 0)));
   [1, -1].forEach((s) => { add(new THREE.BoxGeometry(0.05, 1.5, 0.04), wood, at(s * 0.275, 0.80, 0)); add(new THREE.BoxGeometry(0.012, 1.46, 0.052), [0.24, 0.16, 0.05], at(s * 0.246, 0.80, 0)); });
@@ -252,7 +254,7 @@ function acorns() {
   for (let i = 0; i < 26; i += 1) {
     const [a, r, up] = [b.rnd() * TAU, 0.24 * Math.sqrt(b.rnd()), b.rnd() * 3];
     const m = at(Math.sin(a) * r, 0.011, Math.cos(a) * r, 1.4, up, 0);
-    b.add(new THREE.SphereGeometry(0.0095, 9, 7), i % 5 ? [0.13, 0.065, 0.02] : [0.10, 0.12, 0.03], m.clone().multiply(new THREE.Matrix4().makeScale(1, 1.5, 1)));
+    b.add(new THREE.SphereGeometry(0.0095, 9, 7), i % 5 ? [0.085, 0.038, 0.012] : [0.08, 0.10, 0.025], m.clone().multiply(new THREE.Matrix4().makeScale(1, 1.65, 1)));
     b.add(new THREE.SphereGeometry(0.0108, 9, 5, 0, TAU, 0, 1.35), [0.13, 0.10, 0.065], m.clone().multiply(at(0, 0.006, 0)));
   }
   for (let i = 0; i < 14; i += 1) { const [a, r] = [b.rnd() * TAU, 0.32 * Math.sqrt(b.rnd())]; b.leaf([Math.sin(a) * r, 0.006 + b.rnd() * 0.01, Math.cos(a) * r], [0.024, 0.075], b.rnd() < 0.5 ? [0.15, 0.09, 0.035] : [0.08, 0.075, 0.025], [b.rnd() * 0.4 - 0.2, b.rnd() * 6, b.rnd() * 0.4]); }
@@ -292,11 +294,13 @@ function fish() {
 function bread() {
   const b = new Body(23);
   const crumb = (x, y, z) => mix([0.38, 0.33, 0.22], [0.30, 0.24, 0.14], spots(x, y, z, 150));
+  const slice = (k, thick) => { const o = new THREE.Shape(); const [w, h] = [0.052 * k, 0.05 * k]; o.moveTo(-w, -h); o.lineTo(w, -h); o.lineTo(w, h * 0.45); o.bezierCurveTo(w * 1.35, h * 0.75, w * 1.05, h * 1.35, 0, h * 1.3); o.bezierCurveTo(-w * 1.05, h * 1.35, -w * 1.35, h * 0.75, -w, h * 0.45); o.closePath(); return new THREE.ExtrudeGeometry(o, { depth: thick, bevelEnabled: true, bevelSize: 0.0025, bevelThickness: 0.0025, bevelSegments: 2, curveSegments: 8 }).translate(0, 0, -thick / 2); };
   [[0, 0, 0], [0.16, 0.05, 1.2], [-0.12, 0.12, 2.6], [0.05, -0.17, 4], [-0.2, -0.08, 0.7]].forEach(([x, z, a], i) => {
-    b.soft([x, 0.011 + (i % 2) * 0.006, z], [0.115, 0.016, 0.11], 0.007, [0.21, 0.10, 0.03], [0.05 * i, a, 0.06]);
-    b.soft([x, 0.0125 + (i % 2) * 0.006, z], [0.099, 0.018, 0.094], 0.007, crumb, [0.05 * i, a, 0.06]);
+    const m = at(x, 0.012 + (i % 2) * 0.006, z, 0.05 * i, a, 0.06).multiply(at(0, 0, 0, -Math.PI / 2));
+    b.add(slice(1, 0.012), [0.18, 0.095, 0.04], m.clone());
+    b.add(slice(0.9, 0.0135), crumb, m);
   });
-  for (let i = 0; i < 30; i += 1) { const [a, r] = [b.rnd() * TAU, 0.12 + 0.22 * b.rnd()]; b.chip([Math.sin(a) * r, 0.008, Math.cos(a) * r], [0.022, 0.014, 0.018], crumb, [b.rnd(), b.rnd() * 6, 0]); }
+  for (let i = 0; i < 30; i += 1) { const [a, r] = [b.rnd() * TAU, 0.12 + 0.22 * b.rnd()]; b.chip([Math.sin(a) * r, 0.008, Math.cos(a) * r], [0.014, 0.009, 0.012], crumb, [b.rnd(), b.rnd() * 6, 0]); }
   return b;
 }
 
@@ -418,14 +422,22 @@ function sign({ deep = 1 }) {
 
 function oysters({ s = 1 }) {
   const b = new Body(37);
-  const shell = () => mix([0.27, 0.25, 0.21], [0.11, 0.105, 0.09], b.rnd());
-  for (let i = 0; i < 13; i += 1) { const [x, z] = [((i % 5) - 2) * 0.42 + (b.rnd() - 0.5) * 0.12 + (i > 9 ? 0.4 : 0), (Math.floor(i / 5) - 1) * 0.55 + (b.rnd() - 0.5) * 0.1]; b.add(new THREE.SphereGeometry(0.3, 12, 7), (px, py, pz) => (spots(px, py, pz, 60) > 0.5 ? [0.20, 0.185, 0.155] : [0.085, 0.085, 0.07]), scaled(x, 0.04, z, 0.95, 0.42, 1.05, 0, b.rnd(), 0)); }
-  const n = Math.round(120 + 200 * s);
-  for (let i = 0; i < n; i += 1) {
-    const [x, z] = [(b.rnd() - 0.5) * 2.3, (b.rnd() - 0.5) * 1.7];
-    const y = 0.15 * Math.sqrt(clamp(1 - (x / 1.35) ** 2)) * (1.1 + 0.3 * b.rnd()) + 0.02;
-    const l = 0.035 + 0.03 * b.rnd();
-    b.add(new THREE.SphereGeometry(l, 6, 4), shell(), scaled(x, y + l * (0.4 + s), z, 0.55, 0.22, 1 + 0.5 * s, 0.9 * s + b.rnd() * 1.1, b.rnd() * 6, b.rnd() - 0.5));
+  for (let i = 0; i < 13; i += 1) { const [x, z] = [((i % 5) - 2) * 0.42 + (b.rnd() - 0.5) * 0.12 + (i > 9 ? 0.4 : 0), (Math.floor(i / 5) - 1) * 0.55 + (b.rnd() - 0.5) * 0.1]; b.add(new THREE.SphereGeometry(0.3, 12, 7), (px, py, pz) => (spots(px, py, pz, 60) > 0.5 ? [0.15, 0.14, 0.115] : [0.06, 0.06, 0.05]), scaled(x, 0.04, z, 0.95, 0.42, 1.05, 0, b.rnd(), 0)); }
+  const n = Math.round(60 + 70 * s);
+  for (let i = 0; i < n; i += 1) { // clumps of shells that grow upwards, dark below and pale at the edge
+    const [x, z] = [(b.rnd() - 0.5) * 2.25, (b.rnd() - 0.5) * 1.65];
+    const y = 0.15 * Math.sqrt(clamp(1 - (x / 1.35) ** 2)) * (1.1 + 0.2 * b.rnd());
+    const old2 = b.rnd();
+    for (let k = 0; k < 3; k += 1) {
+      const l = (0.045 + 0.03 * b.rnd()) * (0.7 + 0.5 * s);
+      const [turn, lean] = [b.rnd() * 6.28, (0.15 + 0.9 * b.rnd()) * (s > 0.5 ? 1 : 1.5)];
+      const g = new THREE.SphereGeometry(l, 6, 5);
+      const p = g.attributes.position;
+      for (let j = 0; j < p.count; j += 1) { const [u, v, w] = [p.getX(j) / l, p.getY(j) / l, p.getZ(j) / l]; const r = 1 + 0.16 * Math.sin(v * 9 + k + i) + 0.1 * Math.sin(u * 7 + i); p.setXYZ(j, u * l * 0.62 * r * (0.75 + 0.35 * v), (v + 0.7) * l * 1.35, (w * 0.26 + 0.12 * u * u) * l * r); }
+      g.computeVertexNormals();
+      const base = mix([0.125, 0.12, 0.10], [0.19, 0.18, 0.155], old2);
+      b.add(g, (px, py, pz) => mix(mix(base, [0.055, 0.055, 0.05], 0.8 * spots(px, py * 2, pz, 110)), [0.31, 0.30, 0.265], smooth(y + l * 1.2, y + l * 2.4, py)), at(x + (b.rnd() - 0.5) * 0.07, y, z + (b.rnd() - 0.5) * 0.07, lean * Math.cos(turn), turn, lean * Math.sin(turn)));
+    }
   }
   return b;
 }
@@ -461,22 +473,23 @@ function dome() {
   const holes = [];
   for (let i = 0; i < 6; i += 1) holes.push([i * (TAU / 6), 0.28, 0.21], [(i + 0.5) * (TAU / 6), 0.68, 0.15]);
   holes.push([0, 1.6, 0.26]);
-  const spot = (a, e, r) => [Math.sin(a) * Math.cos(e) * r, Math.sin(e) * r * 1.05, Math.cos(a) * Math.cos(e) * r];
-  const dir = (a, e) => new THREE.Vector3(...spot(a, e, 1)).normalize();
+  const spot = (a, e, r) => [Math.sin(a) * Math.cos(e) * r, Math.sin(e) * r, Math.cos(a) * Math.cos(e) * r];
+  const dir = (a, e) => new THREE.Vector3(...spot(a, e, 1));
   const centre = holes.map(([a, e, r]) => [dir(a, e), r]);
-  const inside = (a, e) => centre.some(([q, r]) => q.angleTo(dir(a, e)) < r * 1.05);
-  const [n, m] = [84, 28];
+  const inside = (a, e) => centre.some(([q, r]) => q.angleTo(dir(a, e)) < r);
+  const edge = (a, e, r) => { const d = dir(a, e); const c = centre.find(([q, k]) => Math.abs(q.angleTo(d) - k) < 0.052); if (c) { const [q, k] = c; d.addScaledVector(q, -q.dot(d)).normalize().multiplyScalar(Math.sin(k)).addScaledVector(q, Math.cos(k)); } return d.multiplyScalar(r).toArray(); }; // corners near a hole move onto its rim
+  const [n, m] = [96, 32];
   [[0.95, 1], [0.80, -1]].forEach(([r, out]) => {
     const [p, q] = [[], []];
     for (let i = 0; i < n; i += 1) {
       for (let k = 0; k < m; k += 1) {
         const [a, c, e, f] = [(i / n) * TAU, ((i + 1) / n) * TAU, (k / m) * 1.57, ((k + 1) / m) * 1.57];
-        if (!inside((a + c) / 2, (e + f) / 2)) [[a, e], [c, e], [a, f], [a, f], [c, e], [c, f]].forEach(([u, v]) => { p.push(...spot(u, v, r)); q.push(...spot(u, v, out)); });
+        if (!inside((a + c) / 2, (e + f) / 2)) [[a, e], [c, e], [a, f], [a, f], [c, e], [c, f]].forEach(([u, v]) => { p.push(...edge(u, v, r)); q.push(...spot(u, v, out)); });
       }
     }
     b.sheet(p, out > 0 ? crust : [0.05, 0.055, 0.04], q);
   });
-  centre.forEach(([q, r]) => { const g = new THREE.CylinderGeometry(0.95 * Math.tan(r) * 1.02, 0.80 * Math.tan(r) * 1.12, 0.17, 18, 1, true); g.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), q))); b.add(g, crust, at(q.x * 0.875, q.y * 0.875 * 1.02, q.z * 0.875)); });
+  centre.forEach(([q, r]) => { const g = new THREE.CylinderGeometry(0.95 * Math.sin(r), 0.80 * Math.sin(r), 0.15 * Math.cos(r), 20, 1, true); g.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), q))); const c = 0.875 * Math.cos(r); b.add(g, crust, at(q.x * c, q.y * c, q.z * c)); });
   b.turned([[0.80, -0.1], [1.02, -0.1], [1.0, 0.06], [0.95, 0.08]], crust, null, 30);
   for (let i = 0; i < 26; i += 1) { const [a, e] = [b.rnd() * TAU, 0.2 + b.rnd() * 1.1]; if (!inside(a, e)) { const [x, y, z] = spot(a, e, 0.96); const c = b.rnd() < 0.5 ? [0.28, 0.13, 0.03] : [0.20, 0.07, 0.16]; for (let k = 0; k < 4; k += 1) { const w = 0.05 + 0.08 * b.rnd(); b.stick([x, y, z], [x * (1 + w) + (b.rnd() - 0.5) * 0.06, y + w * (0.6 + b.rnd()), z * (1 + w) + (b.rnd() - 0.5) * 0.06], 0.012, 0.005, c, 5); } } }
   return b;
@@ -484,9 +497,15 @@ function dome() {
 
 function brush() {
   const b = new Body(40);
-  const bark = (x, y, z) => mix([0.13, 0.10, 0.07], [0.22, 0.19, 0.15], spots(x, y, z, 26));
-  for (let i = 0; i < 4; i += 1) { const x = -0.6 + i * 0.4; b.stick([x, 0.10, -1.0 + 0.1 * i], [x + 0.06, 0.11, 0.95 - 0.12 * i], 0.105, 0.085, bark, 10); }
-  for (let i = 0; i < 3; i += 1) { const z = -0.55 + i * 0.55; b.stick([-1.0 + 0.1 * i, 0.27, z], [0.98, 0.28, z + 0.05], 0.085, 0.065, bark, 9); }
+  const bark = (x, y, z) => mix([0.075, 0.055, 0.04], [0.17, 0.14, 0.11], spots(x * 1.3, y * 2, z * 0.6, 37));
+  const log = (p, q, ra, rb) => { // bark that is not quite round, and pale ends with rings
+    const n = 7;
+    const s = b.rnd() * 9;
+    for (let i = 0; i < n; i += 1) { const e = (t) => [lerp(p[0], q[0], t) + 0.012 * Math.sin(t * 9 + s), lerp(p[1], q[1], t), lerp(p[2], q[2], t) + 0.012 * Math.sin(t * 7 + s)]; const r = (t) => lerp(ra, rb, t) * (1 + 0.05 * Math.sin(t * 17 + s)); b.stick(e(i / n), e((i + 1) / n), r(i / n), r((i + 1) / n), bark, 11); }
+    [[p, ra, -1], [q, rb, 1]].forEach(([c, r, way]) => { const d = new THREE.Vector3(q[0] - p[0], q[1] - p[1], q[2] - p[2]).normalize().multiplyScalar(way * 0.004); [1, 0.72, 0.4].forEach((k, j) => b.stick([c[0], c[1], c[2]], [c[0] + d.x * (j + 2), c[1] + d.y * (j + 2), c[2] + d.z * (j + 2)], r * 0.93 * k, r * 0.93 * k, j % 2 ? [0.20, 0.13, 0.07] : [0.27, 0.19, 0.115], 11)); });
+  };
+  for (let i = 0; i < 4; i += 1) { const x = -0.6 + i * 0.4; log([x, 0.10, -1.0 + 0.1 * i], [x + 0.06, 0.11, 0.95 - 0.12 * i], 0.105, 0.085); }
+  for (let i = 0; i < 3; i += 1) { const z = -0.55 + i * 0.55; log([-1.0 + 0.1 * i, 0.27, z], [0.98, 0.28, z + 0.05], 0.085, 0.065); }
   for (let i = 0; i < 88; i += 1) {
     const [a, up] = [b.rnd() * TAU, i / 88];
     const reach = 0.55 + 0.5 * b.rnd();
@@ -495,8 +514,9 @@ function brush() {
     const [p, q] = [[x - Math.sin(a) * reach, y - 0.28 * reach, z - Math.cos(a) * reach], [x + Math.sin(a) * reach, y - 0.2 * reach + 0.1 * b.rnd(), z + Math.cos(a) * reach]];
     p[1] = Math.max(0.03, p[1]); q[1] = Math.max(0.03, q[1]);
     const mid = [x, y + 0.02, z];
-    b.stick(p, mid, 0.022, 0.017, bark, 5); b.stick(mid, q, 0.017, 0.007, bark, 5);
-    for (let k = 0; k < 6; k += 1) { const t = 0.35 + 0.65 * b.rnd(); const c = b.rnd() < 0.7 ? [0.17, 0.095, 0.035] : [0.09, 0.085, 0.03]; b.leaf([lerp(mid[0], q[0], t) + (b.rnd() - 0.5) * 0.1, lerp(mid[1], q[1], t) + (b.rnd() - 0.4) * 0.06, lerp(mid[2], q[2], t) + (b.rnd() - 0.5) * 0.1], [0.028, 0.075], c, [b.rnd() * 3, b.rnd() * 6, b.rnd() * 3]); }
+    b.stick(p, mid, 0.018, 0.013, bark, 5); b.stick(mid, q, 0.013, 0.004, bark, 5);
+    for (let k = 0; k < 3; k += 1) { const t = 0.3 + 0.5 * b.rnd(); const f = mid.map((v, j) => lerp(v, q[j], t)); b.stick(f, [f[0] + (b.rnd() - 0.5) * 0.5, Math.max(0.03, f[1] + (b.rnd() - 0.35) * 0.3), f[2] + (b.rnd() - 0.5) * 0.5], 0.006, 0.002, bark, 4); }
+    for (let k = 0; k < 11; k += 1) { const t = 0.35 + 0.65 * b.rnd(); const c = mix(b.rnd() < 0.7 ? [0.15, 0.09, 0.04] : [0.085, 0.09, 0.035], [0.09, 0.06, 0.035], b.rnd()); b.leaf([lerp(mid[0], q[0], t) + (b.rnd() - 0.5) * 0.1, lerp(mid[1], q[1], t) + (b.rnd() - 0.4) * 0.06, lerp(mid[2], q[2], t) + (b.rnd() - 0.5) * 0.1], [0.035 + 0.02 * b.rnd(), 0.09], c, [b.rnd() * 3, b.rnd() * 6, b.rnd() * 3]); }
   }
   return b;
 }
@@ -550,26 +570,28 @@ function pepper({ s = 1 }) {
   const b = new Body(50);
   const wood = [0.14, 0.11, 0.08];
   const tips = [];
-  for (let i = 0; i < 9; i += 1) { const [a, w] = [i * 2.4 + b.rnd() * 0.5, 0.35 + 0.45 * b.rnd()]; const e = [Math.sin(a) * w, 1.0 + 0.75 * b.rnd(), Math.cos(a) * w]; b.stick([Math.sin(a) * 0.05, -0.05, Math.cos(a) * 0.05], e.map((v) => v * 0.55), 0.03, 0.02, wood, 6); b.stick(e.map((v) => v * 0.55), e, 0.02, 0.008, wood, 5); for (let k = 0; k < 9; k += 1) tips.push([e[0] * (0.5 + 0.6 * b.rnd()) + (b.rnd() - 0.5) * 0.65, e[1] * (0.42 + 0.62 * b.rnd()) + (b.rnd() - 0.4) * 0.3, e[2] * (0.5 + 0.6 * b.rnd()) + (b.rnd() - 0.5) * 0.65]); }
+  for (let i = 0; i < 9; i += 1) { const [a, w] = [i * 2.4 + b.rnd() * 0.5, 0.35 + 0.45 * b.rnd()]; const e = [Math.sin(a) * w, 1.0 + 0.75 * b.rnd(), Math.cos(a) * w]; b.stick([Math.sin(a) * 0.05, -0.05, Math.cos(a) * 0.05], e.map((v) => v * 0.55), 0.03, 0.02, wood, 6); b.stick(e.map((v) => v * 0.55), e, 0.02, 0.008, wood, 5); }
+  for (let i = 0; i < 230; i += 1) { const [a, up] = [b.rnd() * TAU, b.rnd()]; const r = (0.55 + 0.45 * Math.sqrt(b.rnd())) * 1.02 * Math.sin(Math.PI * (0.18 + 0.80 * up)) ** 0.6 * (0.85 + 0.25 * Math.sin(a * 3 + 1) + 0.12 * Math.sin(a * 5 + up * 7)); tips.push([Math.sin(a) * r, 0.28 + 1.55 * up * (0.92 + 0.12 * Math.sin(a * 2)), Math.cos(a) * r]); } // a round, closed crown down to the ground
   tips.forEach(([x, y, z], i) => {
     const [p, n] = [[], []];
     const out = new THREE.Vector3(x, (y - 0.85) * 1.2 + 0.35, z).normalize();
-    for (let k = 0; k < 4; k += 1) { // a leaf with seven leaflets and a red rib
+    for (let k = 0; k < 3; k += 1) { // a leaf with seven leaflets and a red rib
       const [a, dip] = [b.rnd() * TAU, -0.5 + b.rnd() * 0.8];
-      const way = new THREE.Vector3(Math.sin(a), dip, Math.cos(a)).normalize();
+      const way = new THREE.Vector3(Math.sin(a) + out.x * 0.8, dip, Math.cos(a) + out.z * 0.8).normalize();
       const wide = new THREE.Vector3(way.z, 0, -way.x).normalize();
       const o = [x + (b.rnd() - 0.5) * 0.1, y + (b.rnd() - 0.5) * 0.1, z + (b.rnd() - 0.5) * 0.1];
+      const tilt = new THREE.Vector3(b.rnd() - 0.5, b.rnd() - 0.5, b.rnd() - 0.5).multiplyScalar(1.3).add(out);
       for (let f = 0; f < 7; f += 1) {
-        const [side, along] = [f === 6 ? 0 : f % 2 ? 1 : -1, f === 6 ? 0.115 : 0.03 + Math.floor(f / 2) * 0.035]; // eslint-disable-line no-nested-ternary
+        const [side, along] = [f === 6 ? 0 : f % 2 ? 1 : -1, f === 6 ? 0.15 : 0.035 + Math.floor(f / 2) * 0.046]; // eslint-disable-line no-nested-ternary
         const c = way.clone().multiplyScalar(along).add(new THREE.Vector3(...o));
-        const d = wide.clone().multiplyScalar(side).add(way.clone().multiplyScalar(side ? 0.35 : 1)).normalize().multiplyScalar(0.062);
-        const e = new THREE.Vector3().crossVectors(d, out).normalize().multiplyScalar(0.016);
+        const d = wide.clone().multiplyScalar(side).add(way.clone().multiplyScalar(side ? 0.35 : 1)).normalize().multiplyScalar(0.082);
+        const e = new THREE.Vector3().crossVectors(d, tilt).normalize().multiplyScalar(0.023);
         const [m, t] = [c.clone().addScaledVector(d, 0.5), c.clone().add(d)];
         [c, m.clone().add(e), m.clone().sub(e), m.clone().add(e), t, m.clone().sub(e)].forEach((q) => { p.push(q.x, q.y, q.z); n.push(out.x, out.y, out.z); });
       }
     }
     b.sheet(p, mix([0.035, 0.085, 0.018], [0.075, 0.13, 0.03], b.rnd()).map((v) => v * lerp(0.55, 1.1, smooth(0.3, 1.6, y))), n);
-    if (i % 3 === 0) for (let k = 0; k < 9; k += 1) b.add(new THREE.IcosahedronGeometry(0.009, 0), [0.34, 0.018, 0.015], at(x * 1.06 + (b.rnd() - 0.5) * 0.11, y - 0.02 - b.rnd() * 0.1, z * 1.06 + (b.rnd() - 0.5) * 0.11));
+    if (i % 4 === 0) for (let k = 0; k < 10; k += 1) b.add(new THREE.OctahedronGeometry(0.0105, 0), [0.34, 0.018, 0.015], at(x * 1.06 + (b.rnd() - 0.5) * 0.11, y - 0.02 - b.rnd() * 0.1, z * 1.06 + (b.rnd() - 0.5) * 0.11));
   });
   for (let i = 0; i < b.p.length; i += 1) b.p[i] *= s;
   return b;
@@ -577,23 +599,23 @@ function pepper({ s = 1 }) {
 
 function vine({ s = 1 }) {
   const b = new Body(51);
-  const hill = (x, z) => 1.15 * Math.exp(-(x * x + z * z) * 2.6) + 0.35 * Math.exp(-((x - 0.55) ** 2 + (z + 0.3) ** 2) * 6) + 0.05;
+  const hill = (x, z) => 0.95 * Math.exp(-((((x + 0.15) ** 2 + z * z) * 2.2) ** 1.6)) + 0.55 * Math.exp(-((((x - 0.5) ** 2 + (z + 0.35) ** 2) * 5) ** 1.4)) + 0.12 * Math.sin(x * 5 + 1) * Math.sin(z * 6) * Math.exp(-(x * x + z * z)) + 0.06;
   for (let i = 0; i < 9; i += 1) { const [a, bend] = [i * 0.7, b.rnd() * 2]; b.pipe(Array.from({ length: 7 }, (_, k) => { const r = 1.05 - k * 0.17; const c = a + bend * k * 0.12; const [x, z] = [Math.sin(c) * r, Math.cos(c) * r]; return [x, hill(x, z), z]; }), 0.006, [0.10, 0.13, 0.04], 4, 18); }
   const [p, n, tone] = [[], [], []];
-  for (let i = 0; i < 420; i += 1) { // leaves like hearts
+  for (let i = 0; i < 900; i += 1) { // leaves like hearts
     const [a, r] = [b.rnd() * TAU, 1.02 * Math.sqrt(b.rnd())];
     const [x, z] = [Math.sin(a) * r, Math.cos(a) * r];
     const y = hill(x, z) + 0.02 + 0.05 * b.rnd();
     const out = new THREE.Vector3((hill(x - 0.08, z) - hill(x + 0.08, z)) / 0.16, 1, (hill(x, z - 0.08) - hill(x, z + 0.08)) / 0.16).normalize();
     const down = new THREE.Vector3(Math.sin(a) + (b.rnd() - 0.5), -0.9, Math.cos(a) + (b.rnd() - 0.5)).projectOnPlane(out).normalize();
     const side = new THREE.Vector3().crossVectors(out, down);
-    const l = 0.075 + 0.055 * b.rnd();
+    const l = 0.06 + 0.05 * b.rnd() ** 2;
     const q = (u, v, w = 0) => [x + down.x * u * l + side.x * v * l + out.x * w * l, y + down.y * u * l + side.y * v * l + out.y * w * l, z + down.z * u * l + side.z * v * l + out.z * w * l];
-    [1, -1].forEach((e) => [q(-0.15, 0), q(-0.42, e * 0.42, 0.12), q(0.1, e * 0.62, 0.14), q(-0.15, 0), q(0.1, e * 0.62, 0.14), q(0.95, 0)].forEach((c) => { p.push(...c); n.push(out.x, out.y, out.z); tone.push(0.7 + 0.5 * (i % 7) / 7); }));
+    [1, -1].forEach((e) => [q(-0.12, 0), q(-0.42, e * 0.26, 0.1), q(-0.30, e * 0.58, 0.16), q(-0.12, 0), q(-0.30, e * 0.58, 0.16), q(0.08, e * 0.64, 0.14), q(-0.12, 0), q(0.08, e * 0.64, 0.14), q(0.45, e * 0.36, 0.06), q(-0.12, 0), q(0.45, e * 0.36, 0.06), q(1, 0, -0.08)].forEach((c) => { p.push(...c); n.push(out.x, out.y, out.z); tone.push(0.7 + 0.5 * (i % 7) / 7); }));
   }
   let k = 0;
   b.sheet(p, () => { const t = tone[k]; k += 1; return [0.075 * t, 0.155 * t, 0.03 * t]; }, n);
-  for (let i = 0; i < 13; i += 1) { const [a, r] = [i * 2.1, 0.35 + 0.6 * b.rnd()]; const [x, z] = [Math.sin(a) * r, Math.cos(a) * r]; b.add(new THREE.SphereGeometry(0.03 + 0.018 * b.rnd(), 9, 7), (u, v, w) => mix([0.15, 0.11, 0.065], [0.22, 0.17, 0.11], spots(u, v, w, 90)), scaled(x, hill(x, z) + 0.015, z, 1.1, 0.85, 0.95, 0, i)); }
+  for (let i = 0; i < 13; i += 1) { const [a, r] = [i * 2.1, 0.35 + 0.6 * b.rnd()]; const [x, z] = [Math.sin(a) * r, Math.cos(a) * r]; b.add(new THREE.SphereGeometry(0.03 + 0.018 * b.rnd(), 9, 7), (u, v, w) => mix([0.13, 0.095, 0.055], [0.19, 0.145, 0.09], spots(u, v, w, 90)), scaled(x, hill(x, z) + 0.015, z, 1.1, 0.85, 0.95, 0, i)); }
   for (let i = 0; i < b.p.length; i += 1) b.p[i] *= s;
   return b;
 }
@@ -678,14 +700,20 @@ function sailboat() {
   const MAST = 8.6;
   b.stick([0, 0.6, 0.95], [0, MAST, 0.85], 0.055, 0.04, [0.31, 0.32, 0.33], 10);
   b.stick([0, 1.62, 0.88], [0, 1.55, -2.35], 0.04, 0.035, [0.31, 0.32, 0.33], 9);
-  const sail = (foot, tack, head, belly, colour) => { const rows = Array.from({ length: 13 }, (_, i) => { const u = i / 12; return Array.from({ length: 9 }, (__, k) => { const v = k / 8; const [a, e] = [tack.map((q, j) => lerp(q, head[j], u)), foot.map((q, j) => lerp(q, head[j], u ** 0.92))]; const out = belly * Math.sin(Math.PI * Math.min(1, v * 0.9 + 0.05)) * (1 - u) ** 0.5; return [lerp(a[0], e[0], v) + out, lerp(a[1], e[1], v), lerp(a[2], e[2], v)]; }); }); b.skin(rows, colour); };
-  const cloth = (x, y) => mix([0.36, 0.36, 0.34], [0.27, 0.27, 0.25], 0.7 * smooth(0.94, 1, Math.cos(y * 6.5)));
-  sail([0.85, 1.62, -2.2], [0.03, 1.72, 0.82], [0.03, MAST - 0.25, 0.80], 0.42, cloth);
-  sail([0.75, 1.35, 0.1], [0, 0.95, 3.45], [0.02, MAST - 1.5, 0.98], 0.45, cloth);
+  const sail = (foot, tack, head, belly, colour) => [0.012, -0.012].forEach((off) => { // two sides; light shines through cloth, so both are as bright as if they looked up a little
+    const rows = Array.from({ length: 13 }, (_, i) => { const u = i / 12; const row = Array.from({ length: 9 }, (__, k) => { const v = k / 8; const [a, e] = [tack.map((q, j) => lerp(q, head[j], u)), foot.map((q, j) => lerp(q, head[j], u ** 0.92))]; const out = belly * Math.sin(Math.PI * Math.min(1, v * 0.9 + 0.05)) * (1 - u) ** 0.5; return [lerp(a[0], e[0], v) + out + off, lerp(a[1], e[1], v), lerp(a[2], e[2], v)]; }); return off > 0 ? row.reverse() : row; });
+    const from = b.n.length;
+    b.skin(rows, colour);
+    for (let i = from; i < b.n.length; i += 3) { const n = new THREE.Vector3(b.n[i] * 0.4, b.n[i + 1] * 0.4 + 0.9, b.n[i + 2] * 0.4).normalize(); [b.n[i], b.n[i + 1], b.n[i + 2]] = [n.x, n.y, n.z]; }
+  });
   [[0, 0.92, 3.5], [1.08, 0.66, 0.6], [-1.08, 0.66, 0.6], [0, 0.66, -3.1]].forEach((p) => b.wire([0, MAST - 0.1, 0.86], p, 0.006, STEEL));
   [1, -1].forEach((s) => { const post = [[-3.0, 0.82], [-1.5, 1.08], [0.3, 1.1], [1.9, 0.77], [3.0, 0.3]]; post.forEach(([z, x], i) => { rail(b, [[s * x, 0.6, z], [s * x, 1.22, z]], 0.011); if (i) b.wire([s * post[i - 1][1], 1.2, post[i - 1][0]], [s * x, 1.2, z], 0.005, STEEL); }); });
   b.box(0, 0.0, -3.24, 0.05, 1.1, 0.3, GEL); b.stick([0, 0.75, -3.1], [0.1, 0.95, -2.1], 0.02, 0.018, [0.17, 0.10, 0.05]);
   guest(b, -0.7, 0.72, -2.1, 0.7, [0.30, 0.32, 0.34]);
+  b.cast = b.p.length / 3; // sails let the light through
+  const cloth = (x, y) => mix([0.36, 0.36, 0.34], [0.27, 0.27, 0.25], 0.7 * smooth(0.94, 1, Math.cos(y * 6.5)));
+  sail([0.85, 1.62, -2.2], [0.03, 1.72, 0.82], [0.03, MAST - 0.25, 0.80], 0.42, cloth);
+  sail([0.75, 1.35, 0.1], [0, 0.95, 3.45], [0.02, MAST - 1.5, 0.98], 0.45, cloth);
   return b;
 }
 

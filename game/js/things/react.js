@@ -283,6 +283,9 @@ export default class React {
     return Boolean(t) && this.begin(c, t, 'hide');
   }
 
+  /** Whether somebody is busy with this thing. */
+  has(t) { return [...this.busy.values()].some((b) => b.t === t); }
+
   /** Every frame, after the animals have moved. */
   step(dt) {
     const { w } = this;

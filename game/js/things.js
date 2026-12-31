@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { U } from './light.js';
 import { LAMPS, paint, solid } from './props.js';
 import { SPECIES } from './species.js';
-import { damp, random } from './util.js';
+import { damp, offLine, random } from './util.js';
 import { BODIES } from './things/bodies.js';
 import Boats from './things/boats.js';
 import { BY_ID, offered } from './things/catalogue.js';
@@ -68,11 +68,16 @@ export default class Things {
     if (h < lo) return h < 0 ? 'The water is too deep here.' : 'The ground is too low here.';
     if (h > hi) return h > 0 ? 'This has to be closer to the water.' : 'The water is too shallow here.';
     if (k.beach && (x < place.dune || h < 0.35)) return 'Turtles nest on the open beach, above the high-tide line.';
+    if (this.path(x, z) < 1.1) return 'People walk here. Put it beside the path.';
+    if (place.road && offLine(place.road, x, z) < 3.4) return 'Cars drive here.';
     if (id === 'nest_cage') { if (!this.all.some((t) => t.id === 'turtle_nest' && Math.hypot(t.x - x, t.z - z) < 1.5)) return 'Put the cage over a turtle nest.'; } else if (this.all.some((t) => !t.k.boat && Math.hypot(t.x - x, t.z - z) < Math.max(0.25, k.r ?? 0.2) + (t.k.r ?? 0.1))) return 'Something is standing here already.';
     if ((k.r ?? 0) > 0 && land.clearOf({ x, z }, k.r)) return 'A tree is in the way.';
     if (id === 'burn') return this.help().burnFits(x, z);
     return k.native ? this.plants.fits(k, x, z) : true;
   }
+
+  /** How far the nearest boardwalk or path is. */
+  path(x, z) { const s = this.plants.square(x, z); return s ? Math.min(...this.land.walks.map((w) => offLine(w, s.x, s.z)), 99) : 99; }
 
   help() { this.helps ??= new Helps(this); return this.helps; }
 
@@ -120,7 +125,7 @@ export default class Things {
     this.all.splice(this.all.indexOf(t), 1);
     if (t.solid) { const list = this.land.solids[t.solid.index]; list.splice(list.indexOf(t.solid.at), 1); }
     this.boats.take(t);
-    if (t.ship) { this.group.remove(t.ship.mesh); this.casters.remove(...this.casters.children.filter((c) => c.geometry === t.ship.mesh.geometry && c.matrixWorld === t.ship.mesh.matrixWorld)); }
+    if (t.ship) { this.group.remove(t.ship.mesh); this.casters.remove(t.ship.shade); t.ship.mesh.geometry.dispose(); }
     this.helps?.take(t);
     this.stale = true;
     return this.plants.take(t);
@@ -277,6 +282,8 @@ export default class Things {
     [['position', b.p], ['normal', b.n], ['tint', b.c]].forEach(([name, list]) => g.setAttribute(name, new THREE.BufferAttribute(list, 3)));
     g.setAttribute('part', new THREE.BufferAttribute(new Float32Array(b.p.length / 3), 1));
     Object.defineProperty(t, 'ship', { value: solid(g, this) });
+    t.ship.shade = this.casters.children.at(-1); // eslint-disable-line no-param-reassign
+    if (b.cast < b.p.length / 3) { const less = new THREE.BufferGeometry(); Object.entries(g.attributes).forEach(([name, list]) => less.setAttribute(name, list)); less.setDrawRange(0, b.cast); t.ship.shade.geometry = less; } // eslint-disable-line no-param-reassign
     t.ship.mesh.rotation.order = 'YXZ'; // eslint-disable-line no-param-reassign
     t.ship.show(true);
   }

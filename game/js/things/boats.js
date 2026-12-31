@@ -16,8 +16,9 @@ export default class Boats {
     const { land } = this.w;
     if (this.list.length >= MOST) return 'Three boats are enough for this water.';
     if (land.height(x, z) > -0.05) return 'A boat needs water.';
+    if (this.w.path(x, z) < k.wide + 0.8) return 'The boardwalk is in the way.';
     const free = [0, 1, 2, 3, 4, 5].filter((i) => land.height(x + Math.sin(i * 1.047) * k.long, z + Math.cos(i * 1.047) * k.long) < -k.deep).length;
-    if (land.height(x, z) > -k.deep || free < 4) return 'The water is too shallow or too narrow for this boat.';
+    if (land.height(x, z) > -k.deep || free < 4 || land.clearOf({ x, z }, k.wide + 0.3)) return 'The water is too shallow or too narrow for this boat.';
     return true;
   }
 
@@ -34,11 +35,12 @@ export default class Boats {
     const { w } = this;
     const { land, rnd } = w;
     const { k } = t;
-    const deep = (a, d) => land.height(t.x + Math.sin(a) * d, t.z + Math.cos(a) * d) < -k.deep;
+    const over = (x, z) => land.height(x, z) < -k.deep && w.path(x, z) > k.wide + 0.8;
+    const deep = (a, d) => over(t.x + Math.sin(a) * d, t.z + Math.cos(a) * d);
     t.wait -= dt;
     t.fish -= dt;
     if (t.id === 'skiff' && t.fish <= 0) this.cast(t);
-    if (!t.goal && t.wait <= 0) { t.goal = land.find(rnd, t.x, t.z, 14, 75, (h) => h < -k.deep - 0.1, 30); t.until = 45; if (!t.goal) t.wait = 4; }
+    if (!t.goal && t.wait <= 0) { t.goal = land.find(rnd, t.x, t.z, 14, 75, (h, px, pz) => h < -k.deep - 0.1 && over(px, pz), 30); t.until = 45; if (!t.goal) t.wait = 4; }
     let want = 0;
     if (t.goal) {
       t.until -= dt;
@@ -64,7 +66,7 @@ export default class Boats {
     t.x += Math.sin(t.yaw) * t.v * dt;
     t.z += Math.cos(t.yaw) * t.v * dt;
     land.clearOf(t, k.wide);
-    if (land.height(t.x, t.z) > -k.deep * 0.8) Object.assign(t, { x, z, v: 0, goal: null });
+    if (land.height(t.x, t.z) > -k.deep * 0.8 || w.path(t.x, t.z) < k.wide) Object.assign(t, { x, z, v: 0, goal: null });
     this.float(t, dt);
     this.sound(t, dt);
     if (k.prop && t.v > 2.2) this.strike(t);
