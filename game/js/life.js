@@ -1,5 +1,6 @@
 // The living world: every animal round the player looks out for danger, gets hungry, hunts, grazes, sleeps and breeds.
 import * as THREE from 'three';
+import Crowd from './crowd.js';
 import { CHUNK, HALF } from './land.js';
 import { FLOWERS, SPECIES } from './species.js';
 import Swarms, { dance } from './swarms.js';
@@ -29,12 +30,15 @@ export default class Life {
     this.empty = new Map(); // flowers the player drank from and leaves it ate, and when they are full again
     this.full = (f) => !(this.empty.get(f.key) > this.time);
     this.swarms = dance(place) ? new Swarms(this, seed) : null;
+    this.crowd = new Crowd(this, place, seed, view.quality?.crowd); // schools, flocks and insects by the hundred
   }
 
   // ---- who is here ----
   /** Keeps the right number of every kind round the player, coming in beyond what the eye can see. */
   stock(player, fresh = false) {
     const { rnd } = this;
+    if (fresh) this.crowd.begin(player);
+    this.crowd.keep(player);
     this.fauna.forEach((f) => {
       const s = SPECIES[f.id];
       if (!s) return;
@@ -43,7 +47,7 @@ export default class Life {
       let n = 0;
       for (let i = this.all.length - 1; i >= 0; i -= 1) {
         const c = this.all[i];
-        if (c.s === s && !c.keep) {
+        if (c.s === s && !c.keep && !c.many) {
           if (Math.hypot(c.x - player.x, c.z - player.z) > far * 1.5) this.all.splice(i, 1); else n += 1;
         }
       }
@@ -631,6 +635,7 @@ export default class Life {
     this.clock = (this.clock ?? 0) - dt;
     if (this.clock <= 0) { this.clock = 0.7; this.stock(player); }
     this.swarms?.update(dt, player, hour);
+    this.crowd.update(dt, time, player);
     const list = [...this.all];
     for (let i = 0; i < list.length; i += 1) {
       const c = list[i];
@@ -657,6 +662,7 @@ export default class Life {
   // ---- drawing ----
   draw(eye, frustum, focus, shade) {
     for (let i = 0; i < this.all.length; i += 1) { const c = this.all[i]; this.show(c, eye, frustum, focus, shade); }
+    this.crowd.draw(this.herd, eye, frustum, this.view.under, focus, shade);
   }
 
   show(c, eye, frustum, focus, shade, level = null) {

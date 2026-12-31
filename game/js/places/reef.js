@@ -48,6 +48,23 @@ export default {
   ],
   /** How many of each live round the player. */
   fauna: { striped_mullet: 7, atlantic_blue_tang: 32, stoplight_parrotfish: 9, foureye_butterflyfish: 8, french_angelfish: 4, queen_angelfish: 3, nassau_grouper: 2, goliath_grouper: 1, green_moray: 2, great_barracuda: 3, nurse_shark: 2, bull_shark: 1, southern_stingray: 2, spotted_eagle_ray: 2, green_sea_turtle: 2, hawksbill_sea_turtle: 1, loggerhead_sea_turtle: 1, bottlenose_dolphin: 3, caribbean_spiny_lobster: 5, queen_conch: 4, long_spined_urchin: 8, caribbean_reef_octopus: 2, moon_jelly: 5, brown_pelican: 2, laughing_gull: 3, magnificent_frigatebird: 2 },
+  /** The many: schools, flocks and insects, see crowd.js. */
+  crowd: [
+    { id: 'brown_pelican', way: 'fleet', n: 8, line: true, glides: true, away: [10, 38], pace: 9 },
+    { id: 'laughing_gull', way: 'fleet', n: 9, loose: true, glides: true, away: [8, 30], pace: 6 },
+    { id: 'magnificent_frigatebird', way: 'fleet', n: 5, circles: true, away: [30, 75] },
+    // small fish that feed on the drifting plankton hang over the corals in clouds
+    { id: 'blue_chromis', way: 'school', n: 60, of: 5, cloud: true, apart: 3.4, hover: [0.7, 2.6], mat: 0.35 },
+    { id: 'sergeant_major', way: 'school', n: 26, of: 4, cloud: true, apart: 3, hover: [0.5, 2.4], mat: 0.3 },
+    { id: 'bluehead', way: 'school', n: 34, of: 5, cloud: true, apart: 4, hover: [0.15, 0.9], mat: 0.35 },
+    { id: 'reef_silverside', way: 'school', n: 260, of: 3, apart: 2, hover: [0.4, 1.8] },
+    { id: 'french_grunt', way: 'school', n: 36, of: 5, apart: 1.7, hover: [0.25, 1.1], pace: 0.12, mat: 0.3 },
+    { id: 'atlantic_blue_tang', way: 'school', n: 34, of: 3, apart: 2.3, hover: [0.5, 2] },
+    { id: 'yellowtail_snapper', way: 'school', n: 16, of: 4, apart: 3.2, hang: [0.8, 3.2] },
+    { id: 'gray_snapper', way: 'school', n: 14, of: 3, apart: 1.8, hover: [0.3, 1], pace: 0.12 },
+    { id: 'stoplight_parrotfish', way: 'school', n: 5, of: 3, apart: 2.4, hover: [0.3, 1.2] },
+    { id: 'foureye_butterflyfish', way: 'school', n: 4, of: 5, cloud: true, apart: 5, hover: [0.2, 1.2], mat: 0.35 },
+  ],
   /** Who is heard by day and by night, near or far. */
   chorus: { day: ['laughing_gull', 'laughing_gull', 'royal_tern'], night: ['laughing_gull'] },
   /** What the place teaches at the end of a day: title, text, animal in the guide whose source is shown. */

@@ -49,6 +49,31 @@ export default {
   ],
   /** How many of each live round the player. */
   fauna: { striped_mullet: 12, spotted_seatrout: 8, eastern_mosquitofish: 14, bluegill: 5, spotted_eagle_ray: 1, bull_shark: 1, bottlenose_dolphin: 3, florida_manatee: 2, loggerhead_sea_turtle: 1, blue_crab: 5, moon_jelly: 4, atlantic_ghost_crab: 6, sand_fiddler_crab: 12, common_green_darner: 9, palamedes_swallowtail: 4, gulf_fritillary: 6, eastern_lubber: 2, green_anole: 4, big_dipper_firefly: 10, southern_leopard_frog: 6, pig_frog: 3, american_alligator: 3, great_blue_heron: 2, great_egret: 3, roseate_spoonbill: 3, brown_pelican: 5, laughing_gull: 6, sanderling: 6, eastern_kingbird: 2, osprey: 2, turkey_vulture: 2, gopher_tortoise: 2, raccoon: 2, north_american_river_otter: 2, marsh_rabbit: 3 },
+  /** The many: schools, flocks and insects, see crowd.js. */
+  crowd: [
+    // pelicans in a line over the surf
+    { id: 'brown_pelican', way: 'fleet', n: 11, line: true, glides: true, away: [10, 38], pace: 9 },
+    { id: 'laughing_gull', way: 'fleet', n: 10, loose: true, glides: true, away: [8, 30], pace: 6 },
+    { id: 'white_ibis', way: 'fleet', n: 12, away: [13, 45] },
+    { id: 'turkey_vulture', way: 'fleet', n: 6, circles: true, away: [30, 75] },
+    { id: 'laughing_gull', way: 'flock', n: 18, of: 2, apart: 1.1, away: [7, 31], shy: 0.7 },
+    { id: 'sanderling', way: 'flock', n: 22, apart: 0.7, away: [7, 25], ground: [0.0, 0.3] },
+    { id: 'boat_tailed_grackle', way: 'flock', n: 9, away: [7, 22], ground: [0.2, 2] },
+    { id: 'snowy_egret', way: 'flock', n: 7, away: [8, 31] },
+    { id: 'red_winged_blackbird', way: 'sitters', n: 10, tall: 0.9 },
+    { id: 'halloween_pennant', way: 'bugs', n: 24, over: 'grass', darts: true, sits: [3, 12] },
+    { id: 'common_green_darner', way: 'bugs', n: 14, over: 'grass', darts: true, high: [0.5, 1.9], roam: 5 },
+    { id: 'gulf_fritillary', way: 'bugs', n: 20, over: 'flowers', flutters: 0.9 },
+    { id: 'monarch', way: 'bugs', n: 8, over: 'flowers', flutters: 0.7 },
+    { id: 'southern_carpenter_bee', way: 'bugs', n: 12, over: 'flowers', high: [0.3, 1.3] },
+    { id: 'lovebug', way: 'bugs', n: 34, over: 'grass', drifts: true, pairs: true, hangs: -0.4, high: [0.1, 1.2] },
+    { id: 'big_dipper_firefly', way: 'bugs', n: 52, over: 'grass', high: [0.1, 1.6], roam: 4 },
+    { id: 'sand_fiddler_crab', way: 'crabs', n: 80 },
+    { id: 'striped_mullet', way: 'school', n: 40, of: 3, apart: 1.8, hang: [0.15, 0.9] },
+    { id: 'pinfish', way: 'school', n: 30, of: 3, apart: 2.2, hover: [0.2, 0.8] },
+    { id: 'bay_anchovy', way: 'school', n: 160, of: 2, apart: 2.1, hang: [0.15, 1] },
+    { id: 'spotted_seatrout', way: 'school', n: 8, of: 2, apart: 2.4, hover: [0.2, 0.9] },
+  ],
   /** Who is heard by day and by night, near or far. */
   chorus: { day: ['laughing_gull', 'osprey', 'sanderling', 'laughing_gull', 'great_egret'], night: ['southern_leopard_frog', 'chuck_wills_widow', 'southern_cricket_frog'] },
   /** What the place teaches at the end of a day: title, text, animal in the guide whose source is shown. */

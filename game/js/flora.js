@@ -290,11 +290,12 @@ export default class Flora {
           if (vM.z < 0.995 && dither(gl_FragCoord.xy) > vM.z) discard;
           // both nearest pictures, mixed
           vec2 cell = vec2(${VIEWS}.0, ${rows}.0);
-          vec2 in1 = clamp(vS.xy, 0.004, 0.996);
           vec2 dx = dFdx(vS.xy), dy = dFdy(vS.xy);
+          float mip = max(0.0, 0.5 * log2(max(dot(dx, dx), dot(dy, dy)) * ${SHOT * SHOT}.0));
+          float edge = min(0.2, exp2(mip) / ${SHOT}.0); // the small versions of the pictures mix with the ones beside them
+          vec2 in1 = clamp(vS.xy, edge, 1.0 - edge);
           vec2 u0 = (vec2(vS.z, vRow) + in1) / cell, u1 = (vec2(vS.w, vRow) + in1) / cell;
           vec4 t = mix(textureGrad(tShot, u0, dx / cell, dy / cell), textureGrad(tShot, u1, dx / cell, dy / cell), vM.y);
-          float mip = max(0.0, 0.5 * log2(max(dot(dx, dx), dot(dy, dy)) * ${SHOT * SHOT}.0));
           if (t.a * (1.0 + mip * 0.35) < 0.36) discard;
           vec4 b = mix(textureGrad(tBend, u0, dx / cell, dy / cell), textureGrad(tBend, u1, dx / cell, dy / cell), vM.y);
           t.rgb /= max(t.a, 0.3);

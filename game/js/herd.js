@@ -6,9 +6,11 @@ import { surface, U } from './light.js';
 import { aside, join } from './util.js';
 
 const ACROSS = 256; // bones in one row of the picture
-const ROWS = 32;
+const ROWS = 48;
 const SPARE = 3 * 3500; // corners (three for a triangle) worth one call less
+const BEATS = 16; // moments of one movement that the members of a crowd share
 const where = new THREE.Vector3();
+const turned = new THREE.Quaternion();
 
 const VERTEX = /* glsl */`
   precision highp sampler2D;
@@ -128,17 +130,32 @@ export default class Herd {
     this.kinds = {};
     this.coming = {}; // on their way, so that nothing is loaded twice
     this.used = 0;
-    this.q = new THREE.Quaternion();
+    this.shared = new Map(); // bones of this frame that many bodies use
   }
 
-  async open(ids, step = () => {}) {
+  /** many: { kind: how many of a crowd }, for which the lists must have room. */
+  async open(ids, step = () => {}, many = {}) {
     await Promise.all(ids.map(async (id) => {
       if (this.kinds[id]) return;
       this.coming[id] ??= this.kind(id).then((k) => { this.kinds[id] = k; }).finally(() => { delete this.coming[id]; });
       await this.coming[id];
       step();
     }));
+    Object.entries(many).forEach(([id, n]) => this.room(this.kinds[id], n));
   }
+
+  /** Makes room in the lists of a kind for n more. */
+  room({ lods, glass, cast }, n) {
+    [...lods, ...glass, cast].forEach((l) => {
+      const most = n * (glass.includes(l) ? 4 : 1) + 60; // clear wings are drawn four times
+      if (l.most >= most) return;
+      l.mesh.geometry.dispose();
+      l.most = most; // eslint-disable-line no-param-reassign
+      l.lists = Herd.lists(l.mesh.geometry, most); // eslint-disable-line no-param-reassign
+    });
+  }
+
+  static lists(g, most) { return ['inst', 'turn', 'rig'].map((name) => { const t = new THREE.InstancedBufferAttribute(new Float32Array(most * 4), 4).setUsage(THREE.DynamicDrawUsage); g.setAttribute(name, t); return t; }); }
 
   /** Lets go of animals another place does not need. */
   keep(ids) {
@@ -155,7 +172,7 @@ export default class Herd {
     const skin = await openPicture(`data/animals/${id}.webp`);
     const [pos, nrm, uv, joint, weight, index, poses] = [read('pos', Int16Array), read('nrm', Int8Array), read('uv', Uint16Array), read('joint', Uint8Array), read('weight', Uint8Array), read('index', Uint32Array), read('poses', Int16Array)];
     const defines = head.cut ? { CUT: 1 } : {};
-    const swims = /gar|bass|gill|mosquito|mullet|ray|dolphin|manatee|loggerhead|frog|alligator|softshell|cottonmouth|otter|trout|shark|crocodile|sawfish|snook|sheepshead|blue_crab|jelly/.test(id);
+    const swims = /gar|bass|gill|mosquito|mullet|ray|dolphin|manatee|loggerhead|frog|alligator|softshell|cottonmouth|otter|trout|shark|crocodile|sawfish|snook|sheepshead|blue_crab|jelly|snapper|grunt|sergeant|chromis|bluehead|silverside|pinfish|anchovy|tang|angelfish|parrotfish|butterflyfish/.test(id);
     const uniforms = { tBones: { value: this.bones }, uReachA: { value: head.reach }, tSkin: { value: skin }, uGloss: { value: new THREE.Vector2(Math.max(0.32, head.rough), swims ? 0.9 : 0.35) }, uNight: { value: 0 } };
     const side = head.cut ? THREE.DoubleSide : THREE.FrontSide;
     const material = surface({ vertex: VERTEX, fragment: FRAGMENT, uniforms, defines, side });
@@ -192,7 +209,7 @@ export default class Herd {
     g.setAttribute('joint', new THREE.BufferAttribute(cut(a.joint, 4), 4));
     g.setAttribute('weight', new THREE.BufferAttribute(cut(a.weight, 4), 4, true));
     g.setIndex(new THREE.BufferAttribute(Uint16Array.from(a.index.subarray(i0, i0 + n)), 1));
-    const lists = ['inst', 'turn', 'rig'].map((name) => { const t = new THREE.InstancedBufferAttribute(new Float32Array(most * 4), 4).setUsage(THREE.DynamicDrawUsage); g.setAttribute(name, t); return t; });
+    const lists = Herd.lists(g, most);
     const mesh = new THREE.Mesh(g, material);
     mesh.frustumCulled = false;
     mesh.visible = false;
@@ -202,6 +219,7 @@ export default class Herd {
 
   begin() {
     this.used = 0;
+    this.shared.clear();
     Object.values(this.kinds).forEach((k) => { [...k.lods, ...k.glass, k.cast].forEach((l) => { l.n = 0; l.dry = false; }); }); // eslint-disable-line no-param-reassign
   }
 
@@ -261,6 +279,29 @@ export default class Herd {
     const sun = U.uSun.value;
     const falls = (top + 2) / Math.max(sun.y, 0.02);
     if (cast && top > 0 && !aside(this.frustum.planes, x, z, Math.abs(top), long, -sun.x * falls, -sun.z * falls)) put(k.cast);
+  }
+
+  /** Bones for one moment of a movement, worked out once in a frame for all that share it. Their beats run on with the clock, so nothing jerks. */
+  beat(k, clip, m, on = 0) {
+    const c = k.head.clips[clip];
+    const own = m.phase !== undefined; // a stroke that begins when it wants
+    const slot = Math.floor((own ? m.phase : m.beat) * BEATS);
+    const key = `${k.id} ${clip} ${own} ${Boolean(m.quick)} ${slot} ${on}`;
+    let first = this.shared.get(key);
+    if (first === undefined) { first = this.pose(k, c, (slot / BEATS + on + (own ? 0 : (U.uTime.value * (m.quick ? 3 : 1)) / c.seconds)) % 1, null, 0, 0); this.shared.set(key, first); }
+    return first;
+  }
+
+  /** One member of a crowd. look: how big it appears. mid: how far its middle lies above its feet, where it turns about its middle. seen: false for its shadow alone. */
+  crowd(k, m, look, mid, seen = true, cast = false) {
+    const clip = k.head.clips[m.clip] ? m.clip : 'idle';
+    const first = this.beat(k, clip, m);
+    if (first < 0) return;
+    const [cx, sx, cy, sy, cz, sz] = [Math.cos(m.pitch / 2), Math.sin(m.pitch / 2), Math.cos(m.yaw / 2), Math.sin(m.yaw / 2), Math.cos(m.roll / 2), Math.sin(m.roll / 2)];
+    turned.set(sx * cy * cz + cx * sy * sz, cx * sy * cz - sx * cy * sz, cx * cy * sz - sx * sy * cz, cx * cy * cz + sx * sy * sz);
+    const { beats } = k.head.clips[clip];
+    const blur = beats && look > 0.03 ? [0.25, 0.5, 0.75].map((t) => this.beat(k, clip, m, t / beats)).filter((f) => f >= 0) : [];
+    this.add(k, first, { x: m.x, y: m.y - mid, z: m.z, size: m.size * m.show, q: turned, tone: m.tone, level: look > 0.07 ? 1 : 2, seen, cast, blur });
   }
 
   end() {

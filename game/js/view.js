@@ -13,9 +13,9 @@ import { clamp, lerp, smooth } from './util.js';
 import Water, { seaHeight } from './water.js';
 
 export const QUALITY = {
-  high: { name: 'high', pixels: 2.6e6, ratio: 2, samples: 4, shadow: 2048, shadowReach: 34, mirror: 0.5, mirrorGrass: true, grass: { dense: 56, reach: [17, 46, 110] }, flora: 1.15, far: 14, ripples: true, shafts: true },
-  mid: { name: 'mid', pixels: 1.15e6, ratio: 2, samples: 4, shadow: 1024, shadowReach: 22, mirror: 0.36, mirrorGrass: false, grass: { dense: 32, reach: [12, 32, 82] }, flora: 0.85, far: 10, ripples: true, shafts: true },
-  low: { name: 'low', pixels: 6e5, ratio: 1.25, samples: 0, shadow: 1024, shadowReach: 18, mirror: 0.25, mirrorGrass: false, grass: { dense: 16, reach: [9, 24, 58] }, flora: 0.65, far: 8, ripples: false, shafts: false },
+  high: { name: 'high', crowd: 1, pixels: 2.6e6, ratio: 2, samples: 4, shadow: 2048, shadowReach: 34, mirror: 0.5, mirrorGrass: true, grass: { dense: 56, reach: [17, 46, 110] }, flora: 1.15, far: 14, ripples: true, shafts: true },
+  mid: { name: 'mid', crowd: 0.7, pixels: 1.15e6, ratio: 2, samples: 4, shadow: 1024, shadowReach: 22, mirror: 0.36, mirrorGrass: false, grass: { dense: 32, reach: [12, 32, 82] }, flora: 0.85, far: 10, ripples: true, shafts: true },
+  low: { name: 'low', crowd: 0.45, pixels: 6e5, ratio: 1.25, samples: 0, shadow: 1024, shadowReach: 18, mirror: 0.25, mirrorGrass: false, grass: { dense: 16, reach: [9, 24, 58] }, flora: 0.65, far: 8, ripples: false, shafts: false },
 };
 
 export default class View {

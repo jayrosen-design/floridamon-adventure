@@ -11,8 +11,8 @@ export const SMALL = {
 };
 /** Who lives on them. */
 export const DRAGONFLIES = ['common_green_darner', 'blue_dasher'];
-/** They dance only where a dragonfly is played. */
-export const dance = (place) => place.animals.includes(DRAGONFLIES[0]);
+/** They dance everywhere on land. */
+export const dance = (place) => !place.open;
 const FAR = 30; // how far from the player they are kept
 const AGAIN = 75; // seconds until another fly takes the place of one that was eaten
 

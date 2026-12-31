@@ -40,6 +40,24 @@ export default {
   ],
   /** How many of each live round the player. */
   fauna: { eastern_mosquitofish: 14, eastern_lubber: 2, blue_dasher: 6, common_green_darner: 5, palamedes_swallowtail: 4, gulf_fritillary: 4, big_dipper_firefly: 14, southern_leopard_frog: 6, pig_frog: 3, green_anole: 5, american_alligator: 1, florida_cottonmouth: 1, gopher_tortoise: 2, great_blue_heron: 1, eastern_kingbird: 2, turkey_vulture: 2, swallow_tailed_kite: 2, white_tailed_deer: 3, marsh_rabbit: 3, raccoon: 1, red_cockaded_woodpecker: 4, red_headed_woodpecker: 2, pine_warbler: 3, northern_bobwhite: 6, florida_black_bear: 1, gray_fox: 1, shermans_fox_squirrel: 2, eastern_diamondback_rattlesnake: 1 },
+  /** The many: schools, flocks and insects, see crowd.js. */
+  crowd: [
+    { id: 'turkey_vulture', way: 'fleet', n: 9, circles: true, away: [30, 75] },
+    { id: 'white_ibis', way: 'fleet', n: 11, away: [13, 45] },
+    { id: 'purple_martin', way: 'fleet', n: 12, loose: true, glides: true, away: [8, 30], pace: 7 },
+    { id: 'eastern_kingbird', way: 'sitters', n: 8, tall: 0.7 },
+    { id: 'northern_mockingbird', way: 'sitters', n: 8, tall: 0.7 },
+    { id: 'boat_tailed_grackle', way: 'flock', n: 8, away: [7, 22], ground: [0.1, 9] },
+    { id: 'american_bird_grasshopper', way: 'hoppers', n: 24 },
+    { id: 'gulf_fritillary', way: 'bugs', n: 20, over: 'flowers', flutters: 0.9 },
+    { id: 'palamedes_swallowtail', way: 'bugs', n: 12, over: 'flowers', flutters: 0.7 },
+    { id: 'halloween_pennant', way: 'bugs', n: 24, over: 'grass', darts: true, sits: [3, 12] },
+    { id: 'southern_carpenter_bee', way: 'bugs', n: 16, over: 'flowers', high: [0.3, 1.3] },
+    { id: 'lovebug', way: 'bugs', n: 44, over: 'grass', drifts: true, pairs: true, hangs: -0.4, high: [0.1, 1.2] },
+    { id: 'big_dipper_firefly', way: 'bugs', n: 78, over: 'grass', high: [0.1, 1.8], roam: 4 },
+    { id: 'water_strider', way: 'skaters', n: 14 },
+    { id: 'eastern_mosquitofish', way: 'school', n: 34, of: 3, apart: 2.6, hang: [0.04, 0.2], thin: 0.4 },
+  ],
   /** Who is heard by day and by night, near or far. */
   chorus: { day: ['northern_bobwhite', 'bachmans_sparrow', 'pine_warbler', 'red_cockaded_woodpecker', 'red_headed_woodpecker'], night: ['chuck_wills_widow', 'southern_cricket_frog', 'pine_woods_treefrog', 'southern_leopard_frog', 'barred_owl'] },
   events: ['fire', 'helper'],

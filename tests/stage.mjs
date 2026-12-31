@@ -1,5 +1,6 @@
 // The living world of a place without a screen: the real land, plants, animals, weather and people, but nothing is drawn.
 import { readFileSync } from 'node:fs';
+import Crowd from '../game/js/crowd.js';
 import Flora from '../game/js/flora.js';
 import { HEROES } from '../game/js/heroes.js';
 import Land from '../game/js/land.js';
@@ -30,7 +31,7 @@ export async function open(id) {
   const land = new Land(place, await openSurvey(`data/places/${id}.txt`));
   const flora = Object.assign(Object.create(Flora.prototype), { place, land, kinds: await Promise.all(place.plants.map(plant)) });
   const kinds = {};
-  await Promise.all([...new Set([...Object.keys(place.fauna), ...place.animals, ...place.animals.flatMap((a) => HEROES[a].brings ?? [])].flatMap((a) => [a, SPECIES[a].wings, HEROES[a]?.also].filter(Boolean)).concat(place.animals.flatMap((a) => HEROES[a].bodies?.(id) ?? [])))].map(async (a) => { kinds[a] = { id: a, head: (await openPack(`data/animals/${a}.txt`)).head }; }));
+  await Promise.all([...new Set([...Object.keys(place.fauna), ...place.animals, ...place.animals.flatMap((a) => HEROES[a].brings ?? [])].flatMap((a) => [a, SPECIES[a].wings, HEROES[a]?.also].filter(Boolean)).concat(place.animals.flatMap((a) => HEROES[a].bodies?.(id) ?? []), Object.keys(Crowd.bodies(place))))].map(async (a) => { kinds[a] = { id: a, head: (await openPack(`data/animals/${a}.txt`)).head }; }));
   return { place, land, flora, herd: { kinds }, frame: 0 };
 }
 

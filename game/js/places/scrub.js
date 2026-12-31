@@ -40,6 +40,25 @@ export default {
   ],
   /** How many of each live round the player. */
   fauna: { eastern_mosquitofish: 10, blue_dasher: 6, common_green_darner: 5, palamedes_swallowtail: 3, gulf_fritillary: 5, big_dipper_firefly: 10, eastern_lubber: 3, green_anole: 3, florida_scrub_lizard: 5, florida_sand_skink: 5, southern_leopard_frog: 5, pig_frog: 3, gopher_frog: 2, gopher_tortoise: 4, eastern_indigo_snake: 1, florida_mouse: 4, eastern_cottontail: 3, florida_scrub_jay: 6, northern_mockingbird: 2, eastern_kingbird: 2, great_blue_heron: 1, great_egret: 2, sandhill_crane: 2, swallow_tailed_kite: 1, red_tailed_hawk: 1, turkey_vulture: 2, white_tailed_deer: 3, raccoon: 2, bobcat: 1 },
+  /** The many: schools, flocks and insects, see crowd.js. */
+  crowd: [
+    { id: 'turkey_vulture', way: 'fleet', n: 9, circles: true, away: [30, 75] },
+    { id: 'sandhill_crane', way: 'fleet', n: 6, away: [13, 45], pace: 11 },
+    { id: 'purple_martin', way: 'fleet', n: 12, loose: true, glides: true, away: [8, 30], pace: 7 },
+    { id: 'northern_mockingbird', way: 'sitters', n: 8, tall: 0.7 },
+    { id: 'eastern_kingbird', way: 'sitters', n: 6, tall: 1 },
+    { id: 'boat_tailed_grackle', way: 'flock', n: 9, away: [7, 22], ground: [0.1, 9] },
+    { id: 'sandhill_crane', way: 'flock', n: 5, apart: 2.6, away: [15, 43] },
+    { id: 'american_bird_grasshopper', way: 'hoppers', n: 26 },
+    { id: 'gulf_fritillary', way: 'bugs', n: 20, over: 'flowers', flutters: 0.9 },
+    { id: 'palamedes_swallowtail', way: 'bugs', n: 10, over: 'grass', flutters: 0.7, high: [0.4, 1.6] },
+    { id: 'halloween_pennant', way: 'bugs', n: 20, over: 'grass', darts: true, sits: [3, 12] },
+    { id: 'southern_carpenter_bee', way: 'bugs', n: 16, over: 'grass', high: [0.3, 1.3] },
+    { id: 'lovebug', way: 'bugs', n: 40, over: 'grass', drifts: true, pairs: true, hangs: -0.4, high: [0.1, 1.2] },
+    { id: 'big_dipper_firefly', way: 'bugs', n: 52, over: 'grass', high: [0.1, 1.6], roam: 4 },
+    { id: 'water_strider', way: 'skaters', n: 14 },
+    { id: 'eastern_mosquitofish', way: 'school', n: 34, of: 2, apart: 2.6, hang: [0.04, 0.2], thin: 0.4 },
+  ],
   /** Who is heard by day and by night, near or far. */
   chorus: { day: ['florida_scrub_jay', 'eastern_towhee', 'northern_mockingbird', 'northern_bobwhite', 'red_tailed_hawk', 'eastern_towhee', 'florida_scrub_jay'], night: ['chuck_wills_widow', 'southern_cricket_frog', 'common_nighthawk', 'chuck_wills_widow', 'southern_leopard_frog'] },
   events: ['fire', 'helper'], // land managers burn the scrub in turns; biologists have followed its jay families for decades

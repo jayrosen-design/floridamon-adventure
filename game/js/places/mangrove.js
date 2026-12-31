@@ -39,6 +39,27 @@ export default {
   ],
   /** How many of each live round the player. */
   fauna: { striped_mullet: 18, eastern_mosquitofish: 14, spotted_seatrout: 5, common_snook: 5, sheepshead: 6, smalltooth_sawfish: 3, blue_crab: 5, mangrove_tree_crab: 9, sand_fiddler_crab: 12, upside_down_jelly: 8, american_crocodile: 2, bull_shark: 1, spotted_eagle_ray: 1, bottlenose_dolphin: 3, florida_manatee: 2, loggerhead_sea_turtle: 1, great_blue_heron: 2, great_egret: 3, white_ibis: 6, roseate_spoonbill: 3, green_heron: 3, brown_pelican: 5, double_crested_cormorant: 2, laughing_gull: 4, osprey: 2, magnificent_frigatebird: 1, turkey_vulture: 1, raccoon: 2, north_american_river_otter: 2 },
+  /** The many: schools, flocks and insects, see crowd.js. */
+  crowd: [
+    { id: 'brown_pelican', way: 'fleet', n: 9, line: true, glides: true, away: [10, 38], pace: 9 },
+    { id: 'white_ibis', way: 'fleet', n: 16, of: 2, away: [13, 45] },
+    { id: 'laughing_gull', way: 'fleet', n: 8, loose: true, glides: true, away: [8, 30], pace: 6 },
+    { id: 'magnificent_frigatebird', way: 'fleet', n: 4, circles: true, away: [30, 75] },
+    { id: 'white_ibis', way: 'flock', n: 14, of: 2, away: [7, 28], ground: [-0.4, 0.3] },
+    { id: 'snowy_egret', way: 'flock', n: 9, away: [7, 28], ground: [-0.3, 0.3] },
+    { id: 'roseate_spoonbill', way: 'flock', n: 8, away: [10, 34], ground: [-0.4, 0.3] },
+    { id: 'white_ibis', way: 'sitters', trees: true, n: 14, away: [7, 37], stay: [15, 60] },
+    { id: 'brown_pelican', way: 'sitters', trees: true, n: 7, away: [10, 37], stay: [15, 60] },
+    { id: 'snowy_egret', way: 'sitters', trees: true, n: 7, away: [7, 31], stay: [15, 60] },
+    { id: 'halloween_pennant', way: 'bugs', n: 20, over: 'grass', darts: true, sits: [3, 12] },
+    { id: 'zebra_longwing', way: 'bugs', n: 16, over: 'grass', flutters: 0.9, high: [0.4, 1.8] },
+    { id: 'sand_fiddler_crab', way: 'crabs', n: 90 },
+    { id: 'striped_mullet', way: 'school', n: 36, of: 3, apart: 1.8, hang: [0.15, 0.8] },
+    { id: 'pinfish', way: 'school', n: 30, of: 3, apart: 2.2, hover: [0.15, 0.7] },
+    { id: 'bay_anchovy', way: 'school', n: 170, of: 2, apart: 2.1, hang: [0.1, 0.8] },
+    { id: 'gray_snapper', way: 'school', n: 14, of: 2, apart: 1.8, hover: [0.15, 0.7], pace: 0.12 },
+    { id: 'sheepshead', way: 'school', n: 7, of: 2, apart: 2, hover: [0.15, 0.7], pace: 0.15 },
+  ],
   chorus: { day: ['osprey', 'great_egret', 'white_ibis', 'laughing_gull', 'green_heron'], night: ['great_blue_heron', 'green_heron', 'raccoon'] },
   lesson: ['Roots that guard and feed the sea', 'Mangroves break the waves of storms, and their fallen leaves feed crabs and small fish. Young snook, mullet and sawfish hide between the roots. The smalltooth sawfish almost vanished, and most of those that are left grow up along this coast.', 'smalltooth_sawfish'],
 };

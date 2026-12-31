@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import Book from './book.js';
 import Follow from './camera.js';
+import Crowd from './crowd.js';
 import { $ } from './dom.js';
 import Effects from './effects.js';
 import { HEROES } from './heroes.js';
@@ -63,7 +64,7 @@ const spot = new THREE.Vector3();
 const [first] = Object.keys(PLACES);
 
 // ---- opening a place ----
-const idsOf = (place) => [...new Set([...Object.keys(FAUNA[place.id]), ...place.animals, ...place.animals.flatMap((id) => HEROES[id].brings ?? [])].flatMap((id) => [id, SPECIES[id].wings, HEROES[id]?.also].filter(Boolean)))];
+const idsOf = (place) => [...new Set([...Object.keys(FAUNA[place.id]), ...place.animals, ...place.animals.flatMap((id) => HEROES[id].brings ?? [])].flatMap((id) => [id, SPECIES[id].wings, HEROES[id]?.also].filter(Boolean)).concat(Object.keys(Crowd.bodies(place))))];
 
 /** Sharp pictures for the animal that is played, on the ground and in the air, and the bodies only it needs. */
 const suit = (animal, place) => Promise.all([view.herd.dress(animal), SPECIES[animal].wings && view.herd.dress(SPECIES[animal].wings), view.herd.open(HEROES[animal].bodies?.(place.id) ?? [])]);
@@ -89,7 +90,7 @@ function open(id) {
     if (g.place !== place) return;
     g.people?.close();
     g.people = null;
-    await Promise.all([view.open(place, step), view.herd.open(ids, step)]);
+    await Promise.all([view.open(place, step), view.herd.open(ids, step, Crowd.bodies(place, view.quality.crowd))]);
     view.herd.keep(ids);
     if (g.place !== place) return;
     await suit(g.animal, place).catch(() => {}); // it can be played with the plain picture
@@ -570,6 +571,7 @@ function step(dt) {
   sky.set(g.hour, weather.cloud);
   const night = 1 - sky.day;
   const look = input.read(dt);
+  p.look = playing ? follow.view : Math.atan2(p.x - camera.position.x, p.z - camera.position.z); // where the eye looks: most of the many gather there
   life.update(dt, g.time, g.hour, playing ? p : { ...p, alive: false, seen: 0, id: '' });
   p.rain = weather.rain;
   p.shown = !playing; // in the menu
