@@ -57,7 +57,9 @@ export default class Body {
     this.line = [];
     this.s = 0;
     this.over = 0;
-    [...points].reverse().forEach((p) => this.put(p, [0, 1, 0]));
+    const [end, before] = [points.at(-1), points.at(-3)];
+    const t = unit(end.map((v, k) => v - before[k]));
+    [end.map((v, k) => v + t[k] * 0.3), ...[...points].reverse()].forEach((p) => this.put(p, [0, 1, 0])); // a little more than its length, so that the tip of the tail has a way to lie on
     [this.x, this.y, this.z] = points[0];
   }
 
@@ -132,7 +134,13 @@ export default class Body {
     if (!hold && writhe < 0.01) return parts;
     const by = hold ? hold.map((v, k) => v - skull.p[k]) : ZERO;
     skull.p = skull.p.map((v, k) => v + by[k]);
-    parts.forEach((q, i) => { const w = 0.055 * writhe * smooth(0, 0.35, rest[i].far - this.sunk) * sin(time * 9 - rest[i].far * 10); const b = cross(q.t, q.u); q.p = q.p.map((v, k) => v + by[k] + b[k] * w); }); // eslint-disable-line no-param-reassign
+    parts.forEach((q, i) => {
+      const d = rest[i].far - this.sunk;
+      const w = 0.055 * writhe * smooth(0, 0.35, d) * sin(time * 9 - rest[i].far * 10);
+      const b = cross(q.t, q.u);
+      const near = smooth(0.3, 0.03, d); // only its head is lifted, the rest stays on the ground
+      q.p = q.p.map((v, k) => v + by[k] * (k === 1 ? near : 1) + b[k] * w); // eslint-disable-line no-param-reassign
+    });
     return parts;
   }
 
@@ -165,9 +173,9 @@ export default class Body {
       const u = mid / front;
       up = unit(this.at(mid)[1]);
       let t = this.way(mid);
-      const bends = gather * 1.35 * sin(u * 12.57) * smooth(1, 0.8, u) * smooth(0, 0.12, u) * side;
+      const bends = gather * 1.35 * sin(u * 12.57) * smooth(1, 0.55, u) * smooth(0, 0.12, u) * side;
       t = turn(t, up, bends + aim * smooth(0.62, 0.1, u));
-      const rise = lift * 1.15 * smooth(0.10, 0.24, u) * smooth(0.72, 0.42, u) - nod * smooth(0.22, 0.02, u);
+      const rise = lift * 1.15 * smooth(0.10, 0.24, u) * smooth(0.95, 0.42, u) - nod * smooth(0.22, 0.02, u);
       if (rise) t = turn(t, unit(cross(up, t)), -rise);
       ways.push(t);
       p = p.map((v, k) => v + t[k] * step);

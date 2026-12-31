@@ -128,7 +128,7 @@ export function challenge(p, [from, to] = [13, 20]) {
   const good = (h, x, z) => h > 0.4 && !land.clearOf({ x, z }, 0.6) && land.coverAt(x, z, 0) < 0.95 && life.tops(x, z, 0.8, (k) => k.top > 0.3).length === 0;
   const at = land.find(rnd, p.x, p.z, from, to, good, 200) ?? land.find(rnd, p.x, p.z, 6, 30, (h) => h > 0.2, 100);
   const a = Math.atan2(at.x - p.x, at.z - p.z);
-  const c = life.add(SPECIES[RATTLER], at.x, at.z, { size: 0.72, yaw: a + 2.5 });
+  const c = life.add(SPECIES[RATTLER], at.x, at.z, { size: 0.95, yaw: a + 2.5 });
   c.from = { x: p.x + sin(a) * 2.2, z: p.z + cos(a) * 2.2 };
   return coiled(life, c);
 }
@@ -175,7 +175,7 @@ export function grip(p, dt, input) {
   g.t += dt;
   p.grace = Math.max(p.grace, 0.5); // nobody else gets a chance now
   const m = coils.mouth();
-  b.hold = b.hold ? b.hold.map((v, k) => damp(v, m[k] - (k === 1 ? 0.01 : 0), 14, dt)) : [g.at.x, c.h + 0.02, g.at.z];
+  b.hold = b.hold ? b.hold.map((v, k) => damp(v, m[k], 14, dt)) : [g.at.x, c.h + 0.03, g.at.z];
   if (c.duel.stage === 'held') {
     if (input.took('main')) { g.k += 0.17; p.on('press', c); }
     g.k = clamp(g.k + dt * (input.held.main ? 0.30 : -0.07));
