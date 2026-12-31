@@ -3,6 +3,15 @@ import * as THREE from 'three';
 import { surface, U } from './light.js';
 
 const CELLS = 16;
+/** The burrow of a crab next to a spot. For the fine ground of heroes/crab_flat.js. */
+const HOLE = /* glsl */`
+        uniform vec4 uHoles[HOLES]; // where, how wide, and how far a plug closes it
+        vec4 holeAt(vec2 q) {
+          vec4 best = vec4(0.0);
+          float near = 9.0;
+          for (int i = 0; i < HOLES; i += 1) { float d = distance(uHoles[i].xy, q); if (uHoles[i].z > 0.0 && d < near) { near = d; best = uHoles[i]; } }
+          return best;
+        }`;
 
 /** Splits the world into squares, small ones near the eye. Used for the land and for the water. */
 export class Tiles {
@@ -69,19 +78,44 @@ export default class Ground {
   constructor(place, pictures) {
     const { ground, grass } = place;
     const { bed } = ground; // the floor of a clear sea: sand, reef rock and the ground under seagrass, each as a colour
-    const material = surface({
+    this.look = {
       defines: { ...(bed && { BED: 1 }), ...(ground.spring && { SPRING: 1 }) },
       uniforms: {
         ...(bed && { uSandy: { value: new THREE.Vector3(...bed.sand) }, uRock: { value: new THREE.Vector3(...bed.rock) }, uWeed: { value: new THREE.Vector3(...bed.weed) } }),
         tTurf: { value: pictures.turf }, tSoil: { value: pictures[ground.soil ?? 'earth'] }, tGravel: { value: pictures.rubble }, tLitter: { value: pictures[ground.litter ?? 'leaves'] },
         uDry: { value: new THREE.Vector3(...ground.dry) }, uSand: { value: ground.sand }, uFlats: { value: ground.flats ?? 0 }, uSandCol: { value: new THREE.Vector3(...(ground.white ?? [0.40, 0.355, 0.285])) }, uMossy: { value: new THREE.Vector3(...ground.moss) },
-        uTurf: { value: new THREE.Vector3(...grass.turf) }, uLowG: { value: new THREE.Vector3(...grass.low) }, uHighG: { value: new THREE.Vector3(...grass.high) }, uTide: { value: (place.water.mark ?? 0.4) - 0.3 }, uShell: { value: ground.shell ?? 0 }, uStrewn: { value: ground.strewn ?? 0 }, uMud: { value: new THREE.Vector3(...(ground.mud ?? [1, 1, 1])) }, uTallG: { value: grass.tall }, uGrassFar: U.uGrassFar ??= { value: 100 },
+        uTurf: { value: new THREE.Vector3(...grass.turf) }, uLowG: { value: new THREE.Vector3(...grass.low) }, uHighG: { value: new THREE.Vector3(...grass.high) }, uFlat: { value: new THREE.Vector4(1e4, 1e4, 0.001, 0) }, uTide: { value: (place.water.mark ?? 0.4) - 0.3 }, uShell: { value: ground.shell ?? 0 }, uStrewn: { value: ground.strewn ?? 0 }, uMud: { value: new THREE.Vector3(...(ground.mud ?? [1, 1, 1])) }, uTallG: { value: grass.tall }, uGrassFar: U.uGrassFar ??= { value: 100 },
       },
       vertex: /* glsl */`
-        attribute vec3 tile;
         uniform float uTallG, uGrassFar;
+        uniform vec4 uFlat;
         varying vec3 vP;
         varying float vTop;
+        #ifdef FLAT
+        // the fine ground round a fiddler crab, see heroes/crab_flat.js. position: from its middle, and between them how wide a cell is
+        uniform sampler2D tRelief;
+        ${HOLE}
+        void main() {
+          float cell = position.y;
+          vec2 q = uFlat.xy + position.xz;
+          float turn = cell > 0.05 ? 0.0 : smoothstep(0.72, 0.96, max(abs(position.x), abs(position.z)) / (cell * 32.0));
+          q -= mod(floor(q / cell + 0.5), 2.0) * cell * turn; // towards its edge a fine square takes on the shape of the coarser one round it
+          float blur = log2(cell / 0.0031) + turn;
+          float rise = (textureLod(tRelief, q / 1.6, blur).b + 0.55 * textureLod(tRelief, mat2(0.6, -0.8, 0.8, 0.6) * q * 0.13125, max(blur - 2.2, 0.0)).b) * 0.022;
+          vec4 hole = holeAt(q);
+          if (hole.z > 0.0) {
+            float d = distance(hole.xy, q) / hole.z;
+            float ring = (d - 1.7) / 0.6;
+            rise = rise * (0.35 + 0.65 * smoothstep(1.6, 6.0, d)) + 0.16 * hole.z * exp(-ring * ring);
+            rise += mix(-3.0 * hole.z * smoothstep(1.15, 0.7, d), 0.35 * hole.z * exp(-d * d), hole.w);
+          }
+          float edge = smoothstep(1.0, 0.75, length(position.xz) / uFlat.z);
+          vTop = 0.0;
+          vP = vec3(q.x, landAt(q) + rise * edge - 0.03 * (1.0 - smoothstep(0.0, 0.3, edge)), q.y);
+          gl_Position = seenAt(vP);
+        }
+        #else
+        attribute vec3 tile;
         void main() {
           vec2 q = tile.xy + position.xz * tile.z;
           float h = landAt(q);
@@ -90,9 +124,11 @@ export default class Ground {
           float far = smoothstep(uGrassFar * 0.75, uGrassFar * 1.15, distance(q, uEye.xz));
           vTop = tall * far;
           h += tall * far * uTallG * 0.62;
+          h -= 0.07 * (1.0 - smoothstep(uFlat.z * 0.4, uFlat.z * 0.8, distance(q, uFlat.xy))); // it makes room for the finer ground
           vP = vec3(q.x, h, q.y);
           gl_Position = seenAt(vec3(vP.x, h - position.y * tile.z * 0.07, vP.z));
-        }`,
+        }
+        #endif`,
       fragment: /* glsl */`
         varying vec3 vP;
         varying float vTop;
@@ -105,6 +141,11 @@ export default class Ground {
         uniform vec3 uMud;
         #ifdef BED
         uniform vec3 uSandy, uRock, uWeed;
+        #endif
+        #ifdef FLAT
+        uniform sampler2D tRelief;
+        uniform vec4 uFlat;
+        ${HOLE}
         #endif
         float lum0(vec3 c) { return dot(c, vec3(0.3, 0.6, 0.1)); }
         void main() {
@@ -223,6 +264,27 @@ export default class Ground {
           crumb += uWind.xy * wave * 0.055;
           c *= 1.0 + 0.03 * wave;
           #endif
+          #ifdef FLAT
+          float part = smoothstep(1.0, 0.75, distance(q, uFlat.xy) / uFlat.z);
+          vec4 hole = holeAt(vP.xz);
+          float door = distance(hole.xy, vP.xz) / max(hole.z, 0.001);
+          vec3 soft = texture(tRelief, q / 1.6).rgb, softer = texture(tRelief, mat2(0.6, -0.8, 0.8, 0.6) * q * 0.13125).rgb;
+          vec2 tilt = ((soft.rg - 0.5) + 0.1155 * (mat2(0.6, 0.8, -0.8, 0.6) * (softer.rg - 0.5))) * 3.2 * (0.35 + 0.65 * smoothstep(1.6, 6.0, door));
+          n = normalize(n - vec3(tilt.x, 0.0, tilt.y) * part);
+          // grains of sand, each one as large as a crumb of bread for a crab
+          vec4 sandy1 = texture(uFine, q * 7.0), sandy2 = texture(uFine, turned * 19.0);
+          float grains = smoothstep(2.6, 0.5, far) * part;
+          crumb = crumb * (1.0 - 0.7 * grains) + ((sandy1.rg - 0.5) * 0.8 + (sandy2.rg - 0.5) * 0.9) * grains;
+          float low = 1.0 - smoothstep(0.004, 0.013, soft.b * 0.022); // between the ripples dark silt settles
+          vec3 sifted = mix(vec3(0.245, 0.205, 0.145), vec3(0.130, 0.108, 0.076), clamp(low * 0.9 + (mid.g - 0.5) * 1.2 + (sandy1.b - 0.5) * 0.3, 0.0, 1.0));
+          c = mix(c, sifted, part * 0.72);
+          c *= mix(1.0, 0.45 + 0.55 * sandy1.b + 0.5 * sandy2.b * sandy2.a, grains);
+          c += vec3(0.20, 0.18, 0.15) * smoothstep(0.80, 0.95, sandy2.a) * grains * (1.0 - 0.6 * low); // single grains of quartz
+          if (hole.z > 0.0) {
+            float dug = exp(-pow((door - 1.8) / 0.9, 2.0)) * 0.6;
+            c = mix(c, vec3(0.30, 0.27, 0.21) * (0.5 + 0.6 * sandy1.b), dug); // sand from below lies round the door
+          }
+          #endif
           n = normalize(n - vec3(crumb.x, 0.0, crumb.y));
           #ifndef BED
           n = normalize(n + vec3(0.22 * combed * cos(crest), 0.0, 0.0));
@@ -237,16 +299,23 @@ export default class Ground {
           float over = cover.r * smoothstep(9.0, 46.0, far) * 0.85;
           c = mix(c, tops * mix(0.75, 1.0, vTop), clamp(max(vTop * 1.4, over), 0.0, 1.0) * (1.0 - soot));
           float bright = shadowAt(vP, n) * cloudShade(q);
+          float dull1 = 1.0;
           float shiny = max(wet * 0.8 * step(-0.02, vP.y), max(puddle, uWet * 0.3)) * (1.0 - cover.a * 0.8); // under trees mud mirrors leaves, not the bright sky
           vec3 dull = c;
           // water stands level in the puddles, and is smooth between the crumbs that look out of it
           float pool = max(puddle, wet * step(-0.02, vP.y) * 0.75) * smoothstep(0.75, 0.35, high) * (1.0 - vTop);
           n = normalize(mix(n, vec3(0.0, 1.0, 0.0), pool * 0.9));
           float matt = mix(mix(0.92, 0.62, strewn) + (fine.a - 0.6) * 0.3, 0.12 + 0.25 * fine.a, max(shiny * 0.8, pool));
+          #ifdef FLAT
+          matt = mix(matt, mix(0.75, 0.34, wet) + (sandy2.a - 0.5) * 0.3, grains);
+          shiny *= mix(1.0, 0.35, grains);
+          dull1 = 1.0 - 0.75 * part;
+          pool *= mix(1.0, low, part); // water stays only between the ripples
+          #endif
           c = shade(c, n, vP, clamp(matt, 0.08, 1.0), 0.45 + shiny, under, 0.0, bright);
           #ifndef XR
           // at the edge of the water wet ground mirrors the same things as the water itself
-          float glass = max(pool, wet * 0.35) * smoothstep(0.30, 0.06, abs(vP.y)) * step(-0.03, vP.y) * step(uUnder, 0.5);
+          float glass = max(pool, wet * 0.35 * dull1) * smoothstep(0.30, 0.06, abs(vP.y)) * step(-0.03, vP.y) * step(uUnder, 0.5);
           if (glass > 0.01) {
             vec4 m = uMirror * vec4(vP.x, 0.0, vP.z, 1.0);
             vec3 e = normalize(cameraPosition - vP);
@@ -254,12 +323,16 @@ export default class Ground {
             c = mix(c, seenIn, glass * (0.03 + 0.75 * pow(1.0 - max(dot(n, e), 0.0), 4.0)));
           }
           #endif
+          #ifdef FLAT
+          if (hole.z > 0.0) c *= mix(1.0, 0.03, smoothstep(1.12, 0.92, door + (sandy1.b - 0.5) * 0.2) * (1.0 - hole.w)); // no light comes back out of a hole
+          #endif
           // flames light the ground in front of them, embers glow behind
           if (ash > -4.0 && ash < 14.0) c += (min(dull, vec3(0.2)) * vec3(5.0, 1.7, 0.35) * smoothstep(-3.0, 0.0, ash) * smoothstep(4.0, 1.0, ash) + vec3(0.75, 0.15, 0.02) * smoothstep(0.62, 0.76, texture(uNoise, q * 1.7).g + 0.05 * sin(uTime * 3.0 + q.x * 5.0)) * smoothstep(9.0, 2.0, ash) * step(0.0, ash)) * (1.0 - wet);
           gl_FragColor = vec4(veil(c, vP), 1.0);
           #endif
         }`,
-    });
+    };
+    const material = surface(this.look);
     this.tiles = new Tiles(patch(CELLS, true), material);
     this.mesh = this.tiles.mesh;
   }

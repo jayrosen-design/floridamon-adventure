@@ -263,17 +263,17 @@ export default class Ui {
   }
 
   /** The report of a day. It always has the same order, so that a class can lay several side by side. */
-  day({ title, line, fed, diary, others, meals, fact }) {
+  day({ title, line, fed, diary, others, meals, fact, crumbs: [n, words] = [0, 'Nothing today.'] }) { // crumbs: food without a picture
     const { guide } = this;
     this.diary = diary;
     $('dayTitle').textContent = title;
     $('dayLine').textContent = line;
     const total = (counts) => Object.values(counts).reduce((a, b) => a + b, 0);
     const sum = (n, word) => make('div', {}, make('dt', { textContent: word }), make('dd', { textContent: n }));
-    $('daySums').replaceChildren(sum(total(diary.ate), 'Meals'), sum(total(diary.hunted), 'Times hunted'), sum(total(diary.people), 'Signs of people'), sum(diary.hearts, 'Lives left'));
+    $('daySums').replaceChildren(sum(total(diary.ate) + n, 'Meals'), sum(total(diary.hunted), 'Times hunted'), sum(total(diary.people), 'Signs of people'), sum(diary.hearts, 'Lives left'));
     const faces = (counts, none) => { const list = Object.entries(counts); return list.length ? list.map(([id, n]) => make('li', {}, picture(id, 46), `${guide[id].name}${times(n)}`)) : [make('li', { textContent: none })]; };
     $('dayFed').textContent = fed;
-    $('dayAte').replaceChildren(...faces(diary.ate, 'Nothing today.'));
+    $('dayAte').replaceChildren(...faces(diary.ate, words));
     $('dayHunted').replaceChildren(...faces(diary.hunted, 'Nobody today.'));
     $('dayPeople').textContent = Object.entries(diary.people).map(([id, n], i) => `${i ? inText(SIGNS[id]) : SIGNS[id]}${times(n)}`).join(', ') || 'You met no signs of people today.';
     $('dayOthers').textContent = others;

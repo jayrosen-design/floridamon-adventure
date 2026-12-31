@@ -121,6 +121,14 @@ export default class View {
     frustum.setFromProjectionMatrix(this.m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
   }
 
+  /** The eye of somebody an inch high: it comes close to everything. */
+  small(on) {
+    if (this.tiny === on) return;
+    this.tiny = on;
+    U.uSmall.value = on ? 0.1 : 1;
+    if (!on) this.camera.near = 0.05;
+  }
+
   draw(dt) {
     const { renderer, camera, frustum, scene, quality, water, grass, flora, ground, shadow } = this;
     renderer.info.reset();
@@ -153,7 +161,7 @@ export default class View {
     grass.fill(close, frustum, wet);
     if (grass.meadow) { grass.meadow.thin.value = this.scale ** 2; grass.meadow.sow(renderer, camera); } // a slow machine gets fewer blades
     flora.fill(close, frustum, ahead, reach, wet);
-    const beside = [2.5, 3.5, 5, 7, 10].find((r) => r > eye.distanceTo(this.focus) * 1.8) ?? 10;
+    const beside = [...(this.tiny ? [0.5, 1] : []), 2.5, 3.5, 5, 7, 10].find((r) => r > eye.distanceTo(this.focus) * 1.8) ?? 10;
     shadow.aim(ahead, U.uSun.value, reach, this.focus, quality.sharp && !this.xr && this.zoom < 2 ? beside : 0);
     shadow.draw(renderer, this.dark);
     this.sky.paint(renderer, U.uTime.value);

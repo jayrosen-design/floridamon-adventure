@@ -186,6 +186,7 @@ export default class Story {
 
   /** Game hours for each real second. Slow at dawn and dusk, quick once only the wait for bed is left. */
   pace(hour, rise, fall) {
+    if (this.hero.pace) return this.hero.pace(this, hour);
     const edge = Math.min(Math.abs(hour - rise), Math.abs(hour - fall));
     const wait = this.goal?.kind === 'bed' && !this.empty && !within(this.hero.bed, hour) ? (this.good ? 4.5 : 3.4) : 1; // eslint-disable-line no-nested-ternary
     return (1 / 27) * (0.55 + 0.45 * clamp(edge / 1.4)) * wait;

@@ -310,6 +310,7 @@ const ALSO = [
   ['bald_eagle', 'red_drum'],
   ['raccoon', 'diamondback_terrapin', 'clapper_rail'],
   ['snowy_egret', 'sand_fiddler_crab'],
+  ['blue_crab', 'sand_fiddler_crab'],
   ['spotted_seatrout', 'striped_mullet'],
   ['raccoon', 'blue_land_crab', 'brown_anole'],
   ['great_egret', 'brown_anole'],

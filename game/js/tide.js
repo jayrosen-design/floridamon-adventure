@@ -2,7 +2,7 @@
 // Everything in this game measures from the surface of the water, which lies at height 0. So it is the land that moves: when the tide has risen by half a metre, all land lies half a metre lower. land.height() and landAt() in the shaders take the tide off, and what stands on the land goes with it.
 import { clamp } from './util.js';
 
-const FAST = 0.03; // m/s at most: a day that begins with the water somewhere else comes to its tide gently, and nobody is flooded at once
+const FAST = 0.08; // m/s at most: a day that begins with the water somewhere else comes to its tide gently, and nobody is flooded at once
 
 /** Metres above half tide at an hour of the day. turns: the high and the low waters, [hour, metres], from the last one of the day before to the first one of the day after. */
 export function level(turns, hour) {
@@ -23,7 +23,11 @@ export default class Tide {
   /** The land goes to where it belongs at this hour. at once: when a day begins. */
   step(dt, hour, once = false) {
     const { land } = this.life;
-    const to = level(this.turns, hour);
+    const to = this.ends ? 0 : level(this.turns, hour);
     land.sink(once ? to : land.tide + clamp(to - land.tide, -FAST * dt, FAST * dt));
+    if (this.ends && land.tide === 0) this.life.tide = null;
   }
+
+  /** Nobody needs it any more: the water goes back to where it stands for all others. */
+  end() { this.ends = true; }
 }
