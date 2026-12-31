@@ -475,6 +475,28 @@ describe('in a room and in a headset', { skip: !chromium && 'no Playwright here'
     await page.context().close();
   });
 
+  test('the first screen of a phone is short: ways to play in two rows, things to read in one line, nothing cut off', async () => {
+    const page = await open({ hasTouch: true, isMobile: true }, { path: new URL('xr-stub.js', import.meta.url).pathname });
+    const look = () => page.evaluate(() => {
+      const title = document.getElementById('title');
+      document.body.dataset.view = 'title';
+      const all = [...title.querySelectorAll('button')].filter((b) => b.checkVisibility()).map((b) => ({ id: b.id || b.dataset.xr, r: b.getBoundingClientRect() }));
+      return { ids: all.map((b) => b.id).join(' '), rows: new Set(all.map((b) => Math.round(b.r.y + b.r.height / 2))).size, low: Math.max(...all.map((b) => b.r.bottom)) - window.innerHeight, wide: Math.max(...all.map((b) => b.r.right)) - window.innerWidth, small: Math.min(...all.map((b) => b.r.height)), spare: title.clientHeight - title.scrollHeight };
+    });
+    for (const [width, height, rows] of [[320, 568, 3], [360, 640, 3], [412, 915, 3], [740, 360, 2], [844, 340, 2]]) { // eslint-disable-line no-restricted-syntax
+      await page.setViewportSize({ width, height }); // eslint-disable-line no-await-in-loop
+      const r = await look(); // eslint-disable-line no-await-in-loop
+      const at = `${width} x ${height}: ${JSON.stringify(r)}`;
+      assert.equal(r.ids, 'play openRoam room openGuide openSchool openAbout', at);
+      assert.ok(r.rows === rows && r.low <= 0 && r.wide <= 0 && r.spare >= 0 && r.small >= 44, at);
+    }
+    // the button that waits for a second tap is never hidden
+    await page.evaluate(() => document.querySelector('#title [data-xr=vr]').classList.add('ready'));
+    assert.match((await look()).ids, / vr /);
+    assert.deepEqual(faults, []);
+    await page.context().close();
+  });
+
   test('without WebXR a phone shows its camera behind the model, and lets go of it at the end', async () => {
     const page = await open({ hasTouch: true, isMobile: true }, () => { Object.defineProperty(navigator, 'xr', { value: undefined }); });
     const shown = await page.evaluate(() => [...document.querySelectorAll('#pick [data-xr]')].map((b) => [b.dataset.xr, b.hidden]));

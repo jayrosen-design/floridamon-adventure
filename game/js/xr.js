@@ -71,7 +71,7 @@ export default class Xr {
     this.tell();
     // the page was opened again for XR, see start()
     const again = document.querySelector(`#title [data-xr="${new URLSearchParams(window.location.search).get('xr') === 'vr' ? 'vr' : 'room'}"]`);
-    if (new URLSearchParams(window.location.search).has('xr') && !again.hidden) { again.textContent = `Ready. ${again.textContent}`; again.focus(); }
+    if (new URLSearchParams(window.location.search).has('xr') && !again.hidden) { again.textContent = `Ready. ${again.textContent}`; again.classList.add('ready'); again.focus(); }
   }
 
   /** Shows the buttons that make sense now. */
