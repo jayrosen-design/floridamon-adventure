@@ -467,12 +467,11 @@ export default {
   gone(p, { g }) { p.trunk = null; p.tone = 1; g.people?.burrow?.open(null); g.people?.arrows?.hide(); if (p.grip) loose(p); Object.assign(p, { rival: null, foe: null }); if (p.den) { const at = p.den.at(-0.4); Object.assign(p, { ...at, den: null, h: p.land.height(at.x, at.z) }); p.y = p.h; } },
   rests: ({ player: p }) => p.still > 0.6 && inside(p),
   bodies: (place) => [RATTLER, OWNER, ...SLEEPERS[place]], comes: (place) => (BARE.includes(place) ? [HAWK] : []), meets: [RATTLER, HAWK, 'gopher_frog', 'beach_mouse'],
-  icons: {
-    tongue: '<path d="M4 14c0-3 3-5.500 6.500-5.500 3 0 5.500 1.500 5.500 3.500M4 14c1.500 2 4 3 6.500 3 3 0 5.500-1.500 5.500-3.500M16 12.500h3M19 12.500l2.500-2M19 12.500l2.500 2M9 11.500h.01"/>',
-    climb: '<path d="M9 3v18M15 3v18M7 17c4-1 10-2 10-4s-10-2-10-4 5-3 9-3.500M16 5.500h.01"/>',
-    hiss: '<path d="M4 9c4-3 9-3 12 0M4 15c4 3 9 3 12 0M4 9v6M18.500 9.500l3-1.500M19 12h3M18.500 14.500l3 1.500M8 11h.01"/>',
-    dodge: '<path d="M20 12H8M12 7l-5 5 5 5M4 6v12"/>',
-    egg: '<path d="M8 8.500a3.500 3.500 0 1 0 .01 0M16 8.500a3.500 3.500 0 1 0 .01 0M12 14a3.500 3.500 0 1 0 .01 0"/>',
+  icons: { // names that no other animal uses: they all share one table
+    flick: '<path d="M2.500 12c2.500-3.500 5-3.500 7 0s4 3 6 0M15.500 12l5.500-4.500M15.500 12l5.500 4.500"/>',
+    climb: '<path d="M5 3v18M14 20V5M9.500 9.500L14 5l4.500 4.500"/>',
+    descend: '<path d="M5 3v18M14 4v15M9.500 14.500L14 19l4.500-4.500"/>',
+    duck: '<path d="M20 12H8M12 7l-5 5 5 5M4 6v12"/>',
   },
   pose(p, herd, first) { p.coils.write(herd.data, (n) => herd.spot(first + n), p, clamp(p.life.time - (p.drawn ?? 0), 0, 0.1)); p.drawn = p.life.time; },
   born(p) {
@@ -490,9 +489,9 @@ export default {
     p.call = () => call(p);
   },
   buttons(p) {
-    if (p.grip) { const held = p.grip.c.duel.stage === 'held'; return { main: ['bite', 'Hold', { want: held, off: !held }], second: ['dodge', 'Dodge', { off: true }], extra: ['hiss', 'Hiss', { hidden: true }], ready: held ? p.grip.k : 0 }; }
-    if (faces(p)) return { main: ['bite', 'Grab', { want: open(p) }], second: ['dodge', 'Dodge', { want: p.rival.duel.stage === 'tell' }], extra: ['hiss', 'Hiss', {}], ready: 0 };
-    return { main: ['bite', 'Grab', {}], second: after(p) && !p.den ? ['run', 'Dart', { want: late(p), off: p.rest <= 0.12 }] : ['tongue', 'Tongue', { want: !p.lick }], extra: nests(p) ? ['egg', 'Nest', { want: true }] : p.trunk ? ['climb', 'Down', { off: p.trunk.down }] : p.tree && !after(p) ? ['climb', 'Climb', {}] : ['hiss', 'Hiss', { hidden: p.state !== 'free' }], ready: 0 };
+    if (p.grip) { const held = p.grip.c.duel.stage === 'held'; return { main: ['bite', 'Hold', { want: held, off: !held }], second: ['duck', 'Dodge', { off: true }], extra: ['call', 'Hiss', { hidden: true }], ready: held ? p.grip.k : 0 }; }
+    if (faces(p)) return { main: ['bite', 'Grab', { want: open(p) }], second: ['duck', 'Dodge', { want: p.rival.duel.stage === 'tell' }], extra: ['call', 'Hiss', {}], ready: 0 };
+    return { main: ['bite', 'Grab', {}], second: after(p) && !p.den ? ['run', 'Dart', { want: late(p), off: p.rest <= 0.12 }] : ['flick', 'Tongue', { want: !p.lick }], extra: nests(p) ? ['egg', 'Nest', { want: true }] : p.trunk ? ['descend', 'Down', { off: p.trunk.down }] : p.tree && !after(p) ? ['climb', 'Climb', {}] : ['call', 'Hiss', { hidden: p.state !== 'free' }], ready: 0 };
   },
   ends: {
     eaten: () => ['The hawk was faster', 'Big hawks hunt young indigo snakes. A grown one has few enemies, apart from people and their cars. Bushes and burrows keep it safe.'],

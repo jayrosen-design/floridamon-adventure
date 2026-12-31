@@ -6,8 +6,8 @@ export const coat = {
   vec3 coatGlow(vec3 n, vec3 e) {
     float rim = 1.0 - max(dot(n, e), 0.0);
     float spot = max(dot(n, normalize(uSun + e)), 0.0);
-    vec3 split = 0.5 + 0.5 * cos(6.283 * (vec3(0.55, 0.30, 0.02) + spot * 1.7 + rim * 0.8));
-    vec3 sun = uSunCol * shadowTapAt(vP) * (pow(spot, 90.0) * 0.16 * mix(vec3(1.0), split, 0.45) + pow(spot, 9.0) * 0.016 * split);
-    return vR.x * (sun + uUp * pow(rim, 3.0) * vec3(0.10, 0.16, 0.30));
+    vec3 split = mix(vec3(0.20, 0.45, 1.0), vec3(0.62, 0.30, 1.0), 0.5 + 0.5 * cos(6.283 * (spot * 1.3 + rim * 0.7)));
+    vec3 sun = uSunCol * shadowTapAt(vP) * (pow(spot, 90.0) * 0.16 * mix(vec3(1.0), split, 0.4) + pow(spot, 9.0) * 0.012 * split);
+    return vR.x * (sun + uUp * pow(rim, 3.0) * vec3(0.06, 0.08, 0.12));
   }`,
 };

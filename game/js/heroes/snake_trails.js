@@ -121,7 +121,7 @@ export class Arrows {
         void main() {
           float a = clamp(vC.a, 0.0, 1.0) * smoothstep(1.05, 0.8, abs(vQ.x));
           if (a < 0.01) discard;
-          gl_FragColor = vec4(mix(vC.rgb, vec3(1.0), 0.12 + 0.3 * max(vC.a - 0.7, 0.0)) * (0.42 + 0.75 * uDay), a * 0.92);
+          gl_FragColor = vec4(mix(vC.rgb, vec3(1.0), (0.12 + 0.3 * max(vC.a - 0.7, 0.0)) * (1.0 - uDay)) * (0.42 + 0.30 * uDay), a * 0.95); // by day full colors, because pale ones are lost on white sand
         }`,
     }));
     this.mesh.frustumCulled = false;

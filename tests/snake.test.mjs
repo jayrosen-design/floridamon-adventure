@@ -1,10 +1,12 @@
 // What only the eastern indigo snake can do: a body that goes where its head went, a tongue that reads trails, the duel with a rattlesnake, the dart that saves it from a hawk, and eggs deep in a burrow.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { crossed } from '../game/js/heroes/eastern_indigo_snake.js';
 import { challenge, faces, open as bare } from '../game/js/heroes/snake_duel.js';
 import { shine } from '../game/js/heroes/snake_trails.js';
 import { SPECIES } from '../game/js/species.js';
+import HEROES from '../game/js/heroes.js';
 import { trees } from '../game/js/ways/trees.js';
 import { begin, open } from './stage.mjs';
 
@@ -198,6 +200,15 @@ test('it winds its way up a trunk and comes down head first, without a jump', ()
   go(12, () => ({ x: 0, y: 0 }));
   assert.ok(!p.trunk && Math.abs(p.y - p.h) < 0.15, 'it is still up there');
   assert.ok(jump < 0.08, `it jumped ${jump.toFixed(2)} m`);
+});
+
+test('its button icons replace nobody else\'s', () => {
+  const shared = [...readFileSync('game/js/ui.js', 'utf8').matchAll(/^ {2}([a-z]+): '</gm)].map(([, name]) => name);
+  assert.ok(shared.length > 10);
+  Object.keys(HEROES.eastern_indigo_snake.icons).forEach((name) => {
+    assert.ok(!shared.includes(name), `${name} is an icon of ui.js`);
+    Object.entries(HEROES).forEach(([id, h]) => assert.ok(id === 'eastern_indigo_snake' || !h.icons?.[name], `${name} belongs to ${id}`));
+  });
 });
 
 test('a car hits it wherever its body lies on the lane', () => {
