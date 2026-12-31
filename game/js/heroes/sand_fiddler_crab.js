@@ -30,26 +30,39 @@ function lifted(p) {
 /** The holes round him: his own first. */
 const holes = (p) => p.life.colony?.doors(p, [[p.home.x, p.home.z, p.home.r, p.home.plug]]).slice(0, 28) ?? [];
 
-/** A hole of his own at a spot, and neighbors round it. */
-function settle(p, x, z) {
+/** A hole of his own close to a spot, and neighbors round it: free of stems, and as high as the tide leaves dry for most of the day. */
+function settle(p, x0, z0) {
+  const { land, life: { rnd } } = p;
+  let [x, z, best] = [x0, z0, 1e9];
+  for (let i = 0; i < 60 && best > 0.01; i += 1) {
+    const [a, d] = [rnd() * 6.28, i ? 0.02 + 0.03 * i : 0];
+    const at = { x: x0 + Math.sin(a) * d, z: z0 + Math.cos(a) * d };
+    const off = Math.abs(land.height(at.x, at.z) + land.tide - 0.1) + d * 0.03 + (land.clearOf({ ...at }, 0.05) ? 1 : 0);
+    if (off < best) [x, z, best] = [at.x, at.z, off];
+  }
   p.home = new Den(p.land, { x, z, turn: p.yaw + 1.2 });
   Object.assign(p, { doors: [[x, z, p.home.r, 0]], lift: lifted(p) });
   p.life.colony = new Colony(p.life, p.home, p.lift);
   p.life.colonist = p.id;
 }
 
+/** From now on the sea rises and falls, if it does so in this place. */
+function flows(life) { if (life.place.water.tides && (!life.tide || life.tide.ends)) life.tide = new Tide(life); }
+
 function born(p) {
   const { life, hero } = p;
   const guest = life.all.length > 0; // in free roam he wakes up in the body of a wild one
   Object.assign(p, { claw: 1, arm: 1, den: null, down: 0, waves: 0, good: 0, last: -9, eaten: new Map(), scoops: 0, sifted: 0, load: null, hauled: 0, homing: false, doors: [] });
-  if (life.place.water.tides) { life.tide ??= new Tide(life); if (!guest) life.tide.step(0, hero.begin, true); }
+  flows(life);
+  if (!guest) life.tide?.step(0, hero.begin, true);
   settle(p, p.x + Math.sin(p.yaw - 0.7) * 0.09, p.z + Math.cos(p.yaw - 0.7) * 0.09);
+  if (!guest) Object.assign(p, { x: p.home.x - Math.sin(p.yaw - 0.7) * 0.09, z: p.home.z - Math.cos(p.yaw - 0.7) * 0.09 });
   p.h = p.land.height(p.x, p.z);
   p.y = p.h + p.lift(p.x, p.z);
 }
 
-/** In free roam the wild one stood somewhere else than its player was made, so its hole is moved there. */
-function wake(p) { p.air = false; settle(p, p.x + 0.05, p.z + 0.04); }
+/** In free roam he wakes up somewhere else than he was, so he gets a new hole there. */
+function wake(p) { flows(p.life); p.air = false; settle(p, p.x + 0.05, p.z + 0.04); }
 
 // ---- in and out ----
 function enter(p, way = null) {
@@ -57,8 +70,10 @@ function enter(p, way = null) {
   p.on('enter', p.home);
 }
 
-function leave(p) {
-  const { x, z } = p.home.at(-0.022);
+/** He climbs out on the side he wants to go to, or he would come up where he went in and fall in again. */
+function leave(p, way = null) {
+  const { home } = p;
+  const { x, z } = way === null ? home.at(-0.022) : { x: home.x + Math.sin(way) * 0.022, z: home.z + Math.cos(way) * 0.022 };
   Object.assign(p, { den: null, x, z, pitch: 0, roll: 0, clear: 0, state: 'free' });
   p.h = p.land.height(x, z);
   p.y = p.h + p.lift(x, z);
@@ -102,7 +117,7 @@ function below(p, dt, way, push) {
   if (den.h < 0 && den.plug < 1 && p.state !== 'plug') { Object.assign(p, { state: 'plug', t: 0, gush: true }); p.on('gush'); } // the tide does not wait
   p.v = damp(p.v, want * INSIDE, 9, dt);
   p.down = Math.min(p.down + p.v * dt, Math.max(end, 0.02));
-  if (p.down <= 0.004) { p.v = 0; leave(p); return; }
+  if (p.down <= 0.004) { p.v = 0; leave(p, way); return; }
   sit(p, dt);
   p.grace = Math.max(p.grace, 0.4);
   p.seen = 0;
@@ -119,7 +134,7 @@ const roll = (p, by) => { p.phase = (((p.phase + by) % 1) + 1) % 1; };
 
 // ---- on the sand ----
 function steer(p, dt, way, push, input) {
-  if (flat(p, p.home) > 6 || (p.den && flat(p, p.den.at(p.down)) > 0.3)) wake(p);
+  if (!p.life.colony || flat(p, p.home) > 6 || (p.den && flat(p, p.den.at(p.down)) > 0.3)) wake(p);
   p.next = (p.next ?? 0) - dt;
   if (p.next <= 0) { p.next = 0.25; p.doors = holes(p); }
   if (p.den) { below(p, dt, way, push); return; }
@@ -151,7 +166,8 @@ function steer(p, dt, way, push, input) {
     }
   }
   land.clearOf(p, 0.012);
-  if (door < 0.016 && home.plug < 0.5 && (p.homing || (p.v > 0.02 && p.clear > 0.35))) { enter(p, way); return; }
+  const fight = p.foe && flat(p.foe, home) < 0.12; // with a rival at the door he steps over the hole and does not fall in
+  if (door < 0.016 && home.plug < 0.5 && (p.homing || (p.v > 0.02 && p.clear > 0.35 && !fight))) { enter(p, way); return; }
   if (door > 0.05) p.clear = 1;
   if (p.load && door > 0.075) { p.on('ball', { x: p.x + Math.sin(p.yaw) * 0.018, z: p.z + Math.cos(p.yaw) * 0.018, r: p.load.r }); p.load = null; p.hauled += 1; }
   p.h = land.height(p.x, p.z);
@@ -169,15 +185,21 @@ function steer(p, dt, way, push, input) {
 
 // ---- eating ----
 const cell = (p) => { const a = p.yaw; return `${Math.round((p.x + Math.sin(a) * 0.02) / PATCH)},${Math.round((p.z + Math.cos(a) * 0.02) / PATCH)}`; };
-/** How much there is to eat on the sand before him: most where the water has just been, nothing where he has eaten since the last tide. */
-const worth = (p) => ((p.eaten.get(cell(p)) ?? 0) >= BALL || p.h < -0.03 ? 0 : lerp(1.25, 0.7, smooth(0.03, 0.2, p.h)));
+/** How much algae and other food lies in the sand of a spot: most where the water has just been, none where he cannot reach it or where no tide ever comes. */
+function film(land, x, z) {
+  const h = land.height(x, z);
+  const high = Math.max(...(land.place.water.tides ?? [[0, 0]]).map(([, top]) => top));
+  return h < -0.03 || h + land.tide > high ? 0 : lerp(1.25, 0.7, smooth(0.03, 0.2, h));
+}
+/** The same for the sand before him: nothing where he has eaten since the last tide. */
+const worth = (p) => ((p.eaten.get(cell(p)) ?? 0) >= BALL ? 0 : film(p.land, p.x, p.z));
 
 function mouthful(p) {
   const k = worth(p);
   if (!k) { p.on('sifted'); return; }
   const key = cell(p);
   p.eaten.set(key, (p.eaten.get(key) ?? 0) + 1);
-  p.food = Math.min(1, p.food + 0.028 * k);
+  p.food = Math.min(1, p.food + 0.034 * k);
   p.scoops += 1;
   p.on('scoop', { ball: p.scoops % BALL === 0 });
   if (p.scoops % BALL) return;
@@ -402,7 +424,10 @@ function tower(p, view, people) {
 
 function show(dt, p, game) {
   const { g, follow, view, ui, onScreen } = game;
-  g.people.crab ??= { flat: new Flat(view, g.people), side: new Inside(view, g.people), strewn: false };
+  if (!g.people.crab) {
+    g.people.crab = { flat: new Flat(view, g.people), side: new Inside(view, g.people), strewn: false };
+    g.people.group.addEventListener('removed', () => ui.mark('home', null));
+  }
   const { flat: fine, side } = g.people.crab;
   const { colony } = p.life;
   if (!g.people.crab.strewn && colony?.list && p.home.h > 0) { g.people.crab.strewn = true; fine.strew(p.doors, g.seed); }
@@ -410,7 +435,7 @@ function show(dt, p, game) {
   p.doors[0] = [p.home.x, p.home.z, p.home.r, p.home.plug];
   const from = flat(p, p.home);
   fine.show(p, p.doors, !p.den && from > 0.06 ? { x: p.home.x, z: p.home.z, show: smooth(0.06, 0.14, from) } : null, smooth(FAR * 0.6, FAR, from));
-  view.small(true);
+  view.small?.(true);
   ui.mark('home', p.den ? null : onScreen({ x: p.home.x, y: p.home.h + 0.02, z: p.home.z }, 0), paces(p, p.home));
   const cut = !view.xr;
   side.open(p.den && cut ? p.den : null, p.lift, p.doors.slice(1).map(([x, z,, plug]) => ({ x, z, plug })));
@@ -434,9 +459,10 @@ function gone(p, { g, view, ui }) {
   p.life.colony = null;
   p.life.tide?.end();
   [p.she, p.foe].forEach((c) => { if (c && p.life.all.includes(c)) p.life.all.splice(p.life.all.indexOf(c), 1); });
-  g.people?.crab?.flat.hide();
-  g.people?.crab?.side.open(null);
-  view.small(false);
+  if (!g.people?.crab) return;
+  g.people.crab.flat.hide();
+  g.people.crab.side.open(null);
+  view.small?.(false);
   ui.mark('home', null);
 }
 
@@ -447,10 +473,10 @@ export default {
   clip: 'scoop', hit: 0.5, over: 0.9, meal: 1, hunger: 1 / 420, near: { all: 0.8 },
   front: 0.016, thick: 0.02, wide: 0.02, push: 0.02, wake: 0, mouth: () => [0.012, 0.006, 0.2], home: 'burrow',
   fears: 'Rails, ibises, herons, gulls, raccoons and blue crabs', flight: 'Run for your hole!',
-  begin: 6.6, bed: [20.1, 6.2],
+  begin: 7, bed: [20.1, 6.4],
   plan, goals, pace, press, steer, needs, sense, heard, show, buttons, born, pose, coat, sheds, gone, floor: (p, x, z) => p.land.height(x, z) + p.lift(x, z),
   rests: ({ player: p }) => Boolean(p.den) && p.den.plug >= 1 && p.state === 'free',
-  hunted: 1.6, paces, crumbs: (p) => (p.sifted ? [p.sifted, `Algae and tiny bits of food from ${p.sifted} balls of sand.`] : undefined),
+  hunted: 2.8, paces, film, crumbs: (p) => (p.sifted ? [p.sifted, `Algae and tiny bits of food from ${p.sifted} balls of sand.`] : undefined),
   icons: {
     claw: '<path d="M8 21c-3-2-4-6-3-9 1-2 3-3 5-3 0-3 2-6 6-7-2 3-2 5-1 7 2-1 4-1 6 1-2 0-4 1-5 3-1 4-4 7-8 8z"/>',
     push: '<path d="M2 12h7M22 12h-7M6 8l4 4-4 4M18 8l-4 4 4 4"/>',

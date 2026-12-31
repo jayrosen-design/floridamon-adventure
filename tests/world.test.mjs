@@ -45,13 +45,16 @@ test('the food web names only real kinds, and none eats itself', () => {
   }));
 });
 
-test('in every place each playable animal finds food, and the frog, the butterfly and the dolphin have hunters', () => {
+test('in every place each playable animal finds food, and the frog, the butterfly and the dolphin have hunters', async () => {
+  const lands = Object.fromEntries(await Promise.all(Object.keys(PLACES).map(async (id) => [id, await land(id)])));
+  /** Some eat what lies in the sand: there must be enough of it round the start. */
+  const sifts = (hero, place) => { const [x, z] = PLACES[place].start[hero]; const { film } = HEROES[hero]; return Boolean(film) && Array.from({ length: 60 }, (_, i) => film(lands[place], x + Math.sin(i) * i * 0.025, z + Math.cos(i) * i * 0.025)).filter((n) => n > 0).length > 40; };
   Object.entries(FAUNA).forEach(([place, fauna]) => {
     const { marsh = [], dune } = PLACES[place];
     PLACES[place].animals.forEach((hero) => {
       const [x] = PLACES[place].start[hero];
       const here = Object.keys(fauna).filter((id) => dune === undefined || x < dune || !marsh.includes(id));
-      const food = HEROES[hero].flits ? PLACES[place].plants.some((p) => FLOWERS.includes(p.id)) : here.some((id) => SPECIES[hero].eats.has(id)) || PLACES[place].plants.some(({ id, plant = id }) => guide[plant]?.feeds?.[hero] || HEROES[hero].leaves?.[place]?.includes(plant));
+      const food = HEROES[hero].flits ? PLACES[place].plants.some((p) => FLOWERS.includes(p.id)) : sifts(hero, place) || here.some((id) => SPECIES[hero].eats.has(id)) || PLACES[place].plants.some(({ id, plant = id }) => guide[plant]?.feeds?.[hero] || HEROES[hero].leaves?.[place]?.includes(plant));
       assert.ok(food, `${hero} starves in ${place}`);
       if (['pig_frog', 'palamedes_swallowtail', 'bottlenose_dolphin'].includes(hero)) assert.ok(here.some((id) => SPECIES[id].eats.has(hero)), `nothing hunts ${hero} in ${place}`);
     });

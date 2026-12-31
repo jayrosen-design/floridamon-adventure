@@ -286,3 +286,41 @@ test('in free roam a wild tortoise can be taken over, outside and in its burrow,
   assert.ok(p.den === null);
   assert.ok(Math.abs(d.y - d.h) < 0.3 || d.den, `left at ${d.y}`);
 });
+
+test('a wild fiddler crab gets a hole, neighbors and the tide when a visitor lives it, and the sea stands still again when it is let go', async () => {
+  const view = await open('marsh');
+  const w = visit(view, { hour: 14 });
+  const { roam, g, life, input, look } = w;
+  const c = w.put('sand_fiddler_crab');
+  roam.choose({ c });
+  assert.equal(roam.be(), 'full');
+  const p = g.player;
+  w.step(2);
+  assert.ok(life.colony && life.tide && Math.hypot(p.home.x - p.x, p.home.z - p.z) < 2.5);
+  assert.ok(Math.abs(view.land.tide) < 0.02, 'the water jumps when a visitor wakes up in a crab');
+  look.y = 1;
+  w.step(90);
+  look.y = 0;
+  w.taps.extra = true;
+  w.step(150);
+  assert.ok(p.den, 'he does not find his new hole');
+  w.taps.second = true;
+  let high = 0;
+  for (let i = 0; i < 900; i += 1) { w.step(1); high = Math.max(high, view.land.tide); }
+  assert.ok(high > 0.2, `the tide rises only ${high.toFixed(2)} m`);
+  assert.ok(p.alive && p.hearts === 3 && p.den.plug === 1);
+  roam.release();
+  assert.ok(life.all.includes(c) && sound(c));
+  assert.ok(!life.colony);
+  w.step(1200);
+  assert.equal(view.land.tide, 0);
+  assert.equal(life.tide, null);
+  roam.choose({ c });
+  roam.be();
+  w.step(5);
+  assert.equal(g.player, p);
+  assert.ok(life.colony && life.tide && Math.hypot(p.home.x - p.x, p.home.z - p.z) < 2.5, 'he has no home the second time');
+  assert.ok(!input.held.main);
+  roam.release();
+  view.land.sink(0);
+});

@@ -128,8 +128,8 @@ export const coat = {
 
 /** What is seen of a burrow from the side, and the eye that looks at it. */
 export default class Inside {
-  constructor({ camera, ground }, { group, casters }) {
-    Object.assign(this, { camera, hem: ground.mesh.geometry.attributes.position, den: null });
+  constructor({ camera, ground, water }, { group, casters }) {
+    Object.assign(this, { camera, sea: water.mesh, hem: ground.mesh.geometry.attributes.position, den: null });
     group.addEventListener('removed', () => this.open(null));
     const deepest = new Den({ height: () => 0 }, { x: 0, z: 0, turn: 0 }).spot(DEEP)[1];
     this.values = { uPath: { value: Array.from({ length: POINTS / 2 }, () => new THREE.Vector4()) }, uDen: { value: new THREE.Vector4() }, uNext: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) }, uMe: { value: new THREE.Vector2() } };
@@ -147,7 +147,7 @@ export default class Inside {
     if (Boolean(den) !== Boolean(this.den)) this.skirts(!den);
     this.new = den && den !== this.den;
     this.den = den;
-    if (!den) cave.value.x = 0;
+    if (!den) { cave.value.x = 0; if (this.den) this.sea.visible = true; }
     this.face.visible = Boolean(den);
     this.lid.visible = Boolean(den);
   }
@@ -200,6 +200,7 @@ export default class Inside {
     const h = den.h;
     [this.face, this.lid].forEach((o) => o.position.set(den.x, h, den.z));
     this.lid.position.y = h - 0.003;
+    this.sea.visible = h < -0.015; // lower than this hole it would be a line across the cut
     const [c, n] = [Math.sin(den.turn), Math.cos(den.turn)];
     const [x, z] = [den.x + c * this.along, den.z + n * this.along];
     camera.fov = FOV;
