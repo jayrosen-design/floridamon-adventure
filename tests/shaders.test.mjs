@@ -19,6 +19,7 @@ test('no shader needs more than every card can do', () => {
 });
 
 test('a skin that can change is among them, or its animal would not be drawn', () => {
+  // known by its own values; that of the snake has none, and tests/snake.test.mjs looks for it
   const lists = Object.values(data.shaders).map((s) => s.fields.map(([name]) => name));
-  Object.entries(HEROES).filter(([, h]) => h.coat).forEach(([id, { coat }]) => assert.ok(lists.some((l) => Object.keys(coat.uniforms).every((name) => l.includes(name))), `the coat of ${id} is missing`));
+  Object.entries(HEROES).filter(([, h]) => h.coat?.uniforms).forEach(([id, { coat }]) => assert.ok(lists.some((l) => Object.keys(coat.uniforms).every((name) => l.includes(name))), `the coat of ${id} is missing`));
 });
