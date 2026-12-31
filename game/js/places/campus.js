@@ -1,4 +1,4 @@
-// Lake Alice: a lake with alligators in the middle of a university town, and the houses that people built for half a million bats.
+// Lake Alice: a lake with alligators in the middle of a university town, and the houses that people built for up to half a million bats.
 import { smooth } from '../util.js';
 import { choose } from './trees.js';
 
@@ -6,7 +6,7 @@ export default {
   id: 'campus',
   name: 'Lake Alice',
   site: 'Lake Alice and the bat houses, University of Florida, Gainesville',
-  line: 'Half a million bats in the middle of a town',
+  line: 'Where a town built houses for bats',
   at: [29.643, -82.362],
   animals: ['american_alligator', 'great_blue_heron', 'osprey', 'palamedes_swallowtail', 'common_green_darner', 'north_american_river_otter'],
   start: { american_alligator: [-128, -34], great_blue_heron: [-92, -34], osprey: [-104, -44], palamedes_swallowtail: [-120, -62], common_green_darner: [-92, -34], north_american_river_otter: [-160, -44] },
@@ -20,7 +20,7 @@ export default {
   weather: { clear: 6, cloudy: 3, mist: 2, rain: 2, storm: 2 },
   events: ['bats', 'road', 'helper'],
   road: [[-256, 26], [-248, 12.8], [-239.9, 0.5], [-227.2, -15.1], [-209.1, -33.8], [-194.6, -45.9], [-181.7, -55.1], [-156.6, -72.1], [-138.2, -84.7], [-107.3, -105.5], [-53.6, -143.1], [-6.8, -174.9], [14.5, -188.4], [39.9, -201.5], [60.7, -209.2], [87.9, -214.6], [125.3, -215.4], [187.2, -213.9], [256, -213]], // Museum Road
-  street: { half: 4.2, fast: 9, solid: true, lamps: 38, say: 'A street right next to wild animals. On campus cars may drive only 20 miles an hour. A slow driver can stop for a turtle.' },
+  street: { half: 4.2, fast: 9, solid: true, lamps: 38, say: 'A street right next to wild animals. Cars may drive only 20 miles an hour here. A slow driver can stop for a turtle.' },
   // the two bat houses that stand today: the new one of 2017 in the west, and the barn of 2010. Height of the lowest boards, eaves, bend of the roof and ridge above the ground
   houses: [
     { x: -166.7, z: -146.4, w: 5.7, d: 5.7, floor: 4.6, eaves: 5.7, knee: 8.85, inset: 1.5, ridge: 9.3, vents: true },
@@ -59,7 +59,7 @@ export default {
     { id: 'tickseed', gap: 1.9, size: [0.75, 1.05], at: (x, z, h, n, veg) => (h > 0.15 && h < 2.6 && veg < 1.5 ? smooth(0.12, 0.45, n(x * 0.05 + 22, z * 0.05, 2)) * 0.4 : 0) },
   ],
   /** How many of each live round the player. */
-  fauna: { mexican_free_tailed_bat: 7, giant_leopard_moth: 2, mississippi_kite: 1, brown_anole: 3, eastern_gray_squirrel: 2, nine_banded_armadillo: 1, pond_slider: 2, bluegill: 10, eastern_mosquitofish: 16, florida_bass: 4, florida_gar: 3, florida_softshell_turtle: 3, peninsula_cooter: 2, florida_apple_snail: 5, everglades_crayfish: 5, blue_dasher: 6, eastern_pondhawk: 4, common_green_darner: 3, palamedes_swallowtail: 2, zebra_longwing: 2, gulf_fritillary: 3, monarch: 1, southern_carpenter_bee: 1, big_dipper_firefly: 6, southern_leopard_frog: 4, american_green_treefrog: 3, pig_frog: 1, american_alligator: 3, great_blue_heron: 1, great_egret: 1, snowy_egret: 1, green_heron: 1, white_ibis: 3, limpkin: 1, anhinga: 2, double_crested_cormorant: 1, wood_duck: 2, osprey: 1, red_shouldered_hawk: 1, red_tailed_hawk: 1, barred_owl: 1, pileated_woodpecker: 1, northern_mockingbird: 1, raccoon: 1, marsh_rabbit: 1, white_tailed_deer: 1, north_american_river_otter: 1, green_anole: 1, water_strider: 4, whirligig_beetle: 5, lovebug: 3, turkey_vulture: 1 },
+  fauna: { mexican_free_tailed_bat: 7, giant_leopard_moth: 2, mississippi_kite: 1, swallow_tailed_kite: 1, brown_anole: 3, eastern_gray_squirrel: 2, nine_banded_armadillo: 1, pond_slider: 2, bluegill: 10, eastern_mosquitofish: 16, florida_bass: 4, florida_gar: 3, florida_softshell_turtle: 3, peninsula_cooter: 2, florida_apple_snail: 5, everglades_crayfish: 5, blue_dasher: 6, eastern_pondhawk: 4, common_green_darner: 3, palamedes_swallowtail: 2, zebra_longwing: 2, gulf_fritillary: 3, monarch: 1, southern_carpenter_bee: 1, big_dipper_firefly: 6, southern_leopard_frog: 4, american_green_treefrog: 3, pig_frog: 1, american_alligator: 3, great_blue_heron: 1, great_egret: 1, snowy_egret: 1, green_heron: 1, white_ibis: 3, limpkin: 1, anhinga: 2, double_crested_cormorant: 1, wood_duck: 2, osprey: 1, red_shouldered_hawk: 1, red_tailed_hawk: 1, barred_owl: 1, pileated_woodpecker: 1, northern_mockingbird: 1, raccoon: 1, marsh_rabbit: 1, white_tailed_deer: 1, north_american_river_otter: 1, green_anole: 1, water_strider: 4, whirligig_beetle: 5, lovebug: 3, turkey_vulture: 1 },
   /** The many: schools, flocks and insects, see crowd.js. */
   crowd: [
     { id: 'white_ibis', way: 'fleet', n: 7, away: [13, 45], every: [90, 240] },
