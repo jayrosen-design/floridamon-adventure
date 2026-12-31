@@ -431,6 +431,7 @@ export default {
   goals,
   rests: ({ player: p }) => Boolean(p.perch) && !p.perch.rail && !p.mob && near(p, p.home) < 30,
   lessons: {
+    everglades: ['Pink feathers', 'Some barred owls eat so many crayfish that the feathers under their wings turn pink. Crayfish need wet swamps and marshes. Where the water is kept, the owls find food.', 'barred_owl'],
     cypress: ['Old trees with holes', 'Barred owls nest in the hollows of big old trees. Most of the old cypress forests of Florida were cut down for their wood. Corkscrew was saved, so here the owls still find hollows.', 'barred_owl'],
     spring: ['Owls and cars', 'Food thrown out of a car window brings mice to the road, and the mice bring owls. Many owls are hit by cars there. Take every scrap home, even an apple core.', 'barred_owl'],
   },
