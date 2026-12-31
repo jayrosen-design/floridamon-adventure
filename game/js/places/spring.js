@@ -18,7 +18,7 @@ export default {
   line: 'Water as clear as air',
   at: [29.216, -82.053],
   animals: ['north_american_river_otter', 'american_alligator', 'great_blue_heron', 'pig_frog', 'palamedes_swallowtail', 'florida_manatee', 'common_green_darner', 'osprey', 'barred_owl'],
-  start: { american_alligator: [59, -82], great_blue_heron: [-208, -103], pig_frog: [-206, -98], palamedes_swallowtail: [-219, -94], north_american_river_otter: [-151, -124], florida_manatee: [-105, -61], common_green_darner: [-219, -94], osprey: [-127, -102], barred_owl: [-204, -72] },
+  start: { american_alligator: [59, -82], great_blue_heron: [-208, -103], pig_frog: [-206, -98], palamedes_swallowtail: [-219, -94], north_american_river_otter: [-151, -124], florida_manatee: [-105, -61], common_green_darner: [-219, -94], osprey: [-127, -102], barred_owl: [-205, -73] },
   notes: 'A count in 2021 found that most of the fish here, by weight, were blue tilapia. They come from Africa and the Middle East, and people let them loose. The game shows only native fish.',
   seed: 41,
   north: 0,

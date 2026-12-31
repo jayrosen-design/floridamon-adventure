@@ -1,12 +1,11 @@
 // The barred owl hunts by ear, in the dark, without a sound: it sits, turns its head until it knows where the rustling comes from, and drops on it.
 import { U } from '../light.js';
-import { SPECIES } from '../species.js';
-import { around, clamp, damp, inText, smooth, TAU, turnTo } from '../util.js';
+import { around, clamp, damp, inText, smooth, turnTo } from '../util.js';
 import { limbs } from '../ways/trees.js';
 import { bed, eat } from './goals.js';
 import { hold } from './osprey_family.js';
 import { guess, listen, mark, quiet, see } from './owl_ears.js';
-import { dark, face, home, look, pair, repel, settle, world } from './owl_family.js';
+import { face, home, look, pair, repel, settle, world } from './owl_family.js';
 
 const RAT = 'marsh_rice_rat';
 const DEEP = -0.2; // m of water it can stand in
