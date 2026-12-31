@@ -190,5 +190,14 @@ export const CAST = {
   snowy_egret: { near: 1500, far: 220, pic: 256, mark: [[/^(foot|toe|tip)/, 24]], tidy: true, eyes: true, keep: ['root', 'body', 'neck1', 'neck3', 'neck5', 'neck7', 'head', 'bib', 'legL', 'shinL', 'footL', 'legR', 'shinR', 'footR'], clips: usual() },
   snowy_egret_flying: { made: true, near: 1400, far: 200, pic: 256, clips: swarm(30) },
   purple_martin: { made: true, near: 1200, far: 200, pic: 256, clips: swarm(50) },
+
+  // ---- the salt marsh ----
+  diamondback_terrapin: { near: 2000, far: 400, pic: 256, clips: usual(6, 8) },
+  red_drum: { near: 2000, far: 380, pic: 256, clips: fish },
+  bonnethead: { near: 1900, far: 380, pic: 256, clips: fish },
+  willet: { near: 1900, far: 360, pic: 256, clips: usual() },
+  royal_tern: { near: 1800, far: 340, pic: 256, clips: usual() },
+  clapper_rail: { of: 'king_rail', near: 2200, far: 420, pic: 256, clips: usual(), dye: (c, i) => { const g = c[i] * 0.4 + c[i + 1] * 0.45 + c[i + 2] * 0.15; [0.98, 0.92, 0.84].forEach((v, n) => { c[i + n] = (c[i + n] * 0.55 + g * 0.45) * v; }); } }, // duller than its cousin from fresh water: dull cinnamon on the Gulf coast
+  seaside_sparrow: { of: 'savannah_sparrow', near: 1500, far: 280, pic: 256, clips: usual(), dye: (c, i) => { const g = c[i] * 0.35 + c[i + 1] * 0.45 + c[i + 2] * 0.2; if (c[i] < 200 || c[i + 1] < 165 || c[i + 2] > c[i] * 0.62) [0.70, 0.69, 0.62].forEach((v, n) => { c[i + n] = (c[i + n] * 0.35 + g * 0.65) * v; }); } }, // dark and gray, only the spot before the eye stays yellow
 };
 export default CAST;
