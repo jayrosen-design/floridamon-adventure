@@ -170,7 +170,10 @@ export const CAST = {
   green_heron: { near: 2600, far: 500, clips: usual() },
   green_heron_flying: { made: true, near: 2000, far: 420, clips: flyer },
   // the pine rockland of the Lower Keys
-  key_deer: { near: 3400, far: 700, clips: runner() },
+  key_deer: {
+    hero: true, made: true, near: 3400, far: 700, clips: [...usual(6, 8), ['run', 'deerRun'], ['reach', 'deerReach'], ['drink', 'deerDrink'], ['spit', 'deerSpit'], ['listen', 'deerListen'], ['flag', 'deerFlag'], ['down', 'deerDown'], ['rest', 'deerRest'], ['sleep', 'deerSleep'], ['tend', 'deerTend'], ['swim', 'deerSwim']],
+  },
+  key_deer_fawn: { made: true, near: 3000, far: 620, clips: [...usual(6, 8), ['run', 'deerRun'], ['down', 'deerDown'], ['hide', 'deerHide'], ['rest', 'deerRest'], ['sleep', 'deerSleep'], ['nurse', 'deerNurse'], ['swim', 'deerSwim']] },
   white_crowned_pigeon: { near: 1900, far: 360, pic: 256, clips: usual(8, 14, 30) },
   white_crowned_pigeon_flying: { made: true, near: 1500, far: 320, pic: 256, clips: flyer },
   red_bellied_woodpecker: { bare: true, near: 1800, far: 340, pic: 256, clips: climber },

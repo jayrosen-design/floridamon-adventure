@@ -167,6 +167,51 @@ function bedded(rig, p, low) {
     toe(rig, p, leg.at(-1), (fore ? 150 : -48) * much);
   });
 }
+/** The joints of a deer's legs from shoulder and hip down to the foot. */
+const DEER = ['L', 'R'].flatMap((s) => [[`arm${s}`, `forearm${s}`, `cannon${s}`, `hoof${s}`], [`thigh${s}`, `shin${s}`, `hind${s}`, `heel${s}`]]);
+/** Where a deer stands, all four feet square under it. */
+const square = (rig) => { const p = rig.pose(); const at = DEER.map((l) => rig.at(p, l[3])); return at.map((v, i) => new Vector3(v.x, (at[i % 2].y + at[(i % 2) + 2].y) / 2, (at[i % 2].z + at[(i % 2) + 2].z) / 2 + (i < 2 ? 0.022 : -0.022) * deerSize(rig))); };
+/** 1 for a grown Key deer, about half of that for its fawn: by the length of the back. */
+const deerSize = (rig) => rig.at(rig.pose(), 'spine0').distanceTo(rig.at(rig.pose(), 'neck0')) / 0.5209;
+/** Bends the legs of a deer until its feet are where they should be. down: how far each toe points down. */
+function trot(rig, p, spots, down = [0, 0, 0, 0]) {
+  DEER.forEach((leg, i) => {
+    const want = rig.at(p, leg[0]).distanceTo(spots[i]);
+    const rest = [1, 2].map((j) => p[rig.index[leg[j]]].r.clone());
+    const fold = (k) => { [1, 2].forEach((j) => { p[rig.index[leg[j]]].r.copy(rest[j - 1]); rig.turn(p, leg[j], (i % 2 ? [62, -78] : [-42, 104])[j - 1] * k, 0, 0); }); return rig.at(p, leg[0]).distanceTo(rig.at(p, leg[3])); };
+    let [a, b] = [-0.35, 1.45]; // stretched and folded
+    for (let n = 0; n < 16; n += 1) { const m = (a + b) / 2; if (fold(m) > want) a = m; else b = m; }
+    aim(rig, p, leg[0], leg[3], spots[i]);
+    toe(rig, p, leg[3], down[i]);
+  });
+}
+/** A deer on its chest with its legs folded under it. low: 0 stands, 1 lies. It kneels first, and comes up with its hind legs first. */
+function couched(rig, p, low) {
+  const [front, back] = [ease(low / 0.6), ease((low - 0.35) / 0.65)];
+  const k = deerSize(rig);
+  const legs = rig.at(rig.pose(), 'spine0').y / 0.59; // a fawn has long legs
+  p[rig.index.spine0].t.y -= 0.375 * legs * back + 0.05 * legs * front * (1 - back);
+  rig.turn(p, 'spine0', 33 * front * (1 - back) - 3 * back, 0, 0);
+  rig.turn(p, 'neck0', -26 * front * (1 - back) - 4 * back, 0, 0);
+  rig.turn(p, 'tail', 12 * back, 0, 0);
+  const lying = p.map(({ t, r, s }) => ({ t: t.clone(), r: r.clone(), s: s.clone() }));
+  trot(rig, p, square(rig));
+  // from each joint down: how high the next one lies in the end, how far to the side, and whether it lies ahead or behind
+  const LIE = [[[0.075, 0.012, -1], [0.040, 0.010, 1], [0.030, -0.022, -1]], [[0.135, 0.075, 1], [0.042, 0.020, -1], [0.030, -0.010, 1]]];
+  DEER.forEach((leg, i) => {
+    const much = i % 2 ? back : front;
+    if (!much) return;
+    LIE[i % 2].forEach(([y, x, ahead], j) => {
+      const at = rig.at(lying, leg[j]);
+      const [down, side] = [at.y - y * k, (i < 2 ? x : -x) * k];
+      aim(rig, lying, leg[j], leg[j + 1], new Vector3(at.x + side, y * k, at.z + ahead * Math.sqrt(Math.max(1e-5, at.distanceTo(rig.at(lying, leg[j + 1])) ** 2 - down * down - side * side))));
+    });
+    toe(rig, lying, leg[3], i % 2 ? -62 : 168);
+    leg.forEach((n) => p[rig.index[n]].r.slerp(lying[rig.index[n]].r, much));
+  });
+}
+/** Where the ears of a deer point: 1 ahead, 0 as they stand, -1 back. */
+const ears = (rig, p, left, right = left) => [['L', left, 1], ['R', right, -1]].forEach(([s, a, q]) => rig.turn(p, `ear${s}`, a < 0 ? 46 * a : 10 * a, -q * (a > 0 ? 34 : 52) * a, 0));
 /** Bends the legs so that the feet stand where they are told to, however low the body is. */
 const stand = (rig, p, spots) => LEGS.forEach((leg, i) => reach(rig, p, leg, spots[i]));
 /** A cat with its belly near the ground, made from another pose of the same cat, whose toes stay where they are. low: 0 to 1. */
@@ -955,6 +1000,254 @@ const MOVES = {
       });
       const i = rig.index.spine0;
       p[i].t.y += rig.height * (0.05 * w(0.2) + 0.05);
+      return p;
+    },
+  },
+  // ---- the Key deer and its fawn ----
+  /** In long, high bounds, the white flag of the tail up. */
+  deerRun: {
+    seconds: 0.5,
+    fps: 36,
+    loop: true,
+    speed: 5.2,
+    at(rig, t) {
+      const p = rig.pose();
+      const k = deerSize(rig);
+      const legs = rig.at(p, 'spine0').y / 0.59;
+      const w = (lag) => sin(TAU * (t - lag));
+      p[rig.index.spine0].t.y += legs * (0.012 + 0.062 * w(0.08));
+      rig.turn(p, 'spine0', -9 * w(0.92), 0, 0);
+      rig.turn(p, 'spine1', 5 * w(0.95), 0, 0);
+      rig.turn(p, 'spine2', 4 * w(0.95), 0, 0);
+      rig.turn(p, 'neck0', 15 + 5 * w(0.95), 0, 0);
+      rig.turn(p, 'neck1', -3, 0, 0);
+      rig.turn(p, 'head', -9 + 3 * w(0.05), 0, 0);
+      rig.turn(p, 'tail', 142 + 9 * w(0.3), 14 * w(0.15), 0);
+      ears(rig, p, -0.35);
+      const stood = square(rig);
+      const lags = [0.50, 0.02, 0.62, 0.10];
+      const down = [];
+      const on = 0.22; // so much of the time a foot is on the ground
+      const spots = stood.map((at, i) => {
+        const u = (t - lags[i] + 2) % 1;
+        const far = (i % 2 ? 0.30 : 0.27) * legs;
+        const swing = (u - on) / (1 - on);
+        const mid = at.z + (i % 2 ? 0.10 : 0.02) * k;
+        down.push(u < on ? 0 : (i % 2 ? 62 : 96) * sin(PI * Math.min(1, swing * 1.2)) ** 1.2);
+        return new Vector3(at.x * 0.85, at.y + (u < on ? 0 : (i % 2 ? 0.17 : 0.21) * legs * sin(PI * swing) ** 0.9), mid + (u < on ? far - (2 * far * u) / on : -far + 2 * far * ease(swing)));
+      });
+      trot(rig, p, spots, down);
+      return p;
+    },
+  },
+  /** Leaves above the shoulder: the neck stretches up, the lips pick, the jaw grinds. */
+  deerReach: {
+    seconds: 1.6,
+    fps: 18,
+    at(rig, t) {
+      const p = rig.pose();
+      const up = track(t, [0, 0], [0.2, 1], [0.74, 1], [1, 0]);
+      const pick = track(t, [0.18, 0], [0.26, 1], [0.34, 0], [0.42, 1], [0.5, 0], [0.58, 1], [0.66, 0]);
+      const tug = track(t, [0.24, 0], [0.32, 1], [0.38, 0], [0.56, 0], [0.64, 1], [0.7, 0]);
+      rig.turn(p, 'spine0', -1 * up, 0, 0);
+      rig.turn(p, 'neck0', -9 * up + 4 * tug, 0, 0);
+      rig.turn(p, 'neck1', -6 * up + 3 * tug, 0, 0);
+      rig.turn(p, 'head', -11 * up + 7 * tug, 0, 9 * up * sin(TAU * 1.5 * t));
+      rig.turn(p, 'jaw', 13 * pick + 5 * track(t, [0.7, 0], [0.76, 1], [0.82, 0], [0.88, 1], [0.96, 0]), 0, 0);
+      ears(rig, p, -0.45 * up);
+      trot(rig, p, square(rig));
+      return p;
+    },
+  },
+  /** Muzzle at the water, sip after sip, the ears turned back to listen. */
+  deerDrink: {
+    seconds: 3,
+    fps: 14,
+    loop: true,
+    at(rig, t) {
+      const p = rig.sample('eat', 3);
+      const sip = Math.max(0, sin(TAU * 4 * t));
+      p[rig.index.jaw].r.copy(rig.rest[rig.index.jaw].r);
+      rig.turn(p, 'neck0', 3, 0, 0);
+      rig.turn(p, 'head', -20 + 2 * sip, 0, 0);
+      rig.turn(p, 'jaw', 5 * sip, 0, 0);
+      ears(rig, p, -0.5 + 0.3 * sin(TAU * t), -0.5 - 0.35 * sin(TAU * t));
+      return p;
+    },
+  },
+  /** Salt on the tongue: the head comes up, the lips smack, and she shakes it off. */
+  deerSpit: {
+    seconds: 1.5,
+    fps: 24,
+    at(rig, t) {
+      const p = rig.pose();
+      const out = track(t, [0, 0.8], [0.25, 1], [0.8, 1], [1, 0]);
+      const wag = track(t, [0.25, 0], [0.35, 1], [0.65, 1], [0.8, 0]) * sin(TAU * 6 * t);
+      const smack = track(t, [0, 0.4], [0.1, 1], [0.18, 0.1], [0.26, 1], [0.34, 0.1], [0.42, 0.8], [0.5, 0], [0.78, 0], [0.86, 0.7], [0.94, 0]);
+      rig.turn(p, 'neck0', 20 * out, 0, 5 * wag);
+      rig.turn(p, 'neck1', -4 * out, 6 * wag, 0);
+      rig.turn(p, 'head', 14 * out, 12 * wag, 15 * wag);
+      rig.turn(p, 'jaw', 17 * smack, 0, 0);
+      ears(rig, p, -0.8 * out + 0.4 * wag, -0.8 * out - 0.4 * wag);
+      trot(rig, p, square(rig));
+      return p;
+    },
+  },
+  /** Head high, one ear ahead and one behind: they turn by themselves, like two dishes. */
+  deerListen: {
+    seconds: 4,
+    fps: 12,
+    loop: true,
+    at(rig, t) {
+      const p = rig.pose();
+      rig.turn(p, 'neck0', -9, 0, 0);
+      rig.turn(p, 'neck1', -5, 7 * sin(TAU * t), 0);
+      rig.turn(p, 'head', 11, 9 * sin(TAU * t - 0.5), 0);
+      rig.turn(p, 'tail', 10, 0, 0);
+      ears(rig, p, track(t, [0, 1], [0.12, 1], [0.24, -0.8], [0.46, -0.8], [0.56, 0.6], [0.8, 0.6], [1, 1]), track(t, [0, -0.7], [0.2, -0.7], [0.32, 1], [0.62, 1], [0.74, -0.9], [0.9, -0.9], [1, -0.7]));
+      trot(rig, p, square(rig));
+      return p;
+    },
+  },
+  /** The alarm: the tail goes up like a white flag, a forefoot stamps, the breath snorts out through the nose. */
+  deerFlag: {
+    seconds: 1.5,
+    fps: 28,
+    at(rig, t) {
+      const p = rig.pose();
+      const k = deerSize(rig);
+      const on = track(t, [0, 0], [0.14, 1], [0.86, 1], [1, 0.75]);
+      const snort = track(t, [0.40, 0], [0.45, 1], [0.6, 0], [0.7, 0], [0.75, 0.8], [0.88, 0]);
+      const lift = track(t, [0.1, 0], [0.26, 1], [0.34, 1], [0.39, 0], [0.56, 0], [0.66, 0.8], [0.7, 0]);
+      rig.turn(p, 'neck0', -9 * on + 5 * snort, 0, 0);
+      rig.turn(p, 'neck1', -4 * on, 0, 0);
+      rig.turn(p, 'head', 10 * on - 11 * snort, 0, 0);
+      rig.turn(p, 'jaw', 3 * snort, 0, 0);
+      rig.turn(p, 'ribs', 1.5 * snort, 0, 0);
+      rig.turn(p, 'tail', 146 * on, 17 * sin(TAU * 3 * t) * on, 0);
+      ears(rig, p, 0.9 * on);
+      const spots = square(rig);
+      spots[0].y += 0.13 * k * lift;
+      spots[0].z += 0.035 * k * lift;
+      trot(rig, p, spots, [70 * lift, 0, 0, 0]);
+      return p;
+    },
+  },
+  deerDown: { seconds: 1.7, fps: 22, at(rig, t) { const p = rig.pose(); trot(rig, p, square(rig)); if (t > 0) { const q = rig.pose(); couched(rig, q, t); return q; } return p; } },
+  /** On its chest in the grass: it breathes and chews its cud, and the ears keep watch. */
+  deerRest: {
+    seconds: 8,
+    fps: 8,
+    loop: true,
+    at(rig, t) {
+      const p = rig.pose();
+      couched(rig, p, 1);
+      const breath = 0.5 - 0.5 * cos(TAU * 3 * t);
+      const chew = track(t, [0.1, 0], [0.16, 1], [0.6, 1], [0.66, 0]);
+      rig.turn(p, 'ribs', -0.8 * breath, 0, 0);
+      rig.turn(p, 'neck0', 6, 5 * sin(TAU * t), 0);
+      rig.turn(p, 'head', 2, 6 * sin(TAU * t - 0.7), 0);
+      rig.turn(p, 'jaw', chew * (4 + 4 * sin(TAU * 12 * t)), chew * 4 * cos(TAU * 12 * t), 0);
+      ears(rig, p, track(t, [0, 0], [0.2, 0], [0.26, -0.9], [0.44, -0.9], [0.5, 0.5], [0.8, 0.5], [1, 0]), track(t, [0, -0.6], [0.34, -0.6], [0.4, 0.8], [0.7, 0.8], [0.8, -0.6], [1, -0.6]));
+      return p;
+    },
+  },
+  /** Curled up, nose laid back on the flank. */
+  deerSleep: {
+    seconds: 5,
+    fps: 6,
+    loop: true,
+    at(rig, t) {
+      const p = rig.pose();
+      couched(rig, p, 1);
+      const breath = 0.5 - 0.5 * cos(TAU * t);
+      rig.turn(p, 'ribs', -1.1 * breath, 0, 0);
+      rig.turn(p, 'spine2', 0, 12, 0);
+      rig.turn(p, 'neck0', 62, 70, 0);
+      rig.turn(p, 'neck1', 14, 58, 0);
+      rig.turn(p, 'head', -14, 34, 0);
+      ears(rig, p, -0.6 + 0.25 * track(t, [0.5, 0], [0.54, 1], [0.6, 0]), -0.6);
+      return p;
+    },
+  },
+  /** A fawn that hides: chin and neck flat on the ground, the ears folded back, and hardly a breath. */
+  deerHide: {
+    seconds: 4,
+    fps: 5,
+    loop: true,
+    at(rig, t) {
+      const p = rig.pose();
+      couched(rig, p, 1);
+      rig.turn(p, 'ribs', -0.5 * (0.5 - 0.5 * cos(TAU * t)), 0, 0);
+      rig.turn(p, 'spine2', 5, 0, 0);
+      rig.turn(p, 'neck0', 74, 0, 0);
+      rig.turn(p, 'neck1', 8, 0, 0);
+      rig.turn(p, 'head', -76, 0, 0);
+      [['L', 1], ['R', -1]].forEach(([e, q]) => rig.turn(p, `ear${e}`, -84, q * 14, 0));
+      return p;
+    },
+  },
+  /** Milk: the nose goes up under the mother, a push now and then, and the white tail wags. */
+  deerNurse: {
+    seconds: 2.2,
+    fps: 18,
+    loop: true,
+    at(rig, t) {
+      const p = rig.pose();
+      const k = deerSize(rig);
+      const push = track(t, [0, 0], [0.05, 1], [0.13, 0], [0.5, 0], [0.55, 0.7], [0.64, 0], [1, 0]);
+      const suck = sin(TAU * 5 * t);
+      p[rig.index.spine0].t.z += 0.035 * k * push;
+      p[rig.index.spine0].t.y -= 0.02 * k;
+      rig.turn(p, 'spine0', 4, 0, 0);
+      rig.turn(p, 'neck0', 30 - 8 * push, 0, 0);
+      rig.turn(p, 'neck1', 6 - 6 * push, 0, 0);
+      rig.turn(p, 'head', -54 - 5 * push + 1.5 * suck, 0, 8);
+      rig.turn(p, 'jaw', 6 + 3 * suck, 0, 0);
+      rig.turn(p, 'tail', 78, 34 * sin(TAU * 5 * t), 0);
+      ears(rig, p, -0.6);
+      const spots = square(rig);
+      spots[0].x *= 1.5; spots[2].x *= 1.5;
+      trot(rig, p, spots);
+      return p;
+    },
+  },
+  /** While it drinks she stands still, turns her head back and licks it clean. */
+  deerTend: {
+    seconds: 3.2,
+    fps: 14,
+    loop: true,
+    at(rig, t) {
+      const p = rig.pose();
+      const lick = sin(TAU * 4 * t);
+      rig.turn(p, 'spine2', 0, 10, 0);
+      rig.turn(p, 'neck0', 26, 58, 0);
+      rig.turn(p, 'neck1', 8, 48, 0);
+      rig.turn(p, 'head', 12 + 4 * lick, 22, 0);
+      rig.turn(p, 'jaw', 6 + 5 * lick, 0, 0);
+      ears(rig, p, 0.3, -0.5);
+      trot(rig, p, square(rig));
+      return p;
+    },
+  },
+  /** Head and back out of the water, the legs run below. */
+  deerSwim: {
+    seconds: 0.8,
+    fps: 22,
+    loop: true,
+    speed: 0.9,
+    at(rig, t) {
+      const p = rig.pose();
+      const w = (lag) => sin(TAU * (t - lag));
+      const k = deerSize(rig);
+      const legs = rig.at(p, 'spine0').y / 0.59;
+      rig.turn(p, 'spine0', -7 + 1.5 * w(0), 0, 1.6 * w(0.25));
+      rig.turn(p, 'neck0', 20 - 1.5 * w(0), 0, 0);
+      rig.turn(p, 'head', -16, 0, 0);
+      rig.turn(p, 'tail', 60, 8 * w(0.2), 0);
+      ears(rig, p, -0.2);
+      const spots = square(rig).map((at, i) => { const a = TAU * (t - [0, 0.5, 0.5, 0][i]); return new Vector3(at.x, at.y + (0.17 + 0.09 * sin(a + PI / 2)) * legs, at.z + ((i % 2 ? -0.05 : 0.06) + 0.16 * sin(a)) * k); });
+      trot(rig, p, spots, [40 - 40 * w(0.25), 30, 40 + 40 * w(0.25), 30]);
       return p;
     },
   },
