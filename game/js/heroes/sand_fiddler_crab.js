@@ -233,8 +233,13 @@ function shove(p) {
   if (p.foe.k >= 1) { p.on('won', p.foe); p.foe = null; }
 }
 
-/** In the grip of a hunter he can let go of the claw and run. */
-function sheds(p) { if (p.claw < 0.6) return false; p.claw = 0; p.good = 0; p.on('shed'); return true; }
+/** In the grip of a hunter he can let go of the claw and run. Whoever was still pressing Eat when the beak came does not lose it by that. */
+function sheds(p) {
+  if (p.claw < 0.6 || (p.jaws && p.life.hunt.level.hold - p.jaws.left < 0.25)) return false;
+  Object.assign(p, { claw: 0, good: 0 });
+  p.on('shed');
+  return true;
+}
 
 /** The bones of the great claw shrink towards its shoulder: gone, or still small. */
 const ARM = ['bigarm0', 'bigarm1', 'bigarm2', 'bigfinger'];

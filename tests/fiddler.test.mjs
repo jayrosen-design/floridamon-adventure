@@ -241,7 +241,11 @@ test('a rival is pushed away claw against claw, and without help he takes the do
 test('in a beak he can leave his claw behind, once, and it grows again behind the closed door', () => {
   const w = alone();
   const { p } = w;
+  p.jaws = { left: w.life.hunt.level.hold - 0.1 };
+  assert.equal(crab.sheds(p), false, 'a press for the last bite cost him his claw');
+  p.jaws.left -= 0.3;
   assert.equal(crab.sheds(p), true);
+  p.jaws = null;
   assert.equal(p.claw, 0);
   assert.equal(crab.sheds(p), false);
   tap(w, 'main');

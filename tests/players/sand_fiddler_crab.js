@@ -52,7 +52,7 @@ export default (w) => {
   const { kind } = story.goal;
   const { by } = life.hunt;
   w.hold('second', false);
-  if (p.jaws) { if (w.n % 7 === 0) w.press('main'); return STILL; }
+  if (p.jaws) return STILL;
   const seen = !w.careless && by && ['stalk', 'set', 'rush'].includes(by.hunts) && w.away(by) < 14;
   if (seen) w.fled = w.time + 4;
   const wet = p.home.h < 0.05;
