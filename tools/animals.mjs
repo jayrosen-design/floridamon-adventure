@@ -48,7 +48,7 @@ function bare(V, root) {
   const pick = (list, n) => keep.flatMap((v) => list.slice(v * n, v * n + n));
   const index = [];
   for (let i = 0; i < V.index.length; i += 3) { const t = V.index.slice(i, i + 3).map((v) => to.get(v)); if (!t.includes(undefined)) index.push(...t); }
-  return { p: pick(V.p, 3), n: pick(V.n, 3), uv: pick(V.uv, 2), j: pick(V.j, 4), w: pick(V.w, 4), index };
+  return { p: pick(V.p, 3), n: pick(V.n, 3), uv: pick(V.uv, 2), j: pick(V.j, 4), w: pick(V.w, 4), index, glass: [] };
 }
 
 /** The vertices in a pose, for a body whose resting pose hides a part: a bird with its wings folded away. */
