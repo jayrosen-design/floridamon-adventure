@@ -39,6 +39,8 @@ uniform vec4 uLens; // turns a place in the picture into a direction
 uniform vec2 uRange; // nearest and farthest
 float farAt(vec2 uv) { return uRange.x * uRange.y / max(uRange.y - deepAt(uv) * (uRange.y - uRange.x), 0.0001); }
 vec3 wayAt(vec2 uv) { return vec3((uv * 2.0 - 1.0 + uLens.zw) * uLens.xy, -1.0); }
+// what stands at a place, from the eye. Asked for between two points of the picture, it comes from the middle of one: else flat ground would seem to tilt
+vec3 thereAt(vec2 uv) { vec2 q = (floor(uv * uSize + 0.25) + 0.5) / uSize; return wayAt(q) * farAt(q); }
 `;
 
 // What was worked out at half the size, for one point of the picture: only from neighbours that are as far off as the point itself.
@@ -77,8 +79,8 @@ uniform vec4 uAirs; // looks round each point, steps through the air, how far th
 varying vec2 vUv;
 float grainAt(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
 void main() {
-  float far = farAt(vUv);
-  vec3 p = wayAt(vUv) * far;
+  vec3 p = thereAt(vUv);
+  float far = -p.z;
   float turn = grainAt(gl_FragCoord.xy);
   // ---- shade where things meet (after McGuire 2012): how much of what lies round a point stands above its surface ----
   float open = 1.0;
@@ -86,8 +88,8 @@ void main() {
   if (murky > 0.02) {
     // the surface itself, from the nearer neighbour on each side, so that edges do not bend it
     vec2 t = 1.0 / uSize;
-    vec3 r = wayAt(vUv + vec2(t.x, 0.0)) * farAt(vUv + vec2(t.x, 0.0)) - p, l = p - wayAt(vUv - vec2(t.x, 0.0)) * farAt(vUv - vec2(t.x, 0.0));
-    vec3 u = wayAt(vUv + vec2(0.0, t.y)) * farAt(vUv + vec2(0.0, t.y)) - p, d = p - wayAt(vUv - vec2(0.0, t.y)) * farAt(vUv - vec2(0.0, t.y));
+    vec3 r = thereAt(vUv + vec2(t.x, 0.0)) - p, l = p - thereAt(vUv - vec2(t.x, 0.0));
+    vec3 u = thereAt(vUv + vec2(0.0, t.y)) - p, d = p - thereAt(vUv - vec2(0.0, t.y));
     vec3 n = normalize(cross(abs(r.z) < abs(l.z) ? r : l, abs(u.z) < abs(d.z) ? u : d));
     float wide = clamp(far * 0.13, 0.05, 1.6); // small animals see small corners
     float reach = min(wide / (far * uLens.y * 2.0), 0.16);
@@ -97,7 +99,7 @@ void main() {
       float a = k * 43.98 + turn * 6.2831853;
       vec2 uv = vUv + vec2(cos(a) * uLens.y / uLens.x, sin(a)) * reach * max(k, 0.04);
       if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) continue;
-      vec3 v = wayAt(uv) * farAt(uv) - p;
+      vec3 v = thereAt(uv) - p;
       float vv = dot(v, v), vn = dot(v, n) - far * 0.0012 - 0.02 * wide;
       float f = max(1.0 - vv / (wide * wide), 0.0);
       sum += f * f * f * max(vn, 0.0) / (sqrt(vv * wide * 0.35) + 0.02 * wide) * step(0.0, vn);
