@@ -372,7 +372,6 @@ function buttons(p) {
     main: word,
     second: ['fly', p.air ? 'Climb' : 'Fly', { off: !busy || Boolean(p.fish?.heavy), want: still(p) && Boolean(p.fish) && p.task === 'feed' && !feeds(p) && !rat }],
     extra: rat ? ['open', 'Drop', { want: true }] : ['call', 'Call', { want: p.task === 'duet' && !p.mate?.goal && (!p.mate?.answered || (p.mate && near(p, p.mate) < 13)), hidden: p.air }],
-    ready: p.target && !p.fish ? p.focus : 0,
   };
 }
 
