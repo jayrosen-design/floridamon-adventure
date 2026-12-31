@@ -327,7 +327,7 @@ describe('in a room and in a headset', { skip: !chromium && 'no Playwright here'
 
     test('a visitor without a body stands where the game leads its camera, and goes where it looks', async () => {
       const r = await page.evaluate(async () => {
-        const { fake, game: { xr, g, view, input }, help } = window;
+        const { fake, game: { xr, g, view, input, follow }, help } = window;
         const { player, mode } = g;
         const { step } = xr;
         // as in free roam: no species, no body, and a camera that the game itself sets in every step
@@ -336,15 +336,21 @@ describe('in a room and in a headset', { skip: !chromium && 'no Playwright here'
         let tilt = 0.3;
         g.player = { s: null, x: player.x, y: 0, z: player.z, yaw: 1, v: 0, size: 1, hearts: 3, food: 1, rest: 1, flash: 0, hero: { back: 6 } };
         g.mode = 'roam';
+        let body = null; // an animal that the visitor follows
         xr.step = (dt) => {
           const look = input.read(dt);
+          if (body) view.under = follow.update(dt, body, look, g.life);
           way += look.turn;
           tilt += look.tilt;
           eye.x += (Math.sin(way) * look.y - Math.cos(way) * look.x) * dt * 3;
           eye.z += (Math.cos(way) * look.y + Math.sin(way) * look.x) * dt * 3;
-          view.camera.position.copy(eye);
-          view.camera.lookAt(eye.x + Math.sin(way), eye.y - Math.tan(tilt), eye.z + Math.cos(way));
-          view.under = false;
+          const far = 12 + 2 * Math.hypot(eye.x - player.x, eye.z - player.z); // the middle of the life lies ahead, now nearer, now farther
+          Object.assign(g.player, { x: eye.x + Math.sin(way) * far, z: eye.z + Math.cos(way) * far });
+          if (!body) {
+            view.camera.position.copy(eye);
+            view.camera.lookAt(eye.x + Math.sin(way), eye.y - Math.tan(tilt), eye.z + Math.cos(way));
+            view.under = false;
+          }
           view.look(view.focus.set(eye.x, 0, eye.z));
           view.draw(dt);
         };
@@ -354,7 +360,7 @@ describe('in a room and in a headset', { skip: !chromium && 'no Playwright here'
         /** Pushes the stick to the front for half a second. Returns how far off its way was from where the head looks. */
         const walk = () => {
           fake.frames(4);
-          const from = { ...eye };
+          const from = { ...eye, mid: xr.mid.clone() };
           left.gamepad.axes[3] = -1;
           fake.frames(10, 50);
           left.gamepad.axes[3] = 0;
@@ -362,18 +368,31 @@ describe('in a room and in a headset', { skip: !chromium && 'no Playwright here'
           const c = view.camera;
           const front = c.getWorldDirection(c.position.clone());
           const [x, z] = [eye.x - from.x, eye.z - from.z];
-          return { far: Math.hypot(x, z), off: Math.abs(x * front.z - z * front.x) / Math.hypot(x, z) / Math.hypot(front.x, front.z), ahead: x * front.x + z * front.z > 0 };
+          const slid = Math.hypot(xr.mid.x - from.mid.x - x, xr.mid.z - from.mid.z - z);
+          return { slid, far: Math.hypot(x, z), off: Math.abs(x * front.z - z * front.x) / Math.hypot(x, z) / Math.hypot(front.x, front.z), ahead: x * front.x + z * front.z > 0 };
         };
         const out = {};
         fake.head = { at: { x: 0.2, y: 1.7, z: 0.1 }, yaw: 0.9, pitch: 0 }; // the wearer has turned and leans
         out.vr = walk();
-        out.stands = Math.hypot(view.camera.position.x - eye.x, view.camera.position.y - eye.y, view.camera.position.z - eye.z);
-        const before = view.camera.position.toArray();
-        g.mode = 'paused';
-        fake.frames(6); // the head keeps its lean while the game rests, and must not wander off
-        out.drift = Math.hypot(...view.camera.position.toArray().map((v, i) => v - before[i]));
-        g.mode = 'roam';
+        const gap = (at) => Math.hypot(view.camera.position.x - at.x, view.camera.position.y - at.y, view.camera.position.z - at.z);
+        /** How far the eye wanders off while the game rests and the head only keeps its lean. */
+        const rest = () => {
+          const before = view.camera.position.clone();
+          g.mode = 'paused';
+          fake.frames(6);
+          g.mode = 'roam';
+          return gap(before);
+        };
+        out.stands = gap(eye);
+        out.drift = rest();
         out.seen = help.seen();
+        body = { x: eye.x + 20, y: 3, z: eye.z, yaw: 2, v: 0, hero: { back: 3, up: 1, look: 0.3, gap: 0.2 } };
+        fake.frames(4, 50);
+        out.follows = gap(body);
+        out.still = rest();
+        body = null;
+        fake.frames(2, 50);
+        out.back = gap(eye);
         // the same round a model
         xr.inside = false;
         Object.assign(xr, { home: null, placed: true });
@@ -394,8 +413,9 @@ describe('in a room and in a headset', { skip: !chromium && 'no Playwright here'
       assert.ok(r.vr.far > 0.5 && r.vr.ahead && r.vr.off < 0.05, `VR: ${JSON.stringify(r.vr)}`);
       assert.ok(r.stands < 0.5, `it stands where the game has put it, and leans: ${r.stands} m`);
       assert.ok(r.drift < 1e-6, `it stays there on pause: ${r.drift} m`);
+      assert.ok(r.follows < 5 && r.still < 0.01 && r.back < 0.5, `it follows an animal, on pause as well, and goes on alone: ${JSON.stringify(r)}`);
       assert.ok(r.seen.clear === 0 && r.seen.tones > 20, JSON.stringify(r.seen));
-      assert.ok(r.finite && r.room.far > 0.5 && r.room.ahead && r.room.off < 0.05, `room: ${JSON.stringify(r)}`);
+      assert.ok(r.finite && r.room.far > 0.5 && r.room.ahead && r.room.off < 0.05 && r.room.slid < 0.1, `room: ${JSON.stringify(r)}`);
       assert.deepEqual(faults, []);
     });
 
@@ -437,6 +457,22 @@ describe('in a room and in a headset', { skip: !chromium && 'no Playwright here'
       assert.deepEqual(r.buttons, [false, false], 'and one can go back in');
       assert.deepEqual(faults, []);
     });
+  });
+
+  test('when something else than WebGL draws, the game opens again with WebGL and asks for one more tap', async () => {
+    const page = await open({}, { path: new URL('xr-stub.js', import.meta.url).pathname });
+    await page.evaluate(() => {
+      Object.defineProperty(window.game.view.renderer, 'isWebGLRenderer', { value: false });
+      document.querySelector('#pick [data-xr=vr]').click();
+    });
+    await page.waitForURL(/gpu=webgl/);
+    await page.waitForFunction(() => window.game?.g.ready && /^Ready/.test(document.activeElement.textContent));
+    const r = await page.evaluate(() => ({ asked: window.fake.asked.length, url: window.location.search, button: document.activeElement.textContent, all: [...document.querySelectorAll('[data-xr]')].filter((b) => /Ready/.test(b.textContent)).length }));
+    assert.deepEqual(r, { asked: 0, url: '?quality=low&gpu=webgl&xr=vr', button: 'Ready. Play in VR', all: 1 });
+    await page.click('#title [data-xr=vr]');
+    await page.waitForFunction(() => window.fake.asked.length === 1);
+    assert.deepEqual(faults, []);
+    await page.context().close();
   });
 
   test('without WebXR a phone shows its camera behind the model, and lets go of it at the end', async () => {

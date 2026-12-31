@@ -43,23 +43,23 @@ ${code}
 varying vec3 vRoom;
 uniform vec3 uGotUsed;
 ${GRADE}
-#ifdef CUT
+#ifdef XR_CUT
 ${EDGE}
 #endif
 void main() {
-  #ifdef CUT
+  #ifdef XR_CUT
   vec2 d = vRoom.xz - uDisc.xy;
   if (vRoom.y < uDisc.w || length(d) > edgeAt(d)) discard;
   #endif
   drawn();
-  #ifdef LAYER // colour that already counts how much of it covers what is behind
+  #ifdef XR_LAYER // colour that already counts how much of it covers what is behind
   float a = gl_FragColor.a;
   vec3 c = gl_FragColor.rgb * uGotUsed;
   gl_FragColor.rgb = max(grade(c / max(a, 0.02)) * a, film(c));
   #else
   gl_FragColor.rgb = grade(gl_FragColor.rgb * uGotUsed);
   #endif
-  #ifdef SOLID
+  #ifdef XR_SOLID
   gl_FragColor.a = 1.0;
   #endif
 }`;
@@ -75,7 +75,7 @@ function twin(m, cut) {
   if (!known.has(m)) {
     const t = new THREE.ShaderMaterial({ uniforms: { ...m.uniforms, ...X }, vertexShader: vertex(m.vertexShader), fragmentShader: fragment(m.fragmentShader) });
     THREE.Material.prototype.copy.call(t, m);
-    t.defines = { ...m.defines, XR: 1, ...(cut && { CUT: 1 }), ...(m.blending === THREE.CustomBlending && { LAYER: 1 }), ...(!m.transparent && { SOLID: 1 }) };
+    t.defines = { ...m.defines, XR: 1, ...(cut && { XR_CUT: 1 }), ...(m.blending === THREE.CustomBlending && { XR_LAYER: 1 }), ...(!m.transparent && { XR_SOLID: 1 }) };
     if (cut) Object.assign(t.uniforms, thicker(m.uniforms));
     known.set(m, t);
   }

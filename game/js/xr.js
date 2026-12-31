@@ -132,7 +132,7 @@ export default class Xr {
   /** kind: 'room', 'vr' or 'camera'. paged: the page lies over the picture and can be touched. */
   begin(kind, paged) {
     const { view, follow, input, ui, g } = this;
-    Object.assign(this, { on: true, kind, paged, inside: kind === 'vr', size: 1, wide: 0, turn: 0, home: null, led: null, placed: false, spotted: null, last: performance.now(), narrow: 0, dip: 0, lost: 0 });
+    Object.assign(this, { on: true, kind, paged, inside: kind === 'vr', size: 1, wide: 0, turn: 0, home: null, body: null, led: null, placed: false, spotted: null, last: performance.now(), narrow: 0, dip: 0, lost: 0 });
     this.base = paged ? 0.45 : 0.75; // half the width of the model, in metres
     this.glass = ['near', 'far', 'fov'].map((k) => [k, view.camera[k]]);
     view.xr = this;
@@ -143,7 +143,11 @@ export default class Xr {
     view.renderer.setClearColor(this.inside ? 0x0b2428 : 0x000000, this.inside ? 1 : 0);
     // the eye is where the head is, and the stick is heard in the direction in which the head looks. These stand before the methods of the classes until the end
     follow.reset = () => { this.home = null; };
-    follow.update = (dt, p) => { this.stand(p); return view.under; };
+    follow.update = (dt, p) => {
+      if (this.body !== p) Object.assign(this, { body: p, led: null, home: null });
+      this.stand(p);
+      return view.under;
+    };
     input.read = (dt) => this.hands.stick(Object.getPrototypeOf(input).read.call(input, dt));
     document.body.classList.toggle('room', paged);
     document.body.classList.toggle('filmed', kind === 'camera');
@@ -255,7 +259,7 @@ export default class Xr {
   }
 
   /** Works out where the eyes are in the world. Once in every frame. */
-  stand(p = this.g.player) {
+  stand(p) {
     this.fresh = true;
     const { view, g: { life }, head, group } = this;
     if (p && life && view.land) if (this.inside) this.follows(p, life); else this.model(p);
@@ -303,15 +307,16 @@ export default class Xr {
   }
 
   /** A round piece of land with the animal in its middle. It is wider while the animal is high in the air, and narrower on a small screen. */
-  model(p) {
+  model(body) {
     const { view: { land }, dt } = this;
-    const { hero } = p;
+    const { hero } = body;
+    const p = body.s === null && this.led ? { ...body, x: this.led.at.x, y: this.led.at.y, z: this.led.at.z } : body; // round a visitor: what the stick moves is the eye
     const wide = Math.max(1.2, (p.air ? hero.far ?? hero.back : hero.back) * (this.paged ? 2 : 2.6), (p.y - Math.max(land.height(p.x, p.z), 0)) * 0.9);
     let low = 0.3;
     for (let r = 0; r <= 1; r += 0.25) for (let a = 0; a < 6.28; a += 0.4) low = Math.min(low, land.height(p.x + Math.sin(a) * r * wide, p.z + Math.cos(a) * r * wide));
     const foot = Math.min(low, land.height(p.x, p.z)) - wide * 0.09;
     if (!this.home) {
-      this.home = p;
+      this.home = body;
       Object.assign(this, { wide, foot });
       if (!this.placed) { this.before(); this.turn = (this.live ? p.yaw : p.yaw + 2.5) - heading(this.head.quaternion); }
     }
@@ -360,6 +365,7 @@ export default class Xr {
     this.scale = clamp(p.hero.back / 2.4, 0.16, 1); // the smaller the animal, the smaller are we
     if (!this.home) {
       this.home = head.position.clone();
+      this.dip = 1; // a new place comes with a blink
       behind.reset(p);
       Object.assign(behind, { sunk: p.under ? 1 : 0, air: p.air || p.perch ? 1 : 0, stay: 0 }); // no slow way there: the eye begins where it belongs
       if (!this.live) behind.view = p.yaw + 2.6; // whoever chooses sees its face
@@ -385,8 +391,9 @@ export default class Xr {
     if (!this.session) view.resize();
     if (this.fresh) camera.copy(this.kept, false); // an animal that leads the camera itself, as an osprey in its dive, cannot do so here
     else {
-      if (!this.led || !camera.position.equals(this.kept.position)) this.led = { at: camera.position.clone(), way: heading(camera.quaternion), down: pitch(camera.quaternion), under: view.under };
-      this.stand();
+      // the game has set the camera itself: in its menus, and for a visitor without a body
+      if (!(this.body || this.led) || !camera.position.equals(this.kept.position)) Object.assign(this, { body: null, led: { at: camera.position.clone(), way: heading(camera.quaternion), down: pitch(camera.quaternion), under: view.under } });
+      this.stand(this.body ?? this.g.player);
     }
     herd.speck = (4 / (this.session ? this.lines : view.ph)) * 2 * Math.tan((camera.fov * Math.PI) / 360);
     if (this.inside) { frustum.setFromProjectionMatrix(view.m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); return; }

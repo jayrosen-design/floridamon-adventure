@@ -227,7 +227,7 @@ export default class Panel {
     if (n.say) { b.box(6, 6, 1012, 96, 40, n.bad ? RED : INK, n.bad ? '#ffffff' : MIST); b.say(n.say, 512, 16, 960, { font: `700 ${n.say.length > 64 ? 30 : 38}px ${TEXT}`, high: n.say.length > 64 ? 36 : 40, align: 'center', color: '#ffffff', most: 2 }); }
     b.box(6, 112, 1012, 302, 40, n.danger ? '#ffe3e6' : PAPER, n.danger ? RED : INK);
     b.say(`${n.time}  ${n.sky}`, 990, 134, 380, { font: `700 30px ${TEXT}`, high: 34, align: 'right', most: 1 });
-    if (n.body) this.self(b, n);
+    if (n.body) this.self(b, n); else if (!n.acts[0].gone) b.say(n.acts[0].label, 40, 190, 760, { font: `800 42px ${SIGN}`, high: 44, most: 2 }); // for a visitor: which animal can be followed
     const keys = n.bare ? ['Left, middle finger', 'Right, middle finger', 'Right pinch'] : ['A or X', 'Grip', 'Trigger'];
     n.acts.forEach((a, i) => { if (!a.gone) b.button(26 + i * 246, 318, 234, 82, { act: a.act, label: a.label, small: keys[i], off: a.off, big: a.want || i === 2 }, n.lit === a.label); });
     b.button(26 + 3 * 246, 318, 234, 82, { label: 'Stop', small: n.bare ? 'Show your palm' : 'B or Y', run: () => this.xr.pause() }, n.lit === 'Stop');
