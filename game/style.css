@@ -92,7 +92,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round
 .clock b { display: block; font: 800 1.3rem/1 var(--sign); font-variant-numeric: tabular-nums; } .clock span { font-size: .875rem; }
 .pause { position: absolute; right: var(--edge-r); top: var(--top); }
 .hud .main, .hud .second { position: absolute; align-content: center; gap: 0; font: 700 min(.875rem, 16px)/1 var(--sign); } /* round buttons with an icon: their words cannot grow without end */
-.hud .main { right: calc(var(--edge-r) + 4px); bottom: calc(var(--foot) + 8px); width: 92px; height: 92px; background: var(--sun); }
+.hud .main { right: calc(var(--edge-r) + 4px); bottom: calc(var(--foot) + 8px); width: 92px; height: 92px; background: conic-gradient(#9fd6b4 var(--ready, 0%), var(--sun) 0); }
 .hud .main svg { width: 44px; height: 44px; } .hud .main.off { background: #cfd8c4; }
 .hud .second { right: calc(var(--edge-r) + 108px); bottom: calc(var(--foot) + 4px); width: 74px; height: 74px; }
 .hud .second svg { width: 34px; height: 34px; }
@@ -108,6 +108,8 @@ svg { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round
 .mark b { position: absolute; top: 20px; left: -40px; width: 80px; text-align: center; font: 700 .95rem/1 var(--sign); text-shadow: var(--shadow); }
 .mark.danger i { background: var(--red); border-radius: 50%; rotate: none; display: grid; place-items: center; animation: beat .5s infinite; }
 .mark.danger i::after { content: '!'; font: 800 1.3rem/1 var(--sign); color: #fff; }
+.mark.eye i { left: -21px; top: -21px; width: 42px; height: 42px; border-radius: 50%; rotate: none; display: grid; place-items: center; background: radial-gradient(circle, var(--ink) 15px, transparent 15.5px), conic-gradient(var(--red) var(--eye, 0%), rgb(255 255 255 / .8) 0); }
+.mark.eye svg { width: 24px; height: 24px; stroke: #fff; }
 .cheer { position: absolute; inset: auto 16px; top: 24%; text-align: center; font: 800 clamp(2rem, 6.5 * var(--vw), 3.4rem)/1 var(--sign); text-shadow: 0 2px 3px rgb(4 20 20 / .9), 0 0 22px rgb(4 20 20 / .75); opacity: 0; text-wrap: balance; }
 .cheer.show { animation: cheer 2.3s; }
 @keyframes cheer { 0% { transform: translateY(12px); opacity: 0; } 14%, 78% { transform: none; opacity: 1; } 100% { opacity: 0; } }

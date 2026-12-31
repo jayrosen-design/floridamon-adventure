@@ -9,7 +9,7 @@ export default (w) => {
   if (p.h > -0.42) return ashore(w);
   if (p.breath < 0.3 && !p.up && !(p.sigh > 0)) w.press('extra');
   if (p.up || p.sigh > 0) return STILL;
-  const shark = life.all.find((c) => c.s.id === 'bull_shark' && w.away(c) < (c.prey === p ? 9 : 4));
+  const shark = !w.careless && life.all.find((c) => c.s.id === 'bull_shark' && w.away(c) < (c.prey === p ? 9 : 4));
   if (shark) { w.press('second'); return w.to(p.x * 2 - shark.x, p.z * 2 - shark.z); }
   let way = STILL;
   if (hungry(w, 0.3)) way = feed(w);

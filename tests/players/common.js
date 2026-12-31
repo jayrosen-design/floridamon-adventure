@@ -13,6 +13,33 @@ export function hunt(w, { fits = () => true, creep = 0.3 } = {}) {
   return w.to(best.x, best.z, near < 3 * p.hero.reach + 1.2 ? creep : 1);
 }
 
+/** In somebody's jaws: a press, a pause, a press. */
+export function struggle(w) { if (!w.p.jaws || w.careless) return null; if (w.n % 7 === 0) w.press('main'); else w.hold('main', false); return STILL; }
+
+/** What a player with open eyes does when a hunter is about: runs when it has been seen, keeps still while somebody only looks round. Gives nothing when there is no danger. A careless one (w.careless) does none of it. */
+export function alert(w, away = null) {
+  const { p, life } = w;
+  if (w.careless) return null;
+  const by = life.hunt.by ?? life.all.find((c) => c.prey === p);
+  if (!by) return null;
+  const d = w.away(by);
+  if (['search', 'lost'].includes(by.hunts)) return !p.hero.sea && !p.air && d < by.s.sight * 1.1 && by.eye > 0.25 && p.food > 0.2 ? STILL : null;
+  if (away) return away(w, by, d);
+  // off to where it is not, over ground that suits us
+  const a = Math.atan2(p.x - by.x, p.z - by.z);
+  if (!w.exit || w.time > w.exit.until || w.away(w.exit) < 1) {
+    let most = -1e9;
+    for (let i = -4; i <= 4; i += 1) {
+      const [x, z] = [p.x + Math.sin(a + i * 0.35) * 9, p.z + Math.cos(a + i * 0.35) * 9];
+      const h = w.land.height(x, z);
+      const k = -Math.abs(i) * 0.3 - (h < p.s.zone[0] || h > p.s.zone[1] ? 5 : 0) - (p.hero.sea ? Math.max(0, h + 1.8) * 2 : 0) + (p.hero.sea ? 0 : w.land.coverAt(x, z, 0));
+      if (k > most) { most = k; w.exit = { x, z, until: w.time + 1.2 }; }
+    }
+  }
+  if (by.hunts === 'rush' && w.n % 24 === 0) w.press('second');
+  return w.to(w.exit.x, w.exit.z);
+}
+
 /** Lies in the sun on the bank. */
 export function bask(w) {
   if (w.p.h >= -0.1) { w.bank = null; return STILL; }

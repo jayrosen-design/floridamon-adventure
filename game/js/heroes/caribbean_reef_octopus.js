@@ -286,7 +286,7 @@ function visit(p, dt) {
   if (!p.by) {
     p.calm -= dt;
     if (p.calm > 0 || p.grace > 0 || hunters(p, 40).length) return;
-    p.calm = rnd.range(13, 22);
+    p.calm = rnd.range(13, 22) / life.hunt.level.often;
     const list = life.all.filter((c) => c.s.eats.has(p.id) && ['idle', 'go', 'graze'].includes(c.state) && !c.lead && !c.s.breathes);
     if (!list.length) return;
     const c = rnd.pick(list);
@@ -453,7 +453,7 @@ export default {
   clip: 'eat', hit: 0.2, over: 0.5, meal: 0.8, hunger: 1 / 300, near: { all: 1, soar: 1 },
   front: 0.1, thick: 0.12, wide: 0.2, push: 0.2, wake: 0, mouth: () => [0, 0.03, 0.9], below: true, brings: ['florida_stone_crab'],
   fears: 'Moray eels, nurse sharks, groupers, barracudas and dolphins', flight: 'Hold still on rock, or squirt ink and jet away.',
-  begin: 19.3, bed: [4.5, 12], keen: 6,
+  begin: 19.3, bed: [4.5, 12], keen: 6, alone: true, // its hunters come in their own way: see visit()
   plan: (n) => [
     eat(n, `Feel for ${n} meals under the corals`, 'Tiny sparks show where something moves. Creep there and throw your web over it.'),
     { kind: 'vanish', need: 3, on: [], text: 'Vanish on rock, coral and sand', hint: 'Hold still, and your skin turns into whatever you sit on.', nice: 'Invisible' },

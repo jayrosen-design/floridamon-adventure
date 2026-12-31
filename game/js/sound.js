@@ -38,6 +38,14 @@ export default class Sound {
     // insects at night: a high band of noise that pulses
     this.bugs = loop('bandpass', 4600, 14);
     this.bugs2 = loop('bandpass', 3300, 22);
+    // a low hum when something is after us
+    this.dread = ctx.createGain();
+    this.dread.gain.value = 0;
+    const low = ctx.createBiquadFilter();
+    low.type = 'lowpass';
+    low.frequency.value = 260;
+    [55, 58.2, 82.6].forEach((f) => { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.connect(low); o.start(); });
+    low.connect(this.dread).connect(this.out);
     ctx.resume().catch(() => {});
   }
 
@@ -163,13 +171,19 @@ export default class Sound {
 
   rumble() { this.burst({ type: 'lowpass', from: 90, to: 160, long: 17, loud: 0.95, attack: 5 }); this.burst({ type: 'bandpass', from: 300, to: 700, q: 0.4, long: 14, loud: 0.2, attack: 5 }); }
 
+  /** One beat of the heart, two thuds. The noise in it is there for small speakers, which cannot play the low tone. */
+  heart(danger) { [0, 0.17].forEach((wait, i) => { const k = danger * (i ? 0.7 : 1); this.tone(74, 40, 0.16, 0.55 * k, wait); this.burst({ type: 'lowpass', from: 260, to: 90, long: 0.11, loud: 0.5 * k, wait }); }); }
+
+  /** It has seen us. */
+  sting() { [146.8, 155.6, 220].forEach((f) => this.tone(f, f * 0.97, 0.9, 0.09, 0, 'sawtooth')); this.burst({ type: 'lowpass', from: 900, to: 80, long: 0.7, loud: 0.5 }); }
+
   hurt() { this.tone(300, 90, 0.4, 0.3, 0, 'triangle'); this.burst({ from: 500, to: 120, long: 0.3, loud: 0.5 }); }
 
   /** Good news, a few warm notes. */
   chime(n = 3) { [392, 523.25, 659.25, 783.99].slice(0, n).forEach((f, i) => { this.tone(f, f, 0.55, 0.13, i * 0.11, 'triangle'); this.tone(f * 2, f * 2, 0.4, 0.04, i * 0.11); }); }
 
   /** The background: called every frame. */
-  update(dt, { hour, weather, under, place, night, coast = 0, still = false }) {
+  update(dt, { hour, weather, under, place, night, coast = 0, still = false, danger = 0 }) {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
     const set = (p, v) => p.setTargetAtTime(v, t, 0.3);
@@ -178,13 +192,15 @@ export default class Sound {
     set(this.wind.tone, 260 + weather.wind * 260 + Math.sin(t * 0.7) * 60);
     set(this.rain.gain, weather.rain * 0.13);
     set(this.surf.gain, coast * (0.12 + 0.09 * Math.sin(t * 0.55)));
-    const dark = place.open ? 0 : night * (1 - weather.rain * 0.8); // no insects out at sea
+    set(this.dread.gain, danger ** 2 * 0.13);
+    const hush = 1 - 0.85 * danger; // insects and birds fall silent when a hunter is about
+    const dark = place.open ? 0 : night * (1 - weather.rain * 0.8) * hush; // no insects out at sea
     this.bugs.gain.setTargetAtTime(dark * (0.03 + 0.03 * Math.max(0, Math.sin(t * 26))) * (0.6 + 0.4 * Math.sin(t * 0.4)), t, 0.012);
-    this.bugs2.gain.setTargetAtTime((0.018 + dark * 0.03) * smooth(-0.2, 0.6, Math.sin(t * 0.9)) * Math.max(0, Math.sin(t * 17)) * (place.open ? 0 : 1), t, 0.015);
+    this.bugs2.gain.setTargetAtTime((0.018 + dark * 0.03) * smooth(-0.2, 0.6, Math.sin(t * 0.9)) * Math.max(0, Math.sin(t * 17)) * (place.open ? 0 : hush), t, 0.015);
     if (place.hum && this.hum?.id !== place.hum) { if (this.hum) set(this.hum, 0); this.hear(place.hum); }
     if (this.hum) set(this.hum, under && place.hum ? 0.3 : 0);
     this.wait -= dt;
-    if (this.wait <= 0 && !under && !still) {
+    if (this.wait <= 0 && !under && !still && danger < 0.3) {
       this.wait = 4 + Math.random() * 9;
       const list = place.chorus[hour > 6 && hour < 19.8 ? 'day' : 'night'];
       this.voice(list[Math.floor(Math.random() * list.length)], 0.55 + Math.random() * 0.3, Math.random() * 1.6 - 0.8, { most: 4 });

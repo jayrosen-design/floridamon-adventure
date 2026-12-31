@@ -39,7 +39,7 @@ export default class Post {
       void main() { vec2 way = (sun - vUv) / 20.0; vec2 uv = vUv + way * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); vec3 lit = vec3(0.0); float keep = 1.0;
         for (int i = 0; i < 20; i += 1) { vec3 c = texture2D(tMap, uv).rgb; float o = length(uv - sun); lit += min(c, vec3(4.0)) * keep * exp(-o * o * 6.0); keep *= 0.94; uv += way; }
         gl_FragColor = vec4(lit / 12.0, 1.0); }`, { tMap: v(null), sun: v(new THREE.Vector2()) });
-    this.finish = pass(`uniform sampler2D tMap, tBloom, tShafts; uniform float bloom, beam, uTime, uUnder, hurt, blink, sleepy, wash; uniform sampler2D uNoise; uniform vec2 aspect; uniform vec3 tint; varying vec2 vUv;
+    this.finish = pass(`uniform sampler2D tMap, tBloom, tShafts; uniform float bloom, beam, uTime, uUnder, hurt, fear, blink, sleepy, wash; uniform sampler2D uNoise; uniform vec2 aspect; uniform vec3 tint; varying vec2 vUv;
       vec3 film(vec3 x) { x *= 0.80; return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
       void main() {
         vec2 uv = vUv;
@@ -58,12 +58,15 @@ export default class Post {
         c = mix(vec3(g), c, 1.13);
         c = mix(c, c * c * (3.0 - 2.0 * c), 0.22);
         c = mix(c, vec3(0.62, 0.05, 0.02), hurt * smoothstep(0.05, 0.42, edge) * 0.7);
+        // fear: the edges go dark and the colours fade
+        c = mix(c, vec3(dot(c, vec3(0.3, 0.59, 0.11))) * vec3(0.98, 0.95, 1.0), fear * 0.35);
+        c *= 1.0 - fear * smoothstep(0.06, 0.46, edge) * 0.85;
         // eyelids
         float lid = smoothstep(0.0, 0.06, abs(vUv.y - 0.5) * 2.0 - (1.0 - blink) * 1.35 + 0.18 * (1.0 - cos((vUv.x - 0.5) * 3.0)));
         c *= 1.0 - lid * step(0.001, blink);
         c += (fract(sin(dot(gl_FragCoord.xy + fract(uTime) * 61.7, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.022;
         gl_FragColor = vec4(c, 1.0);
-      }`, { tMap: v(this.main.texture), tBloom: v(this.up[0].texture), tShafts: v(this.soft.texture), bloom: v(0.5), beam: v(0), uTime: U.uTime, uUnder: U.uUnder, uNoise: U.uNoise, wash: v(0), hurt: v(0), blink: v(0), sleepy: v(0), aspect: v(new THREE.Vector2()), tint: v(new THREE.Vector3(1, 1, 1)) });
+      }`, { tMap: v(this.main.texture), tBloom: v(this.up[0].texture), tShafts: v(this.soft.texture), bloom: v(0.5), beam: v(0), uTime: U.uTime, uUnder: U.uUnder, uNoise: U.uNoise, wash: v(0), hurt: v(0), fear: v(0), blink: v(0), sleepy: v(0), aspect: v(new THREE.Vector2()), tint: v(new THREE.Vector3(1, 1, 1)) });
     this.sun = new THREE.Vector3();
   }
 

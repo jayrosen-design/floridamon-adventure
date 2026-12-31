@@ -143,6 +143,12 @@ export default class Ui {
 
   ready(share) { const v = `${Math.round(share * 100)}%`; if (v !== this.now.ready) { this.now.ready = v; $('second').style.setProperty('--ready', v); } }
 
+  /** How far we have pulled ourselves free: the big button fills up. */
+  free(share) { const v = `${Math.round(clamp(share) * 100)}%`; if (v !== this.now.free) { this.now.free = v; $('main').style.setProperty('--ready', v); } }
+
+  /** How far a searching hunter has made us out. */
+  eye(share) { const v = `${Math.round(clamp(share) * 20) * 5}%`; if (v !== this.now.eye) { this.now.eye = v; $('eye').style.setProperty('--eye', v); } }
+
   ring(id, share) { const v = `${(clamp(share) * 100).toFixed(1)} 100`; if (this.now[id] !== v) { this.now[id] = v; $(id).style.strokeDasharray = v; } }
 
   state(p) {
@@ -223,6 +229,9 @@ export default class Ui {
     h.classList.toggle('show', Boolean(text));
     this.boxes = null;
   }
+
+  /** The choice how hard the hunters try, on the choice of the animal and on the pause card. */
+  nerve(level) { document.querySelectorAll('.nerve').forEach((b) => { b.textContent = `Hunters: ${level}`; }); }
 
   sound(on) { $('sound').textContent = on ? 'Sound on' : 'Sound off'; $('sound').setAttribute('aria-pressed', String(on)); }
 

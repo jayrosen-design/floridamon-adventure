@@ -1,5 +1,5 @@
 // Creeps up on a deer, freezes when it looks up, leaps from close by, hides the rest and fetches its kittens.
-import { STILL, goals } from './common.js';
+import { STILL, alert, goals } from './common.js';
 
 const nearest = (w, fits) => w.life.all.filter((c) => c.alive && !c.keep && w.p.can(c) && fits(c)).sort((a, b) => w.away(a) - w.away(b))[0];
 
@@ -18,6 +18,8 @@ const go = (w) => { const at = w.story.mark(); return at ? w.to(at.x, at.z) : ST
 
 export default (w) => {
   const { p } = w;
+  const quick = alert(w, (o, by, d) => { if (w.held.second) { p.target = null; w.hold('second', false); } else if (d < 14 && p.run <= 0 && w.n % 20 === 0) w.hold('second'); return w.to(2 * p.x - by.x, 2 * p.z - by.z); });
+  if (quick) return quick;
   if (w.people.shots) { w.hold('second'); p.target = null; return STILL; } // down into the grass until it is quiet
   if (p.low && !['deer', 'eat'].includes(w.story.goal.kind)) { p.target = null; w.hold('second', false); }
   if (w.story.goal.kind === 'eat' || (p.food < 0.25 && p.kill?.meals === 3)) return stalk(w, (c) => !deer(c));

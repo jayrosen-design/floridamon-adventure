@@ -1,6 +1,7 @@
 // The living world: every animal round the player looks out for danger, gets hungry, hunts, grazes, sleeps and breeds.
 import * as THREE from 'three';
 import Crowd from './crowd.js';
+import Hunt from './hunt.js';
 import { CHUNK, HALF } from './land.js';
 import { FLOWERS, SPECIES } from './species.js';
 import Swarms, { dance } from './swarms.js';
@@ -31,6 +32,7 @@ export default class Life {
     this.full = (f) => !(this.empty.get(f.key) > this.time);
     this.swarms = dance(place) ? new Swarms(this, seed) : null;
     this.crowd = new Crowd(this, place, seed, view.quality?.crowd); // schools, flocks and insects by the hundred
+    this.hunt = new Hunt(this); // who comes for the player
   }
 
   // ---- who is here ----
@@ -146,7 +148,7 @@ export default class Life {
   think(c, player) {
     const { rnd } = this;
     const { s } = c;
-    if (c.state === 'strike') return;
+    if (c.state === 'strike' || c.hunts) return; // hunt.js leads the one that is after the player
     if (s.kind === 'hawk') { this.watch(c, player); return; }
     if (s.way?.think?.(this, c, player)) return;
     const danger = this.scared(c, player);
@@ -161,7 +163,7 @@ export default class Life {
     if (c.state === 'sleep') { c.state = 'idle'; c.t = rnd.range(0, 4); }
     c.food = Math.max(0, c.food - 0.0016);
     if (c.state === 'hunt') { this.chase(c, player); return; }
-    if (c.food < 0.62 && s.eats.size && !c.air) { const prey = this.seek(c, player); if (prey) { c.state = 'hunt'; c.prey = prey; c.t = rnd.range(7, 14); c.aims = this.time + (prey.hurt ? 1.3 : 0); return; } }
+    if (c.food < 0.62 && s.eats.size && !c.air) { const prey = this.seek(c, player); if (prey?.hurt && !s.way && !player.hero?.alone) { this.hunt.take(c, 'stalk', player); return; } if (prey) { c.state = 'hunt'; c.prey = prey; c.t = rnd.range(7, 14); c.aims = this.time + (prey.hurt ? 1.3 : 0); return; } }
     if (c.t > 0) return;
     this.choose(c);
   }
@@ -207,7 +209,8 @@ export default class Life {
     const look = (p, d) => { if (d < near) { near = d; best = p; } };
     if (s.eats.has(player.id) && player.alive && player.grace <= 0) { const d = Math.hypot(player.x - c.x, player.z - c.z); if (d < s.sight * player.seen * 1.1 && this.canReach(c, player)) look(player, d * 0.8); }
     this.all.forEach((p) => { if (p !== c && p.alive && !p.keep && !p.air === !(p.s.kind === 'flit') && s.eats.has(p.young ? `${p.s.id}_young` : p.s.id)) { const d = Math.hypot(p.x - c.x, p.z - c.z); if (d < near && this.canReach(c, p)) look(p, d); } });
-    return best;
+    const one = s.kind !== 'bird' || !c.air ? this.crowd.near(c, near, s.eats) : null; // or one of the many
+    return one && this.canReach(c, one.m) ? this.crowd.free(one) : best;
   }
 
   canReach(c, p) {
@@ -412,7 +415,7 @@ export default class Life {
           c.stuck = (c.stuck ?? 0) + dt;
           if (c.stuck > 1.6) { c.goal = null; c.t = 0; c.stuck = 0; if (c.state === 'flee') c.state = 'idle'; }
         } else c.stuck = 0;
-        const rate = (s.kind === 'fish' ? 5 : 3.4) * (c.state === 'flee' || c.state === 'hunt' ? 2.2 : 1) * (s.far > 100 ? 0.5 : 1);
+        const rate = c.hunts === 'rush' ? 2.7 : (s.kind === 'fish' ? 5 : 3.4) * (c.state === 'flee' || c.state === 'hunt' ? 2.2 : 1) * (s.far > 100 ? 0.5 : 1); // at full speed it cannot turn sharply
         const before = c.yaw;
         c.yaw = turnTo(c.yaw, a, rate * dt);
         c.bend = damp(c.bend, clamp((around(before, c.yaw) / Math.max(dt, 0.001)) * 0.12, -0.5, 0.5), 6, dt);
@@ -446,8 +449,8 @@ export default class Life {
 
   fish(c, dt) {
     const { s } = c;
-    const fast = c.state === 'flee' || (c.state === 'hunt' && c.prey && Math.hypot(c.prey.x - c.x, c.prey.z - c.z) < (s.rush ?? 1.6));
-    this.walk(c, dt, (fast ? s.run : s.walk * (1 + (c.hurry ?? 0))) * c.size);
+    const fast = c.pace !== undefined ? c.pace > s.walk * 2 : c.state === 'flee' || (c.state === 'hunt' && c.prey && Math.hypot(c.prey.x - c.x, c.prey.z - c.z) < (s.rush ?? 1.6));
+    this.walk(c, dt, c.pace ?? (fast ? s.run : s.walk * (1 + (c.hurry ?? 0))) * c.size);
     let y = this.level(c);
     if (c.state === 'hunt' && c.prey) y = clamp(c.prey.y, c.h + 0.05, -0.06);
     if (s.breathes) { c.breath = (c.breath ?? c.seed) + dt; const k = Math.sin(c.breath * 0.55); if (k > 0.55) { y = lerp(y, 0.02 * c.size, smooth(0.55, 0.9, k)); if (!c.blew && k > 0.9) { c.blew = true; this.on('blow', c); } } else c.blew = false; }
@@ -463,10 +466,10 @@ export default class Life {
   walker(c, dt) {
     const { s } = c;
     const swim = this.swims(c);
-    const fast = c.state === 'flee' || (c.state === 'hunt' && c.prey && Math.hypot(c.prey.x - c.x, c.prey.z - c.z) < s.reach * 3 + 1.5);
+    const fast = c.pace !== undefined ? c.pace > Math.max(s.walk, swim ? s.swim ?? 0 : 0) * 2 : c.state === 'flee' || (c.state === 'hunt' && c.prey && Math.hypot(c.prey.x - c.x, c.prey.z - c.z) < s.reach * 3 + 1.5);
     const slow = swim ? s.swim ?? s.walk : s.walk;
     const quick = swim ? s.dart ?? s.run : s.run;
-    this.walk(c, dt, (fast ? quick : slow * (1 + (c.hurry ?? 0))) * (c.young ? 1.1 : 1));
+    this.walk(c, dt, c.pace ?? (fast ? quick : slow * (1 + (c.hurry ?? 0))) * (c.young ? 1.1 : 1));
     if (s.far > 25) this.land.clearOf(c, 0.12 * c.size);
     if (c.rise !== undefined) { c.rise -= dt; if (c.rise <= 0 && c.state !== 'flee') { c.under = false; c.rise = undefined; } }
     c.y = damp(c.y, this.level(c), swim ? 3 : 14, dt);
@@ -486,7 +489,7 @@ export default class Life {
   }
 
   bird(c, dt) {
-    if (!c.air) { const fast = c.state === 'flee'; const near = c.state === 'hunt' && c.prey && Math.hypot(c.prey.x - c.x, c.prey.z - c.z) < 1.6; this.walk(c, dt, fast ? c.s.run : c.s.walk * (near ? 0.55 : 1)); this.land.clearOf(c, 0.15); c.y = damp(c.y, c.h, 14, dt); c.pitch = damp(c.pitch, 0, 6, dt); c.roll = damp(c.roll, 0, 6, dt); this.step(c, dt, false); return; }
+    if (!c.air) { const fast = c.state === 'flee'; const near = c.state === 'hunt' && c.prey && Math.hypot(c.prey.x - c.x, c.prey.z - c.z) < 1.6; this.walk(c, dt, c.pace ?? (fast ? c.s.run : c.s.walk * (near ? 0.55 : 1))); this.land.clearOf(c, 0.15); c.y = damp(c.y, c.h, 14, dt); c.pitch = damp(c.pitch, 0, 6, dt); c.roll = damp(c.roll, 0, 6, dt); this.step(c, dt, false); return; }
     const g = c.goal ?? c;
     const [dx, dz] = [g.x - c.x, g.z - c.z];
     const d = Math.hypot(dx, dz);
@@ -553,13 +556,15 @@ export default class Life {
     if (c.state === 'dive') {
       const p = c.prey;
       if (!p?.alive || c.t < -6) { c.state = 'up'; c.prey = null; } else {
-        const [dx, dy, dz] = [p.x - c.x, p.y + 0.15 - c.y, p.z - c.z];
+        if (p.hurt && !c.aim && Math.hypot(p.x - c.x, p.y - c.y, p.z - c.z) < 7) { const k = 0.3 * p.v; c.aim = { x: p.x + Math.sin(p.yaw) * k, y: p.y, z: p.z + Math.cos(p.yaw) * k }; } // the last moment: it cannot turn any more, whoever swerves now gets away
+        const to = p.hurt && c.aim ? c.aim : p;
+        const [dx, dy, dz] = [to.x - c.x, to.y + 0.15 - c.y, to.z - c.z];
         const d = Math.hypot(dx, dy, dz);
         c.yaw = turnTo(c.yaw, Math.atan2(dx, dz), 3 * dt);
         c.pitch = damp(c.pitch, clamp(-dy / Math.max(1, Math.hypot(dx, dz)), 0, 1.1), 3, dt);
         const k = (s.run * dt) / Math.max(d, 0.01);
         c.x += dx * Math.min(1, k); c.y += dy * Math.min(1, k); c.z += dz * Math.min(1, k);
-        if (d < 0.7) { c.state = 'up'; c.prey = null; this.on('splash', c); if (p.hurt) p.hurt(c); else if (rnd() < 0.7) { this.eaten(p, c); this.on('catch', c, p); c.food = 1; } }
+        if (d < 0.7) { c.state = 'up'; c.prey = null; c.aim = null; this.on('splash', c); if (p.hurt) { if (Math.hypot(p.x - c.x, p.z - c.z) < 1 + p.reachable) p.hurt(c); else p.on('dodge', c); } else if (rnd() < 0.7) { this.eaten(p, c); this.on('catch', c, p); c.food = 1; } }
       }
     } else {
       c.round += (c.spin * 7 * dt) / c.wide;
@@ -578,7 +583,8 @@ export default class Life {
       if (c.food < 0.35 && c.state !== 'dive' && s.eats.size && awake(s.day, this.hour)) {
         c.food = 0.6;
         const list = this.all.filter((p) => s.eats.has(p.s.id) && !p.keep && p.y > -0.45 && Math.hypot(p.x - c.x, p.z - c.z) < 60);
-        if (list.length) { c.prey = rnd.pick(list); c.state = 'dive'; c.t = 0; }
+        const one = this.crowd.near(c.centre, 45, s.eats);
+        if (one && one.m.y > -0.45 && rnd() < 0.7) { c.prey = this.crowd.free(one); c.state = 'dive'; c.t = 0; } else if (list.length) { c.prey = rnd.pick(list); c.state = 'dive'; c.t = 0; }
       }
     }
     this.play(c, glide ? 'idle' : 'move');
@@ -609,29 +615,11 @@ export default class Life {
     if (g && d < 0.07 && Math.abs(c.y - g.y) < 0.12) { c.goal = null; c.t = 0; c.rest = g.bloom ? this.rnd.range(2, 6) : this.rnd.range(0, 1.6); if (g.bloom) c.y = g.y; }
   }
 
-  /** Now and then a hunter comes our way: nobody low in the food chain is left in peace for long. */
-  prowl(player) {
-    const bird = this.all.find((c) => c.s.kind === 'hawk' && c.s.eats.has(player.id) && !c.air && c.food < 0.9);
-    if (bird && this.rnd() < 0.6) { Object.assign(bird, { home: this.twig(player.x, player.z).home, air: true, state: 'go', prey: null, food: 0.5 }); return; }
-    const hunters = this.all.filter((c) => c.s.eats.has(player.id) && c.s.kind !== 'hawk' && !c.keep && !c.air && c.s.kind !== 'soar' && ['idle', 'go'].includes(c.state) && (!c.s.day || awake(c.s.day, this.hour)));
-    if (!hunters.length || this.all.some((c) => c.prey === player)) return;
-    const far = (c) => Math.hypot(c.x - player.x, c.z - player.z);
-    const c = hunters.reduce((a, b) => (far(a) < far(b) ? a : b));
-    const r = c.s.sight * 0.32;
-    const at = this.land.find(this.rnd, player.x, player.z, r * 0.4, r, (h) => h >= c.s.zone[0] && h <= c.s.zone[1], 30);
-    if (!at) return;
-    c.food = 0.3;
-    c.lead = null;
-    c.goal = at;
-    c.state = 'go';
-    c.t = 25;
-  }
-
   update(dt, time, hour, player) {
     this.time = time;
     this.hour = hour;
     if (this.alarm) { this.alarm.t -= dt; if (this.alarm.t <= 0) this.alarm = null; }
-    if (player.alive && player.grace <= 0) { this.calm = (this.calm ?? 30) - dt; if (this.calm <= 0) { this.calm = this.rnd.range(22, 45); this.prowl(player); } }
+    this.hunt.update(dt, player);
     this.clock = (this.clock ?? 0) - dt;
     if (this.clock <= 0) { this.clock = 0.7; this.stock(player); }
     this.swarms?.update(dt, player, hour);

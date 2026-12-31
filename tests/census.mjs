@@ -1,9 +1,10 @@
 // node tests/census.mjs [place|all] [animal|all] [seeds]   What the player has in view, and how often it is hunted: a simple player lives through a day, and every two seconds the picture is counted, without a screen.
-// Add --json for the numbers alone. The same counts are held to a minimum in life.test.mjs.
+// Add --json for the numbers alone, --careless for a player that never runs, hides or struggles. The same counts are held to a minimum in life.test.mjs.
 import * as THREE from 'three';
 import { pathToFileURL } from 'node:url';
 import Follow from '../game/js/camera.js';
 import PLACES from '../game/js/places.js';
+import { struggle } from './players/common.js';
 import { begin, open } from './stage.mjs';
 
 const TALL = 1080; // pixels of the picture from top to bottom
@@ -40,16 +41,17 @@ export function count(w, camera) {
   return seen;
 }
 
-export async function live(view, animal, { seed = 5, day = 1, most = 420, every = 2 } = {}) {
+export async function live(view, animal, { seed = 5, day = 1, most = 420, every = 2, careless = false } = {}) {
   const { default: play } = await import(`./players/${animal}.js`);
   const w = begin(view, animal, { seed, day });
+  w.careless = careless;
   const camera = new THREE.PerspectiveCamera(56, 16 / 9, 0.05, 2600);
   const follow = new Follow(camera);
   follow.reset(w.p);
   const frames = [];
   const [heard] = [w.p.on];
-  Object.assign(w, { warned: 0, hits: 0, hunts: 0, danger: 0 });
-  w.p.on = (what, d) => { if (what === 'warn') w.warned += 1; if (what === 'hurt' && d.why === 'eaten') w.hits += 1; heard(what, d); };
+  Object.assign(w, { warned: 0, hits: 0, grabs: 0, slips: 0, hunts: 0, danger: 0 });
+  w.p.on = (what, d) => { if (what === 'warn') w.warned += 1; if (what === 'grab') w.grabs += 1; if (what === 'away') w.slips += 1; if (what === 'hurt' && d.why === 'eaten') w.hits += 1; heard(what, d); };
   let next = 0;
   let cost = 0;
   let n = 0;
@@ -58,7 +60,7 @@ export async function live(view, animal, { seed = 5, day = 1, most = 420, every 
     const t = performance.now();
     w.n = n;
     w.p.look = follow.view;
-    w.step(1 / 30, w.p.state === 'free' && w.story.goal ? play(w) : undefined);
+    w.step(1 / 30, struggle(w) ?? (w.p.state === 'free' && w.story.goal ? play(w) : undefined));
     cost += performance.now() - t;
     n += 1;
     follow.update(1 / 30, w.p, { turn: 0, tilt: 0 }, w.life);
@@ -82,10 +84,10 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
     const view = await open(id); // eslint-disable-line no-await-in-loop
     for (const animal of PLACES[id].animals.filter((a) => who === 'all' || who.split(',').includes(a))) {
       for (let s = 1; s <= Number(seeds); s += 1) {
-        const { w, frames, cost } = await live(view, animal, { seed: s * 5 }); // eslint-disable-line no-await-in-loop
+        const { w, frames, cost } = await live(view, animal, { seed: s * 5, careless: process.argv.includes('--careless') }); // eslint-disable-line no-await-in-loop
         const t = tell(frames);
         if (process.argv.includes('--json')) console.log(JSON.stringify({ place: id, animal, seed: s, ...t, hunts: w.hunts, hits: w.hits, danger: Math.round(w.danger), time: Math.round(w.time), alive: w.p.alive }));
-        else console.log(`${id.padEnd(11)}${animal.padEnd(27)} land: ${String(t.all).padStart(4)} in view, insects ${String(t.insects).padStart(3)} (in ${t.withInsects}% of pictures), birds ${String(t.birds).padStart(3)} (${t.withBirds}%) | under water: ${t.water ? `${t.fish} (least ${t.least})` : '-'} | ${t.kinds} kinds | ${w.hunts} hunts, ${w.danger.toFixed(0)} s hunted, ${w.hits} hits, ${w.p.alive ? 'alive' : `dead: ${w.p.end.why}`} after ${w.time.toFixed(0)} s | ${cost.toFixed(2)} ms a step`);
+        else console.log(`${id.padEnd(11)}${animal.padEnd(27)} land: ${String(t.all).padStart(4)} in view, insects ${String(t.insects).padStart(3)} (in ${t.withInsects}% of pictures), birds ${String(t.birds).padStart(3)} (${t.withBirds}%) | under water: ${t.water ? `${t.fish} (least ${t.least})` : '-'} | ${t.kinds} kinds | ${w.hunts} hunts, ${w.danger.toFixed(0)} s hunted, ${w.grabs} grabs, ${w.hits} wounds, ${w.slips} slips, ${w.p.alive ? 'alive' : `dead: ${w.p.end.why}`} after ${w.time.toFixed(0)} s | ${cost.toFixed(2)} ms a step`);
       }
     }
   }

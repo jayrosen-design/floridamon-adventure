@@ -6,6 +6,7 @@ import Crowd from './crowd.js';
 import { $ } from './dom.js';
 import Effects from './effects.js';
 import { HEROES } from './heroes.js';
+import { NERVE } from './hunt.js';
 import Input from './input.js';
 import Life from './life.js';
 import { PUSHERS, U } from './light.js';
@@ -26,10 +27,11 @@ import Weather from './weather.js';
 import foodWeb from './web.js';
 
 const canvas = $('world');
+const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ask = new URLSearchParams(window.location.search);
 
 // ---- what is remembered between visits ----
-const saved = { met: [], ate: [], sound: true, days: 0, log: [] };
+const saved = { met: [], ate: [], sound: true, days: 0, log: [], nerve: 'wild' };
 try { Object.assign(saved, JSON.parse(localStorage.getItem('floridamon-adventures') ?? '{}')); } catch { /* storage is off */ }
 const [met, ate] = [new Set(saved.met), new Set(saved.ate)];
 const keep = () => { try { localStorage.setItem('floridamon-adventures', JSON.stringify({ ...saved, met: [...met], ate: [...ate] })); } catch { /* storage is off */ } };
@@ -124,6 +126,7 @@ function settle(animal, day = 1) {
   g.player = new Player(animal, g.life, { x: at.x, z: at.z, yaw: place.yaw ?? 0.6 });
   g.player.on = heard;
   g.life.on = seen;
+  Object.assign(g.life.hunt, { day, level: NERVE[saved.nerve] ?? NERVE.wild });
   g.hour = HEROES[animal].begins?.[place.id] ?? HEROES[animal].begin;
   g.life.hour = g.hour;
   g.life.stock(g.player, true);
@@ -185,11 +188,28 @@ function seen(what, c, other) {
   const { far, pan } = near(c);
   if (far >= 1) return;
   const size = long(c);
+  if (PROWL[what]) { PROWL[what](c, far, pan, size); return; }
   if (what === 'splash') { effects.splash(c.x, 0, c.z, size, 12); ring(c.x, c.z, size * 0.4, -0.05); sound.splash(size * 0.6, far, pan); } else if (what === 'wake') ring(c.x + Math.sin(c.yaw) * size * 0.3, c.z + Math.cos(c.yaw) * size * 0.3, Math.max(0.08, size * 0.12), -0.012);
   else if (what === 'knock') [0, 0.16, 0.31].forEach((wait) => sound.burst({ from: 850, to: 420, q: 3, long: 0.07, loud: 0.5 * (1 - far), wait, pan })); // a woodpecker at work
   else if (what === 'call') sound.speak(c, view.camera.position, follow.view);
   else if (what === 'fly') { sound.flap(0.7, far, pan); if (c.h < 0) { ring(c.x, c.z, 0.3, -0.04); effects.splash(c.x, 0, c.z, 0.4, 6); } } else if (what === 'blow') { effects.puff(c.x, 0.15, c.z, 0.7, 8, 1); sound.burst({ type: 'highpass', from: 1500, to: 900, long: 0.5, loud: 0.2 * (1 - far) }); } else if (what === 'flee') { if (c.h < -0.05 && !c.air) { ring(c.x, c.z, size * 0.3, -0.03); sound.splash(size * 0.3, far + 0.2, pan); } if (Math.random() < 0.35) sound.speak(c, view.camera.position, follow.view); } else if (what === 'catch') { if (other.h < 0) { effects.splash(other.x, 0, other.z, long(other), 10); ring(other.x, other.z, 0.3, -0.05); sound.splash(0.3, far, pan); } if (other.s.wings) effects.feathers(other.x, other.y + 0.4, other.z, 1, 0); }
 }
+
+/** What a hunter gives away of itself: a twig, a swirl, its voice, its rush. */
+const PROWL = {
+  near(c, far, pan, size) {
+    const wet = c.h < 0;
+    if (wet) { ring(c.x, c.z, Math.max(0.2, size * 0.2), -0.03); sound.burst({ type: 'lowpass', from: 420, to: 120, long: 0.7, loud: 0.3, attack: 0.15, pan }); } else [0, 0.21].forEach((wait, i) => sound.burst({ from: 2600 - i * 700, to: 900, q: 1.6, long: 0.05, loud: 0.4 * (1 - far), wait, pan }));
+    tell(`near${c.s.id}`, `Something is ${wet ? 'in the water' : 'moving'} close by. ${g.player.hero.sea ? 'Turn away from it.' : 'Keep still or hide until it has passed.'}`, { long: 4200 });
+  },
+  notice(c, far, pan) { sound.sting(); sound.voice(c.s.id, far * 0.5, pan, { most: 2.2, loud: 1.2 }); },
+  rush(c, far, pan, size) {
+    follow.shake = Math.max(follow.shake, 0.5 + size * 0.2);
+    buzz(70);
+    if (c.h < 0) { ring(c.x, c.z, Math.max(0.2, size * 0.3), -0.07); if (c.y > -0.6) effects.splash(c.x, 0, c.z, Math.min(1.6, size * 0.5), 18); sound.splash(size * 0.5, far, pan); } else sound.burst({ from: 1500, to: 300, long: 0.4, loud: 0.5 * (1 - far), pan });
+  },
+  lost() {},
+};
 
 const DEATH = {
   eaten: (by) => [`The ${inText(guide[by.s.id].name)} caught you`, `Your body feeds the ${inText(guide[by.s.id].name)}. Nothing is wasted in the food web.`],
@@ -211,7 +231,7 @@ function heard(what, data) {
   const front = p.size * hero.front;
   const [fx, fz] = [p.x + Math.sin(p.yaw) * front, p.z + Math.cos(p.yaw) * front];
   const { wide } = hero;
-  if (what === 'warn') hunted(data); else if (what === 'hurt' && data.by) hunted(data.by);
+  if (what === 'warn' || what === 'spotted') hunted(data); else if (what === 'hurt' && data.by) hunted(data.by);
   if (hero.heard?.(what, data, p, game)) return;
   if (what === 'attack') { if (p.id === 'pig_frog') sound.burst({ from: 1800, to: 700, long: 0.08, loud: 0.3 }); else sound.flap(hero.low ? 0.5 : 0.8); } else if (what === 'eat') {
     if (p.id === 'american_alligator') { sound.snap(); follow.shake = 1; } else sound.burst({ from: 1900, to: 300, long: 0.1, loud: 0.5 });
@@ -227,7 +247,8 @@ function heard(what, data) {
     // a bull's bellow makes the water dance on his back
     if (p.id === 'american_alligator' && p.h < 0) { g.dance = 2.2; buzz([60, 40, 60, 40, 60]); }
     story?.called();
-  } else if (what === 'warn') { sound.hurt(); ui.hint(`${guide[data.s.id].name}! Get away!`, { bad: true, long: 1800 }); } else if (what === 'hurt') {
+  } else if (what === 'warn') { sound.sting(); ui.hint(`${guide[data.s.id].name}! Get away!`, { bad: true, long: 1800 }); } else if (what === 'spotted') ui.hint(`The ${inText(guide[data.s.id].name)} has seen you. ${hero.flight}`, { bad: true, long: 4200 });
+  else if (what === 'grab') { sound.hurt(); follow.shake = 1.4; buzz([80, 40, 80]); p.flash = 1; ui.hint(`The ${inText(guide[data.s.id].name)} has got you! Press the button again and again to pull free.`, { bad: true, long: 3200 }); } else if (what === 'yank') { follow.shake = Math.max(follow.shake, 0.45); buzz(20); sound.burst({ from: 700, to: 240, long: 0.09, loud: 0.3 }); } else if (what === 'free') { sound.chime(1); ui.hint(`Free! Now get away. ${hero.flight}`, { bad: true, long: 2600 }); } else if (what === 'dodge') ui.hint(`The ${inText(guide[data.s.id].name)} missed you!`, { long: 2200 }); else if (what === 'away') { sound.chime(2); ui.cheer('You got away!'); } else if (what === 'hurt') {
     sound.hurt();
     follow.shake = 1.4;
     buzz(120);
@@ -448,6 +469,13 @@ ui.on('again', () => { ui.close('lost'); start(g.day); });
 ui.on('guideBack', () => back('guide'));
 ui.on('guideClose', () => ui.close('guide'));
 ui.on('aboutClose', () => ui.close('about'));
+document.querySelectorAll('.nerve').forEach((b) => b.addEventListener('click', () => {
+  const all = Object.keys(NERVE);
+  saved.nerve = all[(all.indexOf(saved.nerve) + 1) % all.length];
+  if (g.life) g.life.hunt.level = NERVE[saved.nerve];
+  ui.nerve(saved.nerve);
+  keep();
+}));
 ui.on('sound', () => { saved.sound = !saved.sound; sound.set(saved.sound); ui.sound(saved.sound); keep(); });
 ui.sound(saved.sound);
 ['day', 'lost'].forEach((d) => $(d).addEventListener('cancel', (e) => e.preventDefault()));
@@ -503,6 +531,7 @@ function buttons() {
   else Object.assign(set, { second: ['leap', p.swims ? 'Kick' : 'Leap'], ready: p.loading ? p.charge : 0 });
   Object.assign(set, hero.buttons?.(p, story));
   if (story.bed) set.extra = ['sleep', 'Sleep', { want: true }];
+  if (p.jaws) Object.assign(set, { main: ['run', 'Pull free', { want: true }], extra: ['call', 'Call', { hidden: true }] });
   ['main', 'second', 'extra'].forEach((k) => ui.button(k, ...set[k]));
   ui.ready(set.ready ?? 0);
 }
@@ -530,10 +559,15 @@ function live(dt, stick, night) {
       if (d < 26 && Math.random() < 0.02) sound.speak(c, view.camera.position, follow.view);
     }
   }
-  const hunter = p.alive && p.grace <= 0 ? life.all.find((c) => c.prey === p && ['hunt', 'dive', 'strike'].includes(c.state)) : null;
+  const hunter = p.alive && p.grace <= 0 && !p.jaws ? life.all.find((c) => c.prey === p && ['hunt', 'dive', 'strike'].includes(c.state)) : null;
+  const { by } = life.hunt;
+  const looks = !hunter && by && ['search', 'lost'].includes(by.hunts) && Math.hypot(by.x - p.x, by.z - p.z) < 26 ? by : null; // somebody is searching: how far it has made us out
+  ui.mark('eye', looks ? onScreen(looks, 0.5) : null);
+  if (looks) ui.eye(looks.eye);
+  ui.free(p.jaws ? p.jaws.k : 0);
   const threat = hunter ?? (p.alive ? people.threat : null);
   ui.mark('danger', threat ? onScreen(threat, 0.5) : null);
-  if (hunter) tell(`hunt${hunter.s.id}`, `The ${inText(guide[hunter.s.id].name)} has seen you. ${p.hero.flight}`, { bad: true });
+  if (hunter && !hunter.hunts) tell(`hunt${hunter.s.id}`, `The ${inText(guide[hunter.s.id].name)} has seen you. ${p.hero.flight}`, { bad: true });
   if (p.alive) p.hero.show?.(dt, p, game);
   if (p.food < 0.2 && p.alive) tell(`food${g.day}`, 'You are very hungry. Eat soon, or you lose a heart. The mark shows food.', { bad: true, long: 6500 });
   if (p.breath < 0.25 && p.alive) tell(`air${g.day}`, 'You need air. Leap, or let go to float up.', { bad: true });
@@ -620,8 +654,13 @@ function step(dt) {
   const u = view.post.finish.u;
   u.blink.value = Math.max(shut, g.wake ? g.blink ** 2 : 0, g.dying > 0 ? smooth(1.2, 0, g.dying) : 0);
   u.hurt.value = Math.max(p.flash, p.food < 0.12 ? 0.35 : 0);
+  // the heart beats faster the nearer it comes, and the picture closes in with every beat
+  const { danger } = life.hunt;
+  g.beat = danger > 0.12 && playing ? (g.beat ?? 0) + dt * (0.95 + danger * 1.5) : 0;
+  if (g.beat >= 1) { g.beat %= 1; sound.heart(danger); if (danger > 0.8) buzz(18); }
+  u.fear.value = playing ? danger * (still ? 0.8 : 0.72 + 0.28 * Math.exp(-g.beat * 5)) : 0;
   view.draw(dt);
-  sound.update(dt, { hour: g.hour, weather, under: view.under, place, night, coast: place.water.waves * smooth(-90, 40, p.x), still: !playing });
+  sound.update(dt, { hour: g.hour, weather, under: view.under, place, night, coast: place.water.waves * smooth(-90, 40, p.x), still: !playing, danger: playing ? danger : 0 });
 }
 
 ui.map(coast, (id) => { select(id); enter('select'); });

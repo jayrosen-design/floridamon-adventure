@@ -8,6 +8,7 @@ export default {
   front: 1.3, thick: 0.3, wide: 0.9, push: 0.62, wake: 1.25, mouth: () => [1.28, 0.16, 0.8], call: 'bellow', low: true,
   lives: 'Warms up in the sun, drifts close and bites.',
   fears: 'People, plastic and dry years', flight: 'Get away!',
+  rival: 'american_alligator', // a bigger male
   begin: 8.2, bed: [19.6, 6], mate: { far: [22, 34], gap: 3.1, size: 0.86 },
   plan: (n) => [
     { kind: 'bask', need: 8, text: 'Warm up in the sun', hint: 'Alligators cannot make their own heat. Climb out on a bank and lie still.', nice: 'Warm and awake' },

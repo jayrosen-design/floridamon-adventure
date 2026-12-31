@@ -268,7 +268,7 @@ function needs(p, dt) {
   const hawk = stoop(p);
   if (!hawk) return;
   p.hunter = hawk;
-  p.risk = life.rnd.range(65, 100);
+  p.risk = life.rnd.range(65, 100) / life.hunt.level.often;
   p.on('hawk', hawk);
 }
 

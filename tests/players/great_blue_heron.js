@@ -1,8 +1,10 @@
 // Wades for fish and flies to the tree tops.
-import { STILL, call, goals, hungry, hunt } from './common.js';
+import { STILL, alert, call, goals, hungry, hunt } from './common.js';
 
 export default (w) => {
   const { p, story } = w;
+  const quick = alert(w, (o, by) => { if (p.perch) return STILL; if (!p.air) w.press('second'); w.hold('second', p.air && p.y < 7); return w.to(2 * p.x - by.x, 2 * p.z - by.z); });
+  if (quick) return quick;
   if (!p.air && w.held.second && w.n % 10 === 0) w.hold('second', false);
   const up = () => { if (!p.air) w.press('second'); const t = story.mark(); if (!t || !p.air) return STILL; w.hold('second', p.y < t.y + 0.3); return w.to(t.x, t.z); };
   if (hungry(w, 0.3)) { w.hold('second', false); if (p.perch) w.press('second'); return hunt(w, { fits: (c) => c.h >= -0.45 }); }

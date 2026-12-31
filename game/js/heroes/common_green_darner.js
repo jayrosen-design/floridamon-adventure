@@ -278,7 +278,7 @@ function dangers(p, dt) {
     p.kiteIn = (p.kiteIn ?? rnd.range(60, 100)) - (p.air ? dt : 0);
     if (p.kite && gap(p.kite, p) > 46) { drop(life, p.kite); p.kite = null; }
     if (p.kiteIn <= 0 && !p.kite && p.grace <= 0 && life.hour > 7.5 && life.hour < 18.5) {
-      p.kiteIn = rnd.range(80, 130);
+      p.kiteIn = rnd.range(80, 130) / life.hunt.level.often;
       const a = rnd() * 6.28;
       const c = life.add(KITE, p.x, p.z, { keep: true });
       Object.assign(c, { x: p.x + Math.sin(a) * 36, y: 14, z: p.z + Math.cos(a) * 36, yaw: a + Math.PI, v: 7, air: true, state: 'hunt', prey: p, t: 11, tries: 2, past: false, home: { x: p.x - Math.sin(a) * 90, y: 30, z: p.z - Math.cos(a) * 90 } });

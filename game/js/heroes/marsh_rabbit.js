@@ -83,7 +83,8 @@ function listen(p) {
   if (near && near.c !== p.heard?.c) p.on('hear', near.c);
   p.heard = near;
   // the one that is after it now
-  const foe = hunters.find((c) => c.prey === p) ?? null;
+  const { by } = life.hunt;
+  const foe = hunters.find((c) => c.prey === p) ?? (by && by.hunts !== 'search' ? by : null);
   if (p.foe && !foe && p.hearts >= p.foeHearts && life.time - p.foeSince > 0.9) { p.slips += 1; p.on('slip', p.foe); }
   if (foe && !p.foe) Object.assign(p, { foeHearts: p.hearts, foeSince: life.time });
   p.foe = foe;
@@ -95,29 +96,12 @@ function lose({ life, seen, foe }) {
   if (foe.s.kind === 'soar') Object.assign(foe, { state: 'up', prey: null, food: 0.8 }); else Object.assign(foe, { state: 'fly', prey: null, food: 0.7, t: 14 });
 }
 
-/** It is the one that everybody eats, so sooner or later somebody comes by. Who comes was far off before, and walks through without knowing where the rabbit is. keen: one that hunts on foot comes from behind and straight here. */
-function prowl(p, dt, keen) {
-  const { life } = p;
-  const { rnd } = life;
-  p.calm = (p.calm ?? 16) - dt;
-  if (p.calm > 0 || p.grace > 0 || p.foe || p.state === 'sleep') return;
-  p.calm = keen ? 9 : rnd.range(17, 28);
-  const fits = (c) => (h) => h >= c.s.zone[0] && h <= c.s.zone[1];
-  const list = life.all.filter((c) => c.s.eats.has(p.id) && c.s.kind !== 'soar' && !c.air && !c.keep && (keen ? !c.s.wet && !c.spot && c.state !== 'sleep' : ['idle', 'go'].includes(c.state)) && awake(c.s, life.hour) && life.canReach(c, p));
-  if (!list.length) return;
-  const c = rnd.pick(list);
-  const [near, far] = keen ? [15, 22] : [24, 32];
-  if (!c.spot && flat(c, p) > far + 2) { const at = life.land.find(rnd, p.x, p.z, near, far, (h, x, z) => fits(c)(h) && (x - p.x) * Math.sin(p.yaw) + (z - p.z) * Math.cos(p.yaw) < 0, 60); if (at) Object.assign(c, at, { y: at.h }); }
-  const goal = life.land.find(rnd, p.x, p.z, keen ? 0.3 : 1.5, keen ? 2 : c.s.sight * 0.35, fits(c), 40);
-  if (goal) Object.assign(c, { goal, food: 0.3, lead: null, prey: null, state: 'go', t: 30, hurry: 1 });
-}
-
 /** While there is light an eagle may come down on a rabbit in the open. */
 function stoop(p, dt) {
   const { life } = p;
   p.sky = (p.sky ?? 14) - dt;
   if (p.sky > 0 || p.grace > 0 || p.foe) return;
-  p.sky = life.rnd.range(18, 30);
+  p.sky = life.rnd.range(18, 30) / life.hunt.level.often;
   const c = life.all.find((q) => q.s.kind === 'soar' && !q.tree && q.air && q.state !== 'dive' && q.s.eats.has(p.id) && awake(q.s, life.hour));
   if (!c || p.seen < 0.5 || flat(c, p) < 14) return;
   Object.assign(c, { state: 'dive', prey: p, t: 2 });
@@ -286,7 +270,7 @@ const goals = {
     /** Now the hunters come one after the other, straight to the rabbit. */
     step(story) {
       const { player: p, goal } = story;
-      if (goal.from === undefined) { goal.from = p.slips; p.wanted = true; p.calm = Math.min(p.calm ?? 4, 4); }
+      if (goal.from === undefined) { goal.from = p.slips; p.wanted = true; }
       if (p.slips > goal.from) { p.wanted = false; story.done(); }
     },
   },
@@ -311,7 +295,7 @@ function needs(p, dt) {
   if (p.peek <= 0) { p.peek = 0.2; p.cover = p.state === 'sleep' ? 1 : cover(p.life, p.x, p.z); listen(p); if (p.nest?.young && flat(p.nest, p) > 0.6) p.nest.shut = true; }
   hide(p, dt);
   lose(p);
-  prowl(p, dt, p.wanted);
+  if (p.wanted) p.life.hunt.wait = Math.min(p.life.hunt.wait, 4); // the goal is to shake one off, so nobody has to wait for it
   stoop(p, dt);
   if (p.run > 0) p.rest = Math.max(0, p.rest - dt * 0.03); else if (p.v < 0.1) p.rest = Math.min(1, p.rest + dt * 0.02);
   p.hero.push = p.still > 1 ? 0.24 : 0.17; // lying still it presses a hollow
@@ -328,6 +312,7 @@ const HEARS = [
 function heard(what, data, p, game) {
   const { sound, effects, ring, ui, tell, story } = { ...game, story: game.g.story };
   const rustle = (wait = 0, loud = 0.2) => sound.burst({ type: 'highpass', from: 2700, to: 1600, long: 0.2, loud, wait, attack: 0.03 });
+  if (what === 'away') return true; // its own word for it follows: slip
   if (what === 'hear') tell(`hear${HEARS.findIndex(([test]) => test.test(data.s.id))}`, HEARS.find(([test]) => test.test(data.s.id))[1], { long: 5600 });
   else if (what === 'attack') rustle(0, 0.16);
   else if (what === 'run') { sound.burst({ type: 'lowpass', from: 320, to: 90, long: 0.16, loud: 0.5 }); rustle(0.08, 0.26); if (!p.swims) effects.puff(p.x, p.h, p.z, 0.16, 5); } else if (what === 'spent') ui.hint('Out of breath. Stay still for a moment.');

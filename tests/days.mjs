@@ -1,6 +1,7 @@
 // node tests/days.mjs [place|all] [animal|all] [seeds]   A simple player lives through a whole day as every animal in every place, without a screen. Fails when a day cannot be finished.
 // Add --log to read what happened, --day=3 for a later day.
 import PLACES from '../game/js/places.js';
+import { struggle } from './players/common.js';
 import { begin, open } from './stage.mjs';
 
 const args = process.argv.slice(2).filter((a) => !a.startsWith('--'));
@@ -14,7 +15,7 @@ async function live(view, animal, options) {
   const { p } = w;
   for (w.n = 0; w.time < LONG && p.alive && !w.asleep; w.n += 1) {
     const free = p.state === 'free' && w.story.goal;
-    w.step(1 / 30, free ? play(w) : undefined);
+    w.step(1 / 30, struggle(w) ?? (free ? play(w) : undefined));
     if (!Number.isFinite(p.x + p.y + p.z)) throw new Error(`${animal} got lost in ${view.place.id}`);
   }
   return w;

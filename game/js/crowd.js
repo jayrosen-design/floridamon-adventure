@@ -195,7 +195,7 @@ WAYS.flock = {
     band.on = Boolean(at);
     if (!at) { band.wait = 3; return; }
     Object.assign(band, { x: at.x, z: at.z, gone: 0, state: 'feed', t: rnd.range(20, 60) });
-    list.forEach((m) => { WAYS.flock.home(crowd, band, m); if (fresh || !m.air) { m.x = m.hx; m.z = m.hz; m.y = m.hh; m.h = m.hh; m.air = false; } });
+    list.forEach((m) => { WAYS.flock.home(crowd, band, m); if (fresh || !m.air) { m.x = m.hx; m.z = m.hz; m.y = m.hh; m.h = m.hh; m.air = false; m.clip = 'idle'; } });
   },
   home(crowd, band, m) {
     const wide = (band.rule.apart ?? 1.5) * Math.sqrt(band.n);

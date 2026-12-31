@@ -17,7 +17,6 @@ function octopus(where = 'rock', seed = 5) {
   Object.assign(p, { x, z, y: p.land.height(x, z), heads: null, calm: 1e9 });
   w.life.all.length = 0;
   w.life.stock = () => {};
-  w.life.prowl = () => {};
   p.arms.settle(p.x, p.y, p.z, p.yaw);
   run(3.5);
   return { w, p, run };

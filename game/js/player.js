@@ -32,8 +32,9 @@ export default class Player {
     const push = this.state === 'sleep' || !this.alive ? 0 : Math.hypot(stick.x, stick.y);
     const way = push > 0.02 ? Math.atan2(Math.sin(view) * stick.y - Math.cos(view) * stick.x, Math.cos(view) * stick.y + Math.sin(view) * stick.x) : null;
     this.aim(night);
-    if (this.alive && this.state !== 'sleep') this.act(input);
-    if (hero.steer) hero.steer(this, dt, way, push, input);
+    if (this.alive && this.state !== 'sleep' && !this.jaws) this.act(input);
+    if (this.jaws) this.struggle(dt, stick, input);
+    else if (hero.steer) hero.steer(this, dt, way, push, input);
     else if (this.state === 'leap') this.fall(dt, way);
     else if (this.air) this.fly(dt, way, push, input);
     else this.walk(dt, way, push);
@@ -67,14 +68,53 @@ export default class Player {
 
   /** Called by the food chain when jaws or a bill close on us. */
   hurt(by) {
-    if (this.grace > 0 || !this.alive) return;
-    // it throws us clear, so there is a chance to run
-    const a = Math.atan2(this.x - by.x, this.z - by.z);
-    const far = this.hero.back < 1 ? 0.35 : 0.8;
-    this.x += Math.sin(a) * far;
-    this.z += Math.cos(a) * far;
+    if (this.grace > 0 || !this.alive || this.jaws) return;
+    if (by.hunts && !this.hero.flits) { this.jaws = { by, k: 0.2, left: this.life.hunt.level.hold, side: 0 }; by.hunts = 'grip'; this.on('grab', by); return; } // eslint-disable-line no-param-reassign
+    this.wound(by);
+  }
+
+  /** In the jaws: every press and every turn of the stick loosens them a little. Whoever holds the button down gets free too, but only just. */
+  struggle(dt, stick, input) {
+    const { jaws } = this;
+    const { by } = jaws;
+    const side = Math.sign(stick.x) * (Math.abs(stick.x) > 0.35 ? 1 : 0);
+    if (side && side !== jaws.side) { jaws.side = side; jaws.k += 0.09; }
+    if (input.took('main')) { jaws.k += 0.13; this.on('yank'); }
+    if (input.took('second')) jaws.k += 0.13;
+    jaws.k += dt * (input.held.main || input.held.second ? 0.34 : -0.06);
+    jaws.left -= dt;
+    // held in the mouth and shaken
+    const t = this.t * 11;
+    const far = (this.life.herd.kinds[by.s.id]?.head.size[2] ?? 0.5) * by.size * 0.36 + this.reachable * 0.6;
+    by.yaw += Math.cos(t) * 1.1 * dt;
+    if (/alligator|crocodile/.test(by.s.id) && this.h < -0.35) { by.roll += dt * 5.5; this.roll = by.roll; }
+    this.x = damp(this.x, by.x + Math.sin(by.yaw) * far, 14, dt);
+    this.z = damp(this.z, by.z + Math.cos(by.yaw) * far, 14, dt);
+    this.y = damp(this.y, by.y + (this.hero.sea ? 0 : 0.06 * by.size), 10, dt);
+    this.h = this.land.height(this.x, this.z);
+    Object.assign(this, { v: 0, vy: 0, vx: 0, vz: 0, air: false, perch: null, loading: false });
+    if (this.state !== 'free') this.state = 'free';
+    const free = jaws.k >= 1;
+    if (!free && jaws.left > 0) return;
+    this.jaws = null;
+    this.roll = 0;
+    by.roll = 0;
+    Object.assign(by, { state: 'eat', t: 1.6, since: 0, hunts: 'stalk' });
+    if (free) { this.throwClear(by, 1.6); this.grace = 1.7; this.flash = 0.6; this.rest = Math.max(0.1, this.rest - 0.12); this.on('free', by); } else this.wound(by);
+  }
+
+  wound(by) {
+    this.throwClear(by);
     if (this.hero.flits) { this.perch = null; this.air = true; this.state = 'free'; }
     this.lose('eaten', by);
+  }
+
+  /** It throws us clear, so there is a chance to run. */
+  throwClear(by, k = 1) {
+    const a = Math.atan2(this.x - by.x, this.z - by.z);
+    const far = (this.hero.back < 1 ? 0.35 : 0.8) * k;
+    this.x += Math.sin(a) * far;
+    this.z += Math.cos(a) * far;
   }
 
   warn(by) { if (this.grace <= 0) this.on('warn', by); }
