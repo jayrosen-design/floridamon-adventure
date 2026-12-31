@@ -394,6 +394,25 @@ function plod(rig, t, { long, high, stretch }) {
   });
 }
 
+/** A fiddler crab stands up on its legs or sits low: the body moves by up (metres) and leans to its left (degrees), the feet stay where they are. */
+function crab(rig, p, up = 0, lean = 0) {
+  const root = p[rig.index.root];
+  root.t.y += up;
+  if (lean) rig.turn(p, 'root', 0, 0, lean);
+  [['L', 1], ['R', -1]].forEach(([s, q]) => [0, 1, 2, 3].forEach((i) => rig.turn(p, `leg${s}${i}_0`, 0, 0, -q * (Math.atan(up / 0.015) * 180) / PI - lean)));
+  return p;
+}
+/** A female has two small claws. */
+const she = (rig, p) => { p[rig.index.bigarm0].s.multiplyScalar(0.45); return p; };
+/** At rest: the eyes on their stalks look about, the small claw plucks at the mouth now and then. */
+function crabRest(rig, t) {
+  const p = crab(rig, rig.pose(), 0.0003 * sin(TAU * t * 3));
+  [['L', 1], ['R', -1]].forEach(([s, q]) => { rig.turn(p, `eye${s}`, 9 * track(t, [0, 0], [0.12, 1], [0.3, 1], [0.38, 0], [0.7, 0], [0.76, -0.7], [0.92, 0]), 0, q * 5 * sin(TAU * t * 2)); rig.turn(p, `feeler${s}`, 10 * sin(TAU * t * 9), 0, 0); });
+  const pluck = track(t, [0.42, 0], [0.5, 1], [0.58, 0.2], [0.64, 1], [0.72, 0]);
+  rig.turn(p, 'smallarm1', -10 * pluck, 14 * pluck, 0);
+  return p;
+}
+
 const MOVES = {
   // ---- a dragonfly ----
   darnerFly: { seconds: 1 / 30, fps: 300, loop: true, beats: 1, at(rig, t) { const p = rig.pose(); four(rig, p, t, { up: 30 }); return p; } },
@@ -1345,6 +1364,75 @@ const MOVES = {
   },
   /** A calf at its mother's armpit: the head up and to one side, small sucks, and a paddle that hardly moves. */
   manateeNurse: { seconds: 2.4, fps: 10, loop: true, at(rig, t) { const p = rig.pose(); const suck = 0.5 + 0.5 * sin(TAU * t * 3); cow(rig, p, { nod: -14 + 2.5 * suck, turn: 24, tail: 7 * sin(TAU * t), flips: [[24, 0, 8], [10, 0, 8]] }); lips(rig, p, 0.18 * suck, 3 * suck); return p; } },
+  fiddlerRest: { seconds: 6, fps: 6, loop: true, at: crabRest },
+  sheRest: { seconds: 6, fps: 6, loop: true, at: (rig, t) => she(rig, crabRest(rig, t)) },
+  sheEat: { seconds: 3.6, fps: 10, loop: true, at: (rig, t) => she(rig, rig.sample('eat', 1.2 + 3.6 * t)) },
+  sheWalk: { seconds: 1.02, fps: 16, loop: true, speed: 0.15 / 0.0552, at: (rig, t) => she(rig, rig.sample('move', 1.02 * t)) },
+  /** One beat of the wave: the great claw swings out, goes up like a flag while the crab stands on tiptoe, and comes back before the face. */
+  fiddlerWave: {
+    seconds: 1.4,
+    fps: 20,
+    at(rig, t) {
+      const p = rig.sample('idle', track(t, [0, 0.1], [0.3, 0.62], [0.52, 1.2], [0.66, 1.25], [1, 2]));
+      const up = track(t, [0, 0], [0.28, 0.35], [0.52, 1], [0.68, 1], [1, 0]);
+      rig.turn(p, 'smallarm0', 0, 0, 16 * up);
+      return crab(rig, p, 0.0042 * up, 3 * up);
+    },
+  },
+  /** Claw against claw: braced on all legs, it shoves the rival's great claw away from the hole. */
+  fiddlerPush: {
+    seconds: 1.3,
+    fps: 16,
+    loop: true,
+    at(rig, t) {
+      const p = rig.pose();
+      const shove = 0.5 - 0.5 * cos(TAU * t);
+      p[rig.index.root].t.z += 0.004 * shove;
+      rig.turn(p, 'bigarm1', 0, -16, 0);
+      rig.turn(p, 'bigarm2', -6 - 7 * shove, -52 - 6 * sin(TAU * t * 2), 0);
+      rig.turn(p, 'bigfinger', 0, 0, 10 * sin(TAU * t * 2) ** 2);
+      crab(rig, p, 0.002 * shove);
+      [['L', 1], ['R', -1]].forEach(([s, q]) => [0, 1, 2, 3].forEach((i) => rig.turn(p, `leg${s}${i}_0`, 0, q * 14 * shove, 0)));
+      return p;
+    },
+  },
+  /** Digging: it tips over to its left and rakes the sand out with the legs of that side. */
+  fiddlerDig: {
+    seconds: 1.1,
+    fps: 20,
+    loop: true,
+    at(rig, t) {
+      const p = crab(rig, rig.pose(), -0.002, -20);
+      [0, 1, 2, 3].forEach((i) => { const w = sin(TAU * t - i * 0.7); rig.turn(p, `legL${i}_0`, 0, 10 * w, -26 + 12 * w); rig.turn(p, `legL${i}_1`, 0, 0, -16 - 16 * w); });
+      return p;
+    },
+  },
+  /** Shut in: the legs drawn up, the great claw laid before the face like a door. */
+  fiddlerTuck: {
+    seconds: 5,
+    fps: 4,
+    loop: true,
+    at(rig, t) {
+      const p = rig.pose();
+      p[rig.index.root].t.y += -0.0022 + 0.0002 * sin(TAU * t);
+      [['L', 1], ['R', -1]].forEach(([s, q]) => [0, 1, 2, 3].forEach((i) => { rig.turn(p, `leg${s}${i}_0`, 0, 0, q * 22); rig.turn(p, `leg${s}${i}_1`, 0, 0, -q * 38); }));
+      ['L', 'R'].forEach((s) => rig.turn(p, `eye${s}`, 55, 0, s === 'L' ? -8 : 8));
+      return p;
+    },
+  },
+  /** Drumming at the door: the great claw raps on the sand. */
+  fiddlerDrum: {
+    seconds: 0.9,
+    fps: 40,
+    loop: true,
+    at(rig, t) {
+      const p = rig.pose();
+      const rap = Math.abs(sin(TAU * t * 3)) * track(t, [0, 0], [0.08, 1], [0.7, 1], [0.8, 0]);
+      rig.turn(p, 'bigarm0', -9 * rap, 0, 0);
+      rig.turn(p, 'bigarm2', -12 * rap, 0, 0);
+      return crab(rig, p, 0.0012 * rap);
+    },
+  },
   tortoiseWalk: { seconds: 1.2, fps: 20, loop: true, speed: 0.139, at: (rig, t) => plod(rig, t, { long: 0.105, high: 0.004, stretch: 0.3 }) },
   /** The dash for the hole: high on its legs, the neck stretched out. */
   tortoiseRun: { seconds: 0.62, fps: 34, loop: true, speed: 0.274, at: (rig, t) => plod(rig, t, { long: 0.108, high: 0.013, stretch: 1 }) },
