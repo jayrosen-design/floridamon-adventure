@@ -15,6 +15,7 @@
 // goals: { kind: { step(story, dt, sun), mark(story) } } for a goal that only this animal has. rests(story): can it sleep here? ends: { why: (by) => [title, line] }.
 // below: lives on the bottom of the sea. keen: how much less light than a person it needs under water. floor(p, x, z): what it and the camera stand on, where that is not the ground.
 // brings: animals that a place only holds when this one is played. coat: { uniforms, vertex, fragment } for a skin that changes. pose(p, herd, first): moves the bones without a clip.
+// quit(p): a visitor lets it go, or its day is over: what it holds comes free. near: how far apart animals live round it, for all, for soaring birds, or by the id of one kind.
 // comes(place): hunters that are there only while it is played, loaded when the day begins.
 // bodies(place): bodies that are loaded only when it is played there, such as its young. meets: animals the guide must know for it, though they do not live in its places.
 // gone(p, game): in free roam the visitor leaves its body.
