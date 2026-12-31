@@ -4,7 +4,7 @@
 // lives: its way of life in a few words, for the choice of an animal. fears, flight: what to watch out for, and what to do when it comes. changed: what is not as in nature, for the page "How real is it?" (optional).
 // lives: one line for its card. begin: the hour its day starts, begins: { place: hour } where that differs. plan(n, place): the goals of its day, n grows from day to day.
 // flits: a butterfly, always in the air or on a plant. sea: free in deep water. home: where its bed is.
-// flits: an insect, always in the air or on a plant. hold: how closely the camera keeps up, 1 for most. also: another body its day needs. fed: the words above what it ate. sea: free in deep water. home: where its bed is.
+// flits: an insect, always in the air or on a plant. hold: how closely the camera keeps up, 1 for most. also: another body its day needs. fed: the words above what it ate. mends: seconds until a lost heart comes back, 32 for most. sea: free in deep water. home: where its bed is.
 //
 // What the shared code in player.js, story.js and main.js does for all can be changed by functions in the same file. All are optional.
 // born(p): at the start of a day. sense(p): finds p.target. press(p, input): what the buttons do; return true to leave out the bite. steer(p, dt, way, push, input): every movement.
@@ -24,6 +24,7 @@ import american_alligator from './heroes/american_alligator.js';
 import american_bison from './heroes/american_bison.js';
 import barred_owl from './heroes/barred_owl.js';
 import bottlenose_dolphin from './heroes/bottlenose_dolphin.js';
+import eastern_indigo_snake from './heroes/eastern_indigo_snake.js';
 import florida_scrub_jay from './heroes/florida_scrub_jay.js';
 import florida_panther from './heroes/florida_panther.js';
 import florida_black_bear from './heroes/florida_black_bear.js';
@@ -64,5 +65,6 @@ export const HEROES = {
   great_hammerhead,
   gopher_tortoise,
   barred_owl,
+  eastern_indigo_snake,
 };
 export default HEROES;
