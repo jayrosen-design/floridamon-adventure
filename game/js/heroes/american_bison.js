@@ -280,12 +280,12 @@ const LOST = {
   gator: 'The alligator caught your calf by the leg! It tore itself free.',
 };
 
-function heard(what, data, p, { sound, effects, follow, ring, ui, tell, buzz, g }) {
+function heard(what, data, p, { sound, effects, follow, ring, ui, tell, meet, buzz, g }) {
+  if (what === 'calf') { meet(CALF.id); return true; } // it is hers, not a find
   const grunt = (deep, loud, wait = 0, pan = 0) => { sound.tone(deep, deep * 0.72, 0.34, loud * 0.5, wait, 'sawtooth'); sound.burst({ type: 'lowpass', from: deep * 5, to: deep * 2, long: 0.38, loud, wait, attack: 0.04, pan }); };
   const pan = data?.x === undefined ? 0 : -Math.sin(Math.atan2(data.x - p.x, data.z - p.z) - follow.view);
   const rip = (wait, loud) => sound.burst({ type: 'highpass', from: 2300, to: 1300, long: 0.16, loud, wait, attack: 0.02 });
   const head = ahead(p, 1.25);
-  if (what === 'calf') return true; // it is her own, not a find
   if (WORDS[what]) { const [text, opts] = WORDS[what]; if (what === 'spent' || what === 'gator') ui.hint(text, opts); else if (!(p.told?.[what] > g.time)) { (p.told ??= {})[what] = g.time + 25; ui.hint(text, opts); } if (what === 'gator') sound.sting(); return true; }
   if (what === 'moves') tell('moves', 'The herd moves on to other grass. Stay with it.', { long: 5200 });
   else if (what === 'attack') rip(0.1, 0.12);

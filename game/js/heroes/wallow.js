@@ -1,7 +1,6 @@
 // What a bison does to the ground: grass bitten short or trampled, and a hollow rolled into the soil. And what the ground does to its coat: dust or mud.
 // land.grazed: the grass as it was, for each square metre that was bitten. land.wallows: the hollows of this place. They stay from day to day, as they do for years on a real prairie.
 import * as THREE from 'three';
-import { } from '../land.js';
 import { clamp, smooth } from '../util.js';
 
 export const DEEP = 0.34; // m

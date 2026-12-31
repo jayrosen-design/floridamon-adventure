@@ -308,6 +308,22 @@ test('a wild bison can be taken over and let go, and its herd stays one herd', (
   assert.ok(bison().every((c) => !c.mob));
 });
 
+test('a careless cow who walks on and on loses her calf and does not see the evening', () => {
+  [1, 3, 6].forEach((seed) => {
+    const w = begin(view, 'american_bison', { seed });
+    while (w.time < 330 && w.p.alive) w.step(DT, { x: Math.sin(w.time * 0.4) * 0.6, y: 0.8 });
+    assert.ok(!w.p.alive, `seed ${seed} lives after ${w.time.toFixed(0)} s`);
+    assert.ok(w.time > 90, 'but not at once');
+  });
+});
+
+test('the guide does not take her calf for a find, because it has no page of its own', () => {
+  const { p } = calm();
+  const met = [];
+  assert.equal(p.hero.heard('calf', p.calf, p, { follow: {}, meet: (id) => met.push(id) }), true);
+  assert.deepEqual(met, ['american_bison_calf']);
+});
+
 test('for everybody else the bison are what they were: grazers that keep together', () => {
   const w = begin(view, 'marsh_rabbit', { seed: 7 });
   run(w, 60);
