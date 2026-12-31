@@ -54,7 +54,8 @@ export const CAST = {
   florida_panther_kitten: { made: true, near: 2600, far: 520, clips: runner(['sleep', 'pantherSleep']) },
   raccoon: { near: 2800, far: 560, clips: runner() },
   marsh_rabbit: { hero: true, near: 2200, far: 420, pic: 256, clips: [...usual(6, 8), ['walk', 'walk', 0, null, 20], ['run', 'rabbitBound'], ['swim', 'rabbitSwim'], ['float', 'rabbitSunk'], ['listen', 'rabbitListen'], ['flat', 'rabbitFlat'], ['nibble', 'eat', 0.55, 1.75, 24], ['pluck', 'rabbitPluck']] },
-  american_bison: { near: 3600, far: 760, clips: usual(6, 8) },
+  american_bison: { hero: true, near: 3600, far: 1900, clips: [...usual(6, 8), ['run', 'bisonRun'], ['down', 'bisonDown'], ['sleep', 'bisonRest'], ['roll', 'bisonRoll'], ['paw', 'bisonPaw'], ['shake', 'bisonShake'], ['call', 'bisonCall'], ['hook', 'bisonHook'], ['swim', 'bisonSwim']] },
+  american_bison_calf: { made: true, near: 3000, far: 620, clips: [...usual(6, 8), ['run', 'bisonRun'], ['down', 'bisonDown'], ['sleep', 'bisonRest'], ['nurse', 'bisonNurse'], ['call', 'bisonCall'], ['swim', 'bisonSwim']] },
   florida_cracker_horse: { near: 3600, far: 760, clips: usual(6, 8) },
 
   florida_gar: { near: 1800, far: 360, clips: fish },

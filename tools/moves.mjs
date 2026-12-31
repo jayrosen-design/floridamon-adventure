@@ -109,6 +109,55 @@ function stand(rig, p, spots) {
     p[rig.index[foot]].r.copy(w.invert().multiply(turn));
   });
 }
+/** The joints of a bison's legs from shoulder and hip down to the hoof. */
+const HOOFED = ['L', 'R'].flatMap((s) => [[`fore${s}0`, `fore${s}1`, `fore${s}2`], [`hind${s}0`, `hind${s}1`, `hind${s}2`, `hind${s}3`]]);
+const about = (rig, p, name, q) => { const w = turnOf(rig.world(p)[rig.parents[rig.index[name]]]); p[rig.index[name]].r.premultiply(w.clone().invert().multiply(q).multiply(w)); };
+/** Turns a bone until the joint below it lies towards a spot. */
+const aim = (rig, p, name, below, to) => { const s = rig.at(p, name); about(rig, p, name, new Quaternion().setFromUnitVectors(rig.at(p, below).sub(s).normalize(), to.clone().sub(s).normalize())); };
+/** Turns a hoof: its toe down by so many degrees, whatever the leg does. */
+const toe = (rig, p, name, down) => { const w = turnOf(rig.world(p)[rig.parents[rig.index[name]]]); p[rig.index[name]].r.copy(w.invert().multiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), (down * PI) / 180))); };
+/** Where a standing bison has its hoofs. */
+const hoofs = (rig, p = rig.pose()) => HOOFED.map((l) => rig.at(p, l.at(-1)));
+/** Bends the legs of a bison until its hoofs are where they should be. down: how far each toe points down. */
+function step(rig, p, spots, down = [0, 0, 0, 0]) {
+  HOOFED.forEach((leg, i) => {
+    const [hip, hoof] = [leg[0], leg.at(-1)];
+    const want = rig.at(p, hip).distanceTo(spots[i]);
+    const rest = leg.slice(1, -1).map((n) => p[rig.index[n]].r.clone());
+    const fold = (k) => { leg.slice(1, -1).forEach((n, j) => p[rig.index[n]].r.copy(rest[j])); if (leg.length < 4) rig.turn(p, leg[1], 100 * k, 0, 0); else { rig.turn(p, leg[1], 62 * k, 0, 0); rig.turn(p, leg[2], -74 * k, 0, 0); } return rig.at(p, hip).distanceTo(rig.at(p, hoof)); };
+    let [a, b] = [-0.3, 1.5]; // stretched and folded
+    for (let n = 0; n < 16; n += 1) { const m = (a + b) / 2; if (fold(m) > want) a = m; else b = m; }
+    aim(rig, p, hip, hoof, spots[i]);
+    toe(rig, p, hoof, down[i]);
+  });
+}
+/** How high the belly of a standing bison or calf is. */
+const belly = (rig) => { rig.belly ??= rig.mesh().reduce((low, part) => { const [P, J, W] = ['POSITION', 'JOINTS_0', 'WEIGHTS_0'].map((k) => part.getAttribute(k)); for (let i = 0; i < P.getCount(); i += 1) { const w = W.getElement(i, []); if (rig.names[J.getElement(i, [])[w.indexOf(Math.max(...w))]] === 'body') low = Math.min(low, new Vector3().fromArray(P.getElement(i, [])).applyMatrix4(rig.metres).y); } return low; }, 9); return rig.belly; }; // eslint-disable-line no-param-reassign
+/** A bison that lies on its chest with its legs folded under it. low: 0 stands, 1 lies. It goes down on its knees first and comes up with its hind legs first. */
+function bedded(rig, p, low) {
+  const [front, back] = [ease(low / 0.55), ease((low - 0.4) / 0.6)];
+  const up = belly(rig);
+  const k = up / 0.64; // a calf is smaller
+  p[rig.index.body].t.y -= up * (0.47 * front + 0.575 * back);
+  rig.turn(p, 'body', 17 * front - 26 * back, 0, 6 * back);
+  rig.turn(p, 'neck0', -13 * front + 12 * back, 0, 0);
+  rig.turn(p, 'head', 6 * back, 0, 0);
+  [34, 20, 12, 8].forEach((a, i) => rig.turn(p, `tail${i}`, a * back, 0, 0));
+  const stood = rig.pose();
+  // from each joint down: how high the next one lies in the end, how far to the side, and whether it lies ahead or behind
+  const [FORE, HIND] = [[[0.09, 0.04, 1], [0.07, -0.06, -1]], [[0.25, 0.17, 1], [0.07, 0.03, -1], [0.06, -0.04, 1]]];
+  HOOFED.forEach((leg, i) => {
+    const fore = leg.length < 4;
+    const much = fore ? front : back;
+    (fore ? FORE : HIND).forEach(([y, x, ahead], j) => {
+      const at = rig.at(p, leg[j]);
+      const [down, side] = [at.y - y * k, (i < 2 ? x : -x) * k];
+      const lie = new Vector3(at.x + side, y * k, at.z + ahead * Math.sqrt(Math.max(1e-4, at.distanceTo(rig.at(p, leg[j + 1])) ** 2 - down * down - side * side)));
+      aim(rig, p, leg[j], leg[j + 1], rig.at(stood, leg[j + 1]).lerp(lie, much).add(new Vector3(0, fore && j ? 0.16 * k * sin(PI * much) : 0, 0)));
+    });
+    toe(rig, p, leg.at(-1), (fore ? 150 : -48) * much);
+  });
+}
 /** A cat with its belly near the ground, made from another pose of the same cat, whose toes stay where they are. low: 0 to 1. */
 function creep(rig, p, low) {
   const spots = feet(rig, p);
@@ -670,6 +719,223 @@ const MOVES = {
       });
       const i = rig.index.spine0;
       p[i].t.y += rig.height * (0.05 * w(0.2) + 0.05);
+      return p;
+    },
+  },
+  /** The gallop of a bison: the hump rocks up and down, the head stays low, the tail is up. */
+  bisonRun: {
+    seconds: 0.56,
+    fps: 34,
+    loop: true,
+    speed: 3.1,
+    at(rig, t) {
+      const p = rig.pose();
+      const w = (lag) => sin(TAU * (t - lag));
+      const stood = hoofs(rig);
+      const size = stood[0].distanceTo(rig.at(p, 'foreL0')) / 1.052; // a calf has shorter legs
+      const body = p[rig.index.body];
+      body.t.y += size * (-0.07 + 0.05 * w(0.62));
+      rig.turn(p, 'body', 6.5 * w(0.08), 0, 0);
+      rig.turn(p, 'croup', -5 * w(0.1), 0, 0);
+      rig.turn(p, 'neck0', 11 - 6 * w(0.1), 0, 0);
+      rig.turn(p, 'neck1', 3 - 3 * w(0.12), 0, 0);
+      rig.turn(p, 'head', -7 - 2 * w(0.16), 0, 0);
+      ['beard', 'fringe0', 'fringe1', 'fringe2'].forEach((n, i) => { if (has(rig, n)) rig.turn(p, n, 9 + 14 * w(0.3 + i * 0.05), 0, 0); });
+      [62, 14, 8, 6].forEach((a, i) => rig.turn(p, `tail${i}`, a + 9 * w(0.25 + i * 0.12), 0, 0));
+      const lags = { foreL: 0.56, foreR: 0.70, hindL: 0.08, hindR: 0.20 };
+      const down = [];
+      const spots = stood.map((at, i) => {
+        const leg = HOOFED[i][0].slice(0, 5);
+        const u = (t - lags[leg] + 2) % 1;
+        const on = 0.30; // so much of the time a hoof is on the ground
+        const fore = leg.startsWith('fore');
+        const far = (fore ? 0.52 : 0.56) * size;
+        const swing = (u - on) / (1 - on);
+        const z = u < on ? far - (2 * far * u) / on : -far + 2 * far * ease(swing);
+        down.push(u < on ? 0 : (fore ? 95 : 70) * sin(PI * Math.min(1, swing * 1.25)) ** 1.3);
+        return new Vector3(at.x * 0.85, at.y + (u < on ? 0 : (fore ? 0.34 : 0.30) * size * sin(PI * swing) ** 1.2), (stood[i].z + stood[(i + 2) % 4].z) / 2 + z);
+      });
+      step(rig, p, spots, down);
+      return p;
+    },
+  },
+  /** On its chest among the herd: it breathes, chews its cud, and now and then an ear or the tail flicks at a fly. */
+  bisonRest: {
+    seconds: 7,
+    fps: 8,
+    loop: true,
+    at(rig, t) {
+      const p = rig.pose();
+      bedded(rig, p, 1);
+      const breath = 0.5 - 0.5 * cos(TAU * 2 * t);
+      const chew = TAU * 7 * t;
+      rig.turn(p, 'ribs', -0.7 * breath, 0, 0);
+      rig.turn(p, 'neck0', -4 - 1.2 * breath, 5 * sin(TAU * t), 0);
+      rig.turn(p, 'head', 5, 4 * sin(TAU * t - 0.6), 0);
+      rig.turn(p, 'jaw', 4.5 + 4.5 * sin(chew), 5 * cos(chew), 0);
+      const flick = (at) => sin(PI * Math.min(1, Math.max(0, (t - at) / 0.05)));
+      rig.turn(p, 'earL', 0, -22 * flick(0.22) - 18 * flick(0.29), 0);
+      rig.turn(p, 'earR', 0, 22 * flick(0.7), 0);
+      rig.turn(p, 'tail2', 0, 34 * flick(0.45) - 24 * flick(0.52), 0);
+      return p;
+    },
+  },
+  /** Knees first, then the hind end follows. Played backwards it gets up. */
+  bisonDown: { seconds: 2.2, fps: 20, at(rig, t) { const p = rig.pose(); bedded(rig, p, t); return p; } },
+  /** It wallows: from its chest it falls on its side, rubs its back in the dust three times with its legs in the air, and rolls up again. */
+  bisonRoll: {
+    seconds: 5.6,
+    fps: 20,
+    at(rig, t) {
+      const p = rig.pose();
+      bedded(rig, p, 1);
+      const over = track(t, [0, 0], [0.16, 1], [0.84, 1], [1, 0]);
+      const rock = over * sin(TAU * 3 * ((t - 0.16) / 0.68)) * track(t, [0.16, 0], [0.24, 1], [0.76, 1], [0.84, 0]);
+      const q = rig.pose(); // on its side, legs half drawn in
+      const kick = (lag) => rock * sin(TAU * 4.5 * t + lag);
+      ['L', 'R'].forEach((s, i) => {
+        rig.turn(q, `fore${s}0`, -22 + 16 * kick(i * 1.7), 0, i ? -5 : 8);
+        rig.turn(q, `fore${s}1`, 78 - 24 * kick(i * 1.7 + 1), 0, 0);
+        rig.turn(q, `fore${s}2`, 46, 0, 0);
+        rig.turn(q, `hind${s}0`, -26 + 14 * kick(2 + i * 1.9), 0, i ? -8 : 10);
+        rig.turn(q, `hind${s}1`, 34 + 16 * kick(3 + i * 1.9), 0, 0);
+        rig.turn(q, `hind${s}2`, -36, 0, 0);
+        rig.turn(q, `hind${s}3`, 40, 0, 0);
+      });
+      rig.turn(q, 'neck0', 6, 10 * rock, 0);
+      rig.turn(q, 'neck1', 4, 8 * rock, -10 * rock);
+      rig.turn(q, 'head', -6, 6 * rock, -14 * rock);
+      rig.turn(q, 'tail0', 30, 40 * rock, 0);
+      p.forEach((b, i) => { b.r.slerp(q[i].r, over); });
+      const lean = over * 88 + 34 * rock;
+      const body = p[rig.index.body];
+      const rest = rig.rest[rig.index.body];
+      body.r.copy(body.r.clone().slerp(rest.r, over)).premultiply(new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), (lean * PI) / 180));
+      const k = belly(rig) / 0.64;
+      body.t.y = rest.t.y - 0.67 * k + k * track(lean, [0, 0], [45, 0.10], [88, 0.03], [125, 0.17]);
+      return p;
+    },
+  },
+  /** A forefoot tears the turf open while it sniffs the ground: the start of a wallow. */
+  bisonPaw: {
+    seconds: 1.25,
+    fps: 20,
+    loop: true,
+    at(rig, t) {
+      const p = rig.sample('eat', 4 + 0.4 * sin(TAU * t));
+      const spots = hoofs(rig);
+      const down = [0, 0, 0, 0];
+      const reach = track(t, [0, 0], [0.24, 1], [0.34, 1], [0.6, -1], [0.72, -1], [1, 0]);
+      spots[2].z += 0.34 * reach;
+      spots[2].y += 0.26 * track(t, [0, 0], [0.18, 1], [0.34, 0.1], [0.38, 0], [0.62, 0.05], [0.8, 0.5], [1, 0]);
+      down[2] = 40 * track(t, [0, 0], [0.2, 1], [0.36, 0.2], [0.6, 1.4], [0.82, 1], [1, 0]);
+      p[rig.index.body].t.y -= 0.03;
+      rig.turn(p, 'body', 1.5 + 1.2 * reach, 0, 0);
+      step(rig, p, spots, down);
+      return p;
+    },
+  },
+  /** Up from the wallow it shakes the dust out of its coat, from the head to the tail. */
+  bisonShake: {
+    seconds: 1.5,
+    fps: 36,
+    at(rig, t) {
+      const p = rig.pose();
+      const spots = hoofs(rig);
+      const wag = (lag, from, to) => sin(TAU * (7.5 * t - lag)) * track(t, [from, 0], [from + 0.14, 1], [to - 0.2, 0.9], [to, 0]);
+      rig.turn(p, 'neck0', 9 * track(t, [0, 0], [0.12, 1], [0.8, 1], [1, 0]), 0, 7 * wag(0.1, 0, 0.8));
+      rig.turn(p, 'neck1', 3, 0, 9 * wag(0.04, 0, 0.75));
+      rig.turn(p, 'head', -4, 7 * wag(0.2, 0, 0.7), 15 * wag(0, 0, 0.7));
+      rig.turn(p, 'ribs', 0, 0, 6 * wag(0.2, 0.08, 0.9));
+      rig.turn(p, 'body', 0, 0, 3.4 * wag(0.3, 0.12, 0.95));
+      rig.turn(p, 'croup', 0, 0, 5 * wag(0.4, 0.2, 1));
+      ['beard', 'fringe0', 'fringe1', 'fringe2'].forEach((n, i) => { if (has(rig, n)) rig.turn(p, n, 0, 0, -22 * wag(0.25 + i * 0.05, 0, 0.85)); });
+      rig.turn(p, 'earL', 0, 0, 30 * wag(0.1, 0, 0.8));
+      rig.turn(p, 'earR', 0, 0, 30 * wag(0.1, 0, 0.8));
+      [6, 12, 18, 20].forEach((a, i) => rig.turn(p, `tail${i}`, 5, a * wag(0.5 + i * 0.12, 0.3, 1), 0));
+      step(rig, p, spots);
+      return p;
+    },
+  },
+  /** Two deep grunts: nose forward, mouth a little open, and the belly draws in each time. */
+  bisonCall: {
+    seconds: 1.4,
+    fps: 20,
+    at(rig, t) {
+      const p = rig.pose();
+      const spots = hoofs(rig);
+      const out = track(t, [0, 0], [0.12, 1], [0.8, 1], [1, 0]);
+      const puff = track(t, [0.08, 0], [0.16, 1], [0.34, 0.2], [0.44, 0], [0.5, 1], [0.72, 0.2], [0.8, 0]);
+      rig.turn(p, 'neck0', 7 * out, 0, 0);
+      rig.turn(p, 'neck1', -5 * out - 2 * puff, 0, 0);
+      rig.turn(p, 'head', -17 * out - 3 * puff, 0, 0);
+      rig.turn(p, 'jaw', 13 * puff, 0, 0);
+      rig.turn(p, 'ribs', 1.4 * puff, 0, 0);
+      rig.turn(p, 'tail0', 10 * out, 0, 0);
+      step(rig, p, spots);
+      return p;
+    },
+  },
+  /** The horns go down, hook sideways and up. */
+  bisonHook: {
+    seconds: 0.8,
+    fps: 30,
+    at(rig, t) {
+      const p = rig.pose();
+      const spots = hoofs(rig);
+      const low = track(t, [0, 0], [0.26, 1], [0.42, 0.8], [0.56, -0.9], [0.74, -0.5], [1, 0]);
+      const side = track(t, [0, 0], [0.28, -1], [0.56, 1], [1, 0]);
+      p[rig.index.body].t.y -= 0.05 * Math.max(0, low);
+      p[rig.index.body].t.z += 0.09 * track(t, [0, 0], [0.26, -0.5], [0.52, 1], [1, 0]);
+      rig.turn(p, 'body', 4 * low, 0, 0);
+      rig.turn(p, 'neck0', 21 * low, 9 * side, 0);
+      rig.turn(p, 'neck1', 11 * low, 8 * side, 8 * side);
+      rig.turn(p, 'head', 14 * low, 6 * side, 16 * side);
+      [44, 10, 6, 4].forEach((a, i) => rig.turn(p, `tail${i}`, a * track(t, [0, 0], [0.2, 1], [0.7, 1], [1, 0]), 0, 0));
+      step(rig, p, spots);
+      return p;
+    },
+  },
+  /** Only head and hump above the water, the legs running below. */
+  bisonSwim: {
+    seconds: 1.15,
+    fps: 18,
+    loop: true,
+    speed: 0.5,
+    at(rig, t) {
+      const p = rig.pose();
+      const w = (lag) => sin(TAU * (t - lag));
+      rig.turn(p, 'body', -7 + 1.5 * w(0), 0, 1.5 * w(0.25));
+      rig.turn(p, 'neck0', -7 - 1.5 * w(0), 0, 0);
+      rig.turn(p, 'head', -9, 0, 0);
+      [30, 22, 10, 6].forEach((a, i) => rig.turn(p, `tail${i}`, a, 7 * w(0.2 * i), 0));
+      [['foreL', 0], ['foreR', 0.5], ['hindL', 0.5], ['hindR', 0]].forEach(([leg, lag]) => {
+        const [swing, fold] = [w(lag), Math.max(0, sin(TAU * (t - lag + 0.25)))];
+        if (leg.startsWith('fore')) { rig.turn(p, `${leg}0`, -14 + 24 * swing, 0, 0); rig.turn(p, `${leg}1`, 20 + 62 * fold, 0, 0); rig.turn(p, `${leg}2`, 40 * fold, 0, 0); } else { rig.turn(p, `${leg}0`, -10 + 22 * swing, 0, 0); rig.turn(p, `${leg}1`, 28 * fold, 0, 0); rig.turn(p, `${leg}2`, -34 * fold, 0, 0); rig.turn(p, `${leg}3`, 40 * fold, 0, 0); }
+      });
+      return p;
+    },
+  },
+  /** A calf drinks: nose up under its mother, a push now and then so that the milk keeps coming, and the tail wags. */
+  bisonNurse: {
+    seconds: 2.4,
+    fps: 16,
+    loop: true,
+    at(rig, t) {
+      const p = rig.pose();
+      const spots = hoofs(rig);
+      const push = track(t, [0, 0], [0.05, 1], [0.14, 0], [0.5, 0], [0.55, 0.7], [0.64, 0], [1, 0]);
+      const suck = sin(TAU * 5 * t);
+      p[rig.index.body].t.z += 0.045 * push;
+      p[rig.index.body].t.y -= 0.02;
+      rig.turn(p, 'body', 3, 0, 0);
+      rig.turn(p, 'neck0', 12 - 10 * push, 0, 0);
+      rig.turn(p, 'neck1', -14 - 8 * push, 0, 0);
+      rig.turn(p, 'head', -30 - 8 * push + 1.4 * suck, 0, 6);
+      rig.turn(p, 'jaw', 5 + 3 * suck, 0, 0);
+      [14, 6, 4, 4].forEach((a, i) => rig.turn(p, `tail${i}`, a, (14 + 8 * i) * sin(TAU * (4 * t - i * 0.12)), 0));
+      spots[0].z += 0.05; spots[2].z -= 0.04;
+      step(rig, p, spots);
       return p;
     },
   },
