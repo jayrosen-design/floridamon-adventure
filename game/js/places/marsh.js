@@ -8,6 +8,7 @@ export default {
   site: 'Lighthouse marsh, St. Marks National Wildlife Refuge, Apalachee Bay',
   line: 'Where the grass drinks salt water',
   at: [30.074, -84.177],
+  song: 'canaveral', // it has none of its own yet
   notes: 'NOAA measured the floor of the bay here. The game has no tide. Its water stands halfway between low and high, and at high tide it would come 17 inches higher, up to the dark line on the banks. The pool behind the road lies a foot higher in truth, and how deep it is was estimated.',
   animals: ['great_blue_heron', 'american_alligator', 'north_american_river_otter', 'marsh_rabbit', 'osprey'],
   start: { american_alligator: [-40, 246], great_blue_heron: [-160, -196], north_american_river_otter: [-160, -196], marsh_rabbit: [-144, 182], osprey: [150, 120] },
