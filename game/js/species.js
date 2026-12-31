@@ -141,7 +141,7 @@ export const SPECIES = {
   whirligig_beetle: { kind: 'walk', wet: true, afloat: true, zone: [-1.4, 0], like: [-0.8, -0.05], walk: 0.15, run: 0.5, swim: 0.15, dart: 0.6, sight: 0.5, far: 14, feed: 0.05 },
   monarch: bug({ over: 'flowers', walk: 1.0 }),
   gulf_fritillary: bug({ over: 'flowers', walk: 1.0 }),
-  big_dipper_firefly: bug({ over: 'grass', walk: 0.35, run: 0.9, high: [0.15, 1.4], day: [19.4, 5.2], feed: 0.08, glows: true, far: 24 }),
+  big_dipper_firefly: bug({ over: 'grass', walk: 0.35, run: 0.9, high: [0.15, 1.4], day: [19.4, 23], feed: 0.08, glows: true, far: 24 }),
   peninsula_cooter: { kind: 'walk', way: bask, wet: true, zone: [-5, 0.4], like: [-2.2, -0.3], walk: 0.1, run: 0.5, swim: 0.32, dart: 1.6, sight: 6, far: 50, feed: 0.65, reach: 0.3, eats: [], grazes: true, day: [6.5, 20], size: [0.75, 1.05] },
   florida_red_bellied_cooter: { kind: 'walk', way: bask, wet: true, zone: [-5, 0.4], like: [-2.2, -0.3], walk: 0.1, run: 0.5, swim: 0.32, dart: 1.6, sight: 6, far: 50, feed: 0.65, reach: 0.3, eats: [], grazes: true, day: [6.5, 20], size: [0.75, 1.05] },
   loggerhead_musk_turtle: { kind: 'walk', deep: true, zone: [-3, -0.1], like: [-1.6, -0.3], walk: 0.05, run: 0.5, sight: 2.5, far: 30, feed: 0.35, reach: 0.15, eats: ['florida_apple_snail', 'everglades_crayfish'], day: [5, 23] },

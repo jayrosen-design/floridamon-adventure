@@ -81,7 +81,9 @@ void main() {
     vec3 light = uSunCol * 0.19 + uUp * 0.95 + uGlow * pow(max(s, 0.0), 3.0) * 0.7;
     light *= mix(1.0, 0.42, smoothstep(0.55, 1.0, uCloud));
     float seen = 1.0, body = 0.0;
-    float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); // hides the steps between the layers
+    // four pixels side by side look at the layers from four heights and share what they saw: as good as four times the layers
+    vec2 cell = mod(floor(gl_FragCoord.xy), 2.0);
+    float grain = (cell.x * 2.0 + abs(cell.x - cell.y) + fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy * 0.5), vec2(0.06711056, 0.00583715))))) * 0.25;
     vec3 cloud = vec3(0.0);
     float soft = 0.035 + 0.034 / (float(uLayers) * (h + 0.09)); // far away one layer moves the edge further: it is softer there
     for (int i = 0; i < uLayers; i += 1) {
@@ -97,6 +99,11 @@ void main() {
       seen *= 1.0 - a;
       if (seen < 0.02) break;
     }
+    vec4 all = vec4(cloud, seen);
+    all -= (cell.x - 0.5) * dFdx(all) * dFdx(cell.x);
+    all -= (cell.y - 0.5) * dFdy(all) * dFdy(cell.y);
+    cloud = all.rgb;
+    seen = all.a;
     body = 1.0 - seen;
     cloud /= max(body, 0.001);
     cloud += uGlow * pow(max(s, 0.0), 10.0) * seen * 1.6; // thin edges before the sun shine
