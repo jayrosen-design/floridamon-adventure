@@ -24,6 +24,7 @@ export const TALL = {
   shore_mangrove: 5.7,
   black_mangrove: 6.8,
   white_mangrove: 6.0,
+  southern_red_cedar: 6.6,
 };
 /** Trunks so wide at the foot that they stop walkers further out than the usual 0.32 m. */
 export const STOUT = { old_cypress: 1.1 };

@@ -22,6 +22,7 @@ const MEASURED = {
   pineland: { low: 64.5, high: 85.5, damp: 57 },
   mangrove: { low: 69, high: 87.5, damp: 55, water: 28.2 },
   campus: { low: 62.6, high: 87.4, damp: 48 },
+  marsh: { low: 66, high: 84, damp: 60, water: 26.6 }, // between the normals of Panacea 1 S and the sensor at Shell Point (NDBC SHPF1); dew point there and at Keaton Beach (KTNF1), water at Apalachicola (APCF1)
 };
 const views = {};
 const view = async (id) => { views[id] ??= await open(id); return views[id]; };

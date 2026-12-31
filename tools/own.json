@@ -277,5 +277,33 @@
   "help": "Leave the nests in the woods alone. Around a house, close the gaps in the walls.",
   "source": "https://ask.ifas.ufl.edu/publication/IN455",
   "sourceName": "UF/IFAS"
+ },
+ {
+  "id": "clapper_rail",
+  "name": "Clapper rail",
+  "sci": "Rallus crepitans",
+  "group": "Birds",
+  "size": "14 to 19 inches long",
+  "eats": "Fiddler crabs and other crabs, snails, insects and small fish",
+  "about": "You will hear it before you see it: a loud, clattering \"kek-kek-kek\" out of the grass. It slips between the stems, walks along the muddy edge of a creek and twitches its short tail. It almost never leaves the salt marsh.",
+  "status": "Not listed",
+  "risk": "It has no other home than the coastal marsh. Where that is filled in, built over or drowned by the rising sea, the rail is gone too.",
+  "help": "Stay on trails and boardwalks at a marsh, and keep your dog on a leash in spring, when the nests are on the ground.",
+  "source": "https://www.audubon.org/field-guide/bird/clapper-rail",
+  "sourceName": "Audubon"
+ },
+ {
+  "id": "seaside_sparrow",
+  "name": "Seaside sparrow",
+  "sci": "Ammospiza maritima",
+  "group": "Birds",
+  "size": "5 to 6 inches long",
+  "eats": "Small crabs, insects, spiders and seeds, mostly from the marsh floor",
+  "about": "No other songbird in North America is tied so closely to the salt marsh. The ones at St. Marks are Wakulla seaside sparrows. They live only in Florida, along the coast from Taylor County to St. Andrews Bay, and nest among the needlerush and cordgrass.",
+  "status": "Wakulla seaside sparrow: threatened in Florida",
+  "risk": "Marshes were dug up and filled in for houses and roads. Another kind, the dusky seaside sparrow from the Atlantic coast, has died out.",
+  "help": "Support parks and refuges that protect whole marshes, with room for them to move inland.",
+  "source": "https://myfwc.com/wildlifehabitats/profiles/birds/songbirds/wakulla-seaside-sparrow/",
+  "sourceName": "FWC"
  }
 ]

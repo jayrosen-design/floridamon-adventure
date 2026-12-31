@@ -20,7 +20,7 @@ const awake = ({ day }, hour) => !day || (day[0] < day[1] ? hour >= day[0] && ho
 
 // ---- the ground ----
 /** What it eats in each place: [at the edge of the water, on dry ground]. Of the plants there, these are the ones that sources name: cattails, duck potato and grasses. */
-const TENDER = { everglades: ['duck_potato', 'southern_cattail'], paynes: ['southern_cattail', 'muhly_grass'], cypress: ['muhly_grass', 'muhly_grass'], pineland: ['wiregrass', 'wiregrass'] };
+const TENDER = { everglades: ['duck_potato', 'southern_cattail'], paynes: ['southern_cattail', 'muhly_grass'], cypress: ['muhly_grass', 'muhly_grass'], pineland: ['wiregrass', 'wiregrass'], marsh: ['southern_cattail', 'smooth_cordgrass'] };
 /** The best leaves grow low and moist, at the edge of cover: never quite in it. */
 export const fresh = (land, x, z, h) => (h < -0.12 || h > 1.6 ? 0 : clamp(1.15 - Math.abs(land.coverAt(x, z, 0) - 0.28) * 2.6 + land.coverAt(x, z, 1) * 0.25 - land.coverAt(x, z, 2)) * 0.8 * (1 - 0.5 * smooth(0.4, 1.4, h)));
 

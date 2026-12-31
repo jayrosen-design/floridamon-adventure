@@ -1,4 +1,5 @@
 // A flats boat in shallow water. It obeys the manatee sign. Where people fish for crabs there are the floats of their traps: place.traps, if any.
+// place.words: { boat, trap } what is said about both at a place without manatees and without a sign.
 import * as THREE from 'three';
 import { at, Build, guest, hull, Ride, solid, track } from '../props.js';
 import { seaHeight } from '../water.js';
@@ -35,7 +36,7 @@ export default class Skiff {
     const d = Math.hypot(c.x - a.x, c.z - a.z);
     this.sign = { x: c.x - ((c.z - a.z) / d) * 9, z: c.z + ((c.x - a.x) / d) * 9 };
     const b = new Build();
-    this.post(b, this.sign, land, Math.atan2(c.x - this.sign.x, c.z - this.sign.z));
+    if (!place.words) this.post(b, this.sign, land, Math.atan2(c.x - this.sign.x, c.z - this.sign.z));
     this.traps = place.traps ?? [];
     this.traps.forEach(([x, z], i) => {
       const h = land.height(x, z);
@@ -65,7 +66,7 @@ export default class Skiff {
     const off = Math.hypot(player.x - sign.x, player.z - sign.z);
     const trap = player.alive && this.traps.find(([x, z]) => Math.hypot(player.x - x, player.z - z) < 9);
     this.set.show(off < 130 || this.traps.some(([x, z]) => Math.hypot(player.x - x, player.z - z) < 60), false);
-    if (trap) people.on('skiff', { say: 'A crab trap lies under this float. Lost traps go on catching animals, so volunteers haul them out.', long: 7000 });
+    if (trap) people.on('skiff', { say: people.place.words?.trap ?? 'A crab trap lies under this float. Lost traps go on catching animals, so volunteers haul them out.', long: 7000 });
     if (!ride.on) {
       this.wait -= dt;
       if (this.wait > 0 || hour < 7 || hour > 18.5) return;
@@ -73,7 +74,8 @@ export default class Skiff {
       if (ride.nearest(player).off < 135) ride.call(player, 120, 5);
       return;
     }
-    const zone = Math.hypot(ride.x - sign.x, ride.z - sign.z) < 55;
+    const { words } = people.place;
+    const zone = !words && Math.hypot(ride.x - sign.x, ride.z - sign.z) < 55;
     const held = player.alive && !player.under && ride.blocked(player, 2.2, 18);
     ride.step(dt, held ? 0 : zone ? 1.8 : 5, held ? 2 : 0.6); // eslint-disable-line no-nested-ternary
     if (player.alive && player.y > -0.8 && player.y < 1.5) ride.aside(player, 1.3, 3);
@@ -90,7 +92,7 @@ export default class Skiff {
       people.on('hear', { x, z, reach: 80, type: 'lowpass', from: 150 + ride.v * 14, to: 130 + ride.v * 12, q: 1.3, long: 0.55, loud: 0.12 + ride.v * 0.05, attack: 0.15 });
       if (ride.v > 1) people.on('wake', { x: x - Math.sin(yaw) * 3, z: z - Math.cos(yaw) * 3, soft: ride.v < 3 });
     }
-    if (d < 34) people.on('skiff', { say: zone ? 'This boat obeys the sign and goes slowly here. So manatees have time to dive.' : 'A flats boat. Over there it has to slow down for manatees.', good: zone, long: 6500 });
+    if (d < 34) people.on('skiff', { say: words ? words.boat : zone ? 'This boat obeys the sign and goes slowly here. So manatees have time to dive.' : 'A flats boat. Over there it has to slow down for manatees.', good: zone || Boolean(words), long: 6500 }); // eslint-disable-line no-nested-ternary
     if (!ride.on) this.wait = 120 + people.rnd() * 90;
   }
 }

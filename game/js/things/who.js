@@ -7,7 +7,7 @@ const SHORT = {
   white_tailed_deer: 'deer', north_american_river_otter: 'otter', bottlenose_dolphin: 'dolphin', florida_manatee: 'manatee', loggerhead_sea_turtle: 'loggerhead turtle', green_sea_turtle: 'green turtle', hawksbill_sea_turtle: 'hawksbill turtle',
   florida_black_bear: 'black bear', american_alligator: 'alligator', american_crocodile: 'crocodile', florida_panther: 'panther', american_bison: 'bison', florida_cracker_horse: 'wild horse', eastern_cottontail: 'cottontail', shermans_fox_squirrel: 'fox squirrel',
   atlantic_ghost_crab: 'ghost crab', sand_fiddler_crab: 'fiddler crab', southern_leopard_frog: 'leopard frog', florida_scrub_jay: 'scrub-jay', northern_mockingbird: 'mockingbird', eastern_indigo_snake: 'indigo snake', eastern_diamondback_rattlesnake: 'rattlesnake',
-  florida_cottonmouth: 'cottonmouth', american_green_treefrog: 'green treefrog', caribbean_reef_octopus: 'octopus', caribbean_spiny_lobster: 'spiny lobster', florida_softshell_turtle: 'softshell turtle', florida_box_turtle: 'box turtle', northern_bobwhite: 'bobwhite', everglades_crayfish: 'crayfish', florida_scrub_lizard: 'scrub lizard',
+  florida_cottonmouth: 'cottonmouth', american_green_treefrog: 'green treefrog', caribbean_reef_octopus: 'octopus', caribbean_spiny_lobster: 'spiny lobster', florida_softshell_turtle: 'softshell turtle', florida_box_turtle: 'box turtle', northern_bobwhite: 'bobwhite', everglades_crayfish: 'crayfish', florida_scrub_lizard: 'scrub lizard', diamondback_terrapin: 'terrapin',
   mexican_free_tailed_bat: 'free-tailed bat', mississippi_kite: 'Mississippi kite', eastern_gray_squirrel: 'gray squirrel', nine_banded_armadillo: 'armadillo', giant_leopard_moth: 'leopard moth',
 };
 export const called = (id) => SHORT[id] ?? id.replace(/_/g, ' ').replace(/^florida/, 'Florida');
@@ -43,11 +43,12 @@ const WAYS = {
   ...same(['green_anole', 'florida_scrub_lizard', 'mangrove_tree_crab'], { any: ['climb', 0.35], ball: null }),
   ...same(['atlantic_ghost_crab', 'sand_fiddler_crab'], { any: ['sniff', 0.35] }),
   brown_anole: { any: ['climb', 0.4], ball: null }, // it likes everything that people build
+  ...same(['willet', 'clapper_rail'], { any: ['peck', 0.15] }),
 };
 const TURTLES = ['loggerhead_sea_turtle', 'green_sea_turtle', 'hawksbill_sea_turtle'];
 /** Who gets caught in old line, and what walks into a trap. */
-const TANGLED = [...TURTLES, 'great_blue_heron', 'great_egret', 'white_ibis', 'roseate_spoonbill', 'wood_stork', 'sandhill_crane', 'brown_pelican', 'laughing_gull', 'limpkin', 'green_heron', 'purple_gallinule', 'anhinga', 'double_crested_cormorant', 'north_american_river_otter', 'florida_manatee', 'raccoon', 'florida_softshell_turtle'];
-const TRAPPED = ['blue_crab', 'pinfish', 'sheepshead', 'gray_snapper', 'caribbean_spiny_lobster', 'french_grunt', 'caribbean_reef_octopus'];
+const TANGLED = [...TURTLES, 'great_blue_heron', 'great_egret', 'white_ibis', 'roseate_spoonbill', 'wood_stork', 'sandhill_crane', 'brown_pelican', 'laughing_gull', 'limpkin', 'green_heron', 'purple_gallinule', 'anhinga', 'double_crested_cormorant', 'north_american_river_otter', 'florida_manatee', 'raccoon', 'florida_softshell_turtle', 'diamondback_terrapin'];
+const TRAPPED = ['diamondback_terrapin', 'blue_crab', 'pinfish', 'sheepshead', 'gray_snapper', 'caribbean_spiny_lobster', 'french_grunt', 'caribbean_reef_octopus'];
 /** Small ones that slip into a pile of brush when a hunter comes. */
 const HIDES = ['marsh_rabbit', 'eastern_cottontail', 'florida_mouse', 'green_anole', 'florida_scrub_lizard', 'florida_sand_skink', 'florida_box_turtle', 'northern_bobwhite', 'southern_leopard_frog', 'gopher_frog', 'pig_frog', 'brown_anole'];
 /** Warm animals: the camera feels their heat. */

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { begin, open } from './stage.mjs';
 
-const PLACES = ['mangrove', 'spring', 'canaveral'];
+const PLACES = ['mangrove', 'spring', 'canaveral', 'marsh'];
 const views = {};
 const view = async (id) => { views[id] ??= await open(id); return views[id]; };
 
@@ -92,6 +92,7 @@ test('from high over the trees the main button brings it down on a tree top, als
     const { p, life } = w;
     const tree = life.flora.perch(() => 0.5, p.home.x, p.home.z, 200);
     Object.assign(p, { perch: null, air: true, x: tree.x + 5, z: tree.z, y: tree.y + 18, v: 11, clip: 'glide', grace: 60 });
+    if (id === 'marsh') p.yaw = -Math.PI / 2; // these trees stand on the beach. Over the bay the button would go for a fish, so it flies towards the land
     life.hour = 12;
     for (let i = 0; i < 20 * 30 && !p.perch; i += 1) { if (p.seat && !p.down) p.hero.press(p, { took: (k) => k === 'main' }); w.step(1 / 30, { x: 0, y: 0 }); }
     assert.ok(p.perch, id);

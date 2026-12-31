@@ -33,6 +33,7 @@ export const FLOWERS = [
   'duck_potato',
   'railroad_vine',
   'water_hyacinth',
+  'spanish_needles',
 ];
 /** Fish of the coral reef. hover: how far above the bottom, hang: how far below the surface, apart: how loose the school is (metres). grazes: picks at corals, sponges or seagrass. */
 const reef = (o) => fish({ way: REEF, zone: [-9, -0.9], hover: [0.4, 1.6], day: [6, 19.6], ...o });
@@ -196,6 +197,14 @@ export const SPECIES = {
   eastern_gray_squirrel: beast({ zone: [0.12, 9], like: [0.4, 9], walk: 0.6, run: 5, sight: 7, far: 46, feed: 0.4, eats: [], grazes: true, day: [6.2, 19.6] }),
   nine_banded_armadillo: beast({ zone: [0.05, 9], like: [0.3, 9], walk: 0.4, run: 4, sight: 4, far: 50, feed: 0.7, eats: [], grazes: true, day: [18.5, 7.5] }),
   pond_slider: { kind: 'walk', way: bask, wet: true, zone: [-5, 0.4], like: [-2.2, -0.3], walk: 0.1, run: 0.5, swim: 0.32, dart: 1.6, sight: 6, far: 50, feed: 0.6, reach: 0.3, eats: ['eastern_mosquitofish'], grazes: true, day: [6.5, 20], size: [0.75, 1.05] },
+  // the salt marsh
+  diamondback_terrapin: { kind: 'walk', wet: true, zone: [-1.8, 0.7], like: [-0.8, 0.05], walk: 0.1, run: 0.4, swim: 0.3, dart: 1.3, sight: 5, far: 40, feed: 0.45, reach: 0.15, eats: ['sand_fiddler_crab', 'blue_crab'], grazes: true, day: [6.5, 20], size: [0.8, 1.05] },
+  red_drum: fish({ group: 3, zone: [-9, -0.42], like: [-1.6, -0.5], bed: true, walk: 0.4, run: 3.4, sight: 2.6, far: 38, feed: 0.55, eats: ['blue_crab', 'pinfish', 'sand_fiddler_crab'], reach: 0.2, size: [0.45, 0.8] }), // young ones: the old ones live farther out
+  bonnethead: fish({ zone: [-9, -0.5], like: [-1.6, -0.55], bed: true, walk: 0.7, run: 4, sight: 4, far: 70, feed: 0.9, eats: ['blue_crab', 'pinfish'], reach: 0.3, size: [0.7, 0.95] }),
+  clapper_rail: { kind: 'walk', zone: [-0.1, 0.8], like: [0.0, 0.6], walk: 0.3, run: 2.2, sight: 7, far: 42, feed: 0.4, reach: 0.25, eats: ['sand_fiddler_crab'], grazes: true, day: [5.5, 20.3] },
+  seaside_sparrow: { kind: 'walk', zone: [0.05, 1], like: [0.2, 0.8], walk: 0.25, run: 1.6, sight: 5, far: 34, feed: 0.2, reach: 0.12, eats: [], grazes: true, day: [5.8, 20] }, // it would rather run through the rushes than fly
+  willet: { kind: 'walk', zone: [-0.1, 1.2], like: [-0.02, 0.35], walk: 0.45, run: 1.8, sight: 9, far: 50, feed: 0.35, reach: 0.25, eats: ['sand_fiddler_crab'], grazes: true, day: [5.6, 20.3] },
+  royal_tern: { kind: 'walk', group: 3, zone: [-0.05, 1], like: [0.05, 0.5], walk: 0.3, run: 1.4, sight: 9, far: 55, feed: 0.35, eats: [], day: [6, 20] },
 };
 /** New prey for hunters named above: [hunter, prey, …]. One line for each addition. */
 const ALSO = [
@@ -279,6 +288,15 @@ const ALSO = [
   ['great_egret', 'brown_anole'],
   ['green_heron', 'brown_anole'],
   ['american_green_treefrog', 'giant_leopard_moth'],
+  // the salt marsh
+  ['american_alligator', 'diamondback_terrapin', 'clapper_rail'],
+  ['great_blue_heron', 'sand_fiddler_crab', 'clapper_rail'],
+  ['north_american_river_otter', 'sand_fiddler_crab', 'red_drum'],
+  ['osprey', 'red_drum'],
+  ['bald_eagle', 'red_drum'],
+  ['raccoon', 'diamondback_terrapin', 'clapper_rail'],
+  ['snowy_egret', 'sand_fiddler_crab'],
+  ['spotted_seatrout', 'striped_mullet'],
 ];
 /** Kinds named above that live by a way of their own as well. */
 SPECIES.gopher_tortoise.way = burrow;

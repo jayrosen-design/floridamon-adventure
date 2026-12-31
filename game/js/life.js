@@ -65,11 +65,18 @@ export default class Life {
 
   /** Pond animals stay behind the dunes, beach animals in front of them. */
   belongs(id, x, z) {
-    const { dune, marsh, beach, homes } = this.place;
+    const { dune, marsh, beach, homes, pool } = this.place;
     if (homes) { // corals, seagrass or sand
       if (homes.coral.includes(id)) return this.land.matAt(x, z) > 0.45;
       if (homes.weed.includes(id)) return this.land.coverAt(x, z, 0) > 0.4;
       return !homes.sand.includes(id) || this.land.coverAt(x, z, 2) > 0.6;
+    }
+    if (pool && x < dune) { // a dike with a road on it keeps the sea out of the pool
+      const [px, pz] = [this.land.fold(x, true), this.land.fold(z)].map((v) => v - HALF);
+      const { road } = this.place;
+      const k = road.findIndex(([a], i) => i > 0 && (a > px || i === road.length - 1));
+      const [[ax, az], [bx, bz]] = [road[k - 1], road[k]];
+      if ((pz > az + ((bz - az) * (px - ax)) / (bx - ax) ? pool.salt : pool.fresh).includes(id)) return false;
     }
     return dune === undefined || (x < dune ? !beach.includes(id) : !marsh.includes(id));
   }
