@@ -40,7 +40,7 @@ You fly where you look. Space and Shift go straight up and down. With the camera
 
 ## Music
 
-Sixteen songs by jayrosen-design, made for this game with [Suno](https://suno.com). Every place has its own, and there are others for the night, storms, being hunted, free roam, photographs and the end of a day. The song of a place falls silent for a while after two rounds, so that only the real voices are heard. "Music on" on the pause card turns the songs off and leaves all other sounds.
+Nineteen songs by jayrosen-design, made for this game with [Suno](https://suno.com). Every place has its own, and there are others for the night, storms, being hunted, free roam, photographs and the end of a day. The song of a place falls silent for a while after two rounds, so that only the real voices are heard. "Music on" on the pause card turns the songs off and leaves all other sounds.
 
 ## In your room and in VR
 

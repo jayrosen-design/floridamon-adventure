@@ -78,7 +78,8 @@ test('the report of a day counts and names everything', () => {
 });
 
 test('the screens name no place and no animal of their own', () => {
-  const words = [...places.flatMap((p) => [p.id, p.name]), ...Object.keys(HEROES), ...Object.keys(HEROES).map((id) => guide[id].name)];
+  // "keys" is also what a keyboard has, and what Object.keys lists: this id counts only in quotes
+  const words = [...places.flatMap((p) => [p.id === 'keys' ? "'keys'" : p.id, p.name]), ...Object.keys(HEROES), ...Object.keys(HEROES).map((id) => guide[id].name)];
   ['index.html', 'style.css', 'js/ui.js', 'js/web.js', 'js/chart.js', 'js/book.js', 'js/school.js', 'js/dom.js'].forEach((file) => { const text = read(file).toLowerCase(); words.forEach((word) => assert.ok(!text.includes(word.toLowerCase()), `${file} names ${word}`)); });
 });
 

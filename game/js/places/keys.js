@@ -16,7 +16,6 @@ export default {
   site: 'The Blue Hole, National Key Deer Refuge',
   line: 'Little deer in a forest on bare rock',
   at: [24.707, -81.383],
-  song: 'mangrove', // it has none of its own yet
   animals: ['great_blue_heron', 'marsh_rabbit', 'american_alligator', 'osprey', 'common_green_darner'],
   start: { great_blue_heron: [-196, -196], marsh_rabbit: [-146, -118], american_alligator: [220, 182], osprey: [140, 126], common_green_darner: [176, 146] },
   notes: 'The marsh rabbits here are Lower Keys marsh rabbits, which live on these few islands only. Some of the great blue herons here are all white, and people call those great white herons. White mangroves stand in for the buttonwoods at the edge of the marsh, gumbo limbos also for the Jamaican dogwoods of the forest, and muhly grass for all the grasses between the rocks. The power line and the houses beside the road are left out.',

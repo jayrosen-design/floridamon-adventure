@@ -29,7 +29,7 @@ function careless(seed, seconds, stick) {
 }
 
 test('a careless rabbit is hunted by those who eat rabbits, and is caught', () => {
-  const runs = [1, 2, 3].map((seed) => careless(seed, 80, (t) => ({ x: Math.sin(t * 0.4) * 0.6, y: 0.8 })));
+  const runs = [1, 2, 3, 4, 5].map((seed) => careless(seed, 80, (t) => ({ x: Math.sin(t * 0.4) * 0.6, y: 0.8 })));
   runs.forEach(({ seen }) => seen.forEach((id) => assert.ok(SPECIES[id].eats.has('marsh_rabbit'), `${id} does not eat rabbits`)));
   assert.ok(runs.every(({ seen }) => seen.size > 0), 'nobody came');
   assert.ok(runs.some(({ grabs }) => grabs.length > 0), 'nobody was ever caught');

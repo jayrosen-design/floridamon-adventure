@@ -20,7 +20,7 @@ export function choose(now, was = null, calm = 99) {
   if (photo) return 'photo';
   if (rain > (was === 'storm' ? 0.12 : 0.4)) return 'storm';
   if (night > (was === 'night' ? 0.4 : 0.7)) return 'night';
-  return mode === 'roam' ? 'roam' : place.song ?? place.id;
+  return mode === 'roam' ? 'roam' : place.id;
 }
 
 export default class Score {

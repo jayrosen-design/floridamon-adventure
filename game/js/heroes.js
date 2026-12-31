@@ -17,7 +17,7 @@
 // brings: animals that a place only holds when this one is played. coat: { uniforms, vertex, fragment } for a skin that changes. pose(p, herd, first): moves the bones without a clip.
 // comes(place): hunters that are there only while it is played, loaded when the day begins.
 // bodies(place): bodies that are loaded only when it is played there, such as its young. meets: animals the guide must know for it, though they do not live in its places.
-// gone(p, game): in free roam the visitor leaves its body.
+// gone(p, game): in free roam the visitor leaves its body. drops(p): there it lets go of what it holds, because the visitor leaves, the night is over or it is dead.
 // Plant eaters take sense, show and the mark for their food from heroes/graze.js.
 import american_alligator from './heroes/american_alligator.js';
 import american_bison from './heroes/american_bison.js';
