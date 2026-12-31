@@ -15,10 +15,11 @@ export default class Follow {
     this.free = 0; // seconds since the view was last turned by hand
   }
 
-  reset(p) { this.view = p.yaw; this.tilt = 0; this.new = true; this.free = 9; }
+  reset(p) { this.view = p.yaw; this.tilt = 0; this.new = true; this.free = 9; this.heed = 0; }
 
   update(dt, p, look, life) {
     const { hero } = p;
+    const { skin = 0.12 } = hero; // how close it comes to water and stems
     const { camera, at, eye } = this;
     const { land } = life;
     const wide = camera.aspect < 0.8 ? 1.22 : 1;
@@ -43,7 +44,7 @@ export default class Follow {
     for (let s = 1; s > 0.35; s -= 0.13) {
       probe.x = at.x - Math.sin(this.view) * level * s;
       probe.z = at.z - Math.cos(this.view) * level * s;
-      if (land.clearOf(probe, 0.12)) k = s - 0.13;
+      if (land.clearOf(probe, skin)) k = s - 0.13;
     }
     this.near = this.new ? k : damp(this.near ?? 1, k, k < (this.near ?? 1) ? 9 : 2, dt);
     eye.set(at.x - Math.sin(this.view) * level * this.near, at.y + high * lerp(0.75, 1, this.near), at.z - Math.cos(this.view) * level * this.near);
@@ -55,8 +56,8 @@ export default class Follow {
     this.stay = Math.max(0, (this.stay ?? 0) - dt);
     const down = this.sunk > 0.45 && p.under && ground < -0.16;
     if (this.new || (down !== this.below && (this.stay <= 0 || ground >= -0.16))) { this.below = down; this.stay = 0.7; }
-    if (this.below) eye.y = clamp(eye.y - 0.35 * this.sunk, ground + Math.min(0.12, (sea - ground) * 0.4), sea - 0.12);
-    else eye.y = Math.max(eye.y, ground + gap, sea + Math.max(gap * 0.75, 0.12));
+    if (this.below) eye.y = clamp(eye.y - 0.35 * this.sunk, ground + Math.min(skin, (sea - ground) * 0.4), sea - skin);
+    else eye.y = Math.max(eye.y, ground + gap, sea + Math.max(gap * 0.75, skin));
     if (this.new) { camera.position.copy(eye); this.new = false; } else {
       camera.position.x = damp(camera.position.x, eye.x, 11 * hold, dt);
       camera.position.z = damp(camera.position.z, eye.z, 11 * hold, dt);
@@ -65,11 +66,12 @@ export default class Follow {
       const g = floor(camera.position.x, camera.position.z) + gap * 0.6;
       if (camera.position.y < g) camera.position.y = g;
       // the eye steps through the skin of the water, where half the picture would be cut
-      if (this.below ? camera.position.y > sea - 0.09 && camera.position.y < sea + 0.12 : camera.position.y < sea + 0.09 && camera.position.y > sea - 0.12) camera.position.y = sea + (this.below ? -0.09 : 0.09);
+      if (this.below ? camera.position.y > sea - skin * 0.75 && camera.position.y < sea + skin : camera.position.y < sea + skin * 0.75 && camera.position.y > sea - skin) camera.position.y = sea + (this.below ? -0.75 : 0.75) * skin;
     }
     if (this.shake > 0) { this.shake = Math.max(0, this.shake - dt * 2.5); const s = this.shake ** 2 * 0.05 * hero.back; camera.position.x += Math.sin(life.time * 71) * s; camera.position.y += Math.sin(life.time * 57) * s * 0.6; }
     const ahead = hero.back * (p.air ? 0.65 : 0.24);
     camera.lookAt(at.x + Math.sin(this.view) * ahead, at.y + hero.back * (p.air ? 0.065 : 0.05), at.z + Math.cos(this.view) * ahead);
+    if (this.heed) camera.rotateX(this.heed); // a small animal looks up at a tall one
     const fov = (camera.aspect < 0.8 ? 66 : 56) + clamp(p.v / 9) * 9;
     camera.fov = damp(camera.fov, fov, 3, dt);
     U.uGap.value.set(p.x, p.y + hero.look * 0.6, p.z, hero.back * (p.perch ? 0.05 : 0.115));

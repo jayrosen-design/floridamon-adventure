@@ -38,6 +38,7 @@ import north_american_river_otter from './heroes/north_american_river_otter.js';
 import osprey from './heroes/osprey.js';
 import palamedes_swallowtail from './heroes/palamedes_swallowtail.js';
 import pig_frog from './heroes/pig_frog.js';
+import sand_fiddler_crab from './heroes/sand_fiddler_crab.js';
 import sandhill_crane from './heroes/sandhill_crane.js';
 
 export const HEROES = {
@@ -60,5 +61,6 @@ export const HEROES = {
   florida_black_bear,
   great_hammerhead,
   gopher_tortoise,
+  sand_fiddler_crab,
 };
 export default HEROES;

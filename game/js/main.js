@@ -244,7 +244,7 @@ const DEATH = {
 };
 
 /** What the files in heroes/ may use to be heard and seen. */
-const game = { g, guide, view, sound, effects, follow, ui, ring, tell, meet, fed, buzz };
+const game = { g, guide, view, sound, effects, follow, ui, ring, tell, meet, fed, buzz, onScreen: (at, high) => onScreen(at, high) };
 
 /** Things our own animal does or feels. */
 function heard(what, data) {
@@ -470,6 +470,7 @@ function report() {
     title: day === 1 ? `You lived through the ${time}` : `${turn()} ${day} is done`,
     line: `${own.name}, ${place.name}, ${time} ${day}`,
     fed: player.hero.fed ?? (player.hero.flits ? 'You drank from' : 'You ate'),
+    crumbs: player.hero.crumbs?.(player),
     diary: g.diary,
     others: `Near you, ${n === 1 ? 'one animal was' : `${n || 'no'} animals were`} eaten by others${life.stats.pairs ? ', and one new pair was formed' : ''}.`,
     meals: life.meals,
@@ -688,7 +689,7 @@ function live(dt, stick, night) {
   if (p.food < 0.2 && p.alive) tell(`food${g.day}`, 'You are very hungry. Eat soon, or you lose a heart. The mark shows food.', { bad: true, long: 6500 });
   if (p.breath < 0.25 && p.alive) tell(`air${g.day}`, 'You need air. Leap, or let go to float up.', { bad: true });
   const m = story.mark();
-  ui.mark('mark', m ? onScreen(m, 0) : null, m ? `${Math.round(Math.hypot(m.x - p.x, m.z - p.z) * 3.28)} ft` : '');
+  ui.mark('mark', m ? onScreen(m, 0) : null, m ? p.hero.paces?.(p, m) ?? `${Math.round(Math.hypot(m.x - p.x, m.z - p.z) * 3.28)} ft` : '');
   buttons();
   ui.state(p);
   const { rise, fall } = view.sky;

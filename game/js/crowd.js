@@ -509,7 +509,8 @@ WAYS.crabs = {
   make(crowd, band) { band.list.forEach((m) => { m.at = null; m.show = 0; m.wait = band.rnd() * 1.5; }); },
   step(crowd, band, dt) {
     const { rnd, rule, s, list, near } = band;
-    const { life: { land }, player } = crowd;
+    const { life: { land, colony }, player } = crowd;
+    if (colony) { colony.step(crowd, band, dt); return; } // for a fiddler crab they are neighbors, see heroes/crab_colony.js
     const { far } = band;
     const [lo, hi] = rule.ground ?? s.like;
     const fits = (h) => h >= lo && h <= hi;
@@ -762,7 +763,7 @@ export default class Crowd {
           if (d < most && look > 0.0028) {
             let seen = true;
             for (let q = 0; q < 5 && seen; q += 1) { const { normal: n, constant } = planes[q]; if (n.x * m.x + n.y * m.y + n.z * m.z + constant < -l) seen = false; }
-            const cast = !wet && l > 0.05 && look > 0.02 && Math.hypot(m.x - focus.x, m.z - focus.z) < shade;
+            const cast = !wet && l > (this.life.colony ? 0.02 : 0.05) && look > 0.02 && Math.hypot(m.x - focus.x, m.z - focus.z) < shade;
             if (seen || cast) herd.crowd(m.air && wings ? wings : body, m, look, mid * m.size, seen, cast);
           }
         }

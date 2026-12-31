@@ -712,7 +712,7 @@ export default class Life {
     if (look < 0.0035) return;
     point.set(c.x, c.y + head.high * 0.5 * c.size, c.z);
     const seen = frustum.planes.every((p) => p.distanceToPoint(point) > -long);
-    const cast = Math.hypot(c.x - focus.x, c.z - focus.z) < shade && !(c.y < -0.3) && long > 0.05 && look > 0.02; // further off the shadow of a small animal is a speck
+    const cast = Math.hypot(c.x - focus.x, c.z - focus.z) < shade && !(c.y < -0.3) && long > (this.colony ? 0.02 : 0.05) && look > 0.02; // further off the shadow of a small animal is a speck
     if (!seen && !cast) return;
     const clip = head.clips[c.clip] ?? head.clips.idle;
     const same = c.mix > 0 && c.old && c.oldAir === (c.air && Boolean(c.s.wings));

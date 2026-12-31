@@ -82,7 +82,7 @@ export default class Player {
     const side = Math.sign(stick.x) * (Math.abs(stick.x) > 0.35 ? 1 : 0);
     if (side && side !== jaws.side) { jaws.side = side; jaws.k += 0.09; }
     if (input.took('main')) { jaws.k += 0.13; this.on('yank'); }
-    if (input.took('second')) jaws.k += 0.13;
+    if (input.took('second')) jaws.k += this.hero.sheds?.(this) ? 1 : 0.13; // a crab leaves its claw behind
     jaws.k += dt * (input.held.main || input.held.second ? 0.26 : -0.06);
     jaws.left -= dt;
     // held in the mouth and shaken

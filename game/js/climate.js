@@ -48,6 +48,7 @@ export const BODIES = {
   great_hammerhead: { best: [20, 31], slow: 12, worst: 35, sun: 0, pace: 60, cool: 'Dive. Deep water is cooler.', warm: 'Swim to warmer water.' },
   marsh_rabbit: { ease: 31, full: 46, pace: 22, cool: 'Sit still in the shade, or go into the water.' },
   osprey: { ease: 33.5, full: 53, pace: 30, cool: 'Glide high up, or rest with open wings.' },
+  sand_fiddler_crab: { best: [18, 36], slow: 9, worst: 42, sun: 7, pace: 9, dries: 0.006, cool: 'Go down into your hole, or to the water.', warm: 'Stay in the sun.', wet: 'You breathe with gills, and they must stay wet. Go to the damp sand near the water, or deep into your hole.', night: 'It is warmer in your hole.' },
   gopher_tortoise: { best: [26, 35], slow: 13, worst: 40.5, sun: 12, pace: 55, cool: 'Go down into a burrow, or lie in the shade.', warm: 'Lie in the sun.', night: 'It is warmer in your burrow.' },
 };
 const SIGNS = { hot: ['Getting hot', 'Too hot'], cold: ['Getting cold', 'Too cold'], dry: ['Skin is drying', 'Skin too dry'] };
@@ -156,7 +157,7 @@ export default class Climate {
     const { land, place, light } = this;
     const h = land.height(x, z);
     const up = Math.max(0, y - Math.max(h, 0));
-    if (y < h - 0.6) return { air: BURROW, rh: 92, sun: 0, shade: 1, ground: BURROW, wind: 0, water: null, up: 0 };
+    if (y < h - Math.min(0.6, tall * 6)) return { air: BURROW, rh: 92, sun: 0, shade: 1, ground: BURROW, wind: 0, water: null, up: 0 };
     const trees = land.vegAt(x, z) > up + tall + 1 ? Math.max(0.75, land.coverAt(x, z, 3)) : land.coverAt(x, z, 3) * (up < 2 ? 1 : 0);
     const grass = place.grass && place.grass.tall * 0.62 > up + tall ? 0.6 * land.coverAt(x, z, 0) : 0;
     const shade = Math.max(trees, grass);

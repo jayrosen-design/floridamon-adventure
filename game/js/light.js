@@ -374,10 +374,11 @@ float softShadowAt(vec3 p, vec3 n) {
   float edge = c.w > 0.5 ? 1.0 : smoothstep(0.5, 0.40, max(e.x, e.y));
   if (edge <= 0.0 || c.z > 1.0) return 1.0;
   float wide = c.w > 0.5 ? uShadowWide.z : uShadowWide.x, most = wide * 0.09;
-  float gap = 0.0, hits = 0.0, few = ceil(float(uTaps) * 0.5);
+  if (uSmall < 0.5) most = min(most, 0.02); // close to the ground every stem throws a shadow of its own, and a wider look would miss it
+  float gap = 0.0, hits = 0.0, few = ceil(float(uTaps) * 0.5), first = uSmall < 0.5 ? 0.0 : 0.5; // the thin shadow of a stem is found at its own spot
   turn *= 6.2831853;
   for (float i = 0.0; i < few; i += 1.0) {
-    vec2 q = c.xy + vec2(cos(i * 2.39996 + turn), sin(i * 2.39996 + turn)) * sqrt((i + 0.5) / few) * most;
+    vec2 q = c.xy + vec2(cos(i * 2.39996 + turn), sin(i * 2.39996 + turn)) * sqrt((i + first) / few) * most;
     float far = c.z - 1.0 + textureLod(uCaster, vec2((clamp(q.x, 0.001, 0.999) + c.w) * 0.5, q.y), 0.0).r;
     if (far > 0.0012) { gap += far; hits += 1.0; }
   }
