@@ -119,6 +119,7 @@ test('a dog that nobody leads away finds the fawn, which runs and hides again', 
   const w = deer();
   const { p } = w;
   tuck(w);
+  w.story.plan.push(deer({ day: 4 }).story.plan.find((g) => g.kind === 'guard'));
   jump(w, 'guard');
   const at = { x: p.fawn.x, z: p.fawn.z };
   put(w, p.x + 25, p.z); Object.assign(p.fawn, { ...at, mode: 'hide', lies: true });

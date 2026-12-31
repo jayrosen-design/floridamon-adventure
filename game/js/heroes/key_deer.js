@@ -246,7 +246,7 @@ const goals = {
       const { player: p } = story;
       const c = p.fawn;
       p.hides = c?.mode === 'heel';
-      if (c?.mode === 'hide' && c.lies) { p.hides = false; story.done(); }
+      if (c?.mode === 'hide' && c.lies && c.until > 1e8) { p.hides = false; story.done(); }
     },
     mark: ({ player: p }) => { if (!p.hides || p.leaves > THICK) return null; if (!p.spot || flat(p.spot, p) > 30) p.spot = thicket(p, p, 9, 40); return p.spot ? above(p.spot, 0.8, p.land) : null; },
   },
@@ -332,7 +332,8 @@ const plan = (n) => {
   const lead = { kind: 'lead', need: 1, text: 'Lead your fawn to the Blue Hole', hint: 'This deep hole never dries out. Walk there with your fawn behind you, and drink. An alligator lives in it, so look up often.', nice: 'Now it knows the way' };
   const nurse = { kind: 'nurse', need: 1, text: 'Find and nurse your fawn', hint: 'Go back to where it lies. Stand still, and your ears find it. Close to it, tap Nurse and keep still.', nice: 'Full and warm' };
   const night = bed('Rest with your fawn', 'It follows you now. When it gets dark, stand still among leaves on dry ground, with your fawn beside you.');
-  return { 3: [hideIt, kinds, water, nurse, guard, lead, night], 4: [hideIt, kinds, cross, nurse, lead, night], 5: [hideIt, kinds, storm, nurse, guard, night] }[n] ?? [kinds, water, guard, nurse, lead, night];
+  // each day has something of its own: salt and sweet, the road, the storm, and then the dog and the Blue Hole
+  return { 3: [hideIt, kinds, water, nurse, night], 4: [hideIt, kinds, cross, nurse, night], 5: [hideIt, kinds, storm, nurse, night] }[n] ?? [kinds, lead, guard, nurse, night];
 };
 
 // ---- what is seen and heard ----
