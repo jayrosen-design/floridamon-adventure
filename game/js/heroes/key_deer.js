@@ -1,5 +1,5 @@
 // The Key deer is a doe with a fawn on an island where fresh water decides everything: she hides her young, browses, tastes the water of every hole, and raises her white tail when danger comes.
-// p.fawn: her young, p.dog: a dog off its leash, both in ways/deer.js. p.holes: the water of the island, in deer_water.js. p.hears: what her ears have found. p.tried: the plants she ate today. p.foe: the alligator at the Blue Hole.
+// p.fawn: her young, p.dog: a dog off its leash, both in ways/deer.js. p.holes: the water of the island, in deer_water.js. p.hears: what her ears have found. p.tried: the plants she ate today. p.foe: the alligator at the Blue Hole. p.sips: the goal of now is to drink.
 import { SPECIES } from '../species.js';
 import { U } from '../light.js';
 import { around, clamp, smooth, turnTo } from '../util.js';
@@ -62,7 +62,12 @@ function sense(p) {
 /** The main button, if it is not a bite. */
 function job(p) {
   const { h, holes: list, fawn: c, target } = p;
-  if (list && h < -0.02 && !p.floats) { const w = hole(p); return !w.known ? 'taste' : sweet(w) ? 'drink' : 'salty'; } // eslint-disable-line no-nested-ternary
+  if (list && h < -0.02 && !p.floats) {
+    const w = hole(p);
+    if (!w.known) return 'taste';
+    if (sweet(w) ? p.sips || p.body.dry > 0.1 || !target : !target) return sweet(w) ? 'drink' : 'salty';
+    return null; // mangroves stand in the water: who is not thirsty eats their leaves
+  }
   return c && c.away < 5 && c.mode !== 'nurse' && !p.foe && !p.dog && (p.asks || (!target && c.milk < 0.55)) ? 'nurse' : null;
 }
 
@@ -246,7 +251,7 @@ const goals = {
       const { player: p } = story;
       const c = p.fawn;
       p.hides = c?.mode === 'heel';
-      if (c?.mode === 'hide' && c.lies) { p.hides = false; story.done(); }
+      if (c?.mode === 'hide' && c.lies && c.until > 1e8) { p.hides = false; story.done(); }
     },
     mark: ({ player: p }) => { if (!p.hides || p.leaves > THICK) return null; if (!p.spot || flat(p.spot, p) > 30) p.spot = thicket(p, p, 9, 40); return p.spot ? above(p.spot, 0.8, p.land) : null; },
   },
@@ -332,7 +337,8 @@ const plan = (n) => {
   const lead = { kind: 'lead', need: 1, text: 'Lead your fawn to the Blue Hole', hint: 'This deep hole never dries out. Walk there with your fawn behind you, and drink. An alligator lives in it, so look up often.', nice: 'Now it knows the way' };
   const nurse = { kind: 'nurse', need: 1, text: 'Find and nurse your fawn', hint: 'Go back to where it lies. Stand still, and your ears find it. Close to it, tap Nurse and keep still.', nice: 'Full and warm' };
   const night = bed('Rest with your fawn', 'It follows you now. When it gets dark, stand still among leaves on dry ground, with your fawn beside you.');
-  return { 3: [hideIt, kinds, water, nurse, guard, lead, night], 4: [hideIt, kinds, cross, nurse, lead, night], 5: [hideIt, kinds, storm, nurse, guard, night] }[n] ?? [kinds, water, guard, nurse, lead, night];
+  // each day has something of its own: salt and sweet, the road, the storm, and then the dog and the Blue Hole
+  return { 3: [hideIt, kinds, water, nurse, night], 4: [hideIt, kinds, cross, nurse, night], 5: [hideIt, kinds, storm, nurse, night] }[n] ?? [kinds, lead, guard, nurse, night];
 };
 
 // ---- what is seen and heard ----
@@ -415,8 +421,8 @@ function show(dt, p, game) {
 }
 
 /** The first hour of a day settles what the water is like. */
-const day = (own) => (story, dt, sun) => { const { player: p } = story; p.holes ??= holes(p, Math.min(2 + story.day, 6)); own?.(story, dt, sun); };
-['kinds', 'hide', 'water', 'cross', 'lead', 'guard', 'nurse', 'bed'].forEach((k) => { goals[k].step = day(goals[k].step); });
+const day = (own, sips) => (story, dt, sun) => { const { player: p } = story; p.sips = sips; p.holes ??= holes(p, Math.min(2 + story.day, 6)); own?.(story, dt, sun); };
+['kinds', 'hide', 'water', 'cross', 'lead', 'guard', 'nurse', 'bed'].forEach((k) => { goals[k].step = day(goals[k].step, ['water', 'cross', 'lead'].includes(k)); });
 
 export default {
   name: 'Key deer', lives: 'Hides her fawn, browses leaves and berries, and tastes every hole for sweet water.',

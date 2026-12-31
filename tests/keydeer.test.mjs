@@ -60,6 +60,7 @@ test('she tastes a hole before she knows it: sweet water stills her thirst, salt
   wade(w, bad);
   assert.equal(button(w).main[1], 'Taste');
   w.press('main'); w.run(4.5);
+  p.target = null; // nothing to eat within reach
   assert.ok(w.said.includes('spit') && p.body.dry > 0.79 && button(w).main[2].off);
   wade(w, good);
   w.press('main'); w.run(3);
@@ -119,6 +120,7 @@ test('a dog that nobody leads away finds the fawn, which runs and hides again', 
   const w = deer();
   const { p } = w;
   tuck(w);
+  w.story.plan.push(deer({ day: 4 }).story.plan.find((g) => g.kind === 'guard'));
   jump(w, 'guard');
   const at = { x: p.fawn.x, z: p.fawn.z };
   put(w, p.x + 25, p.z); Object.assign(p.fawn, { ...at, mode: 'hide', lies: true });
@@ -174,4 +176,24 @@ test('the guide does not take her fawn or the dog for a find, because they have 
   p.hero.heard('fawn', p.fawn, p, { follow: {}, meet: (id) => met.push(id) });
   p.hero.heard('dog', { s: { id: 'dog' }, x: p.x + 9, z: p.z }, p, { follow: { view: 0 }, ui: { hint: nothing }, sound: { sting: nothing, burst: nothing }, meet: (id) => met.push(id) });
   assert.deepEqual(met, ['key_deer_fawn', 'dog']);
+});
+
+test('leaves over the water: whoever is thirsty drinks, whoever is not can eat', () => {
+  const w = deer();
+  const { p } = w;
+  const good = p.holes.find((h) => h.rain && sweet(h));
+  wade(w, good);
+  good.known = true;
+  const leaf = w.life.tops(p.x, p.z, 200, (k) => k.id === 'red_mangrove')[0];
+  const main = () => { p.target = { x: leaf.fx, z: leaf.fz, id: 'red_mangrove' }; return button(w).main[1]; };
+  p.body.dry = 0.6;
+  assert.equal(main(), 'Drink');
+  p.body.dry = 0;
+  assert.equal(main(), 'Browse');
+  good.salt = 20;
+  assert.equal(main(), 'Browse');
+  jump(w, 'water');
+  w.run(0.1);
+  good.salt = 3;
+  assert.equal(main(), 'Drink', 'the goal cannot be reached');
 });
