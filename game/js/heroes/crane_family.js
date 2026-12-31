@@ -235,7 +235,8 @@ export function family(p) {
   const f = { p, colts: [], mate: null, raid: null, dance: null, wait: life.rnd.range(48, 62), seen: 0, lost: 0 };
   p.family = f; // eslint-disable-line no-param-reassign
   const at = (from, to) => life.land.find(life.rnd, p.x, p.z, from, to, (h) => h > -0.12 && h < 0.9, 60) ?? p;
-  const m = at(1.4, 3);
+  const [ax, az] = [p.x + Math.sin(p.yaw + 0.5) * 2.4, p.z + Math.cos(p.yaw + 0.5) * 2.4]; // ahead of you, so that it is in the first picture
+  const m = life.land.find(life.rnd, ax, az, 0, 0.8, (h) => h > -0.12 && h < 0.9, 40) ?? at(1.4, 3);
   f.mate = life.add({ ...SPECIES[CRANE], way: MATE, zone: [-0.32, 9] }, m.x, m.z, { keep: true, kin: p, mate: true, size: 1.05, f, side: life.rnd() < 0.5 ? 1 : -1 });
   const lay = () => {
     const day = life.hunt.day ?? 1;
