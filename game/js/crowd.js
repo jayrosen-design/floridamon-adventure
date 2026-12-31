@@ -34,11 +34,11 @@ WAYS.school = {
     const { far } = band;
     const fits = (h, x, z) => h <= s.zone[1] && h >= s.zone[0] && h <= -(rule.deep ?? 0) && (!rule.mat || land.matAt(x, z) > rule.mat);
     // most come from where the eye is looking
-    const a = view + rnd.range(-1.3, 1.3);
+    const a = view + rnd.range(-0.7, 0.7);
     const at = land.find(rnd, player.x + Math.sin(a) * far * 0.45, player.z + Math.cos(a) * far * 0.45, 0, far * 0.55, (h, x, z) => fits(h, x, z) && Math.hypot(x - player.x, z - player.z) > far * from, 24) ?? land.find(rnd, player.x, player.z, far * from, far, fits, 30);
     band.on = Boolean(at); // eslint-disable-line no-param-reassign
     if (!at) { band.wait = 1.5; return; } // eslint-disable-line no-param-reassign
-    Object.assign(band, { x: at.x, z: at.z, h: at.h, yaw: rnd() * TAU, turn: 0, y: at.h });
+    Object.assign(band, { x: at.x, z: at.z, h: at.h, yaw: rnd() * TAU, turn: 0, y: at.h, gone: 0 });
     band.y = WAYS.school.height(crowd, band); // eslint-disable-line no-param-reassign
     list.forEach((m) => { m.x = at.x + m.a * wide[0]; m.z = at.z + m.c * wide[2]; m.y = band.y + m.b * wide[1]; m.h = at.h; m.vx = 0; m.vy = 0; m.vz = 0; m.show = 0; }); // eslint-disable-line no-param-reassign
   },
@@ -54,7 +54,9 @@ WAYS.school = {
     const { rnd, rule, s, list, wide } = band;
     if (!band.on) { band.wait -= dt; if (band.wait <= 0) WAYS.school.settle(crowd, band, 0.5); return; }
     const away = flat(band, player);
-    if (away > band.far * 1.7) { WAYS.school.settle(crowd, band, 0.55); return; }
+    // a school that fell behind the player comes back out of the blue ahead of it
+    band.gone = away > band.far * 0.55 && Math.abs(around(crowd.view, Math.atan2(band.x - player.x, band.z - player.z))) > 1 ? band.gone + dt : 0;
+    if (away > band.far * 1.7 || band.gone > 2.5) { WAYS.school.settle(crowd, band, 0.55); return; }
     band.turn -= dt;
     if (band.turn <= 0) {
       band.turn = rnd.range(3, 9);
