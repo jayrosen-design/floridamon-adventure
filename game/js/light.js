@@ -295,7 +295,8 @@ vec3 shade(vec3 albedo, vec3 n, vec3 p, float rough, float shine, float ao, floa
   if (thru > 0.0) c += albedo * vec3(1.1, 1.15, 0.6) * thru * sun * (0.22 + pow(back, 3.0) * 1.3 + pow(back, 24.0) * 1.2) * clamp(0.55 - nl * 0.6, 0.0, 1.0);
   if (gFlesh.a > 0.0) {
     vec3 k = gFlesh.rgb;
-    vec3 round1 = max(nl + k, 0.0) / ((1.0 + k) * (1.0 + k)); // the edge of the shade is soft, and warm in skin
+    vec3 w = 0.5 * mix(vec3(k.g), k, 0.2);
+    vec3 round1 = max(nl + w, 0.0) / ((1.0 + w) * (1.0 + w)); // the edge of the shade is soft, and a little warm
     float rim = 1.0 - max(dot(n, e), 0.0);
     c += albedo * uSunCol * dim * gFlesh.a * (max(round1 - max(nl, 0.0), 0.0) + k * (0.35 + pow(back, 4.0) * 1.6) * rim * rim * smoothstep(0.35, -0.5, nl));
   }
