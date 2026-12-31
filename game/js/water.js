@@ -7,6 +7,7 @@ import { random } from './util.js';
 
 const RIPPLES = 256;
 const WIDE = 36; // metres covered by the ripples round the player
+const SHEET = new THREE.PlaneGeometry(2, 2); // one for all places
 const DROPS = 10;
 
 /** Slopes of small tiling waves. */
@@ -58,7 +59,7 @@ class Ripples {
         }`,
     });
     this.scene = new THREE.Scene();
-    const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
+    const quad = new THREE.Mesh(SHEET, material);
     quad.frustumCulled = false;
     this.scene.add(quad);
     this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
