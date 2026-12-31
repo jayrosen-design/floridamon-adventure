@@ -9,7 +9,7 @@ export default {
   line: 'Where the grass drinks salt water',
   at: [30.074, -84.177],
   notes: 'NOAA measured the floor of the bay here. The game has no tide. Its water stands halfway between low and high, and at high tide it would come 17 inches higher, up to the dark line on the banks. The pool behind the road lies a foot higher in truth, and how deep it is was estimated.',
-  animals: ['american_alligator', 'great_blue_heron', 'north_american_river_otter', 'marsh_rabbit', 'osprey'],
+  animals: ['great_blue_heron', 'american_alligator', 'north_american_river_otter', 'marsh_rabbit', 'osprey'],
   start: { american_alligator: [-40, 246], great_blue_heron: [-160, -196], north_american_river_otter: [-160, -196], marsh_rabbit: [-144, 182], osprey: [150, 120] },
   night: 'The lighthouse flashes over the dark rushes',
   seed: 71,
@@ -30,9 +30,9 @@ export default {
   warms: 1.5, // warm air that carries an osprey rises only from ground above this: the tide soaks the marsh, and the breeze from the bay cools the narrow beach
   shore: 240, // beyond this the floor of the bay stays the same for ever
   dune: 172, // the marsh lies west of this line, the beach and the bay east of it
-  marsh: ['sand_fiddler_crab', 'eastern_mosquitofish', 'american_alligator', 'florida_cottonmouth', 'north_american_river_otter', 'marsh_rabbit', 'peninsula_cooter', 'clapper_rail', 'seaside_sparrow', 'diamondback_terrapin', 'red_winged_blackbird'],
+  marsh: ['sand_fiddler_crab', 'eastern_mosquitofish', 'american_alligator', 'florida_cottonmouth', 'north_american_river_otter', 'marsh_rabbit', 'peninsula_cooter', 'clapper_rail', 'seaside_sparrow', 'diamondback_terrapin', 'red_winged_blackbird', 'white_tailed_deer', 'florida_black_bear'],
   beach: ['atlantic_ghost_crab', 'spotted_seatrout', 'bay_anchovy', 'bonnethead', 'royal_tern'],
-  pool: { fresh: ['american_alligator', 'peninsula_cooter', 'florida_cottonmouth'], salt: ['sand_fiddler_crab', 'pinfish', 'red_drum', 'diamondback_terrapin', 'clapper_rail', 'seaside_sparrow'] }, // who stays beyond the road, and who stays on this side
+  pool: { fresh: ['american_alligator', 'peninsula_cooter', 'florida_cottonmouth', 'florida_black_bear'], salt: ['sand_fiddler_crab', 'pinfish', 'red_drum', 'diamondback_terrapin', 'clapper_rail', 'seaside_sparrow'] }, // who stays beyond the road, and who stays on this side
   // The water stands still at half tide. High water comes 0.43 m higher, and the banks are wet up to there (mark).
   water: { deep: [0.046, 0.050, 0.026], absorb: [0.95, 0.72, 1.20], waves: 0.18, open: 186, scum: 0, clear: 2.2, mark: 0.62 },
   ground: { dry: [0.62, 0.66, 0.66], mud: [0.78, 0.78, 0.88], sand: 0.85, flats: 1, white: [0.40, 0.375, 0.32], moss: [0.40, 0.42, 0.22] },
