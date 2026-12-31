@@ -8,7 +8,7 @@ const REACH = 22; // metres a grown-up throws something light
 const STARTLES = 2.6; // metres from the spot: who is closer goes away
 const HEARS = 8; // and up to here larger ones look up
 const CALM = ['idle', 'go', 'graze', 'eat', 'sleep'];
-const COAST = ['reef', 'canaveral', 'mangrove'];
+const COAST = ['reef', 'canaveral', 'mangrove', 'marsh'];
 
 export default class Throws {
   constructor(game, roam, garden) { Object.assign(this, { game, roam, garden, flying: null, looking: [], body: null }); }

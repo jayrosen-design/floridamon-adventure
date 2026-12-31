@@ -12,6 +12,14 @@ function scope(b, x, y, z) {
   b.rod([x, y + 1.33, z - 0.2], [x, y + 1.35, z + 0.22], 0.045, [0.16, 0.20, 0.13]);
 }
 
+/** A steel arm on a rod that stands deep in the ground, with nine thin pins let down to the mud, and planks to stand on. */
+function pins(b, x, y, z) {
+  b.rod([x, y - 0.1, z], [x, y + 0.75, z], 0.02, [0.45, 0.46, 0.47]);
+  b.box(x + 0.32, y + 0.74, z, 0.7, 0.035, 0.07, [0.62, 0.64, 0.66]);
+  for (let i = 0; i < 9; i += 1) b.rod([x + 0.2 + i * 0.05, y + 0.02, z], [x + 0.2 + i * 0.05, y + 0.98 + (i % 3) * 0.02, z], 0.004, PALE);
+  [-0.45, 0.6].forEach((k) => b.box(x - 0.2, y + 0.10, z + k, 2.6, 0.05, 0.26, [0.34, 0.29, 0.22]));
+}
+
 /** A stick with a hook, and a cloth sack: this is how a snake is caught unhurt. */
 function sack(b, x, y, z) {
   b.rod([x - 0.35, y, z + 0.2], [x - 0.2, y + 1.35, z + 0.1], 0.013, [0.45, 0.46, 0.47]);
@@ -54,6 +62,7 @@ const WORK = {
   cypress: { say: 'Biologists count the birds of the swamp year after year. That is how we know that wood storks nest here less often than they once did.', tools: scope },
   everglades: { say: 'This team looks for Burmese pythons. Since these giant snakes came here from Asia, rabbits and raccoons have become rare.', tools: sack },
   mangrove: { say: 'Biologists catch young sawfish with a net, put a small tag on them and let them go. So they learn where sawfish grow up.', tools: net },
+  marsh: { say: 'This team measures how high the marsh stands, to a fraction of an inch. Mud and roots pile up year after year, and the sea is rising too. Who is faster?', tools: pins },
   pineland: { say: 'Biologists watch over the red-cockaded woodpeckers here. Five pairs from this forest were moved to Alabama, to help the birds there.', tools: scope },
   reef: { say: 'Divers plant young corals by hand. Each one has a number, so that they can see how it grows.', tools: garden, under: true },
   scrub: { say: 'Biologists know every scrub-jay family here. They have followed them since 1969, bird by bird.', tools: scope },

@@ -7,7 +7,8 @@ import divers from './events/divers.js'; // place.moor: the mooring buoy
 import fire from './events/fire.js';
 import glassboat from './events/glassboat.js'; // place.lane: the way of the boats
 import helper from './events/helper.js'; // place.post: where they stand
+import lighthouse from './events/lighthouse.js'; // at St. Marks only
 import road from './events/road.js'; // place.road: its middle line. place.gate: the hour when it closes for the night
 import skiff from './events/skiff.js'; // place.lane, place.traps
 
-export default { divers, fire, glassboat, helper, road, skiff };
+export default { divers, fire, glassboat, helper, lighthouse, road, skiff };

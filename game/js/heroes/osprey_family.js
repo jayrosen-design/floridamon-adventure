@@ -7,6 +7,7 @@ import { around, clamp, damp, smooth, turnTo } from '../util.js';
 export const HOMES = {
   mangrove: { id: 'osprey_nest_marker', x: 43, z: -58, high: 5.2, post: [0.92, 0.26, 0], water: [62, -84], young: 2 },
   spring: { id: 'osprey_nest_tree', x: -155, z: -70, high: 9.6, post: [1.44, 0.04, 0.5], water: [-172, -112], young: 2 },
+  marsh: { id: 'osprey_nest_tree', x: 156, z: 44, high: 9.6, post: [1.44, 0.04, 0.5], water: [226, 70], young: 2 },
   canaveral: { id: 'osprey_nest_platform', x: -80, z: -12, high: 6.4, post: [0.95, 0.33, 0], water: [-112, -30], young: 3 },
 };
 

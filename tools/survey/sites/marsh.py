@@ -31,6 +31,7 @@ def shape(s):
     ditch = nd.binary_opening((s.D < .06) & (y > 396) & (y < line - 4) & (x > 34) & (x < 445), iterations=1); G = np.where(ditch, np.minimum(G, .02 - np.minimum(nd.distance_transform_edt(ditch) * .09, .85)), G)
     pond = np.hypot(x - 197, y - 306); G = np.where(pond < 20, np.minimum(G, .30 - .75 * smooth(20, 10, pond)), G)  # a round pond in the rushes: water in every photograph, its depth is estimated
     H = nd.gaussian_filter(G, .6) - s.level; top = s.top.copy()
+    H = H + (np.minimum(H, -1) - H) * smooth(474, 494, x)  # the game goes on for ever with the floor at the edge of the map. There the bay is 0.5 to 0.9 m deep, but the 1 m measured 140 m further out is truer for the open bay, so the last 20 m sink to that
     built = ((x > 421) & (x < 459) & (y > 427) & (y < 443)) | ((x > 401) & (x < 413) & (y > 450) & (y < 461)); top[built] = 0  # the lighthouse, the house and a shed stand in the game as bodies
     top[(H < -.2) | (x > 478)] = 0
     rush = nd.gaussian_filter(np.clip(top, 0, .6), 2); wood = smooth(.8, 2, nd.gaussian_filter(top, 1.5)); levee = nd.gaussian_filter((((x > 396) & (y > 440)) | (y > line - 13) & (y < line + 13) | (x > np.interp(y, [0, 220, 300, 400, 440], [414, 424, 434, 436, 400]))).astype('f8'), 2)
@@ -41,7 +42,10 @@ def shape(s):
     beach = smooth(446, 456, x + np.interp(y, [0, 100, 200, 300, 400, 511], [22, 14, 4, 0, -4, -6])) * smooth(-.2, .1, H)
     bare = np.maximum.reduce([path * 1., beach * .9, barren * .75, flat * .25]) * smooth(-.12, .02, H)
     short = np.maximum(flat * (1 - barren) * .55, levee * smooth(.35, .7, H) * (1 - path) * (1 - beach * .8) * .7)
+    # smooth cordgrass between the mud and the rushes, in patches of some 12 m: the photograph is too coarse to show them, so where they stand is made up
+    patch = nd.gaussian_filter(np.random.default_rng(5).normal(0, 1, (N, N)), 5); fringe = smooth(.10, .18, H) * smooth(.44, .34, H) * (1 - levee) * (x < 425) * smooth(-.4, .3, patch / patch.std()); short = np.maximum(short, fringe * .8)
     # dark water over the bay's floor is seagrass, pale spots are sand; as a plant of 30 cm it goes into the heights
+    top = np.where((tall > .4) & (top < .3), .3, top)  # the laser flattens rushes; the plants of the game know them by this height
     grass = smooth(104, 84, nd.gaussian_filter(s.lum, 1)) * smooth(-.3, -.42, H) * (x > 440); top = np.where(grass > .5, .3, top)
     print('under water', (H < 0).mean().round(3), 'rushes', (tall > .5).mean().round(3), 'salt flat', (flat > .5).mean().round(3), 'of it bare', (barren > .5).mean().round(3), 'pool', (H[pool]).min().round(2), 'ditch', H[ditch].min().round(2), 'bay', H[:, 497].min().round(2), 'seagrass', (grass > .5).mean().round(3))
     return dict(H=H, top=top, tall=tall, short=short, bare=bare, keep=path)
