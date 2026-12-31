@@ -153,7 +153,7 @@ export default class Things {
   fed(t, c) { fed(this, t, c); }
 
   /** From life.think: is this animal busy with a thing? */
-  think(c, player) { return this.all.length + this.react.busy.size > 0 && (this.react.think(c, player) || (this.react.calm(c) && !c.keep && this.nests.tempt(c))); }
+  think(c, player) { return this.all.length + this.react.busy.size > 0 && (this.react.think(c, player) || (this.react.calm(c) && this.nests.tempt(c))); }
 
   /** From life.scared: a boat, a fire or a helper that this animal keeps away from. */
   scare(c) { return this.boats.scare(c) ?? this.helps?.scare(c) ?? null; }

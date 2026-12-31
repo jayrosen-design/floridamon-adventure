@@ -1,6 +1,6 @@
 // How animals that happen to pass react to a thing. Nothing calls them from afar but food, and what they take for food. Each reaction is a small play: look, come closer, do something, go on.
 import { clamp, damp, turnTo } from '../util.js';
-import { an, called, hides, plan, the } from './who.js';
+import { an, called, hides, led, plan, the } from './who.js';
 
 export const NEAR = 4; // metres: beyond this no strange thing changes what an animal does
 const LAND = ['idle', 'go', 'graze'];
@@ -223,7 +223,7 @@ export default class React {
   /** Free to look at something new: no hunger, no danger, no sleep. */
   calm(c) {
     const { s } = c;
-    return LAND.includes(c.state) && ['walk', 'bird', 'fish'].includes(s.kind) && !c.keep && !c.hunts && !c.air && !c.den && !c.perch && !c.mate && !c.follow && !c.prey && !(c.leap > 0) && (!s.day || awake(s.day, this.w.life.hour));
+    return LAND.includes(c.state) && ['walk', 'bird', 'fish'].includes(s.kind) && !led(c) && !c.air && !c.den && !c.perch && !c.mate && !c.follow && !c.prey && !(c.leap > 0) && (!s.day || awake(s.day, this.w.life.hour));
   }
 
   /** Asked by life.think. True: this animal is busy with a thing. */
@@ -235,7 +235,7 @@ export default class React {
       this.end(c);
       return false;
     }
-    if (c.keep || c.hunts) return false;
+    if (led(c)) return false;
     if (c.state === 'flee' && !c.air) return this.cover(c);
     if (!this.calm(c)) return false;
     return this.lure(c) || this.meet(c);
@@ -254,20 +254,20 @@ export default class React {
   lure(c) {
     const { w } = this;
     if (c.food > 0.8) return false;
-    const t = w.all.find((f) => f.left > 0 && away(c, f) < (f.k.food[c.s.id] ?? 0) * (c.meals && f.k.bad ? 2 : 1) && this.reaches(c, f));
+    const t = w.all.find((f) => f.left > 0 && !(c.safe && f.k.bad) && away(c, f) < (f.k.food[c.s.id] ?? 0) * (c.meals && f.k.bad ? 2 : 1) && this.reaches(c, f));
     return Boolean(t) && w.rnd.chance(0.3) && this.begin(c, t, 'eat');
   }
 
   reaches({ s }, t) { const h = this.w.land.height(t.x, t.z); return h >= s.zone[0] - 0.05 && h <= s.zone[1] + 0.05; }
 
-  /** Something strange right beside the way. Most of those who have seen it once never care again. */
+  /** Something strange right beside the way. Who is protected comes to no harm by it. Most of those who have seen it once never care again. */
   meet(c) {
     const { w } = this;
     const { time } = w;
     const reach = 1.2 + w.long(c) * 2.5;
     for (let i = 0; i < w.all.length; i += 1) {
       const t = w.all[i];
-      if (t.k.nature && away(c, t) < Math.min(NEAR, reach + t.k.r) && !((c.known?.get(t) ?? -1) > time)) {
+      if (t.k.nature && !(c.safe && t.k.bad) && away(c, t) < Math.min(NEAR, reach + t.k.r) && !((c.known?.get(t) ?? -1) > time)) {
         const p = plan(c.s, t.k, c.h, t.t > 40);
         c.known ??= new Map();
         c.known.set(t, time + (p?.[0] !== 'fight' && w.rnd.chance(0.7) ? 1e9 : w.rnd.range(45, 100)));
@@ -292,7 +292,7 @@ export default class React {
   step(dt) {
     const { w } = this;
     this.busy.forEach((b, c) => {
-      const lost = !c.alive || !w.all.includes(b.t) || c.hunts || c.state === 'strike' || (c.state === 'flee' && !b.hides);
+      const lost = !c.alive || !w.life.all.includes(c) || !w.all.includes(b.t) || led(c) || c.state === 'strike' || (c.state === 'flee' && !b.hides);
       if (lost || b.play.next(dt).done) this.end(c, !lost);
     });
   }

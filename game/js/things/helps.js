@@ -6,7 +6,7 @@ import { Build, Many, person } from '../props.js';
 import { clamp, damp, lerp, smooth, TAU } from '../util.js';
 import { look, near } from './react.js';
 import { FLOWERS } from '../species.js';
-import { an, the, warm } from './who.js';
+import { an, led, the, warm } from './who.js';
 
 const away = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const FAR = { x: 1e9, z: 1e9, y: 0, yaw: 0, v: 0, alive: false, hero: {}, grace: 9 }; // the fire asks for a player; here nobody has to be warned
@@ -65,7 +65,7 @@ export default class Helps {
     const { life } = w;
     if (t.id === 'nest_box' && !t.used && t.t > 40 && !w.react.has(t)) { const c = life.all.find((d) => d.s.id === 'wood_duck' && away(d, t) < 45 && w.react.calm(d) && !w.react.busy.has(d)); if (c) w.react.begin(c, t, moveIn); }
     if (t.id === 'bat_house' && !t.used && t.t > 60 && U.uDay.value < 0.5) { t.used = true; w.count('nests', 'bats'); w.tell('nest', t, null, 'Bats have moved into the bat house. Now they fly out for the night and hunt insects.'); }
-    if (t.id === 'osprey_platform' && !t.bird && t.t > 30 && life.hour > 7 && life.hour < 19) { t.bird = life.all.find((c) => c.s.id === 'osprey' && !c.keep && !c.hunts && c.state !== 'dive' && away(c, t) < 150 && !w.all.some((o) => o.bird === c)) ?? null; }
+    if (t.id === 'osprey_platform' && !t.bird && t.t > 30 && life.hour > 7 && life.hour < 19) { t.bird = life.all.find((c) => c.s.id === 'osprey' && !led(c) && c.state !== 'dive' && away(c, t) < 150 && !w.all.some((o) => o.bird === c)) ?? null; }
     if (t.id === 'camera') life.all.forEach((c) => { if (warm(c.s) && !c.air && away(c, t) < 7 && !w.tally.photos[c.s.id]) { w.count('photos', c.s.id); w.tell('photo', t, c, `Click! The camera has a picture of ${an(c.s.id)}.`); } });
     if (t.k.grows && t.s < 1) {
       const before = Math.round(t.s * 5);
@@ -80,7 +80,7 @@ export default class Helps {
     const { w } = this;
     const c = t.bird;
     if (!c.alive || !w.life.all.includes(c)) { t.bird = null; return; }
-    if (c.state === 'dive' || c.hunts || c.keep) { t.sits = 0; return; }
+    if (c.state === 'dive' || led(c)) { t.sits = 0; return; }
     const top = t.y + 6.42;
     Object.assign(c.centre, { x: t.x, z: t.z }); // it circles over its nest
     c.wide = damp(c.wide, 13, 0.3, dt);
@@ -218,7 +218,7 @@ export function fed(w, t, c) {
     if (c.meals < 2) { w.tell('fed', t, c, `${the(c)} takes the chicken. Now it begins to link people with food.`); return; }
     w.tell('fed', t, c, `${the(c)} comes right up for more. It is not afraid of people any longer.`);
     w.later(20, () => {
-      if (!c.alive || !w.life.all.includes(c)) return;
+      if (!c.alive || c.safe || c.drive || !w.life.all.includes(c)) return;
       w.count('hurt', c.s.id);
       w.tell('gone', t, c, `Somebody called for help: t${the(c).slice(1)} came too close to people. A trapper had to take it away, and it will not come back.`);
       c.alive = false;

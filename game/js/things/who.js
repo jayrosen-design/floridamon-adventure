@@ -10,6 +10,8 @@ const SHORT = {
 };
 export const called = (id) => SHORT[id] ?? id.replace(/_/g, ' ').replace(/^florida/, 'Florida');
 export const an = (id) => `${/^[aeiou]/i.test(called(id)) ? 'an' : 'a'} ${called(id)}`;
+/** Moved by the story, by a hunt or by a visitor who leads it. Free roam marks an animal that is only protected with keep and safe. */
+export const led = (c) => Boolean(c.hunts || c.drive || (c.keep && !c.safe));
 export const the = (c) => `The ${called(c.s.id)}`;
 
 const same = (ids, what) => Object.fromEntries(ids.map((id) => [id, what]));

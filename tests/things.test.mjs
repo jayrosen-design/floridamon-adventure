@@ -251,6 +251,34 @@ test('old line holds a bird until it is taken away', async () => {
   w.things.close();
 });
 
+test('a visitor comes first: who is led leaves the thing, who is protected looks but comes to no harm', async () => {
+  const w = await day('everglades', 3, 18);
+  w.alone(); w.sure();
+  const { react } = w.things;
+  const cone = w.place('cone', w.p.x, w.p.z, 80, 0.05);
+  const c = w.bring('raccoon', cone.x + 1.8, cone.z);
+  assert.ok(w.run(5, () => react.busy.has(c)), 'it has seen the cone');
+  c.drive = () => {};
+  w.run(0.1);
+  assert.ok(!react.busy.has(c), 'the visitor leads it now');
+  c.known.clear();
+  w.run(5);
+  assert.ok(!react.busy.has(c), 'and it stays with the visitor');
+  Object.assign(c, { drive: null, keep: true, safe: true, x: cone.x + 1.8, z: cone.z, state: 'idle', t: 0 });
+  c.known.clear();
+  assert.ok(w.run(5, () => react.busy.has(c)), 'a protected one is still curious');
+  w.life.all.splice(w.life.all.indexOf(c), 1); // the visitor is this animal now
+  w.run(0.1);
+  assert.ok(!react.busy.has(c), 'nothing goes on with an animal that is not there');
+  w.clock = 10;
+  const line = w.place('fishing_line', w.p.x, w.p.z, 80, -0.3);
+  const bird = w.bring('white_ibis', line.x + 1.5, line.z, { keep: true, safe: true });
+  w.run(20);
+  assert.equal(bird.snag, undefined);
+  assert.equal(w.told('caught').length, 0);
+  w.things.close();
+});
+
 test('a rabbit that runs from a hunter hides in the brush', async () => {
   const w = await day('spring');
   w.alone();
