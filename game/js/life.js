@@ -50,7 +50,7 @@ export default class Life {
       for (let i = this.all.length - 1; i >= 0; i -= 1) {
         const c = this.all[i];
         if (c.s === s && !c.keep && !c.many) {
-          if (Math.hypot(c.x - player.x, c.z - player.z) > far * 1.5) this.all.splice(i, 1); else n += 1;
+          if (!c.own && Math.hypot(c.x - player.x, c.z - player.z) > far * 1.5) this.all.splice(i, 1); else n += 1; // own: a visitor follows it, protects it or was it
         }
       }
       if (s.day && s.kind === 'flit' && !awake(s.day, this.hour)) return;
@@ -112,7 +112,7 @@ export default class Life {
     const top = this.view.place.water.waves ? seaHeight(c.x, c.z, -h) : 0;
     const { head } = this.herd.kinds[s.id] ?? {};
     const tall = (head ? head.high - head.low : 0.1) * c.size;
-    if (s.kind === 'fish') { const up = top - (s.top ? 0.05 : 0.12) - tall * 0.6; const down = h + tall * 0.6 + 0.02; return Math.max(down, lerp(up, down, s.top ? 0.12 : s.bed ? 0.94 : 0.35 + 0.3 * Math.sin(c.seed + this.time * 0.13))); } // eslint-disable-line no-nested-ternary
+    if (s.kind === 'fish') { const up = top - (s.top ? 0.05 : 0.12) - tall * 0.6; const down = h + tall * 0.6 + 0.02; return Math.max(down, lerp(up, down, c.deep ?? (s.top ? 0.12 : s.bed ? 0.94 : 0.35 + 0.3 * Math.sin(c.seed + this.time * 0.13)))); } // eslint-disable-line no-nested-ternary
     if (s.wet && h < -this.wade(c)) return c.under ? Math.max(h + 0.04, -0.5 - tall) : top - this.draught(c, tall);
     return h;
   }
@@ -148,7 +148,7 @@ export default class Life {
   think(c, player) {
     const { rnd } = this;
     const { s } = c;
-    if (c.state === 'strike' || c.hunts) return; // hunt.js leads the one that is after the player
+    if (c.state === 'strike' || c.hunts || c.drive) return; // hunt.js leads the one that is after the player, drive.js the one that a visitor leads
     if (s.kind === 'hawk') { this.watch(c, player); return; }
     if (s.way?.think?.(this, c, player)) return;
     const danger = this.scared(c, player);
@@ -271,7 +271,7 @@ export default class Life {
     c.hit = null;
     c.state = 'eat';
     c.t = this.has(c, 'eat') ? this.length(c, 'eat') * 0.55 : 1.5;
-    if (!p?.alive) return;
+    if (!p?.alive || p.safe) return;
     const d = Math.hypot(p.x - c.x, p.z - c.z);
     const reach = s.reach * c.size * 1.25 + (p.reachable ?? p.size * 0.15);
     if (p.hurt) { const caught = d < reach && Math.abs(p.y - c.y) < this.tall(c); if (caught) p.hurt(c); else this.on('miss', c); c.food = Math.max(c.food, caught ? 0.72 : 0.5); c.prey = null; return; }
@@ -628,15 +628,18 @@ export default class Life {
     for (let i = 0; i < list.length; i += 1) {
       const c = list[i];
       if (c.alive) {
+        const near = c.kin ?? player; // the family of an animal that was let go keeps to its own
         c.t -= dt;
         c.brain -= dt;
         c.mix = Math.max(0, c.mix - dt * 5);
         if (c.echo > 0) c.echo -= dt;
-        if (c.brain <= 0) { c.brain = 0.22 + this.rnd() * 0.2; this.think(c, player); }
+        if (c.brain <= 0) { c.brain = 0.22 + this.rnd() * 0.2; this.think(c, near); }
         if (c.state === 'strike' && c.t <= 0) this.bite(c);
         else if (c.state === 'eat' && c.t <= 0) { c.state = 'idle'; c.t = 1 + this.rnd() * 3; }
         const { kind } = c.s;
-        if (c.s.way?.step) c.s.way.step(this, c, dt, player);
+        if (c.prey?.safe) c.prey = null; // somebody protects it
+        if (c.drive) c.drive(dt);
+        else if (c.s.way?.step) c.s.way.step(this, c, dt, near);
         else if (kind === 'fish') this.fish(c, dt);
         else if (kind === 'bird') this.bird(c, dt);
         else if (kind === 'soar') this.soar(c, dt, player);

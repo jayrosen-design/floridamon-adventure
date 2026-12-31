@@ -1,0 +1,178 @@
+// Run with: npm test. Free roam: nobody notices the visitor, every animal can be led or lived, and each keeps what it had.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import * as THREE from 'three';
+import Follow from '../game/js/camera.js';
+import { leads } from '../game/js/drive.js';
+import Life from '../game/js/life.js';
+import People from '../game/js/people.js';
+import PLACES from '../game/js/places.js';
+import Roam, { ghost } from '../game/js/roam.js';
+import Sky from '../game/js/sky.js';
+import { SPECIES } from '../game/js/species.js';
+import { random } from '../game/js/util.js';
+import Weather from '../game/js/weather.js';
+import { open } from './stage.mjs';
+
+const guide = JSON.parse(readFileSync(new URL('../game/data/guide.json', import.meta.url)));
+const DT = 1 / 30;
+
+/** A visitor in a place, stepped as main.js does it. */
+function visit(view, { seed = 5, hour = 10 } = {}) {
+  const { place, land } = view;
+  const life = new Life(view, place, place.fauna, seed);
+  Object.assign(life, { time: 0, hour });
+  const [x, z] = place.start[place.animals[0]];
+  const camera = new THREE.PerspectiveCamera(58, 1.6, 0.05, 900);
+  const sky = new Sky();
+  sky.settle(place);
+  const g = { place, life, player: ghost({ x, z, yaw: place.yaw ?? 0.6 }), seed, hour, mode: 'roam', time: 0, weather: new Weather(place, seed) };
+  life.stock(g.player, true);
+  const said = [];
+  const game = { g, guide, view: { land, camera }, follow: new Follow(camera), ui: { hint: (t) => said.push(t), find() {} }, sound: { chime() {} }, meet: () => false };
+  const roam = new Roam(game, () => {}, () => {});
+  g.roam = roam;
+  const fled = [];
+  life.on = (what, c, other) => { roam.saw(what, c, other); if (what === 'flee') fled.push([c, other]); };
+  const people = new People(view, place, 1, seed);
+  const taps = {};
+  const input = { held: {}, took(k) { const v = taps[k]; taps[k] = false; return Boolean(v); } };
+  const look = { x: 0, y: 0, turn: 0, tilt: 0, zoom: 0 };
+  roam.begin();
+  const w = { g, life, roam, input, look, taps, said, fled, people, view };
+  w.step = (n = 1) => {
+    for (let i = 0; i < n; i += 1) {
+      g.time += DT;
+      view.frame += 1; // eslint-disable-line no-param-reassign
+      const { player: p } = g;
+      g.hour = (g.hour + DT * roam.hours(g.story?.pace(g.hour, sky.rise, sky.fall))) % 24;
+      g.weather.update(DT, g.hour, sky.sun.y);
+      sky.set(g.hour, g.weather.cloud);
+      if (g.mode === 'roam') roam.steer(look, input);
+      life.update(DT, g.time, g.hour, p);
+      p.update(DT, look, input, game.follow.view, 1 - sky.day);
+      people.update(DT, g.time, g.hour, p, life);
+      if (g.mode === 'roam') roam.update(DT, look, input); else { game.follow.update(DT, p, look, life); g.story.update(DT, sky.sun.y); if (!p.alive) roam.lost(); }
+      camera.updateMatrixWorld();
+    }
+  };
+  /** Puts an animal of a kind near the visitor. */
+  w.put = (id, far = 12) => {
+    const s = SPECIES[id];
+    const { x: px, z: pz } = g.player;
+    const fits = (h, a, b) => h >= s.like[0] && h <= s.like[1] && life.belongs(id, a, b);
+    const at = land.find(life.rnd, px, pz, 0, far, fits, 200) ?? land.find(life.rnd, px, pz, 0, 200, fits, 3000);
+    return at && life.add(s, at.x, at.z);
+  };
+  return w;
+}
+
+const sound = (c) => ['x', 'y', 'z', 'yaw', 'v', 'food', 'phase', 'pitch', 'roll'].every((k) => Number.isFinite(c[k]));
+
+for (const id of Object.keys(PLACES)) {
+  test(`every animal of ${id} can be led by a visitor and let go`, async () => {
+    const view = await open(id);
+    const ids = [...new Set([...Object.keys(PLACES[id].fauna), ...(PLACES[id].crowd ?? []).map((c) => c.id)])];
+    const rnd = random(7);
+    ids.forEach((kind) => {
+      const w = visit(view);
+      const { roam, look, input, taps, life } = w;
+      const c = w.put(kind);
+      if (!c) return;
+      roam.choose({ c });
+      w.step(20);
+      if (!life.all.includes(c)) return; // it was eaten while the visitor came nearer
+      const how = roam.can(c);
+      if (!how) { assert.ok(!leads(c.s), `${kind} moves but cannot be led`); return; }
+      const [low, high] = c.s.zone;
+      roam.be();
+      const me = () => (how === 'full' ? w.g.player : c);
+      let gone = 0;
+      let far = 0;
+      for (let i = 0; i < 420 && c.alive; i += 1) {
+        if (i % 45 === 0) { const a = rnd() * 6.283; Object.assign(look, { x: Math.sin(a), y: Math.cos(a) }); }
+        if (i % 40 === 20) taps[['main', 'second', 'main', 'extra'][Math.floor(rnd() * 4)]] = true;
+        input.held.second = i % 100 > 60;
+        const { x, z } = me();
+        w.step();
+        if (w.g.mode === 'roam' && !roam.lead) { gone = 1; break; } // caught
+        const m = me();
+        assert.ok(sound(m), `${kind}: no number after ${i} steps`);
+        far += Math.hypot(m.x - x, m.z - z);
+        if (how === 'lead' && !m.air) { const h = view.land.height(m.x, m.z); assert.ok(h > low - 0.6 && h < high + 0.6, `${kind} stands at ${h.toFixed(2)} m, its home is ${low} to ${high}`); }
+      }
+      if (gone) return;
+      if (how === 'lead') assert.ok(far > Math.min(c.s.walk ?? 1, c.s.swim ?? 9) * 14 * 0.12, `${kind} went only ${far.toFixed(2)} m`);
+      Object.assign(look, { x: 0, y: 0 });
+      input.held.second = false;
+      roam.release();
+      if (how === 'full') assert.equal(w.g.player, roam.ghost);
+      assert.ok(life.all.includes(c), `${kind} is gone after it was let go`);
+      assert.equal(roam.chosen, c);
+      for (let i = 0; i < 150 && life.all.includes(c); i += 1) { w.step(); assert.ok(sound(c), `${kind}: no number after it was let go`); }
+    });
+  });
+}
+
+test('no animal notices the visitor', async () => {
+  const view = await open('everglades');
+  const w = visit(view);
+  w.step(30 * 40);
+  assert.ok(w.fled.length > 0, 'nothing fled from anything: the check would prove nothing');
+  assert.equal(w.fled.filter(([, from]) => from === w.roam.ghost || from?.ghost).length, 0);
+  assert.ok(w.life.all.every((c) => c.prey !== w.roam.ghost && !c.hunts));
+});
+
+test('a playable animal goes on with its hunger, its size and its day', async () => {
+  const view = await open('everglades');
+  const w = visit(view);
+  const { roam, g, life } = w;
+  const c = w.put('marsh_rabbit');
+  Object.assign(c, { food: 0.41, size: 1.04 });
+  roam.choose({ c });
+  assert.equal(roam.be(), 'full');
+  const p = g.player;
+  assert.equal(p.id, 'marsh_rabbit');
+  assert.ok(Math.abs(p.food - 0.41) < 0.02 && Math.hypot(p.x - c.x, p.z - c.z) < 0.01);
+  const { story } = g;
+  roam.protect(c, true); // so that nothing ends the test
+  story.plan[0].have = 2;
+  w.step(90);
+  p.food = 0.33;
+  roam.release();
+  assert.equal(g.player, roam.ghost);
+  assert.ok(Math.abs(c.food - 0.33) < 0.01 && life.all.includes(c));
+  w.step(60);
+  roam.be();
+  assert.equal(g.player, p);
+  assert.equal(g.story, story);
+  assert.equal(story.plan[0].have, 2);
+  assert.ok(Math.hypot(p.x - c.x, p.z - c.z) < 0.01);
+  roam.morning();
+  assert.equal(g.day, 2);
+  assert.notEqual(g.story, story);
+  assert.equal(g.life, life, 'the world is the same one');
+});
+
+test('a hunter takes an animal that is led, but not one that is protected', async () => {
+  const view = await open('cypress');
+  const caught = [false, true].map((safe) => {
+    let n = 0;
+    for (let seed = 1; seed <= 6; seed += 1) {
+      const w = visit(view, { seed });
+      const c = w.put('southern_leopard_frog');
+      w.life.fauna.length = 0; // only these two
+      w.life.all = [c];
+      w.roam.choose({ c });
+      w.roam.be();
+      w.roam.protect(c, safe);
+      const heron = w.life.add(SPECIES.great_blue_heron, c.x + 1.2, c.z);
+      for (let i = 0; i < 30 * 40 && c.alive; i += 1) { heron.food = 0.2; w.step(); }
+      if (!c.alive) { n += 1; assert.equal(w.roam.lead, null); assert.match(w.said.at(-1), /great blue heron caught the southern leopard frog/i); }
+    }
+    return n;
+  });
+  assert.ok(caught[0] >= 4, `only ${caught[0]} of 6 were caught`);
+  assert.equal(caught[1], 0);
+});

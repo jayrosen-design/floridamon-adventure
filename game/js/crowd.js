@@ -698,7 +698,7 @@ export default class Crowd {
     const { all } = this.life;
     for (let i = all.length - 1; i >= 0; i -= 1) {
       const c = all[i];
-      if (c.many && c.state !== 'flee' && !this.life.all.some((h) => h.prey === c) && Math.hypot(c.x - player.x, c.z - player.z) > (c.s.kind === 'fish' ? 14 : 30)) { all.splice(i, 1); c.many.out = 0.01; }
+      if (c.many && !c.own && c.state !== 'flee' && !this.life.all.some((h) => h.prey === c) && Math.hypot(c.x - player.x, c.z - player.z) > (c.s.kind === 'fish' ? 14 : 30)) { all.splice(i, 1); c.many.out = 0.01; }
     }
   }
 

@@ -9,6 +9,8 @@ function burst(life, c, from) {
 }
 
 export default {
+  back(life, c) { if (c.air) Object.assign(c, { course: c.yaw, t: 1, state: 'flee' }); },
+
   think(life, c, player) {
     if (c.air) return true;
     const big = player.alive && player.s.far > 60 && Math.hypot(player.x - c.x, player.y - c.y, player.z - c.z) < 1 + 2.4 * player.seen ? player : null;

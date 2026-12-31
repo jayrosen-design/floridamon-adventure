@@ -105,4 +105,7 @@ function step(life, c, dt) {
   if ((flat < 0.18 && Math.abs(y - c.y) < 0.2) || c.t <= 0) Object.assign(c, { x: g.x, z: g.z, y, h: life.land.height(g.x, g.z), air: false, perch: g.y === undefined ? null : g, goal: null, look: undefined, state: 'idle', t: life.rnd.range(0, 1.5), v: 0, vy: 0, clip: 'idle', mix: 0 });
 }
 
-export default { think, step };
+/** After a visitor led it: from the air to a high twig. On the ground it simply goes on. */
+function back(life, c) { if (c.air) fly(life, c, high(life, c) ?? { x: c.x, z: c.z }); }
+
+export default { think, step, back };

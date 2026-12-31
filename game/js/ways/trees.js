@@ -76,6 +76,8 @@ function below(life, c, player) {
 function leave(life, c, to) { Object.assign(c, { spot: to, air: true, state: 'fly', t: 14, goal: null }); life.on('fly', c); }
 
 export const sitter = {
+  back(life, c) { leave(life, c, branch(life, c, c.x, c.z, 30)); },
+
   think(life, c, player) {
     const { rnd } = life;
     if (!c.spot) { c.spot = branch(life, c, c.x, c.z, 30); Object.assign(c, c.spot, { state: 'idle', t: rnd.range(4, 30) }); return true; }
@@ -128,6 +130,19 @@ function trunk(life, c, x, z, reach, away = null) {
 }
 
 export const climber = {
+  /** After a visitor led it: by air to a trunk, or on foot to the nearest one and then up. */
+  back(life, c) {
+    if (c.s.wings) {
+      const next = trunk(life, c, c.x, c.z, 34);
+      if (next) { c.tree = next.tree; Object.assign(c, { next, air: true, state: 'fly', t: 14 }); life.on('fly', c); }
+      return null;
+    }
+    const tree = trees(life, c.x, c.z, 26, GIRTH).filter((t) => t.s > 0.4).sort((a, b) => Math.hypot(a.x - c.x, a.z - c.z) - Math.hypot(b.x - c.x, b.z - c.z))[0];
+    if (!tree) return null;
+    const up = foot(tree) + c.s.climb[0];
+    return { x: tree.x, z: tree.z, near: girth(tree.id, up / tree.s) * tree.s + 0.25, done() { const side = Math.atan2(c.x - tree.x, c.z - tree.z); Object.assign(c, { tree, up, aim: up + 0.5, side, round: side, state: 'idle', t: 2 }); } };
+  },
+
   think(life, c, player) {
     const { rnd } = life;
     const { s } = c;

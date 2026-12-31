@@ -26,8 +26,8 @@ export default class Follow {
     this.tilt = clamp(this.tilt + look.tilt, -0.5, 0.9);
     this.free = look.manual || look.turn ? 0 : this.free + dt;
     // the view swings round behind a moving animal, slowly, and hardly at all when it comes towards us
-    if (this.free > 1.1 && p.v > 0.08) { const d = around(this.view, p.yaw); this.view += d * (1 - Math.exp(-dt * (p.air ? 1.5 : 0.95) * clamp(1.6 - Math.abs(d) * 0.55, 0, 1))); }
-    if (this.free > 4) this.tilt = damp(this.tilt, 0, 0.5, dt);
+    if (!hero.loose && this.free > 1.1 && p.v > 0.08) { const d = around(this.view, p.yaw); this.view += d * (1 - Math.exp(-dt * (p.air ? 1.5 : 0.95) * clamp(1.6 - Math.abs(d) * 0.55, 0, 1))); }
+    if (!hero.loose && this.free > 4) this.tilt = damp(this.tilt, 0, 0.5, dt);
     const air = p.air ? 1 : 0;
     this.air = damp(this.air ?? air, air || p.perch ? 1 : 0, 1.6, dt);
     this.sunk = damp(this.sunk ?? 0, p.under ? 1 : 0, 3, dt);

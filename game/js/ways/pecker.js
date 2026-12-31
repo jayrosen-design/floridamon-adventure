@@ -49,6 +49,8 @@ function next(life, c, away = null) {
 }
 
 export default {
+  back(life, c) { next(life, c); if (c.air) c.tree = c.goal.tree; },
+
   think(life, c, player) {
     const { rnd, hour } = life;
     const { s } = c;

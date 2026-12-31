@@ -39,6 +39,24 @@
   <div class="mark" id="mark" hidden aria-hidden="true"><i></i><b></b></div>
   <div class="mark danger" id="danger" hidden aria-hidden="true"><i></i></div>
   <div class="mark eye" id="eye" hidden aria-hidden="true"><i><svg viewBox="0 0 24 24"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z"/><circle cx="12" cy="12" r="2.6"/></svg></i></div>
+  <div class="tools" id="tools" role="toolbar" aria-label="Visitor's tools" aria-orientation="vertical" focusgroup="toolbar wrap block">
+    <button type="button" id="toolShow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.500 12s3.500-6 9.500-6 9.500 6 9.500 6-3.500 6-9.500 6-9.500-6-9.500-6z"/><circle cx="12" cy="12" r="2.600"/></svg><span>Show me</span></button>
+    <button type="button" id="toolSky" aria-expanded="false" aria-controls="skySheet"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v2.500M12 19v2.500M2.500 12H5M19 12h2.500M5.300 5.300L7 7M17 17l1.700 1.700M18.700 5.300L17 7M7 17l-1.700 1.700"/></svg><span>Sky</span></button>
+    <button type="button" id="toolNotes" aria-expanded="false" aria-controls="noteSheet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.500h12v17H6zM9 8h6M9 12h6M9 16h4"/></svg><span>Notes</span></button>
+  </div>
+  <form class="sheet" id="skySheet" aria-label="Sky" hidden>
+    <label for="skyHour">Time of day <output id="skyTime" for="skyHour"></output></label>
+    <input type="range" id="skyHour" min="0" max="23.75" step="0.25" value="9">
+    <fieldset class="chips"><legend>Time</legend><label><input type="radio" name="pace" value="stop"><span>Stands still</span></label><label><input type="radio" name="pace" value="usual" checked><span>Goes on</span></label><label><input type="radio" name="pace" value="quick"><span>Flies by</span></label></fieldset>
+    <fieldset class="chips"><legend>Weather</legend><label><input type="radio" name="weather" value="" checked><span>As it comes</span></label><label><input type="radio" name="weather" value="clear"><span>Clear</span></label><label><input type="radio" name="weather" value="cloudy"><span>Cloudy</span></label><label><input type="radio" name="weather" value="mist"><span>Mist</span></label><label><input type="radio" name="weather" value="rain"><span>Rain</span></label><label><input type="radio" name="weather" value="storm"><span>Storm</span></label></fieldset>
+  </form>
+  <section class="sheet" id="noteSheet" aria-labelledby="noteTitle" hidden><h2 id="noteTitle">What happened here</h2><p id="noteSum"></p><ul class="notes" id="noteList"></ul></section>
+  <section class="pet" id="pet" aria-labelledby="petName" hidden>
+    <img id="petFace" alt="" width="60" height="60"><div><h2 id="petName"></h2><p id="petDoes"></p><p class="fedness"><meter id="petFood" min="0" max="100" low="35" value="50" aria-label="Food"></meter> <span id="petFed"></span></p></div>
+    <button class="round" id="petOff" type="button" aria-label="Stop following"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div class="acts"><button id="petBe" type="button">Live as this animal</button><button id="petSafe" type="button" aria-pressed="false">Protect</button><button id="petRead" type="button">Read about it</button></div>
+  </section>
+  <button class="pill letgo" id="letGo" type="button" hidden>Let it go</button>
   <p class="cheer" id="cheer" role="status"></p>
   <p class="hint" id="hint" role="status"></p>
 </div>
@@ -50,6 +68,7 @@
     <p class="lead">Live a day as a wild animal, in real places mapped from the air.</p>
     <div class="row">
       <button class="big" id="play" type="button">Play</button>
+      <button class="plain" id="openRoam" type="button">Free roam</button>
       <button class="plain" id="openGuide" type="button">Field guide</button>
       <button class="plain" id="openSchool" type="button">For teachers</button>
       <button class="plain" id="openAbout" type="button">How real is it?</button>
@@ -71,7 +90,7 @@
     <p class="hard"><b>Life here: <span id="selectHard"></span></b> <span id="selectWhy"></span></p>
     <dl><div><dt>Size</dt><dd id="selectSize"></dd></div><div><dt>Eats</dt><dd id="selectEats"></dd></div><div><dt>Watch out for</dt><dd id="selectFears"></dd></div></dl>
   </div>
-  <form class="pick" id="pick"><fieldset id="animals"><legend class="hide">Your animal</legend></fieldset><button class="plain nerve" type="button">Hunters: wild</button><button class="big" id="go" type="submit">Start</button></form>
+  <form class="pick" id="pick"><fieldset id="animals"><legend class="hide">Your animal</legend></fieldset><button class="plain nerve" type="button">Hunters: wild</button><button class="plain" id="visit" type="button">Just watch</button><button class="big" id="go" type="submit">Start</button></form>
 </section>
 </main>
 
@@ -84,6 +103,7 @@
     <button class="plain" id="pausedGuide" type="button">Field guide</button>
     <button class="plain" id="sound" type="button" aria-pressed="true">Sound on</button>
     <button class="plain nerve" type="button">Hunters: wild</button>
+    <button class="plain" id="watch" type="button">Let go and watch</button>
     <button class="plain" id="restart" type="button">Start this day over</button>
     <button class="plain" id="quit" type="button">Back to the map</button>
   </div>

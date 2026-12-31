@@ -51,6 +51,9 @@ function settle(life, c) {
 }
 
 export default {
+  /** After a visitor led it: on foot to the nearest trunk. */
+  back(life, c) { const t = trunk(life, c.x, c.z); return t && { x: t.x, z: t.z, near: THICK * t.s + 0.3, done() { settle(life, c); } }; },
+
   think(life, c, player) {
     if (!c.tree) return true;
     const { rnd } = life;
