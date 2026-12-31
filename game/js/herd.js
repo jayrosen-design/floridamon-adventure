@@ -150,7 +150,7 @@ const HIDES = [
   [/frog|salamander|toad/, [0.55, 0.60, 0.25, 0.9], 0.006, 12, 0.10],
   [/manatee|dolphin/, [0.35, 0.20, 0.15, 0.6], 0.0035, 16, 0.05],
   [/alligator|crocodile|turtle|softshell|gopher|snake|cottonmouth|rattle|racer|anole|skink|lizard|diamondback/, [0.22, 0.12, 0.08, 0.35], 0.006, 14, 0.02],
-  [/rabbit|deer|otter|panther|bobcat|raccoon|bear|squirrel|armadillo|opossum|boar|hog|fox|mouse|kitten/, [0.60, 0.30, 0.18, 0.9], 0.0028, 22, 0.035],
+  [/rabbit|deer|otter|panther|bobcat|raccoon|bear|squirrel|armadillo|opossum|boar|hog|fox|mouse|kitten|bison/, [0.60, 0.30, 0.18, 0.9], 0.0028, 22, 0.035],
   [/gar|bass|gill|mullet|ray|trout|shark|sawfish|snook|sheepshead|snapper|grunt|sergeant|chromis|wrasse|bluehead|silverside|pinfish|anchovy|tang|angelfish|parrotfish|butterflyfish|fish|minnow|mosquitofish/, [0.50, 0.42, 0.32, 0.8], 0.004, 15, 0.06],
   [/darner|dasher|pennant|pondhawk|butterfly|swallowtail|moth|bee|beetle|cricket|grasshopper|fly|spider|crab|snail/, [0.45, 0.40, 0.20, 0.8], 0.005, 8, 0.08],
 ];
