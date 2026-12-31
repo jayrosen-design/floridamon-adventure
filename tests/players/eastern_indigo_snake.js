@@ -30,14 +30,14 @@ function hunt(w) {
   const { p, life, story } = w;
   if (p.target?.glow === 1) { w.press('main'); return STILL; }
   if (p.den) {
-    const c = life.all.find((q) => q.b === p.den && p.can(q));
+    const c = !w.careless && life.all.find((q) => q.b === p.den && p.can(q));
     if (!c) return out(w);
     const at = p.den.at(c.down > p.down ? 9 : -9);
     return w.to(at.x, at.z, 0.5);
   }
   if (w.n % 150 === 0) w.press('second');
   let [best, far] = [null, 40];
-  life.all.forEach((c) => { const d = w.away(c); if (p.can(c) && !c.keep && d < far && (!c.air || c.den) && c.h > -0.05) { far = d; best = c; } });
+  life.all.forEach((c) => { const d = w.away(c); if (p.can(c) && !c.keep && d < far && (!c.air || c.den) && !(w.careless && c.den) && c.h > -0.05) { far = d; best = c; } });
   if (best?.den) { const b = p.hole && Math.hypot(p.hole.x - (best.den.fx ?? best.den.x), p.hole.z - (best.den.fz ?? best.den.z)) < 0.6 ? p.hole : null; return b ? down(w, b) : w.to(best.den.fx ?? best.den.x, best.den.fz ?? best.den.z); }
   if (best) return w.to(best.x, best.z);
   const m = story.prey();

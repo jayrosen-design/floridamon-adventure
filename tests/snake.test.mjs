@@ -202,6 +202,21 @@ test('it winds its way up a trunk and comes down head first, without a jump', ()
   assert.ok(jump < 0.08, `it jumped ${jump.toFixed(2)} m`);
 });
 
+test('a hawk that has given up and sits far away does not take the tongue from it', () => {
+  const w = snake();
+  const { p, life } = w;
+  out(w);
+  const hawk = life.add(SPECIES.red_tailed_hawk, p.x + 150, p.z, { air: false, state: 'idle', t: 30 });
+  hawk.prey = p;
+  assert.equal(p.hero.buttons(p).second[1], 'Tongue');
+  p.lick = null;
+  w.press('second');
+  w.step(1 / 30, { x: 0, y: 0 });
+  assert.ok(p.lick, 'it did not flick its tongue');
+  Object.assign(hawk, { air: true, state: 'dive', x: p.x + 20, z: p.z, y: 12 });
+  assert.equal(p.hero.buttons(p).second[1], 'Dart');
+});
+
 test('its button icons replace nobody else\'s', () => {
   const shared = [...readFileSync('game/js/ui.js', 'utf8').matchAll(/^ {2}([a-z]+): '</gm)].map(([, name]) => name);
   assert.ok(shared.length > 10);

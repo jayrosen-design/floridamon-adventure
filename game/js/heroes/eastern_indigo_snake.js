@@ -211,8 +211,8 @@ function taste(p, dt) {
 }
 
 // ---- buttons ----
-/** Who is after it now. */
-const after = (p) => p.life.all.find((c) => c.prey === p && c.state !== 'up');
+/** Who is after it now. A hawk that has given up still knows its prey, but it sits or climbs. */
+const after = (p) => p.life.all.find((c) => c.prey === p && !['up', 'idle'].includes(c.state));
 
 /** Does it dive so close that it cannot turn any more? */
 const late = (p) => { const c = after(p); return c?.state === 'dive' && flat(c, p) < LATE; };
@@ -491,7 +491,7 @@ export default {
   buttons(p) {
     if (p.grip) { const held = p.grip.c.duel.stage === 'held'; return { main: ['bite', 'Hold', { want: held, off: !held }], second: ['duck', 'Dodge', { off: true }], extra: ['call', 'Hiss', { hidden: true }], ready: held ? p.grip.k : 0 }; }
     if (faces(p)) return { main: ['bite', 'Grab', { want: open(p) }], second: ['duck', 'Dodge', { want: p.rival.duel.stage === 'tell' }], extra: ['call', 'Hiss', {}], ready: 0 };
-    return { main: ['bite', 'Grab', {}], second: after(p) && !p.den ? ['run', 'Dart', { want: late(p), off: p.rest <= 0.12 }] : ['flick', 'Tongue', { want: !p.lick }], extra: nests(p) ? ['egg', 'Nest', { want: true }] : p.trunk ? ['descend', 'Down', { off: p.trunk.down }] : p.tree && !after(p) ? ['climb', 'Climb', {}] : ['call', 'Hiss', { hidden: p.state !== 'free' }], ready: 0 };
+    return { main: ['bite', 'Grab', {}], second: after(p) && !p.den && !p.trunk ? ['run', 'Dart', { want: late(p), off: p.rest <= 0.12 }] : ['flick', 'Tongue', { want: !p.lick }], extra: nests(p) ? ['egg', 'Nest', { want: true }] : p.trunk ? ['descend', 'Down', { off: p.trunk.down }] : p.tree && !after(p) ? ['climb', 'Climb', {}] : ['call', 'Hiss', { hidden: p.state !== 'free' }], ready: 0 };
   },
   ends: {
     eaten: () => ['The hawk was faster', 'Big hawks hunt young indigo snakes. A grown one has few enemies, apart from people and their cars. Bushes and burrows keep it safe.'],
