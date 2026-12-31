@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { begin, open } from './stage.mjs';
 
-const PLACES = ['mangrove', 'spring', 'canaveral'];
+const PLACES = ['mangrove', 'spring', 'canaveral', 'keys'];
 const views = {};
 const view = async (id) => { views[id] ??= await open(id); return views[id]; };
 

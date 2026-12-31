@@ -483,7 +483,7 @@ function report() {
 function lost() {
   const { player } = g;
   const { why, by } = player.end;
-  const [t, line] = (player.hero.ends?.[why] ?? DEATH[why])(by);
+  const [t, line] = (player.hero.ends?.[why] ?? DEATH[why])(by, g.place.id);
   if (g.roam) { g.roam.lost(); watching(); ui.hint(`${t}. You are a visitor again.`, { bad: true, long: 6500 }); return; }
   const id = why === 'eaten' ? by.s.id : player.id;
   g.mode = 'report';

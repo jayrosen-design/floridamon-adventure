@@ -29,6 +29,9 @@ export const FLOWERS = [
   'duck_potato',
   'railroad_vine',
   'water_hyacinth',
+  'locustberry',
+  'pineland_croton',
+  'partridge_pea',
 ];
 /** Fish of the coral reef. hover: how far above the bottom, hang: how far below the surface, apart: how loose the school is (metres). grazes: picks at corals, sponges or seagrass. */
 const reef = (o) => fish({ way: REEF, zone: [-9, -0.9], hover: [0.4, 1.6], day: [6, 19.6], ...o });
@@ -151,6 +154,7 @@ export const SPECIES = {
   northern_mockingbird: { kind: 'bird', way: lookout, wings: 'northern_mockingbird_flying', zone: [0.05, 9], like: [0.3, 9], walk: 0.4, run: 1.3, sight: 12, far: 50, feed: 0.35, reach: 0.2, grazes: true, day: [5.6, 20] },
   red_winged_blackbird: { kind: 'bird', way: lookout, wings: 'red_winged_blackbird_flying', zone: [-0.4, 9], like: [-0.2, 1.2], walk: 0.4, run: 1.2, sight: 10, far: 46, feed: 0.3, reach: 0.2, grazes: true, day: [5.8, 19.8] },
   red_tailed_hawk: soarer({ way: treetop, wings: 'red_tailed_hawk_flying', eats: ['eastern_cottontail', 'marsh_rabbit', 'florida_mouse', 'eastern_indigo_snake', 'florida_cottonmouth', 'florida_scrub_jay', 'northern_mockingbird'], alt: [14, 28] }),
+  great_horned_owl: { kind: 'bird', way: sitter, wings: 'great_horned_owl_flying', zone: [-9, 9], perch: [2, 14], walk: 6, run: 9, sight: 16, far: 80, feed: 0.5, eats: ['marsh_rabbit'], fearless: true, day: [19.5, 6.2] },
   bobcat: beast({ like: [0.2, 9], walk: 0.8, run: 8, sight: 20, eats: ['eastern_cottontail', 'marsh_rabbit', 'florida_mouse', 'florida_scrub_jay', 'northern_mockingbird'], day: [17, 9.5], reach: 0.9, far: 90 }),
   eastern_cottontail: beast({ way: burrow, like: [0.3, 9], walk: 0.5, run: 6, eats: [], grazes: true, far: 46, sight: 9, feed: 0.55 }),
   florida_mouse: beast({ way: burrow, like: [0.5, 9], walk: 0.3, run: 2.4, eats: [], grazes: true, far: 30, sight: 5, feed: 0.25, reach: 0.15, day: [19, 6.4] }),
@@ -176,6 +180,15 @@ export const SPECIES = {
   blue_crab: { kind: 'walk', zone: [-2.6, -0.06], like: [-0.9, -0.1], walk: 0.12, run: 1.3, sight: 1.6, far: 28, feed: 0.3, reach: 0.12, eats: [], grazes: true, size: [0.85, 1.1] },
   mangrove_tree_crab: { kind: 'walk', way: treeCrab, zone: [-0.5, 1.2], like: [-0.35, 0.7], walk: 0.05, run: 0.5, sight: 2.2, far: 20, feed: 0.1, eats: [], size: [0.9, 1.15] },
   upside_down_jelly: { kind: 'walk', group: 5, zone: [-1.5, -0.3], like: [-1.1, -0.4], walk: 0.004, run: 0.006, sight: 0.1, far: 26, feed: 0.1, eats: [], fearless: true, size: [0.8, 1.35] },
+  // the pine rockland of the Lower Keys
+  key_deer: beast({ zone: [-0.24, 9], like: [0.1, 9], group: 2, walk: 0.7, eats: [], grazes: true, run: 8, sight: 13, size: [0.88, 1.02] }), // used to people, so it lets you come closer than other deer
+  white_crowned_pigeon: { kind: 'bird', way: lookout, wings: 'white_crowned_pigeon_flying', group: 2, zone: [0.05, 9], like: [0.4, 9], walk: 0.3, run: 1.1, sight: 14, far: 60, feed: 0.4, reach: 0.2, eats: [], grazes: true, day: [5.8, 19.8] },
+  red_bellied_woodpecker: { kind: 'bird', way: pecker, zone: [-9, 9], like: [0.3, 9], sight: 6, far: 60, feed: 0.35, trunks: ['rockland_pine', 'pine_snag'], eats: [], day: [6.2, 19.9] },
+  brown_anole: { kind: 'walk', zone: [0.05, 9], walk: 0.2, run: 1.8, sight: 1.5, far: 20, feed: 0.16, reach: 0.12, eats: BUGS, day: [7.5, 19] },
+  green_iguana: { kind: 'walk', wet: true, zone: [-1.2, 9], like: [0.05, 1.2], walk: 0.2, run: 3.2, swim: 0.4, dart: 1.4, sight: 8, far: 50, feed: 0.6, eats: [], grazes: true, day: [7.5, 19], size: [0.7, 1] },
+  blue_land_crab: { kind: 'walk', way: burrow, zone: [0.04, 9], like: [0.08, 0.7], walk: 0.12, run: 1.1, sight: 2.8, far: 26, feed: 0.3, reach: 0.12, eats: [], grazes: true, day: [18, 8.5], size: [0.8, 1.1] },
+  florida_tree_snail: { kind: 'walk', way: climber, zone: [-9, 9], like: [0.3, 9], climb: [0.12, 1.7], walk: 0.004, run: 0.005, sight: 0.1, far: 30, feed: 0.1, reach: 0.05, eats: [], fearless: true, day: [18, 9.5], size: [0.5, 0.65] },
+  atlantic_tarpon: fish({ zone: [-9, -0.9], like: [-9, -1.3], walk: 0.5, run: 4.2, sight: 4, far: 60, feed: 0.9, eats: ['bluegill', 'eastern_mosquitofish'], reach: 0.35, breathes: true, size: [0.5, 0.75] }), // hurricanes carried them into the Blue Hole; it also gulps air at the surface
   green_heron: wader({ wings: 'green_heron_flying', zone: [-0.24, 0.8], like: [-0.18, 0.3], walk: 0.25, run: 0.9, sight: 8, far: 44, feed: 0.35, reach: 0.4, eats: ['eastern_mosquitofish', 'sand_fiddler_crab', 'mangrove_tree_crab'] }),
   florida_stone_crab: { kind: 'walk', deep: true, zone: [-9, -0.1], walk: 0.07, run: 0.8, sight: 1, far: 26, feed: 0.4, reach: 0.12, eats: [], grazes: true, day: [18.5, 7], size: [0.5, 0.75] },
 };
@@ -246,6 +259,11 @@ const ALSO = [
   ['roseate_spoonbill', 'bay_anchovy'],
   ['double_crested_cormorant', 'pinfish'],
   ['north_american_river_otter', 'pinfish', 'gray_snapper'],
+  ['raccoon', 'blue_land_crab', 'brown_anole'],
+  ['great_egret', 'brown_anole'],
+  ['green_heron', 'brown_anole'],
+  ['great_blue_heron', 'brown_anole', 'blue_land_crab'],
+  ['american_alligator', 'green_iguana'],
 ];
 /** Kinds named above that live by a way of their own as well. */
 SPECIES.gopher_tortoise.way = burrow;

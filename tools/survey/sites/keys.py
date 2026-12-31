@@ -41,9 +41,13 @@ def shape(s):
     tuft = soft(np.random.default_rng(24).random((N, N)), 1.8) * 5 - 2; open_ = smooth(3.0, .8, soft(top, 1.5))
     tall = marsh * smooth(-.6, -.1, H) * (.55 + .45 * smooth(.35, .65, tuft)) * ~path
     short = np.maximum(smooth(.42, .75, tuft) * (.25 + .45 * open_), .5 * smooth(.20, .5, marsh) * (H > 0)) * ~path * (H > -.05)
+    # among the palms and bushes that the laser met on the rock stand grasses; where it met nothing, the rock lies bare
+    low = smooth(.3, .7, soft(top, .7)) * smooth(.2, .35, H); wild = soft(np.random.default_rng(8).random((N, N)), 2.6) * 8 - 3.5
+    tall = np.maximum(tall, low * (.10 + .55 * smooth(.45, .8, wild)) * ~path); short = np.maximum(short, low * (.35 + .4 * smooth(.3, .7, tuft)) * ~path)
     short = np.maximum(short, .7 * (near([ROAD], 17) & ~near([ROAD], 9)))  # the mown edge of the road, where the deer graze
     bare = np.maximum(path | road, 0.) * 1.
     print('water', (H < 0).mean().round(3), 'the Blue Hole', int(hole.sum()), 'm2, depth', H[hole].min().round(2), 'other pools', int(((H < 0) & ~hole).sum()), 'm2, high crowns', (top > 6).mean().round(3))
     # crowns of slash pine let the sun through; only the hammock round the Blue Hole is dark
     wood = smooth(.35, .75, soft((top > 3.5).astype('f4'), 4)) * smooth(330, 400, y + 0.); roof = .35 + .65 * wood
+    tall *= 1 - .9 * wood; short *= 1 - .8 * wood  # nothing but leaves and rock on the dark floor of the hammock
     return dict(H=H, top=top, tall=tall, short=short, bare=bare, keep=road | lot, roof=roof)

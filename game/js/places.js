@@ -3,6 +3,7 @@
 import canaveral from './places/canaveral.js';
 import cypress from './places/cypress.js';
 import everglades from './places/everglades.js';
+import keys from './places/keys.js';
 import mangrove from './places/mangrove.js';
 import paynes from './places/paynes.js';
 import reef from './places/reef.js';
@@ -20,6 +21,7 @@ export const PLACES = {
   scrub,
   pineland,
   mangrove,
+  keys,
 };
 export const FAUNA = Object.fromEntries(Object.values(PLACES).map((p) => [p.id, p.fauna]));
 export default PLACES;

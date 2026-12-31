@@ -83,6 +83,7 @@ export const GARDEN = {
   mangrove_seedling: { near: 480, mid: 260, stems: 0.45 },
   manatee_grass: { near: 1000, mid: 250, stems: 1 },
   silver_palm: { near: 1900, mid: 420, stems: 0.9 }, // each leaf has two sheets, green above and silver below
+  young_palm: { near: 900, mid: 300, stems: 0.9 },
   key_thatch_palm: { near: 2000, mid: 460, stems: 0.9 },
   rockland_pine: { near: 3000, mid: 760 },
   pine_snag: { near: 420, mid: 150, wood: 0.95 },

@@ -88,6 +88,12 @@ def palm(id, seed, tall, r, crown, stalk_len, size, tiles, bark, nod, fall, spra
     p.save()
 
 
+def silver(p):
+    """The leaf of the silver palm: from above, from below, and dead."""
+    return (fan_tile(p, 'top', 37, 316, 46, 3.0, bladed('#2b4d2c', '#6d9152', '#a59a62', 5), 400), fan_tile(p, 'under', 37, 316, 46, 3.0, bladed('#8f9d90', '#cbd4c9', '#ab9f7c', 5), 320),
+            fan_tile(p, 'dry', 26, 300, 44, 3.0, bladed('#8b7350', '#bda67c', '#6b5638', 5), 144))
+
+
 def silver_palm():
     """Dark and shining above, silver below: when the trade wind turns a leaf, it flashes."""
     def bark(c):  # gray and smooth, with the woven fibers of old leaf bases
@@ -96,10 +102,22 @@ def silver_palm():
         c.rgb = mix(mix(mix('#6e675c', '#a39c8d', noise(c.P, 9, 4)), '#8a7050', smoothstep(.5, .7, noise(c.P + 4, 5, 2)) * weave * .7), '#4b443b', ring * .3)
         c.height = weave * .003 - ring * .003
 
-    def tiles(p):
-        return (fan_tile(p, 'top', 37, 316, 46, 3.0, bladed('#2b4d2c', '#6d9152', '#a59a62', 5), 400), fan_tile(p, 'under', 37, 316, 46, 3.0, bladed('#a3b0a4', '#e4e9e2', '#b9ab84', 5), 320),
-                fan_tile(p, 'dry', 26, 300, 44, 3.0, bladed('#8b7350', '#bda67c', '#6b5638', 5), 144))
-    palm('silver_palm', 61, 2.45, .046, 22, .60, .47, tiles, bark, .95, .42, ('#e9e4c8', '#fffdf0'))
+    palm('silver_palm', 61, 2.45, .046, 22, .60, .47, silver, bark, .95, .42, ('#e9e4c8', '#fffdf0'))
+
+
+def young_palm():
+    """Silver palms grow slowly: for many years the fans stand on the rock without a trunk."""
+    p = Plant('young_palm', 58)
+    p.shine = .55
+    top, under, dry = silver(p)
+    stalk = p.tile('stalk', 2, 40, 32)
+    stalk.stem([(0, 0), (0, 40)], [.75, .6], bladed('#7f9455', '#b4bf82', lines=2), 12)
+    for i in range(11):
+        age = i / 10
+        foot = way(i * 137.5) * .03 - UP * .04
+        old = i > 9
+        fan(p, foot, i * 137.5 + p.rng.uniform(-14, 14), 84 - 48 * age + p.rng.uniform(-5, 5), .62 * (1 - .35 * age) * p.rng.uniform(.8, 1.15), .42 * p.rng.uniform(.8, 1.08), (dry, dry) if old else (top, under), stalk, .18, .34, .30, 1 - .18 * age)
+    p.save()
 
 
 def key_thatch_palm():

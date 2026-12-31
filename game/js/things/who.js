@@ -6,7 +6,7 @@ const SHORT = {
   white_tailed_deer: 'deer', north_american_river_otter: 'otter', bottlenose_dolphin: 'dolphin', florida_manatee: 'manatee', loggerhead_sea_turtle: 'loggerhead turtle', green_sea_turtle: 'green turtle', hawksbill_sea_turtle: 'hawksbill turtle',
   florida_black_bear: 'black bear', american_alligator: 'alligator', american_crocodile: 'crocodile', florida_panther: 'panther', american_bison: 'bison', florida_cracker_horse: 'wild horse', eastern_cottontail: 'cottontail', shermans_fox_squirrel: 'fox squirrel',
   atlantic_ghost_crab: 'ghost crab', sand_fiddler_crab: 'fiddler crab', southern_leopard_frog: 'leopard frog', florida_scrub_jay: 'scrub-jay', northern_mockingbird: 'mockingbird', eastern_indigo_snake: 'indigo snake', eastern_diamondback_rattlesnake: 'rattlesnake',
-  florida_cottonmouth: 'cottonmouth', american_green_treefrog: 'green treefrog', caribbean_reef_octopus: 'octopus', caribbean_spiny_lobster: 'spiny lobster', florida_softshell_turtle: 'softshell turtle', florida_box_turtle: 'box turtle', northern_bobwhite: 'bobwhite', everglades_crayfish: 'crayfish', florida_scrub_lizard: 'scrub lizard',
+  florida_cottonmouth: 'cottonmouth', american_green_treefrog: 'green treefrog', caribbean_reef_octopus: 'octopus', caribbean_spiny_lobster: 'spiny lobster', florida_softshell_turtle: 'softshell turtle', florida_box_turtle: 'box turtle', northern_bobwhite: 'bobwhite', everglades_crayfish: 'crayfish', white_crowned_pigeon: 'pigeon', florida_tree_snail: 'tree snail', blue_land_crab: 'land crab', atlantic_tarpon: 'tarpon', florida_scrub_lizard: 'scrub lizard',
 };
 export const called = (id) => SHORT[id] ?? id.replace(/_/g, ' ').replace(/^florida/, 'Florida');
 export const an = (id) => `${/^[aeiou]/i.test(called(id)) ? 'an' : 'a'} ${called(id)}`;
@@ -29,7 +29,7 @@ const WAYS = {
   american_bison: { any: ['sniff', 0.3] },
   sandhill_crane: { any: ['peck', 0.15], mirror: ['fight', 0.9] },
   florida_scrub_jay: { any: ['peck', 0.5] },
-  ...same(['white_tailed_deer', 'florida_cracker_horse'], { any: ['stare', 0.7] }),
+  ...same(['white_tailed_deer', 'key_deer', 'florida_cracker_horse'], { any: ['stare', 0.7] }),
   ...same(['marsh_rabbit', 'eastern_cottontail'], { any: ['stare', 0.3] }),
   ...same(['gopher_tortoise', 'florida_box_turtle'], { any: ['sniff', 0.3] }),
   ...same(['northern_mockingbird', 'laughing_gull', 'purple_gallinule'], { any: ['peck', 0.3] }),
@@ -37,7 +37,7 @@ const WAYS = {
   ...same(['american_alligator', 'american_crocodile'], { log: ['beside', 0.5], cage: ['beside', 0.25] }),
   ...same(['pig_frog', 'southern_leopard_frog', 'gopher_frog', 'american_green_treefrog', 'everglades_crayfish', 'florida_mouse', 'eastern_indigo_snake'], { hollow: ['under', 0.4] }),
   ...same(['caribbean_reef_octopus', 'caribbean_spiny_lobster'], { hollow: ['under', 0.7], cage: ['under', 0.4] }),
-  ...same(['green_anole', 'florida_scrub_lizard', 'mangrove_tree_crab'], { any: ['climb', 0.35], ball: null }),
+  ...same(['green_anole', 'brown_anole', 'florida_scrub_lizard', 'mangrove_tree_crab'], { any: ['climb', 0.35], ball: null }),
   ...same(['atlantic_ghost_crab', 'sand_fiddler_crab'], { any: ['sniff', 0.35] }),
 };
 const TURTLES = ['loggerhead_sea_turtle', 'green_sea_turtle', 'hawksbill_sea_turtle'];

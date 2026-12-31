@@ -61,6 +61,11 @@ const beam = () => new THREE.ShaderMaterial({
   fragmentShader: `${COMMON} uniform float uLamps; varying vec2 vUv; void main() { float w = 0.25 + vUv.y * 0.75; float a = smoothstep(w, w * 0.3, abs(vUv.x)) * smoothstep(0.0, 0.12, vUv.y) * pow(1.0 - vUv.y, 1.5) * uLamps * 1.5; if (a < 0.004) discard; gl_FragColor = vec4(vec3(0.30, 0.26, 0.19) * a, a); }`,
 });
 
+// what is said when a car has passed
+const SAFE = {
+  keys: 'Cars kill more Key deer than anything else does. Deer that people feed lose their fear of the road.',
+};
+
 export default class Road {
   constructor(people) {
     this.people = people;
@@ -117,7 +122,7 @@ export default class Road {
     const off = Math.hypot(player.x - x, player.z - z) < 3.2 && Math.abs(side + right) < 1.2;
     if (off && c.v > 3 && !c.hit && player.y - player.h < 1.2 && player.grace <= 0) { c.hit = true; people.on('harm', 'road'); } // eslint-disable-line no-param-reassign
     if (slow && c.v < 1 && d < 60 && !c.kind) { c.kind = true; people.on('road', { say: 'The driver stops and lets an animal cross. That saves lives on every road.', good: true, long: 6000 }); } // eslint-disable-line no-param-reassign
-    if (ahead < -12 && d < 70) people.on('road', { say: 'Cars kill more Florida panthers than anything else does. Fences and tunnels under a road let animals cross alive.', long: 7500 });
+    if (ahead < -12 && d < 70) people.on('road', { say: SAFE[people.place.id] ?? 'Cars kill more Florida panthers than anything else does. Fences and tunnels under a road let animals cross alive.', long: 7500 });
   }
 
   close() { LAMPS.value = 0; }
