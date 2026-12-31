@@ -34,13 +34,16 @@ export default {
   weather: { clear: 6, cloudy: 5, mist: 0, rain: 2, storm: 2 },
   tree(h, t, x, z, r) {
     if (hammock(x, z)) return choose(r, t > 3.4 ? [['gumbo_limbo', 0.46], ['poisonwood', 0.34], ['strangler_fig', 0.10], ['key_thatch_palm', 0.10]] : [['poisonwood', 0.4], ['key_thatch_palm', 0.6]]);
-    if (h < 0.10 || (h < 0.35 && t < 4)) return choose(r, [['white_mangrove', 0.62], ['red_mangrove', 0.26], ['pond_apple', 0.12]]);
+    if (h < 0.10 || (h < 0.35 && t < 4)) return choose(r, [['white_mangrove', 0.70], ['red_mangrove', 0.30]]);
     if (t > 5) return choose(r, [['rockland_pine', west(x, z) ? 0.78 : 0.96], ['pine_snag', 0.22]]);
     return choose(r, [['key_thatch_palm', 0.34], ['silver_palm', 0.28], ['poisonwood', 0.18], ['rockland_pine', 0.12], ['locustberry', 0.08]]);
   },
   plants: [
     { id: 'rockland_pine', plant: 'slash_pine' },
-    ...['pine_snag', 'gumbo_limbo', 'poisonwood', 'strangler_fig', 'white_mangrove', 'red_mangrove', 'pond_apple'].map((id) => ({ id })),
+    // below the tops that the laser saw, young trees fill the forest
+    { id: 'gumbo_limbo', gap: 6.5, size: [0.3, 0.62], at: (x, z, h) => (h > 0.4 && hammock(x, z) ? 0.42 : 0) },
+    { id: 'poisonwood', gap: 4.6, size: [0.3, 0.6], at: (x, z, h) => (h > 0.4 && hammock(x, z) ? 0.5 : 0) },
+    ...['pine_snag', 'strangler_fig', 'white_mangrove', 'red_mangrove'].map((id) => ({ id })),
     { id: 'young_palm', plant: 'silver_palm', gap: 2.5, size: [0.6, 1.25], far: true, at: (x, z, h, n, veg) => (h > 0.36 && !hammock(x, z) ? 0.62 * low(veg) * smooth(-0.35, 0.25, n(x * 0.05, z * 0.05, 2)) : 0) },
     { id: 'silver_palm', gap: 4.6, size: [0.5, 0.95], far: true, at: (x, z, h, n, veg) => (h > 0.38 && !hammock(x, z) && veg > 1.4 && veg < 5 ? 0.42 * smooth(-0.3, 0.3, n(x * 0.03, z * 0.03, 2)) : 0) },
     { id: 'key_thatch_palm', gap: 4.4, size: [0.3, 0.7], far: true, at: (x, z, h, n, veg) => (h > 0.38 && veg > 1 ? 0.42 * smooth(-0.3, 0.3, n(x * 0.03 + 40, z * 0.03, 2)) : 0) },
@@ -49,7 +52,6 @@ export default {
     { id: 'pineland_croton', gap: 2.6, size: [0.6, 1.1], at: (x, z, h, n, veg) => (h > 0.5 && !hammock(x, z) ? 0.4 * low(veg) * smooth(0, 0.35, n(x * 0.05 + 70, z * 0.05, 2)) : 0) },
     { id: 'caprock', gap: 3.2, size: [0.5, 1.25], stiff: true, at: (x, z, h, n, veg) => (h > 0.12 ? (veg > 0.3 ? 0.14 : 0.4) + 0.3 * smooth(0, 0.3, n(x * 0.06 + 20, z * 0.06, 2)) : 0) },
     { id: 'partridge_pea', gap: 1.9, size: [0.7, 1.3], at: (x, z, h, n) => (h > 0.4 && !hammock(x, z) ? 0.35 * smooth(0, 0.35, n(x * 0.07 + 33, z * 0.07, 2)) : 0) },
-    { id: 'prickly_pear', gap: 8, size: [0.4, 0.75], at: (x, z, h) => (h > 0.7 && !hammock(x, z) ? 0.10 : 0) },
     { id: 'muhly_grass', gap: 1.6, size: [0.45, 0.85], at: (x, z, h, n, veg) => (h > 0.26 && !hammock(x, z) ? 0.62 * low(veg) * smooth(-0.3, 0.2, n(x * 0.05, z * 0.05 + 40, 2)) : 0) },
     { id: 'sawgrass', gap: 1.25, size: [0.55, 0.95], at: (x, z, h, n) => (h > -0.42 && h < 0.16 && near(x, z) > 60 ? 0.12 + 0.6 * smooth(-0.1, 0.25, n(x * 0.05 + 9, z * 0.05, 2)) : 0) },
     { id: 'southern_cattail', gap: 1.2, size: [0.6, 0.95], at: (x, z, h, n) => (h > -0.62 && h < -0.04 ? 0.6 * smooth(0.02, 0.25, n(x * 0.06 + 50, z * 0.06, 2)) : 0) },

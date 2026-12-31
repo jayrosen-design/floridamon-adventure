@@ -232,7 +232,7 @@ export default class Flora {
     renderer.setClearColor(0x000000, 0);
     renderer.clear();
     this.frames = trees.map((k, row) => {
-      const side = Math.max(k.top, k.wide * 2) * 1.03;
+      const side = Math.max(k.top, k.wide * 2) * (k.tall ? 1.03 : 1.3); // low, wide plants need a margin, or their leaves smear at the edge of the picture
       const mat = new THREE.ShaderMaterial({ uniforms: { ...U, ...k.uniforms }, defines: { BAKE: 1 }, side: THREE.DoubleSide, vertexShader: k.near.mesh.material.vertexShader, fragmentShader: k.near.mesh.material.fragmentShader.replace('void main() {\n    vec4 t =', 'void main() {\n    vec4 t =') });
       const g = new THREE.InstancedBufferGeometry();
       g.setIndex(k.bodies[0].index);
