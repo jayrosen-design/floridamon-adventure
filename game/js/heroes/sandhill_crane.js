@@ -155,7 +155,7 @@ function grass(p, c) {
   if (t < 0.56) { Object.assign(c.tuft, bill(c), { yaw: c.yaw + 1.57 }); return; }
   life.all.splice(life.all.indexOf(c.tuft), 1);
   c.tuft = null;
-  for (let i = 0; i < 4; i += 1) { const a = c.yaw + life.rnd.range(-1.6, 1.6); const k = life.rnd.range(0.3, 1.1); thing(life, 'grass_tuft', bill(c), { size: life.rnd.range(0.55, 1), yaw: life.rnd() * 6.28, vx: Math.sin(a) * k, vy: life.rnd.range(2.2, 3.4), vz: Math.cos(a) * k, spin: life.rnd.range(-7, 7), left: 2.4, clip: 'idle' }, FALL); }
+  for (let i = 0; i < 9; i += 1) { const a = c.yaw + life.rnd.range(-1.6, 1.6); const k = life.rnd.range(0.3, 1.1); thing(life, 'grass_tuft', bill(c), { size: life.rnd.range(1.1, 2.1), tone: 1.5, yaw: life.rnd() * 6.28, vx: Math.sin(a) * k, vy: life.rnd.range(2.2, 3.4), vz: Math.cos(a) * k, spin: life.rnd.range(-7, 7), left: 2.4, clip: 'idle' }, FALL); }
   p.on('toss', c);
 }
 /** Dry grass is light: it rises, turns and sails down. */
@@ -470,7 +470,7 @@ function show(dt, p, game) {
 
 const icons = {
   probe: '<path d="M14 3c-4 1-6 3-6 6 0 2 1.500 3 1.500 5M14 3c1.500 0 2.500.8 2.500 2S15.500 7 14 7M9.500 14L8 21M3 18.500c2-1 3-1 4.200-.5M10 18c3-1 7-1 11 .5"/>',
-  wings: '<path d="M12 21v-9M12 12C10 7 6.500 5 2.500 5c.3 5 3.500 8.500 9.500 9M12 12c2-5 5.500-7 9.500-7-.3 5-3.500 8.500-9.500 9M12 12c0-3 .8-5 2.500-6.500"/>',
+  wings: '<path d="M12 15V6c0-2.500 2.600-3 3.400-1l2.600.8M12 9.500C9 7.500 5 7.500 1.500 9.500L4 11.500l-.8 2.500 3-.5.3 2.500 2.500-1.500c1 1 2 1.500 3 1.500M12 9.500c3-2 7-2 10.500 0L20 11.500l.8 2.500-3-.5-.3 2.500-2.500-1.500c-1 1-2 1.500-3 1.500M10.800 16v5.500H9M13.200 16v5.500H15"/>',
   kick: '<path d="M4 4l5 7 8 1M17 12l4-3M17 12l4.500 0M17 12l4 3M9 11l-3 9"/>',
   warn: '<path d="M4 10v4h3l5 4V6l-5 4zM16 9c1 1 1.500 2 1.500 3S17 14 16 15M18.500 6c2 1.500 3 3.500 3 6s-1 4.500-3 6"/>',
   bow: '<path d="M5 20l1-8M6 12c2-4 5-5 8-3.500 2.500 1.500 3.500 4 3.500 7M17.500 15.500l-1.500 4M6 12c4 1.500 6 .5 8-3.500M2 20h20"/>',
@@ -483,7 +483,7 @@ function buttons(p) {
   if (f.dance) {
     const d = f.dance;
     const on = d.set && !d.own && !d.end ? d.show : null;
-    return { main: ['bow', 'Bow', { want: on === 'bow' }], second: ['leap', 'Leap', { want: on === 'leap' }], extra: ['toss', 'Toss', { want: on === 'toss' }] };
+    return { main: ['bow', 'Bow', { want: on === 'bow', off: on !== 'bow' }], second: ['leap', 'Leap', { want: on === 'leap' }], extra: ['toss', 'Toss', { want: on === 'toss' }] };
   }
   const foe = !air && threat(p);
   let main = ['probe', 'Probe', { off: air || !target, want: Boolean(target) }];
