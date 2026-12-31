@@ -132,6 +132,7 @@ export default class View {
     const close = U.uEye.value.set(0, 0, -1).applyQuaternion(camera.quaternion).multiplyScalar(eye.distanceTo(this.focus) * (1 - 1 / this.zoom)).add(eye);
     const under = this.under ? 1 : 0;
     U.uUnder.value = under;
+    Object.assign(U.uMap.value, { y: this.land.tide, w: this.land.tide - this.land.rooted });
     const sun = U.uSun.value;
     const lit = U.uDeepLit.value.copy(U.uUp.value).multiplyScalar(0.75).addScaledVector(U.uSunCol.value, Math.max(sun.y, 0.05) * 0.55);
     lit.multiply(U.uDeep.value).multiplyScalar(under ? 1.9 : 1);

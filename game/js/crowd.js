@@ -65,7 +65,7 @@ WAYS.school = {
     const away = flat(band, player);
     // a school that fell behind the player comes back out of the blue ahead of it
     band.gone = away > band.far * 0.55 && Math.abs(around(crowd.view, Math.atan2(band.x - player.x, band.z - player.z))) > 1 ? band.gone + dt : 0;
-    if (away > band.far * 1.7 || band.gone > 2.5) { WAYS.school.settle(crowd, band, 0.55); return; }
+    if (away > band.far * 1.7 || band.gone > 2.5 || (life.tide && band.h > -band.need * 0.6)) { WAYS.school.settle(crowd, band, 0.55); return; } // the tide takes the water away from under it
     band.turn -= dt;
     if (band.turn <= 0) {
       band.turn = rnd.range(3, 9);
@@ -681,7 +681,7 @@ export default class Crowd {
     let d = far;
     this.bands.forEach((b) => {
       if (!b.on || !eats.has(b.s.id) || (b.rule.way === 'fleet')) return;
-      b.list.forEach((m) => { if (m.out > 0 || m.show < 0.6 || m.air) return; const e = Math.hypot(m.x - at.x, m.z - at.z, (m.y - at.y) * 0.8); if (e < d && (!fits || fits(b, m))) { d = e; best = m; group = b; } });
+      b.list.forEach((m) => { if (m.out > 0 || m.show < 0.6 || m.air || (this.life.tide && b.rule.way === 'school' && m.h > -0.06)) return; const e = Math.hypot(m.x - at.x, m.z - at.z, (m.y - at.y) * 0.8); if (e < d && (!fits || fits(b, m))) { d = e; best = m; group = b; } });
     });
     return best && { m: best, band: group };
   }

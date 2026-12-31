@@ -34,6 +34,8 @@ export default class Life {
     this.swarms = dance(place) ? new Swarms(this, seed) : null;
     this.crowd = new Crowd(this, place, seed, view.quality?.crowd); // schools, flocks and insects by the hundred
     this.hunt = new Hunt(this); // who comes for the player
+    this.tide = null; // tide.js, for an animal that lives by it
+    this.land.sink(0);
   }
 
   // ---- who is here ----
@@ -60,11 +62,31 @@ export default class Life {
       let guard = 0;
       while (n < want && guard < 4) { guard += 1; n += this.arrive(s, player, fresh ? Math.max(2.5, far * 0.12) : far * 0.72, far, Math.min(s.group, want - n)); }
     });
+    if (this.tide && !fresh) this.all = this.all.filter((c) => this.follows(c, player));
     if (!fresh && rnd() < 0.3) this.fauna.forEach((f) => { f.plenty = Math.min(1.1, f.plenty + 0.006); }); // eslint-disable-line no-param-reassign
+  }
+
+  /** The tide has left a fish on the mud, or put a rail into deep water: it goes where it can live. False: it has gone, unseen. */
+  follows(c, player) {
+    const { s } = c;
+    const [lo, hi] = s.zone;
+    if (c.air || c.keep || c.own) return true;
+    const d = Math.hypot(c.x - player.x, c.z - player.z);
+    if (s.kind === 'fish' && c.h > -0.05 && d > 2) return false; // no water is left to hide in
+    if (s.digs && c.h < -0.02) return false; // it sits in its hole under the water
+    if (c.many || c.hunts || s.digs || s.kind === 'soar' || s.kind === 'flit' || s.kind === 'hawk' || c.spot || (c.h >= lo - 0.02 && c.h <= hi + 0.02)) return true;
+    if (c.lost && this.time < c.lost) return true;
+    c.lost = this.time + 5;
+    const at = this.land.find(this.rnd, c.x, c.z, 0.3, 25, (h) => h >= lo && h <= hi, 40);
+    if (!at) return d < 12;
+    Object.assign(c, { goal: at, t: 14, state: 'go' });
+    if (s.wings) this.takeOff(c);
+    return true;
   }
 
   /** Pond animals stay behind the dunes, beach animals in front of them. */
   belongs(id, x, z) {
+    if (this.tide && SPECIES[id].digs && this.land.height(x, z) < 0) return false;
     const { dune, marsh, beach, homes, pool } = this.place;
     if (homes) { // corals, seagrass or sand
       if (homes.coral.includes(id)) return this.land.matAt(x, z) > 0.45;
@@ -81,16 +103,20 @@ export default class Life {
     return dune === undefined || (x < dune ? !beach.includes(id) : !marsh.includes(id));
   }
 
+  /** The heights where an animal can be, or likes to be. Whoever digs keeps to the same ground, wherever the tide stands. */
+  range(s, want = s.zone) { return s.digs ? want.map((h) => h - this.land.tide) : want; }
+
   arrive(s, player, from, to, group) {
     const { rnd, land } = this;
-    const [lo, hi] = s.like;
+    const [lo, hi] = this.range(s, s.like);
+    const [low, top] = this.range(s);
     const spot = s.kind === 'soar' || (s.wings && this.place.open) ? { x: player.x + rnd.range(-to, to), z: player.z + rnd.range(-to, to), h: 0 } : land.find(rnd, player.x, player.z, from, to, (h, x, z) => h >= lo && h <= hi && this.belongs(s.id, x, z), 30)
       ?? (s.kind === 'fish' ? land.find(rnd, player.x, player.z, from, to, (h, x, z) => h >= s.zone[0] && h <= s.zone[1] && this.belongs(s.id, x, z), 12) : null); // no shallows near: deep water will do
     if (!spot) return 0;
     let lead = null;
     let n = 0;
     for (let i = 0; i < group; i += 1) {
-      const at = i ? land.find(rnd, spot.x, spot.z, 0.2, 0.6 + s.far * 0.05 * Math.sqrt(group), (h) => (h >= s.zone[0] && h <= s.zone[1]) || (s.wings && this.place.open), 10) : spot;
+      const at = i ? land.find(rnd, spot.x, spot.z, 0.2, 0.6 + s.far * 0.05 * Math.sqrt(group), (h) => (h >= low && h <= top) || (s.wings && this.place.open), 10) : spot;
       if (at) { const c = this.add(s, at.x, at.z); c.lead = lead; lead ??= c; n += 1; }
     }
     return n;
@@ -189,12 +215,13 @@ export default class Life {
     const roll = rnd();
     if (c.lead && !c.lead.alive) c.lead = null;
     const { lead } = c;
-    const [lo, hi] = s.like;
+    const [lo, hi] = this.range(s, s.like);
+    const [low, top] = this.range(s);
     if (s.kind === 'flit') { c.goal = this.flower(c); c.state = 'go'; c.t = 6; return; }
     if (lead && Math.hypot(lead.x - c.x, lead.z - c.z) > 1.4 + s.far * 0.05) {
       const g = lead.goal ?? lead;
       const r = 0.5 + s.far * 0.025;
-      c.goal = land.find(rnd, g.x, g.z, 0.1, r, (h) => h >= s.zone[0] && h <= s.zone[1], 8);
+      c.goal = land.find(rnd, g.x, g.z, 0.1, r, (h) => h >= low && h <= top, 8);
       if (c.goal && s.wings && Math.hypot(lead.x - c.x, lead.z - c.z) > 14) { this.takeOff(c); return; }
       c.state = 'go'; c.t = 8; return;
     }
@@ -420,10 +447,12 @@ export default class Life {
         let a = Math.atan2(dx, dz);
         const look = Math.max(0.25, c.v * 0.55 + s.far * 0.008);
         const ahead = land.height(c.x + Math.sin(c.yaw) * look, c.z + Math.cos(c.yaw) * look);
-        if (ahead < s.zone[0] || ahead > s.zone[1]) {
+        const [low, top] = this.range(s);
+        // whoever the tide left outside its zone may go on as long as it gets better
+        if (this.tide && c.h < low ? ahead < c.h : this.tide && c.h > top ? ahead > c.h : ahead < low || ahead > top) { // eslint-disable-line no-nested-ternary
           // feel for the side that stays inside
           const l = land.height(c.x + Math.sin(c.yaw + 0.9) * look, c.z + Math.cos(c.yaw + 0.9) * look);
-          const mid = clamp(l, ...s.zone) === l ? 1 : -1;
+          const mid = clamp(l, low, top) === l ? 1 : -1;
           a = c.yaw + mid * 1.6;
           want *= 0.45;
           c.stuck = (c.stuck ?? 0) + dt;
@@ -464,7 +493,9 @@ export default class Life {
   fish(c, dt) {
     const { s } = c;
     const fast = c.pace !== undefined ? c.pace > s.walk * 2 : c.state === 'flee' || (c.state === 'hunt' && c.prey && Math.hypot(c.prey.x - c.x, c.prey.z - c.z) < (s.rush ?? 1.6));
+    const [x, z] = [c.x, c.z];
     this.walk(c, dt, c.pace ?? (fast ? s.run : s.walk * (1 + (c.hurry ?? 0))) * c.size);
+    if (this.tide && c.h > -0.06) Object.assign(c, { x, z, h: this.land.height(x, z), v: 0 }); // the tide makes its water smaller and smaller
     let y = this.level(c);
     if (c.state === 'hunt' && c.prey) y = clamp(c.prey.y, c.h + 0.05, -0.06);
     if (s.breathes) { c.breath = (c.breath ?? c.seed) + dt; const k = Math.sin(c.breath * 0.55); if (k > 0.55) { y = lerp(y, 0.02 * c.size, smooth(0.55, 0.9, k)); if (!c.blew && k > 0.9) { c.blew = true; this.on('blow', c); } } else c.blew = false; }
@@ -632,6 +663,7 @@ export default class Life {
   update(dt, time, hour, player) {
     this.time = time;
     this.hour = hour;
+    this.tide?.step(dt, hour);
     if (this.alarm) { this.alarm.t -= dt; if (this.alarm.t <= 0) this.alarm = null; }
     this.hunt.update(dt, player);
     this.clock = (this.clock ?? 0) - dt;

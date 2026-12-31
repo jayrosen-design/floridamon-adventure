@@ -102,7 +102,7 @@ export const CAST = {
   caribbean_spiny_lobster: { near: 2200, far: 420, clips: usual(4, 6, 12) },
   queen_conch: { near: 1500, far: 280, clips: usual(4, 4, 8) },
   long_spined_urchin: { near: 2000, far: 420, pic: 256, clips: [['idle', 'idle', 0, null, 4], ['move', 'move', 0, null, 8]] },
-  sand_fiddler_crab: { near: 1600, far: 280, pic: 256, clips: usual(8, 8) },
+  sand_fiddler_crab: { hero: true, near: 2400, far: 300, pic: 256, clips: [['idle', 'fiddlerRest'], ['eat', 'eat', 0, null, 8], ['move', 'move', 0, null, 20], ['scoop', 'eat', 1.2, 2.1, 20], ['wave', 'fiddlerWave'], ['push', 'fiddlerPush'], ['dig', 'fiddlerDig'], ['tuck', 'fiddlerTuck'], ['drum', 'fiddlerDrum'], ['sheIdle', 'sheRest'], ['sheEat', 'sheEat'], ['sheMove', 'sheWalk']] },
   eastern_lubber: { near: 1700, far: 300, pic: 256, clips: usual(6, 8) },
   blue_dasher: { near: 1300, far: 240, pic: 256, clips: usual(6, 6, 48) },
   common_green_darner: { hero: true, near: 1000, far: 200, glass: [240, 64], pic: 256, clips: [...darner, ['dash', 'darnerDash'], ['catch', 'darnerCatch'], ['chew', 'darnerEat'], ['shiver', 'darnerShiver']] },

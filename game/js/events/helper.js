@@ -83,6 +83,7 @@ export default class Helper {
     // a clipboard lies ready, or hangs from the diver's hand
     if (!this.under) { b.box(x - 1.05, this.y + 1.18, z - 0.55, 0.22, 0.02, 0.3, PALE); b.box(x - 1.05, this.y + 1.165, z - 0.55, 0.24, 0.015, 0.32, [0.30, 0.20, 0.12]); }
     this.set = solid(b.done(), people, {});
+    people.fixed.push(this.set.mesh);
     if (this.under) this.divers = new Many(swimmer(true), 2, people, { SWIMS: 1 });
     this.team = [{ x: x - 1.05, z: z - 0.9, yaw: 0, tone: 3 }, { x: x + 0.1, z: z - 0.75, yaw: 0, tone: 0.5 }];
   }

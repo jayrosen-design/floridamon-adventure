@@ -13,6 +13,8 @@ export default class Land {
     const { head, bytes } = survey;
     const part = (name, Type = Uint8Array) => { const [at, n] = head.views[name]; return new Type(bytes.slice(at, at + n).buffer); };
     this.place = place;
+    this.tide = 0; // how far the water stands above half tide, see tide.js: so much lower lies all land
+    this.rooted = 0; // the tide that the heights of the plants were set for
     this.walks = head.walks;
     this.decks = head.decks;
     this.noise = noise(place.seed);
@@ -50,7 +52,16 @@ export default class Land {
     const b = clamp(v - j);
     const h = this.heights;
     const k = j * SIZE + i;
-    return (h[k] * (1 - a) + h[k + 1] * a) * (1 - b) + (h[k + SIZE] * (1 - a) + h[k + SIZE + 1] * a) * b;
+    return (h[k] * (1 - a) + h[k + 1] * a) * (1 - b) + (h[k + SIZE] * (1 - a) + h[k + SIZE + 1] * a) * b - this.tide;
+  }
+
+  /** The tide stands at a new height. What is rooted follows in steps of two centimetres, and the shaders make up for the rest. */
+  sink(tide) {
+    this.tide = tide;
+    const d = tide - this.rooted;
+    if (Math.abs(d) < 0.02 && (tide || !d)) return;
+    this.rooted = tide;
+    this.chunks.forEach((list) => { for (let i = 0; i < list.length; i += 1) if (!list[i].float) list[i].y -= d; });
   }
 
   slope(x, z, r = 0.7) { return [(this.height(x + r, z) - this.height(x - r, z)) / (2 * r), (this.height(x, z + r) - this.height(x, z - r)) / (2 * r)]; }

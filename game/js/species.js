@@ -127,7 +127,7 @@ export const SPECIES = {
   everglades_crayfish: { kind: 'walk', deep: true, zone: [-1.2, 0.04], like: [-0.7, -0.04], walk: 0.05, run: 0.9, sight: 1.1, far: 24, feed: 0.24, reach: 0.1, eats: [], grazes: true },
   florida_apple_snail: { kind: 'walk', deep: true, zone: [-1.0, -0.02], like: [-0.6, -0.05], walk: 0.008, run: 0.012, sight: 0.4, far: 26, feed: 0.2, eats: [], grazes: true, fearless: true, size: [0.6, 0.9] },
   atlantic_ghost_crab: { kind: 'walk', zone: [0.05, 2.2], like: [0.1, 0.8], walk: 0.3, run: 2, sight: 3.5, far: 30, feed: 0.25, reach: 0.1, eats: [], grazes: true, day: [15.5, 10] },
-  sand_fiddler_crab: { kind: 'walk', group: 6, zone: [-0.08, 0.25], like: [-0.04, 0.14], walk: 0.12, run: 0.9, sight: 2.2, far: 18, feed: 0.12, eats: [], grazes: true, day: [6.5, 20] },
+  sand_fiddler_crab: { kind: 'walk', digs: true, group: 6, zone: [-0.08, 0.25], like: [-0.04, 0.14], walk: 0.12, run: 0.9, sight: 2.2, far: 18, feed: 0.12, eats: [], grazes: true, day: [6.5, 20] },
   eastern_lubber: { kind: 'walk', zone: [0.0, 3], like: [0.02, 0.9], walk: 0.03, run: 0.35, sight: 0.6, far: 18, feed: 0.26, eats: [], grazes: true, day: [6, 20.5], size: [0.5, 0.8] },
   blue_dasher: bug({ over: 'water', walk: 1.4, run: 5, sight: 1.0, high: [0.25, 1.1] }),
   common_green_darner: bug({ over: 'water', walk: 1.8, run: 6, sight: 1.2, high: [0.4, 1.8], feed: 0.16 }),

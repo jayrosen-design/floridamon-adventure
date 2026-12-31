@@ -135,7 +135,8 @@ export const U = {
   uSun: c3(), uSunCol: c3(), uUp: c3(), uDown: c3(), uZenith: c3(), uHorizon: c3(), uGlow: c3(), uDeep: c3(), uAbsorb: c3(), uDeepLit: c3(), uDisk: c3(), uMoon: c3(),
   uWind: { value: new THREE.Vector4(1, 0, 0.4, 0) }, // direction, strength, how far the gusts have moved
   uCity: { value: new THREE.Vector2(1, 0) }, // where the nearest city glows at night
-  uMap: { value: new THREE.Vector4(1 / SIZE, 0, 1e9, SIZE) },
+  uMap: { value: new THREE.Vector4(1 / SIZE, 0, 1e9, 0) }, // 1 / width, how far the tide has come up, where the floor of the sea stays the same, and how much of the tide the plants have not followed yet
+  uSmall: v(1), // for an eye as low as a crab's: how much nearer blades of grass may stand before it
   uLand: v(null), uCover: v(null), uAerial: v(null), // height, plants, and colours from the air
   uNoise: v(null), uNet: v(null), uShadow: v(null),
   uEnv: v(null), // the whole sky as a picture, see sky.js
@@ -170,7 +171,7 @@ U.uNet.value = makeNet();
 
 export const COMMON = /* glsl */`
 precision highp sampler2DShadow;
-uniform float uTime, uWet, uFog, uMist, uCloud, uClip, uUnder, uDay, uSwell, uShadowTexel, uRain, uNets, uSkin, uOpen;
+uniform float uTime, uWet, uFog, uMist, uCloud, uClip, uUnder, uDay, uSwell, uShadowTexel, uRain, uNets, uSkin, uOpen, uSmall;
 uniform vec3 uSun, uSunCol, uUp, uDown, uZenith, uHorizon, uGlow, uDeep, uAbsorb, uDeepLit, uDisk, uSight, uBeam, uFloor;
 uniform int uRays;
 uniform vec2 uNear, uFlow;
@@ -188,7 +189,7 @@ float inWay(vec3 p) {
   float t = clamp(dot(p - cameraPosition, d) / dot(d, d), 0.0, 1.0);
   return t > 0.92 ? 0.0 : 1.0 - smoothstep(uGap.w * 0.55, uGap.w, length(p - cameraPosition - d * t));
 }
-float landAt(vec2 p) { return textureLod(uLand, mapAt(p), 0.0).r; }
+float landAt(vec2 p) { return textureLod(uLand, mapAt(p), 0.0).r - uMap.y; }
 // how the colour here differs from the average, as seen from a plane
 vec3 tintAt(vec2 p, float much) { return mix(vec3(1.0), textureLod(uAerial, mapAt(p), 0.0).rgb * 2.0, much); }
 // the sea: long swells that shorten and break on the beach

@@ -48,7 +48,7 @@ Blade sprout(vec2 cell, vec4 seed) {
   float wide = (isTall > 0.5 ? 0.0058 : 0.0040) / sqrt(keep) * (1.0 + 0.6 * id) * (d > uReach.x ? 1.35 : 1.0);
   b.root = root; b.ground = ground; b.tall = tall; b.id = id; b.id2 = id2; b.high = isTall; b.tone = tone; b.ash = ash;
   // a blade right before the eye would look like a pole and hide the animal
-  b.wide = max(wide, d * 0.00085) * smoothstep(0.15, 0.8, distance(vec3(root.x, clamp(cameraPosition.y, ground, ground + tall), root.y), cameraPosition));
+  b.wide = max(wide, d * 0.00085) * smoothstep(0.15, 0.8, distance(vec3(root.x, clamp(cameraPosition.y, ground, ground + tall), root.y), cameraPosition) / uSmall);
   b.turn = seed.z + f.x * 6.28;
   return b;
 }
@@ -182,7 +182,7 @@ export default class Grass {
     if (v === undefined) {
       v = 0;
       for (let b = 0.5; b < CELL; b += 1.75) for (let a = 0.5; a < CELL; a += 1.75) if (this.land.coverAt(x + a, z + b, 0) > 0.05 || this.land.coverAt(x + a, z + b, 1) > 0.06) v = 1;
-      const h = this.land.height(x + CELL / 2, z + CELL / 2);
+      const h = this.land.height(x + CELL / 2, z + CELL / 2) + this.land.tide;
       v = v ? h + 10 : 0;
       if (this.known.size > 9000) this.known.clear();
       this.known.set(key, v);
@@ -207,7 +207,7 @@ export default class Grass {
         if (flat < d2 * d2) {
           const g = this.grows(x, z);
           if (g) {
-            const h = g - 10;
+            const h = g - 10 - this.land.tide;
             this.box.min.set(x - 0.5, h - 0.8, z - 0.5);
             this.box.max.set(x + CELL + 0.5, h + this.grow * 1.6 + 0.6, z + CELL + 0.5);
             if (frustum.intersectsBox(this.box)) {

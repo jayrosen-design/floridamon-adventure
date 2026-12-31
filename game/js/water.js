@@ -281,7 +281,7 @@ export default class Water {
     const n = SIZE / 16;
     this.low = new Float32Array(n * n).fill(1e9);
     land.heights.forEach((h, i) => { const k = Math.floor(Math.floor(i / SIZE) / 16) * n + Math.floor((i % SIZE) / 16); if (h < this.low[k]) this.low[k] = h; });
-    this.wet = (x, z, size) => size > 16 || this.low[Math.min(n - 1, Math.floor(land.fold(z + 8) / 16)) * n + Math.min(n - 1, Math.floor(land.fold(x + 8, true) / 16))] < 0.3;
+    this.wet = (x, z, size) => size > 16 || this.low[Math.min(n - 1, Math.floor(land.fold(z + 8) / 16)) * n + Math.min(n - 1, Math.floor(land.fold(x + 8, true) / 16))] < 0.3 + land.tide;
   }
 
   /** Returns how far off the nearest water in view is. A mirror only shows what stands behind it. */
