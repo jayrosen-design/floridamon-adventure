@@ -332,7 +332,7 @@ function born(p) {
 }
 
 /** A visitor lets it go: the ray under its head comes free, and the line goes with the boat. */
-function drops(p) {
+function quit(p) {
   Object.assign(p, { state: 'free', hook: null, bait: null });
   hide(p);
 }
@@ -421,7 +421,7 @@ export default {
   steer,
   sense,
   needs,
-  drops,
+  quit,
   heard,
   show,
   buttons(p) {
