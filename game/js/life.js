@@ -126,6 +126,8 @@ export default class Life {
   // ---- thinking ----
   scared(c, player) {
     const { s } = c;
+    const thing = this.things?.scare(c); // a boat, a fire or a helper of the caretaker
+    if (thing) return thing;
     if (this.alarm && !s.fearless) { const a = this.alarm; if (Math.hypot(c.x - a.x, c.z - a.z) < a.r) return a; }
     // people on the boardwalk are kept at a distance, but animals there are used to them
     if (this.people && !s.fearless && s.sight > 4) { const p = this.people.find((w) => Math.hypot(c.x - w.x, c.z - w.z) < s.sight * 0.3); if (p) return p; }
@@ -149,6 +151,7 @@ export default class Life {
     const { rnd } = this;
     const { s } = c;
     if (c.state === 'strike' || c.hunts) return; // hunt.js leads the one that is after the player
+    if (this.things?.think(c, player)) return; // busy with something that a caretaker put there
     if (s.kind === 'hawk') { this.watch(c, player); return; }
     if (s.way?.think?.(this, c, player)) return;
     const danger = this.scared(c, player);
