@@ -5,7 +5,8 @@ import { SPECIES } from '../species.js';
 import { around, clamp, damp, lerp, smooth, turnTo } from '../util.js';
 import { bed, eat } from './goals.js';
 import Body from './snake_body.js';
-import { challenge, duck, faces, grip, meet, open, RATTLER, seize, VENOM } from './snake_duel.js';
+import { challenge, duck, faces, grip, loose, meet, open, RATTLER, seize, VENOM } from './snake_duel.js';
+import { coat } from './snake_skin.js';
 import { Arrows, follow as track, lick, SMELLS } from './snake_trails.js';
 import Inside, { Burrow, burrows, LONG } from './tortoise_burrow.js';
 import { host } from './tortoise_guests.js';
@@ -74,7 +75,7 @@ function below(p, dt, way, push) {
   if (go) {
     const e = clamp(((go > 0 ? -0.05 : 0.06) - side) * 4, -0.6, 0.6);
     let off = around(p.yaw, go > 0 ? b.in - e : b.turn + e);
-    if (Math.abs(off) > 1.9) off = Math.abs(off) * (side < 0 ? -1 : 1) * (Math.sign(Math.cos(around(b.in, p.yaw))) || 1); // it turns round where there is room
+    if (Math.abs(off) > 1.9) { p.spin ||= (side < 0 ? -1 : 1) * (Math.sign(Math.cos(around(b.in, p.yaw))) || 1); off = Math.abs(off) * p.spin; } else p.spin = 0; // it turns round where there is room, always the same way
     p.v = damp(p.v, Math.abs(go) * hero.land * 0.8 * clamp(1.3 - Math.abs(off) * 0.4, 0.3, 1), 4, dt);
     p.yaw += clamp(off, -1, 1) * Math.min(1, (p.v / 0.1) * dt);
   } else if (p.state !== 'attack') p.v = damp(p.v, 0, 7, dt);
@@ -447,8 +448,8 @@ export default {
   front: 0.06, thick: 0.1, wide: 0.12, push: 0.1, wake: 0, mouth: () => [0.08, 0.02, 1.6], home: 'burrow',
   fears: 'Hawks, cars, and people who are afraid of snakes', flight: 'Slip into a burrow or under a bush. If it dives at you, tap Dart when the button lights up.',
   hunted: 2.2, begin: 7.7, bed: [18.7, 6],
-  plan, goals, press, steer, needs, sense, heard, show,
-  gone(p, { g }) { p.tone = 1; g.people?.burrow?.open(null); if (p.den) { const at = p.den.at(-0.4); Object.assign(p, { ...at, den: null, h: p.land.height(at.x, at.z) }); p.y = p.h; } },
+  plan, goals, press, steer, needs, sense, heard, show, coat,
+  gone(p, { g }) { p.tone = 1; g.people?.burrow?.open(null); g.people?.arrows?.hide(); if (p.grip) loose(p); Object.assign(p, { rival: null, foe: null }); if (p.den) { const at = p.den.at(-0.4); Object.assign(p, { ...at, den: null, h: p.land.height(at.x, at.z) }); p.y = p.h; } },
   rests: ({ player: p }) => p.still > 0.6 && inside(p),
   bodies: (place) => [RATTLER, OWNER, ...SLEEPERS[place]], comes: (place) => (BARE.includes(place) ? [HAWK] : []), meets: [RATTLER, HAWK, 'gopher_frog', 'beach_mouse'],
   icons: {

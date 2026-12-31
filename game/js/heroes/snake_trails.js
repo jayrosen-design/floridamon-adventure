@@ -129,6 +129,8 @@ export class Arrows {
     group.add(this.mesh);
   }
 
+  hide() { this.mesh.visible = false; }
+
   draw(p) {
     const [spot, tint] = this.lists;
     const { time } = p.life;

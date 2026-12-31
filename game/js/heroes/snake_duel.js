@@ -9,7 +9,7 @@ export const VENOM = [RATTLER, 'florida_cottonmouth'];
 const [TELL, DART, SPENT] = [0.85, 0.15, 1.2]; // seconds: it draws back, it strikes, it lies there stretched out
 const NOTICE = 2.3; // m at which it begins to warn
 const CLOSE = 0.8; // m at which it dares to strike
-const HIT = 0.17; // m round the end of its strike where it hits
+const HIT = 0.14; // m round the end of its strike where it hits
 const GULP = 5.5; // seconds until a snake is swallowed
 const { sin, cos } = Math;
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -41,6 +41,8 @@ const RIVAL = {
     const { duel: q, coils: b } = c;
     const p = player.rival === c ? player : null;
     q.t += dt;
+    q.alone = p || player.foe === c ? 0 : (q.alone ?? 0) + dt;
+    if (q.alone > 8) { Object.assign(c, { s: SPECIES[c.s.id], keep: false, hero: null, coils: null, duel: null, from: null, glow: 0, flash: 0, t: 3 }); return; } // nobody wants anything from it any more: it goes its way
     c.t = 5;
     life.play(c, 'idle');
     if (['held', 'gulp'].includes(q.stage)) return; // it is in the hands of grip()
@@ -59,11 +61,11 @@ const RIVAL = {
       if (p) c.yaw = turnTo(c.yaw, way, 1.7 * dt);
       Object.assign(to, { gather: 0.95, lift: 0.5 });
       if (d < CLOSE + 0.35) q.wait -= dt * (d < CLOSE ? 1 : 0.4);
-      if (q.wait < 0 && d < CLOSE + 0.35 && Math.abs(around(c.yaw, way)) < 0.35) { turnStage(c, 'tell'); p.on('tell', c); }
+      if (q.wait < 0 && d < CLOSE + 0.35 && Math.abs(around(c.yaw, way)) < 0.35) { turnStage(c, 'tell'); q.goal = at; p.on('tell', c); } // from now on it aims at this spot
     } else if (q.stage === 'tell') {
       Object.assign(to, { gather: 1.25, lift: 0.75, jaw: 0.5 * smooth(0.3, 0.8, q.t / TELL) });
       c.flash = 0.35 + 0.35 * sin(q.t * 22);
-      if (q.t > TELL) dart(c, spot(p));
+      if (q.t > TELL) dart(c, q.goal);
     } else if (q.stage === 'strike') {
       const k = smooth(0, 1, q.t / DART);
       Object.assign(b, { gather: lerp(1.25, 0, k), lift: lerp(0.75, 0.12, k), jaw: 1, aim: q.aim * k });
@@ -82,7 +84,7 @@ const RIVAL = {
   },
 };
 
-/** The strike goes to where the head is now, and nothing can turn it any more. */
+/** The strike goes to a spot, and nothing can turn it any more. */
 function dart(c, at) {
   const b = c.coils;
   const ring = Math.max(0.085, (b.long - b.front) / 5.2);
@@ -100,7 +102,10 @@ function landed(c, p) {
   turnStage(c, 'spent');
   if (!p || p.grip) return;
   const head = spot(p);
-  if (flat(head, q.goal) < HIT && q.far < c.coils.front + 0.22 && !p.den) { q.miss = 0; q.t = SPENT * 0.7; bitten(p, c); } else { q.miss += 1; p.on('dodged', c); }
+  const k = Math.max(0, 1 - 0.12 / Math.max(q.far, 0.12)); // whoever comes closer meanwhile runs into it
+  const mid = { x: lerp(c.x, q.goal.x, k), z: lerp(c.z, q.goal.z, k) };
+  const near = Math.min(flat(head, q.goal), flat(head, mid), flat(head, c) < q.far * 0.8 ? 0 : 1);
+  if (near < HIT && q.far < c.coils.front + 0.22 && !p.den) { q.miss = 0; q.t = SPENT * 0.7; bitten(p, c); } else { q.miss += 1; p.on('dodged', c); }
 }
 
 /** Its venom does little to an indigo snake: a bite hurts, but it never kills. */
@@ -139,7 +144,8 @@ export function meet(p) {
   if (p.rival && (!p.rival.alive || !life.all.includes(p.rival))) p.rival = null;
   if (p.rival && flat(p.rival, p) < 6) return;
   const c = life.all.find((q) => q.alive && !q.air && !q.b && VENOM.includes(q.s.id) && (q.duel || !q.keep) && q.h > -0.05 && flat(q, p) < NOTICE + 0.4);
-  if (c) { if (!c.duel) coiled(life, c); p.rival = c; }
+  if (c && !c.duel) coiled(life, c);
+  p.rival = c ?? null;
 }
 
 /** Is it time to look out? */
