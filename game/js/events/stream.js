@@ -65,7 +65,7 @@ export class Stream {
           p.y -= 2.3 * smoothstep(0.0, 3.5, s) * (1.0 - smoothstep(7.0, 20.0, s)); // they let themselves fall out of the house first
           on *= 1.0 - 2.0 * uWhen.w; side *= 1.0 - 2.0 * uWhen.w;
           float dist = length(p - cameraPosition);
-          float size = max(1.15, dist * 0.026) * here * (1.0 - smoothstep(full * 0.86, full, s)); // the far ones stay large enough to be seen as a trail of smoke
+          float size = max(1.15, dist * 0.026) * smoothstep(0.5, 1.7, dist) * here * (1.0 - smoothstep(full * 0.86, full, s)); // the far ones stay large enough to be seen as a trail of smoke
           float beat = sin(uTime * 56.0 + who.w * 300.0);
           vec3 q = position;
           float wing = max(abs(q.x) - 0.018, 0.0);
@@ -78,7 +78,8 @@ export class Stream {
         varying vec3 vP;
         void main() {
           if (vP.y < uClip) discard;
-          vec3 c = vec3(0.042, 0.031, 0.022) * (uUp + uSunCol * 0.35);
+          vec3 n = cross(dFdx(vP), dFdy(vP));
+          vec3 c = vec3(0.042, 0.031, 0.022) * (uUp + uSunCol * 0.35) * (1.0 + (4.0 + 11.0 * abs(n.y) / max(length(n), 1e-9)) * uEars.x); // to the ears of another bat they are not dark at all
           gl_FragColor = vec4(veil(c, vP), 1.0);
         }`,
     }));

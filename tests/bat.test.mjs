@@ -63,6 +63,21 @@ test('a call runs out as a wave: near insects answer first, and none is known be
   assert.ok(seen.near > 2 && seen.far > seen.near + 4, JSON.stringify(seen));
 });
 
+test('the picture has a steady beat: it is never dark for longer than a second in the air, and never flickers', () => {
+  const w = begin(view, ID, { seed: 5 });
+  const p = up(w, OPEN);
+  const at = [];
+  let last = null;
+  for (let i = 0; i < 300; i += 1) {
+    if (i === 100) p.bugs.push(moth(p, { x: p.x, z: p.z + 9 })); // with an insect ahead it calls faster, but the waves keep their time
+    w.step(DT, STILL);
+    p.hatch = 9;
+    if (p.waves[0] !== last) { [last] = p.waves; at.push(i * DT); }
+  }
+  const gaps = at.slice(1).map((t, i) => t - at[i]);
+  assert.ok(Math.max(...gaps) < 1.05 && Math.min(...gaps) > 0.8, gaps.map((t) => t.toFixed(2)).join(' '));
+});
+
 test('the calls come faster and faster on the way to an insect, up to a buzz', () => {
   const w = begin(view, ID, { seed: 2 });
   const p = up(w, OPEN);
