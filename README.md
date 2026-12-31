@@ -88,7 +88,7 @@ Each world is a square of 512 by 512 m at 1 m detail.
 
 - A day passes in minutes, and hunters come more often than in a real day.
 - Beyond the mapped square the land repeats as a mirror image.
-- A body heats up, cools down or dries out within a minute, not in hours. First a sign appears, then the animal gets slower, and only after 20 seconds at the limit it loses a life.
+- A body heats up, cools down or dries out within a minute, not in hours. First a sign appears, then the animal gets slower, and only after 20 seconds at the limit it loses a life. Cold air or water only slows reptiles, frogs, insects and the octopus.
 - Hints that people cannot see: fresh flowers sparkle for the butterfly, fish light up when a dolphin finds them by echo, buried acorns sparkle for the jay, and fish look larger to the osprey than they would from that height.
 - Dolphin, turtle and manatee need air about once a minute or two. In truth they can stay down longer.
 - Young are born, plants grow back and lost arms return within a day or less.

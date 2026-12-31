@@ -214,6 +214,7 @@ test('a butterfly is weak in the cool of the morning until it sits in the sun', 
   pass(w, 5, 8.4, { cloud: 0.95 });
   hold(w, sunny(w), 20, { still: 5 });
   assert.ok(w.p.body.vigor < 0.9 && w.p.body.sign?.kind === 'cold', `clouds: ${w.p.body.core.toFixed(1)} degrees`);
+  assert.equal(hold(w, sunny(w), 90, { still: 5 }), Infinity, 'cold only slows it down');
   pass(w, 8.4, 8.6);
   hold(w, sunny(w), 12, { still: 5 });
   assert.ok(w.p.body.core > 28 && w.p.body.vigor === 1, `sun: ${w.p.body.core.toFixed(1)} degrees`);

@@ -210,7 +210,8 @@ export default class Climate {
       body.sign = level ? { kind, level, text: SIGNS[kind][level - 1], tip: `${SAYS[kind]} ${help}` } : null;
       if (level > was && !(this.said[kind + level] > this.time)) { this.said[kind + level] = this.time + 80; p.on('feels', body.sign); }
     }
-    body.strain = much > 0.95 && p.state !== 'sleep' ? body.strain + dt : Math.max(0, body.strain - 2 * dt);
+    const harms = kind !== 'cold' || b.cold; // cold only makes a cold-blooded animal slow
+    body.strain = much > 0.95 && harms && p.state !== 'sleep' ? body.strain + dt : Math.max(0, body.strain - 2 * dt);
     if (body.strain > 20) { body.strain = 0; p.lose(HARM[kind]); }
   }
 

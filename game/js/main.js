@@ -222,7 +222,7 @@ const DEATH = {
   people: () => ['You were too close', 'Poaching is against the law, and it still happens.'],
   fire: () => ['The flames caught you', 'Most animals escape from a small planned fire. They walk aside, dig in or fly up, and find fresh food there soon after.'],
   heat: () => ['You got too hot', 'On a hot, damp day panting does not cool enough. Wild animals rest in the shade or in the water until the evening.'],
-  cold: () => ['You got too cold', 'Reptiles, insects and manatees need warmth. In cold spells many of them die.'],
+  cold: () => ['You got too cold', 'Cold water takes the warmth out of a body. In cold winters many manatees die.'],
   dry: () => ['Your skin dried out', 'Frogs drink and breathe through their wet skin. In dry air they must stay near the water.'],
   road: () => ['A car hit you', 'Roads cut through the land of many animals. Slow drivers, fences and tunnels under the road save lives.'],
 };
