@@ -22,6 +22,7 @@
 // Plant eaters take sense, show and the mark for their food from heroes/graze.js.
 import american_alligator from './heroes/american_alligator.js';
 import american_bison from './heroes/american_bison.js';
+import barred_owl from './heroes/barred_owl.js';
 import bottlenose_dolphin from './heroes/bottlenose_dolphin.js';
 import florida_scrub_jay from './heroes/florida_scrub_jay.js';
 import florida_panther from './heroes/florida_panther.js';
@@ -60,5 +61,6 @@ export const HEROES = {
   florida_black_bear,
   great_hammerhead,
   gopher_tortoise,
+  barred_owl,
 };
 export default HEROES;

@@ -17,8 +17,8 @@ export default {
   site: 'Mammoth Spring and the Silver River, Silver Springs State Park',
   line: 'Water as clear as air',
   at: [29.216, -82.053],
-  animals: ['north_american_river_otter', 'american_alligator', 'great_blue_heron', 'pig_frog', 'palamedes_swallowtail', 'florida_manatee', 'common_green_darner', 'osprey'],
-  start: { american_alligator: [59, -82], great_blue_heron: [-208, -103], pig_frog: [-206, -98], palamedes_swallowtail: [-219, -94], north_american_river_otter: [-151, -124], florida_manatee: [-105, -61], common_green_darner: [-219, -94], osprey: [-127, -102] },
+  animals: ['north_american_river_otter', 'american_alligator', 'great_blue_heron', 'pig_frog', 'palamedes_swallowtail', 'florida_manatee', 'common_green_darner', 'osprey', 'barred_owl'],
+  start: { american_alligator: [59, -82], great_blue_heron: [-208, -103], pig_frog: [-206, -98], palamedes_swallowtail: [-219, -94], north_american_river_otter: [-151, -124], florida_manatee: [-105, -61], common_green_darner: [-219, -94], osprey: [-127, -102], barred_owl: [-205, -73] },
   notes: 'A count in 2021 found that most of the fish here, by weight, were blue tilapia. They come from Africa and the Middle East, and people let them loose. The game shows only native fish.',
   seed: 41,
   north: 0,
@@ -48,7 +48,7 @@ export default {
     { id: 'cypress_log', gap: 4, size: [0.85, 1.35], float: true, stiff: true, at: (x, z, h) => (h < -0.35 && h > -1.7 ? 0.06 : 0) },
   ],
   /** How many of each live round the player. */
-  fauna: { bluegill: 14, redear_sunfish: 8, eastern_mosquitofish: 14, striped_mullet: 5, florida_bass: 6, florida_gar: 4, florida_manatee: 1, peninsula_cooter: 7, florida_red_bellied_cooter: 3, loggerhead_musk_turtle: 4, florida_softshell_turtle: 2, everglades_crayfish: 6, florida_apple_snail: 5, blue_dasher: 6, common_green_darner: 3, palamedes_swallowtail: 3, big_dipper_firefly: 10, pig_frog: 5, green_anole: 4, american_alligator: 2, florida_cottonmouth: 1, great_blue_heron: 1, great_egret: 1, white_ibis: 2, limpkin: 1, anhinga: 2, double_crested_cormorant: 2, wood_duck: 3, eastern_kingbird: 1, swallow_tailed_kite: 1, osprey: 1, white_tailed_deer: 2, raccoon: 1, marsh_rabbit: 2, north_american_river_otter: 2, eastern_pondhawk: 4, southern_carpenter_bee: 1, lovebug: 2, water_strider: 4, whirligig_beetle: 5, turkey_vulture: 2, snowy_egret: 1 },
+  fauna: { bluegill: 14, redear_sunfish: 8, eastern_mosquitofish: 14, striped_mullet: 5, florida_bass: 6, florida_gar: 4, florida_manatee: 1, peninsula_cooter: 7, florida_red_bellied_cooter: 3, loggerhead_musk_turtle: 4, florida_softshell_turtle: 2, everglades_crayfish: 6, florida_apple_snail: 5, blue_dasher: 6, common_green_darner: 3, palamedes_swallowtail: 3, big_dipper_firefly: 10, pig_frog: 5, green_anole: 4, american_alligator: 2, florida_cottonmouth: 1, great_blue_heron: 1, great_egret: 1, white_ibis: 2, limpkin: 1, barred_owl: 1, anhinga: 2, double_crested_cormorant: 2, wood_duck: 3, eastern_kingbird: 1, swallow_tailed_kite: 1, osprey: 1, white_tailed_deer: 2, raccoon: 1, marsh_rabbit: 2, north_american_river_otter: 2, eastern_pondhawk: 4, southern_carpenter_bee: 1, lovebug: 2, water_strider: 4, whirligig_beetle: 5, turkey_vulture: 2, snowy_egret: 1 },
   /** The many: schools, flocks and insects, see crowd.js. */
   crowd: [
     { id: 'white_ibis', way: 'fleet', n: 7, away: [13, 45], every: [90, 240] },
