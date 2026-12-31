@@ -170,7 +170,7 @@ export function dangers(p, dt) {
     if (p.owlIn <= 0 && p.grace <= 0) { p.owlIn = rnd.range(60, 95) / level.often; send(p, 'owl'); }
   }
   if (p.down > 7 && !p.seeker) {
-    const snake = h && flat(h, p) < 16;
+    const snake = h && flat(h, p) < 16 && life.herd.kinds.yellow_rat_snake; // its body may still be on its way
     const at = life.land.find(rnd, p.x, p.z, snake ? 6 : 11, snake ? 9 : 17, (g) => g > 0.02, 60);
     if (at) { p.seeker = life.add(snake ? FOOT.snake : FOOT.raccoon, at.x, at.z, { keep: true, state: 'hunt', prey: p }); p.warn(p.seeker); }
   }

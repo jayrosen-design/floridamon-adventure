@@ -363,7 +363,7 @@ vec3 heard(vec3 c, vec3 p) {
   if (p.y < 0.12 && landAt(p.xz) < -0.03) { float below = smoothstep(0.955, 1.0, -to.y / max(far, 0.01)); back *= 0.10 + 1.6 * below; line *= 0.12; front *= 0.25; }
   float other = smoothstep(0.14, 0.25, far); // itself it knows without a call
   vec3 seen = c * mix(vec3(1.0), mix(vec3(2.0), vec3(0.42, 0.42, 0.62), other), uEars.x);
-  return seen + echoTone(far) * hue * ((0.17 + skin) * back * 0.50 + (0.25 + skin) * line * 0.30 + (0.25 + skin) * front * 0.55) * (0.25 + 0.75 * other) * uEars.x;
+  return seen + echoTone(far) * hue * ((0.17 + skin) * back * 0.50 + (0.25 + skin) * line * 0.30 + (0.25 + skin) * front * 0.55) * (0.6 + 0.4 * other) * uEars.x;
 }
 // the colour of the water between the eye and a thing, then the haze of the air
 vec3 veil(vec3 c, vec3 p) {
