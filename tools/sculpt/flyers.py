@@ -1,5 +1,6 @@
 """Wading birds in flight. Floridamon's own models of them stand with folded wings, so the game needs a second body to take off with.
 Usage: flyers.py <id> [<id> ...]      writes out/<id>_flying.glb
+       flyers.py wing <id>            writes out/<id>_wing.glb: the left wing alone, for a bird that opens its wings on foot (see open.mjs)
 Sizes and colours come from field guides; the wing beats per second are those of the living birds."""
 import sys
 from pathlib import Path
@@ -21,8 +22,8 @@ BIRDS = {
                               flight='#f3a3b0', under='#f08c9e', belly='#f39aa9', chest='#fbe6e4', thigh='#f07d92', shoulder='#d92f54', spoon=True, beat=2.8, amp=32, eye='#c8252e'),
     'wood_stork': dict(span=1.62, trunk=.42, fat=.082, neck=.25, broad=1.0, bill=(.195, .0150, .026, '#4c463c'), legs=.30, leg='#2b2a28', head='#55504a', cap='#6d675f', nape='#514c46', back='#fcfbf6', top='#ffffff',
                        flight='#12181b', under='#f6f4ec', belly='#faf8f2', chest='#fbfaf6', thigh='#ffffff', beat=2.4, amp=30, eye='#2a1a12', black=True),
-    'sandhill_crane': dict(span=1.85, trunk=.48, fat=.084, neck=.36, broad=.94, bill=(.115, .0110, 0, '#57544c'), legs=.36, leg='#25241f', head='#dcd9d1', cap='#b3202c', nape='#a7a59f', back='#9c9a93', top='#a3a19b',
-                           flight='#5d5c5a', under='#8d8b86', belly='#a09e97', chest='#aaa8a1', thigh='#97958e', beat=2.6, amp=28, eye='#e8952c'),
+    'sandhill_crane': dict(span=1.85, trunk=.48, fat=.084, neck=.36, broad=.94, bill=(.115, .0110, 0, '#57544c'), legs=.36, leg='#25241f', head='#d3d4d3', cap='#b3202c', nape='#9ba0a7', back='#8d8f91', top='#939596',
+                           flight='#4f5153', under='#85878a', belly='#94979b', chest='#9ba0a6', thigh='#8d8f91', beat=2.6, amp=28, eye='#e8952c'),
     # birds of the swamp forest. skull: size of the head, round: how long it is, fan: length of the tail, bars: colour of the bands across flight feathers and tail, crest: colour of a crest that points back
     'barred_owl': dict(span=1.08, trunk=.25, fat=.074, neck='tucked', broad=1.14, bill=(.020, .0062, .012, '#dcae3a'), legs=0, leg='#b9a68a', skull=.056, round=1.05, fan=.19, head='#bba88c', cap='#7d674e', nape='#b3a084', back='#7a634a', top='#7f684e',
                        flight='#6a543e', under='#d9cbb2', belly='#e6dac4', chest='#d8c9ae', thigh='#e6dac4', bars='#e2d3b8', beat=3.0, amp=30, eye='#1c120c', tail='#6a543e'),
@@ -314,8 +315,12 @@ def make(id):
         p.move('body', y=.006 * k * w)
     a.animate(glide, seconds=3, fps=10)
     a.clip('move', flap, seconds=1 / b['beat'], fps=48, speed=9)
+    if WING:
+        a.id = f'{id}_wing'
+        a.comps = [c for c in a.comps if c.name == 'skinL' or c.name.startswith('wingL')]
     a.save()
 
 
-for name in sys.argv[1:]:
+WING = sys.argv[1:2] == ['wing']
+for name in sys.argv[2 if WING else 1:]:
     make(name)

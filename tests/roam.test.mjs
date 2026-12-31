@@ -155,6 +155,36 @@ test('a playable animal goes on with its hunger, its size and its day', async ()
   assert.equal(g.life, life, 'the world is the same one');
 });
 
+test('a wild crane has a family when a visitor lives it, and the family lives on when it is let go', async () => {
+  const view = await open('paynes');
+  const w = visit(view);
+  const { roam, g, life, input, look } = w;
+  const c = w.put('sandhill_crane');
+  roam.choose({ c });
+  assert.equal(roam.be(), 'full');
+  const p = g.player;
+  const f = p.family;
+  assert.equal(f.colts.length, 2);
+  w.step(60);
+  f.asks = 5;
+  p.call(); // it dances, and it is let go in the middle of a step
+  look.y = 0;
+  w.step(200);
+  assert.ok(f.dance);
+  roam.release();
+  assert.ok(life.all.includes(c));
+  w.step(900);
+  assert.ok(!f.dance && !f.raid, 'no dance and no hunter without a player');
+  [f.mate, ...f.colts].forEach((k) => assert.ok(life.all.includes(k) && Math.hypot(k.x - c.x, k.z - c.z) < 30, `${k.s.id} is ${Math.hypot(k.x - c.x, k.z - c.z).toFixed(0)} m away`));
+  roam.choose({ c });
+  roam.be();
+  assert.equal(g.player, p);
+  input.held.second = false;
+  w.step(60);
+  roam.morning();
+  assert.equal(life.all.filter((k) => k.s.id === 'sandhill_crane_young').length, 2, 'the colts of yesterday are not there twice');
+});
+
 test('a hunter takes an animal that is led, but not one that is protected', async () => {
   const view = await open('cypress');
   const caught = [false, true].map((safe) => {
