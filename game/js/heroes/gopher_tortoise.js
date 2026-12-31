@@ -20,7 +20,7 @@ const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 // ---- food ----
 /** What it eats in each place: grasses, and the plants of its list that grow there. The first one stands for the grass between the plants. */
-const MENU = { scrub: ['wiregrass', 'prickly_pear'], pineland: ['wiregrass', 'tickseed', 'orange_milkwort'], canaveral: ['beach_sunflower', 'prickly_pear'] };
+const MENU = { scrub: ['wiregrass', 'prickly_pear'], pineland: ['wiregrass', 'tickseed', 'orange_milkwort'], canaveral: ['beach_sunflower', 'prickly_pear', 'railroad_vine'] };
 const CLUMP = ['beach_sunflower']; // wide enough for a bite here, a bite there and one more
 /** Low plants with some light, not the bare sand and not the deep shade. */
 const low = (land, x, z, h) => (h < 0.15 ? 0 : clamp(0.25 + land.coverAt(x, z, 1) * 0.8 + land.coverAt(x, z, 0) * 0.35 - land.coverAt(x, z, 2) * 0.5 - land.coverAt(x, z, 3) * 0.3));
@@ -40,7 +40,7 @@ function sense(p) {
   if (p.den) return;
   const { reach, lunge, cone } = p.hero;
   const f = p.around.find((q) => p.life.full(q) && flat(q, p) < reach + lunge && (flat(q, p) < 0.14 || Math.abs(around(p.yaw, Math.atan2(q.x - p.x, q.z - p.z))) < cone));
-  if (f) p.target = { ...f, s: { id: f.id, feed: f.id === 'prickly_pear' ? 0.16 : 0.085, far: 0 }, size: 0, alive: true, leaves: true, again: 200, glow: 1 };
+  if (f) p.target = { ...f, s: { id: f.id, feed: f.id === 'prickly_pear' ? 0.16 : 0.085, far: 0 }, size: 0, alive: true, leaves: true, again: 120, glow: 1 };
 }
 
 // ---- in and out ----
@@ -113,6 +113,8 @@ function homeward(p) {
   return Math.atan2(at.x - p.x, at.z - p.z);
 }
 
+const dash = (p) => { Object.assign(p, { homing: p.hole, run: 9, state: 'free' }); p.on('dash'); };
+
 /** In free roam it wakes up in the body of a wild one: in the burrow where that one sat, or wherever it stood. */
 function wake(p) {
   const [near] = p.y < p.h - 1 ? burrows(p.life, p.x, p.z, 3) : [];
@@ -136,7 +138,7 @@ function steer(p, dt, way, push, input) {
   } else if (p.state === 'shell') {
     if (!input.held.second && p.t > 0.7) { p.state = 'free'; p.on('peek'); }
   } else if (p.state === 'back') rock(p, dt, way, input);
-  else if (p.state === 'nest') nest(p);
+  else if (p.state === 'nest') { if (input.took('second')) dash(p); else nest(p); } // she can leave it and begin again
   else if (p.state === 'dig') { if (p.t > SCRAPE) opened(p); } else if (p.state === 'free') {
     if (p.homing) to = homeward(p);
     // whoever has just come out walks on, though the picture has turned
@@ -218,7 +220,7 @@ function sprout({ land, life: { flora } }, { x, z, turn }, s = 0.3) {
 function job(p, story) {
   if (p.state !== 'free' || p.v > 0.2) return null;
   const { kind } = story?.goal ?? {};
-  if (kind === 'eggs' && !p.den && !p.nest && flat(p.home.at(-0.95), p) < 0.5) return 'nest';
+  if (kind === 'eggs' && !p.den && !(p.nest?.shut >= 1) && flat(p.home.at(-0.95), p) < 0.5) return 'nest';
   if (kind === 'dig' && !p.den && p.site && !p.site.b && flat(p.site, p) < 0.5) return 'dig';
   return null;
 }
@@ -308,7 +310,7 @@ const goals = {
   },
   eggs: {
     step(story) { const { player: p } = story; p.story = story; if (p.nest?.shut >= 1 && p.state === 'free') story.done(); },
-    mark({ player: p }) { if (p.nest || job(p, p.story)) return null; const at = p.home.at(-0.95); return { ...at, y: p.home.h + 0.4 }; },
+    mark({ player: p }) { if (p.state === 'nest' || job(p, p.story)) return null; const at = p.home.at(-0.95); return { ...at, y: p.home.h + 0.4 }; },
   },
   refuge: {
     /** Fire or heat drives everybody into her hole. fire: seconds since the torch. */
@@ -451,8 +453,7 @@ function press(p, input) {
     return true;
   }
   if (!input.took('second')) return false;
-  if (p.hole) Object.assign(p, { homing: p.hole, run: 9 }); else { Object.assign(p, { state: 'shell', t: 0 }); p.on('shell'); }
-  p.on(p.hole ? 'dash' : 'hide');
+  if (p.hole) dash(p); else { Object.assign(p, { state: 'shell', t: 0 }); p.on('shell'); }
   return true;
 }
 
@@ -468,7 +469,7 @@ function heard(what, data, p, game) {
     ui.hint(`${data.eggs} eggs, round and white. The warm sand hatches them in 80 to 110 days. You will not guard them, and raccoons, armadillos and snakes find most nests.`, { long: 9000 });
   } else if (what === 'guest') { sound.chime(2); if (data.c) effects.signs('heart', data.c.x, data.c.y + 0.16, data.c.z, 0.03, 2); ui.hint(TOLD[data.id], { long: 6500 }); } else if (what === 'noon') tell('noon', `The sand is ${Math.round(g.climate.sand * 1.8 + 32)}°F now. Everybody goes into your burrow, where it is cool. Go down too.`, { long: 7500 });
   else if (what === 'flames') ui.hint('Smoke! Everybody runs for your burrow. Go down and make room.', { long: 6000 }); else if (what === 'saved') { sound.chime(3); ui.hint(data.fire ? 'The fire has passed over you. Down here the air stayed cool, and everybody is alive.' : 'Outside the sand burns, down here it stays cool. Everybody has come through the heat.', { long: 7000 }); } else if (what === 'courted') { effects.signs('heart', p.x, p.y + 0.25, p.z, 0.06, 6); sound.chime(2); ui.hint('He bobbed his head and walked round you. That is how gopher tortoises court. Now he goes his own way.', { long: 7000 }); } else if (what === 'knock') { sound.burst({ from: 700, to: 300, q: 2, long: 0.08, loud: 0.5 }); follow.shake = 0.5; tell('knock', 'Its teeth slip off your shell. Stay inside.'); } else if (what === 'flipped') { sound.thud?.(0.4); ui.hint('You are on your back. Rock from side to side to turn over.', { long: 5000 }); } else if (what === 'righted') { sand(0.25); ui.hint('Back on your feet.'); }
-  else if (what === 'opened') ui.hint('The hole is open. Go in and dig on from inside.'); else if (what === 'wet') tell('wet', 'Too wet. A gopher tortoise is a land animal.'); else if (what === 'nest' || what === 'dig' || what === 'hide' || what === 'peek' || what === 'dug' || what === 'rock') sand(0.12); else return false;
+  else if (what === 'opened') ui.hint('The hole is open. Go in and dig on from inside.'); else if (what === 'wet') tell('wet', 'Too wet. A gopher tortoise is a land animal.'); else if (what === 'nest' || what === 'dig' || what === 'peek' || what === 'dug' || what === 'rock') sand(0.12); else return false;
   return true;
 }
 

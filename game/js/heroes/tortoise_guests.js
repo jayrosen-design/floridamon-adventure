@@ -58,16 +58,19 @@ const GUEST = {
   },
 };
 
+/** A young rabbit comes: a grown one would sit with its ears in the ceiling. */
+const big = (id) => { const { size: [a, b] } = SPECIES[id]; return ((a + b) / 2) * (id === 'eastern_cottontail' ? 0.78 : 1); };
+
 /** Sends for a guest: it comes from away metres off, quick or slow. seat: how far down it stays. */
 export function invite(life, b, id, seat, { away = [6, 9], hurry = false } = {}) {
   const s = SPECIES[id];
   const at = life.land.find(life.rnd, b.x, b.z, ...away, (h, x, z) => h > 0.1 && b.from({ x, z })[0] < 1, 40) ?? b.at(-away[0]);
-  const c = life.add({ ...s, way: GUEST, eats: new Set() }, at.x, at.z, { keep: true, size: (s.size[0] + s.size[1]) / 2, guest: true });
+  const c = life.add({ ...s, way: GUEST, eats: new Set() }, at.x, at.z, { keep: true, size: big(id), guest: true });
   return Object.assign(c, { b, seat, down: null, late: 0, off: false, snake: /snake/.test(id), quick: hurry ? Math.max(s.run * 0.6, 0.9) : Math.max(s.walk * 1.4, 0.35) });
 }
 
 /** How much of the tunnel it takes. */
-export const long = (life, id) => { const { head } = life.herd.kinds[id]; const s = SPECIES[id]; return Math.max(head.size[0] * 0.4, head.size[2]) * ((s.size[0] + s.size[1]) / 2); };
+export const long = (life, id) => { const { head: { size } } = life.herd.kinds[id]; return Math.max(size[0] * 0.4, size[2]) * big(id); };
 
 /** A wild animal that ran into the burrow of the player is not out of the world: it sits there and waits. */
 export function host(life, c, dt, b) {

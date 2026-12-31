@@ -7,7 +7,7 @@ import { CHUNK, HALF } from '../land.js';
 export const LONG = 4.6; // m: an average burrow is 15 feet long
 const DEEP = 2; // m: and 6.5 feet deep, less where the ground is low, because below lies water
 const FALL = 0.5; // m down for every metre along
-const [WIDE, HIGH] = [0.21, 0.25]; // half its width, and its height: a little roomier than a real one, so that the guests can be seen
+const [WIDE, HIGH] = [0.21, 0.28]; // half its width, and its height: a little roomier than a real one, so that the guests can be seen
 const CUT = 0.1; // m from its middle to where the ground is cut open
 const FAR = 15; // m to each side that the cut goes on
 const FOV = 46;
@@ -98,7 +98,7 @@ export class Burrow {
     const end = smooth(0.95, 0.4, left);
     const round = Math.sqrt(clamp(1 - (1 - clamp(left / 0.3)) ** 2));
     const rough = 1 + 0.05 * Math.sin(s * 7.3 + this.x) + 0.035 * Math.sin(s * 17 + this.z);
-    return [lerp(WIDE, 0.30, end) * rough * round, lerp(HIGH, 0.31, end) * rough * round];
+    return [lerp(WIDE, 0.30, end) * rough * round, lerp(HIGH, 0.33, end) * rough * round];
   }
 }
 
@@ -289,13 +289,13 @@ export default class Inside {
     const { b, camera } = this;
     const quick = this.new ? 1e4 : 1;
     this.wide = damp(this.wide, wide, 1.4 * quick, dt);
-    this.s = damp(this.s, lerp(s, b.long * 0.52, this.wide), 5 * quick, dt);
-    const y = b.floor(this.s);
-    const top = b.ground(this.s);
     const half = Math.tan((FOV * Math.PI) / 360);
     const tall = camera.aspect < 0.8;
+    const all = tall ? 1.6 : 2.3; // m to each side when everybody should be seen
+    this.s = damp(this.s, lerp(s, Math.min(b.long - all + 0.1, s + all - 0.3), this.wide), 5 * quick, dt);
+    const [y, top] = [b.floor(this.s), b.ground(this.s)];
     const [low, high] = [b.floor(b.long) - 0.25, b.h + 0.75];
-    const far = Math.max(lerp(tall ? 0.5 : 0.8, tall ? 1.3 : 2.3, this.wide) / (half * camera.aspect), lerp(0.5, (high - low) / 2, this.wide) / half);
+    const far = Math.max(lerp(tall ? 0.5 : 0.8, all, this.wide) / (half * camera.aspect), lerp(0.5, (high - low) / 2, this.wide) / half);
     const mid = lerp(y + 0.22 - 0.16 * smooth(0, 0.9, top - y), (low + high) / 2, this.wide); // a little sky at the door, the tunnel in the middle further down
     const eye = b.at(this.s, CUT + far);
     const at = b.at(this.s);

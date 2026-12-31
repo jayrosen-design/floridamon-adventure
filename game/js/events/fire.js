@@ -255,7 +255,7 @@ export default class Fire {
   meet(p, close, far) {
     const { people, told } = this;
     const t = this.since(p.x, p.z);
-    if (far < 26 && t > -20 && t < 1) people.threat = { x: close.x, y: close.y + 0.3, z: close.z };
+    if (far < 26 && t > -20 && t < 1 && !p.den) people.threat = { x: close.x, y: close.y + 0.3, z: close.z };
     if (!told.comes && !p.den && (t > -14 || far < 12) && t < 0) { told.comes = true; people.on('fire', { say: p.hero.flits || p.air ? 'The flames come closer. Fly up or to the side, out of the smoke.' : 'The flames come closer. Step aside, or go to water, a burrow or bare ground.', bad: true, long: 6500 }); }
     if (!told.burnt && t > 0.3 && t < BURNS * 0.8 && !p.under && p.h > 0.02 && p.y - p.h < 0.9 && p.grace <= 0) { told.burnt = true; people.on('harm', 'fire'); }
   }

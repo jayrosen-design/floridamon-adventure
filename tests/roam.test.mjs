@@ -186,7 +186,7 @@ test('in free roam a wild tortoise can be taken over, outside and in its burrow,
   assert.equal(roam.be(), 'full');
   let { player: p } = g;
   w.step(3);
-  assert.equal(p.den, null);
+  assert.ok(p.den === null);
   assert.ok(Math.hypot(p.x - c.x, p.z - c.z) < 1.5 && Math.abs(p.y - p.h) < 0.3, 'it was moved');
   assert.ok(Math.hypot(p.home.x - p.x, p.home.z - p.z) < 61);
   roam.release();
@@ -203,6 +203,6 @@ test('in free roam a wild tortoise can be taken over, outside and in its burrow,
   assert.ok(p.den && !p.air && p.y < p.h - 0.4 && p.y > p.h - 2.6, `y ${p.y}, ground ${p.h}`);
   roam.release();
   w.step(2);
-  assert.equal(p.den, null);
+  assert.ok(p.den === null);
   assert.ok(Math.abs(d.y - d.h) < 0.3 || d.den, `left at ${d.y}`);
 });

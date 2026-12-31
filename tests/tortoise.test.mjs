@@ -29,16 +29,16 @@ test('the day begins in the burrow; one way of the stick leads out, the other in
   Object.keys(views).forEach((id) => {
     const w = tortoise(id);
     const { p } = w;
-    assert.equal(p.den, p.home);
+    assert.ok(p.den === p.home);
     assert.ok(p.y < p.h - 0.5, `${id}: not under the ground`);
     wait(w, 1);
     assert.ok(Math.abs(p.down - 2.1) < 0.05, 'it moves by itself');
     wait(w, 9, () => (p.den ? along(w, -3) : { x: 0, y: 0 }));
-    assert.equal(p.den, null, `${id}: did not get out`);
+    assert.ok(p.den === null, `${id}: did not get out`);
     assert.ok(Math.abs(p.y - p.h) < 0.25);
     wait(w, 2, () => along(w, -2));
     wait(w, 12, () => (p.den && p.down > 2 ? { x: 0, y: 0 } : along(w, p.den ? 9 : 0.5)));
-    assert.equal(p.den, p.home, `${id}: did not get in again`);
+    assert.ok(p.den === p.home, `${id}: did not get in again`);
     assert.ok(p.y < p.h - 0.5);
   });
 });
@@ -124,6 +124,8 @@ test('in its shell a tortoise takes no harm from teeth, but may land on its back
   assert.ok(p.hearts < 3 || p.jaws, 'without its shell it is not safe');
 });
 
+/** Out of the door, to the heap of sand, and down with the hind feet. */
+const laying = (w) => { const { p } = w; const at = p.home.at(-0.95); if (p.den) return along(w, -3); if (w.away(at) > 0.2) return w.to(at.x, at.z); if (p.state === 'free') w.press('extra'); return { x: 0, y: 0 }; };
 test('she lays five to nine eggs in the sand before the door, once, and only there', () => {
   const counts = [1, 2, 3, 4].map((seed) => {
     const w = tortoise('scrub', { seed });
@@ -132,13 +134,28 @@ test('she lays five to nine eggs in the sand before the door, once, and only the
     w.press('extra');
     wait(w, 0.2);
     assert.ok(!p.nest, 'eggs in the tunnel');
-    wait(w, 30, () => { const at = p.home.at(-0.95); if (p.den) return along(w, -3); if (w.away(at) > 0.2) return w.to(at.x, at.z); if (!p.nest) w.press('extra'); return { x: 0, y: 0 }; });
+    wait(w, 30, () => laying(w));
     assert.ok(p.nest?.shut >= 1 && p.state === 'free');
     assert.equal(p.nest.eggs, p.nest.all);
     assert.notEqual(w.story.goal.kind, 'eggs');
     return p.nest.eggs;
   });
   assert.ok(Math.min(...counts) >= 5 && Math.max(...counts) <= 9, `${counts}`);
+});
+
+test('from a nest she can run into her burrow, and lay when it is quiet again', () => {
+  const w = tortoise('scrub', { seed: 2 });
+  const { p } = w;
+  goal(w, 'eggs');
+  for (let i = 0; i < 900 && !(p.nest?.eggs > 1); i += 1) w.step(1 / 30, laying(w));
+  assert.equal(p.state, 'nest');
+  w.press('second');
+  wait(w, 4);
+  assert.ok(p.den === p.home);
+  assert.equal(w.story.goal.kind, 'eggs');
+  wait(w, 40, () => laying(w));
+  assert.ok(p.nest.shut >= 1 && p.nest.eggs >= 5);
+  assert.notEqual(w.story.goal.kind, 'eggs');
 });
 
 test('a second burrow grows with every load of sand, and the others can use it', () => {
@@ -214,7 +231,7 @@ test('a wild animal that hides in the same burrow is seen there and gets out at 
   wait(w, 3);
   assert.ok(c.down > 0.5 && c.y < c.h - 0.2 && c.y > c.h - 3, `at ${c.y}`);
   wait(w, 6);
-  assert.equal(c.den, null);
+  assert.ok(c.den === null);
   assert.ok(Math.hypot(c.x - p.home.x, c.z - p.home.z) < 5 && c.y > c.h - 0.2);
 });
 
