@@ -185,10 +185,10 @@ function steer(p, dt, way, push, input) {
 
 // ---- eating ----
 const cell = (p) => { const a = p.yaw; return `${Math.round((p.x + Math.sin(a) * 0.02) / PATCH)},${Math.round((p.z + Math.cos(a) * 0.02) / PATCH)}`; };
-/** How much algae and other food lies in the sand of a spot: most where the water has just been, none where he cannot reach it or where no tide ever comes. */
+/** How much algae and other food lies in the sand of a spot: most where the water has just been, none where he cannot reach it or where no tide ever comes. Where the game has no tide, the shore counts as wet up to a foot. */
 function film(land, x, z) {
   const h = land.height(x, z);
-  const high = Math.max(...(land.place.water.tides ?? [[0, 0]]).map(([, top]) => top));
+  const high = Math.max(...(land.place.water.tides ?? [[0, 0.3]]).map(([, top]) => top));
   return h < -0.03 || h + land.tide > high ? 0 : lerp(1.25, 0.7, smooth(0.03, 0.2, h));
 }
 /** The same for the sand before him: nothing where he has eaten since the last tide. */

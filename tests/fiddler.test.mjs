@@ -49,6 +49,16 @@ test('the day begins on dry sand beside his hole, and neighbors have theirs arou
   }
 });
 
+test('there is food on wet sand, also in a place without a tide, and none high up or under water', () => {
+  const ground = (h, tides, tide = 0) => ({ height: () => h - tide, tide, place: { water: { tides } } });
+  const { tides } = view.place.water;
+  assert.ok(crab.film(ground(0.1, tides), 0, 0) > 0 && crab.film(ground(0.1), 0, 0) > 0);
+  assert.ok(crab.film(ground(0.02, tides), 0, 0) > crab.film(ground(0.2, tides), 0, 0));
+  assert.equal(crab.film(ground(0.1, tides, 0.3), 0, 0), 0);
+  assert.equal(crab.film(ground(0.9, tides), 0, 0), 0);
+  assert.equal(crab.film(ground(0.9), 0, 0), 0);
+});
+
 test('every other animal has a place in his world, the birds high above him too', () => {
   const w = begin(view, 'sand_fiddler_crab', { seed: 6 });
   wait(w, 20);
