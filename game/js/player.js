@@ -344,8 +344,8 @@ export default class Player {
     if (this.y > 42) rise = Math.min(rise, 0);
     this.vy = damp(this.vy, rise, 1.8, dt);
     // a tree top close by is a place to sit: steered at, the bird brakes and turns tighter, or it would circle it for ever
-    this.look = (this.look ?? 0) - dt;
-    if (this.look <= 0) { this.look = 0.35; this.tree = life.flora.perch(() => 0.5, this.x, this.z, 14); }
+    this.treeIn = (this.treeIn ?? 0) - dt;
+    if (this.treeIn <= 0) { this.treeIn = 0.35; this.tree = life.flora.perch(() => 0.5, this.x, this.z, 14); }
     const [tx, tz] = this.tree ? [this.tree.x - this.x, this.tree.z - this.z] : [0, 0];
     const gap = Math.hypot(tx, tz);
     const aimed = this.tree && way !== null && this.y - this.tree.y < (flap ? 0 : 3.5) && this.tree.y - this.y < 5 && Math.abs(around(way, Math.atan2(tx, tz))) < 0.7;

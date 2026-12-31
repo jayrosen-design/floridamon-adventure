@@ -28,3 +28,13 @@ test('Strike and Fly pressed together do not leave a heron stuck in the air', as
   for (let i = 0; i < 90; i += 1) w.step(1 / 30);
   assert.equal(w.p.state, 'free');
 });
+
+test('a flying bird sees the trees round it, whichever way the camera looks', async () => {
+  const w = begin(await open('spring'), 'great_blue_heron', { seed: 2 });
+  const { p } = w;
+  [-2, 2].forEach((way) => {
+    Object.assign(p, { air: true, y: p.h + 9, tree: 'old' });
+    for (let i = 0; i < 20; i += 1) { p.look = way; w.step(1 / 30, { x: 0, y: 1 }); }
+    assert.notEqual(p.tree, 'old', `looking to ${way} it never looked for a tree`);
+  });
+});

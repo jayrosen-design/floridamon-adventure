@@ -97,8 +97,8 @@ function watch(p, dt) {
 
 /** Low, slow and among leaves it is hard to see; standing still is best. */
 function hide(p, dt) {
-  p.look = (p.look ?? 0) - dt;
-  if (p.look <= 0) { p.look = 0.2; p.cover = cover(p); }
+  p.scan = (p.scan ?? 0) - dt;
+  if (p.scan <= 0) { p.scan = 0.2; p.cover = cover(p); }
   const pace = clamp(p.v / (p.low ? p.hero.creep : p.hero.land));
   let seen = p.low ? 0.17 + 0.27 * pace : 0.34 + 0.62 * pace;
   if (p.run > 0 || p.state === 'leap') seen = 1.25;
