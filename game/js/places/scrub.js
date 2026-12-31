@@ -9,7 +9,7 @@ export default {
   line: 'An ancient island of white sand',
   at: [27.170, -81.359],
   animals: ['florida_scrub_jay', 'palamedes_swallowtail', 'pig_frog', 'common_green_darner', 'gopher_tortoise'],
-  start: { florida_scrub_jay: [-90, 40], palamedes_swallowtail: [-30, 40], pig_frog: [-21, 70], common_green_darner: [-40, 0], gopher_tortoise: [-177.8, -61.7] },
+  start: { florida_scrub_jay: [-90, 40], palamedes_swallowtail: [-30, 40], pig_frog: [-21, 70], common_green_darner: [-40, 0], gopher_tortoise: [-177.2, -60.7] },
   notes: 'The trees of the wet hollows are bays, such as loblolly bay and sweetbay. The game shows southern magnolias in their place, close relatives of the sweetbay.',
   seed: 53,
   yaw: -1.9, // from the shore towards the white sand

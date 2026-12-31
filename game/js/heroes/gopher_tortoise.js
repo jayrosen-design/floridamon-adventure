@@ -439,7 +439,7 @@ export default {
   lessons: {
     scrub: ['One burrow, hundreds of guests', 'More than 350 kinds of animals have been found in tortoise burrows, and some can hardly live without them. When a burrow is closed or built over, all of them lose their home. In Florida the tortoise and its burrow are both protected by law.', 'gopher_tortoise'],
     pineland: ['Why a tortoise needs fire', 'Small fires, lit on purpose, keep pine woods open. Then the sun reaches the ground, and grass and flowers can grow there. Where it never burns, shrubs take the light, and a tortoise finds less and less to eat.', 'gopher_tortoise'],
-    canaveral: ['A tortoise on the road', 'Many tortoises die on roads, often females that look for a place to lay. If you see one, stop where it is safe and carry it across, the way it was going. Never put it into water: it lives on land.', 'gopher_tortoise'],
+    canaveral: ['A tortoise on the road', 'Many gopher tortoises are killed by cars. If you see one on a road, stop where it is safe and carry it across, the way it was going. Never put it into water: it lives on land.', 'gopher_tortoise'],
   },
   changed: 'A real tortoise walks more slowly, and its tunnel is a little tighter. It stays inside for most of the day, often for days. The guests come one after another here so that you can meet them. Real ones come and go at night, and not all of them live in every burrow.',
 };
