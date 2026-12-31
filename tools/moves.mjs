@@ -965,6 +965,33 @@ const MOVES = {
       return p;
     },
   },
+  /** Sits upright with her arms round her cubs, looks down at them and breathes. */
+  bearNurse: {
+    seconds: 4.8,
+    fps: 8,
+    loop: true,
+    at(rig, t) {
+      const p = rig.pose();
+      const up = 0.5 - 0.5 * cos(TAU * t);
+      const hip = p[rig.index.spine0];
+      hip.t.y -= 0.40;
+      rig.turn(p, 'spine0', -58, 0, 0);
+      rig.turn(p, 'spine1', 14, 0, 0);
+      rig.turn(p, 'spine2', 10, 0, 0);
+      rig.turn(p, 'neck', 34 + 4 * up, 0, 0);
+      rig.turn(p, 'head', 26, 0, 7 * sin(TAU * t));
+      const spots = feet(rig, rig.pose());
+      const mouth = rig.at(p, 'jaw');
+      [1, -1].forEach((q, i) => {
+        spots[i].at.set(q * 0.20, 0.40 + 0.02 * up, mouth.z + 0.02);
+        spots[i].turn.premultiply(about(0, 0, q * -35)).premultiply(about(-20, 0, 0));
+        spots[i + 2].at.set(q * 0.21, 0.1, -0.12);
+        spots[i + 2].turn.premultiply(about(-62, q * 18, 0));
+      });
+      stand(rig, p, spots);
+      return p;
+    },
+  },
   /** Both forepaws pull at a log or tear the ground open, the nose close by. */
   bearDig: {
     seconds: 1.1,

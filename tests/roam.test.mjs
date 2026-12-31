@@ -176,3 +176,28 @@ test('a hunter takes an animal that is led, but not one that is protected', asyn
   assert.ok(caught[0] >= 4, `only ${caught[0]} of 6 were caught`);
   assert.equal(caught[1], 0);
 });
+
+test('a mother bear that is let go keeps her cubs, and the male does no harm behind her back', async () => {
+  const w = visit(await open('pineland'), { hour: 8 });
+  const { roam, g, life } = w;
+  const c = w.put('florida_black_bear', 60);
+  roam.choose({ c });
+  assert.equal(roam.be(), 'full');
+  const p = g.player;
+  w.step(60);
+  assert.equal(p.cubs.length, 2);
+  g.story.plan = [{ kind: 'refuge', need: 1, text: '', hint: '' }, ...g.story.plan];
+  g.story.begin();
+  w.step(10);
+  assert.ok(p.male, 'nobody came');
+  roam.release();
+  for (let i = 0; i < 30 * 90; i += 1) { w.step(); if (i % 30 === 0) p.cubs.forEach((k) => assert.ok(sound(k))); }
+  assert.equal(p.hearts, 3);
+  assert.ok(!p.male, 'he still walks about');
+  assert.ok(life.all.includes(c));
+  p.cubs.forEach((k) => assert.ok(life.all.includes(k) && Math.hypot(k.x - c.x, k.z - c.z) < 30, 'a cub is lost'));
+  roam.be();
+  assert.equal(g.player, p);
+  w.step(30);
+  assert.ok(Math.hypot(p.x - c.x, p.z - c.z) < 3 && !p.perch);
+});

@@ -119,7 +119,7 @@ export const CAST = {
   red_shouldered_hawk_flying: { made: true, near: 2000, far: 420, pic: 256, clips: flyer },
   pileated_woodpecker: { bare: true, near: 1900, far: 360, pic: 256, clips: [['idle', 'peckerIdle'], ['eat', 'peckerEat']] },
   pileated_woodpecker_flying: { made: true, near: 1700, far: 360, pic: 256, clips: flyer },
-  florida_black_bear: { hero: true, near: 3400, far: 700, clips: runner(['climb', 'bearClimb'], ['cling', 'bearCling'], ['scoop', 'bearScoop'], ['stand', 'bearStand'], ['rub', 'bearRub'], ['sit', 'bearSit'], ['dig', 'bearDig'], ['sleep', 'bearSleep'], ['swim', 'bearSwim'], ['call', 'bearCall'], ['huff', 'bearHuff']) },
+  florida_black_bear: { hero: true, near: 3400, far: 700, clips: runner(['climb', 'bearClimb'], ['cling', 'bearCling'], ['scoop', 'bearScoop'], ['stand', 'bearStand'], ['rub', 'bearRub'], ['sit', 'bearSit'], ['nurse', 'bearNurse'], ['dig', 'bearDig'], ['sleep', 'bearSleep'], ['swim', 'bearSwim'], ['call', 'bearCall'], ['huff', 'bearHuff']) },
   florida_black_bear_cub: { of: 'florida_black_bear', near: 2600, far: 520, clips: [['idle', 'cubIdle'], ['eat', 'cubEat'], ['move', 'cubMove'], ['run', 'cubRun'], ['climb', 'cubClimb'], ['cling', 'cubCling'], ['sit', 'cubSit'], ['sleep', 'cubSleep'], ['swim', 'cubSwim']] },
   american_green_treefrog: { near: 1700, far: 320, pic: 256, clips: usual(6, 10) },
   florida_box_turtle: { near: 2200, far: 420, pic: 256, clips: usual(6, 8) },

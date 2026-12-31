@@ -53,14 +53,14 @@ export function sniff(p, dt) {
   p.larder.forEach((f) => {
     const [dx, dz] = [p.x - f.x, p.z - f.z];
     const d = Math.hypot(dx, dz);
-    const far = SCENTS[f.kind].smell * keen * (1 + (0.4 * (dx * wx + dz * wz)) / Math.max(d, 1));
+    const far = (f.smell ?? SCENTS[f.kind].smell) * keen * (1 + (0.4 * (dx * wx + dz * wz)) / Math.max(d, 1));
     f.k = damp(f.k ?? 0, f.left === 0 ? 0 : smooth(far, far * 0.8, d), 1.6, dt); // eslint-disable-line no-param-reassign
     if (f.k > 0.5 && !p.known[f.kind]) { p.known[f.kind] = true; p.on('smell', f); }
   });
 }
 
 // ---- the threads ----
-const [MOST, EACH, LONG] = [12, 3, 44]; // scents at once, threads for each, and pieces of a thread
+const [MOST, EACH, LONG] = [12, 3, 96]; // scents at once, threads for each, and pieces of a thread
 export class Threads {
   constructor(group) {
     const g = new THREE.InstancedBufferGeometry();
@@ -79,33 +79,35 @@ export class Threads {
         attribute vec4 from, tint; // where the scent starts and how strong it is; its color and a number of its own
         uniform vec4 uNose; // where the nose is, and when it was last there
         varying vec4 vC; varying vec3 vT;
-        vec3 way(float t, float far) { // from the food to the nose, blown aside in the middle, in slow waves
-          float loose = sin(t * 3.1416); float w = tint.w;
+        vec3 way(float t, float far) { // from the food to the nose, blown aside in the middle, in slow waves and small curls
+          float loose = sin(t * 3.1416); float w = tint.w; float run = t * far;
           vec3 p = mix(from.xyz, uNose.xyz, t);
           vec2 across = normalize(vec2(uNose.z - from.z, from.x - uNose.x) + 1e-4);
           p.xz += uWind.xy * loose * min(far * 0.14, 3.0) * (0.5 + uWind.z);
-          p.xz += across * loose * (sin(t * far * 0.42 - uTime * 0.8 + w * 2.1) * 0.34 + sin(t * far * 1.1 - uTime * 1.5 + w * 4.0) * 0.10);
-          p.y += loose * (0.35 + 0.02 * far + 0.16 * sin(t * far * 0.55 - uTime * 0.7 + w * 1.3));
+          float turn = run * 1.25 - uTime * 1.1 + w * 4.0;
+          p.xz += across * loose * (sin(run * 0.38 - uTime * 0.5 + w * 2.1) * 0.55 + sin(turn) * 0.17);
+          p.y += loose * (0.30 + 0.02 * far + 0.22 * sin(run * 0.5 - uTime * 0.45 + w * 1.3) + 0.15 * cos(turn));
           p.y = max(p.y, max(landAt(p.xz), 0.0) + 0.3 * loose);
           return p;
         }
         void main() {
           float t = position.x; float far = distance(from.xz, uNose.xz);
-          vec3 p = way(t, far); vec3 ahead = way(min(1.0, t + 0.02), far) - way(max(0.0, t - 0.02), far);
+          vec3 p = way(t, far); vec3 ahead = way(min(1.0, t + 0.01), far) - way(max(0.0, t - 0.01), far);
           vec3 eye = cameraPosition - p;
-          float wide = (0.016 + 0.0022 * length(eye)) * (0.7 + 0.5 * sin(t * far * 0.5 + tint.w * 3.0));
+          float wide = (0.010 + 0.0021 * length(eye)) * (0.8 + 0.5 * sin(t * far * 0.7 + tint.w * 3.0));
           p += normalize(cross(ahead, eye) + 1e-5) * position.y * wide;
           vT = vec3(position.y, t * far, t);
-          vC = vec4(tint.rgb, from.w * step(uTime - uNose.w, 0.4));
+          vC = vec4(tint.rgb, from.w * step(uTime - uNose.w, 0.4) * smoothstep(1.2, 4.0, length(eye))); // none of them lies across the picture
           gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
         }`,
       fragmentShader: `${COMMON}
         varying vec4 vC; varying vec3 vT;
         void main() {
-          float puffs = 0.5 + 0.5 * sin(vT.y * 1.5 - uTime * 3.2); // it runs towards the nose
-          float a = (1.0 - vT.x * vT.x) * vC.a * (0.34 + 0.5 * puffs * puffs) * smoothstep(0.0, 0.06, vT.z) * smoothstep(1.0, 0.93, vT.z);
+          float puffs = 0.5 + 0.5 * sin(vT.y * 1.3 - uTime * 2.2); // it runs towards the nose
+          float soft = 1.0 - abs(vT.x);
+          float a = soft * soft * (3.0 - 2.0 * soft) * vC.a * (0.16 + 0.46 * puffs * puffs) * smoothstep(0.0, 0.06, vT.z) * smoothstep(1.0, 0.93, vT.z);
           if (a < 0.01) discard;
-          gl_FragColor = vec4(vC.rgb * (0.30 + 0.75 * uDay), a);
+          gl_FragColor = vec4(mix(vC.rgb, vec3(1.0), 0.16) * (0.26 + 0.62 * uDay), a);
         }`,
     }));
     this.mesh.frustumCulled = false;

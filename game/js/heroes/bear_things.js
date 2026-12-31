@@ -89,8 +89,12 @@ function hive() {
 function rubbed() {
   const b = new Build();
   const rnd = random(8);
-  const g = new THREE.CylinderGeometry(1.02, 1.02, 0.95, 12, 1, true, -0.85, 1.7);
-  b.add(g, [0.40, 0.27, 0.16], at(0, 1.25, 0));
+  for (let i = 0; i < 26; i += 1) { // strips of worn bark, which sink into the trunk at the edges
+    const a = -0.8 + (1.6 * (i + 0.5)) / 26;
+    const edge = (a / 0.8) ** 2;
+    const [low, high] = [0.72 + 0.16 * edge + rnd() * 0.12, 1.76 - 0.18 * edge - rnd() * 0.12];
+    b.add(new THREE.CylinderGeometry(0.985 - 0.05 * edge, 1.0 - 0.05 * edge, high - low, 1, 1, true, a - 0.034, 0.068), [0.36, 0.235, 0.135].map((v) => v * rnd.range(0.7, 1.15) * (1 - 0.35 * edge)), at(0, (low + high) / 2, 0));
+  }
   for (let i = 0; i < 70; i += 1) { const [a, y] = [rnd.range(-0.8, 0.8), rnd.range(0.85, 1.68)]; const s = [Math.sin(a) * 1.02, y, Math.cos(a) * 1.02]; b.rod(s, [s[0] * rnd.range(1.03, 1.12) + rnd.range(-0.1, 0.1), y + rnd.range(-0.09, 0.03), s[2] * rnd.range(1.03, 1.12)], 0.0035, [0.02, 0.017, 0.015]); }
   return b.done();
 }
@@ -142,7 +146,11 @@ export default class Scene {
   constructor(people) {
     Object.assign(this, { people, plain: { group: people.group, casters: new THREE.Group() }, made: {}, time: 0 }); // plain: too small for a shadow
     this.threads = new Threads(people.group);
+    this.gone(this.many('bees', bee, 60, this.plain).mesh);
   }
+
+  /** What moves would hang still in the air when free roam lets the bear go and nobody calls draw any more: then it is no longer shown. */
+  gone(mesh) { mesh.onBeforeRender = () => { if (U.uTime.value - this.last > 0.4) mesh.visible = false; }; } // eslint-disable-line no-param-reassign
 
   /** Many of one kind, or a single thing: what() builds it. */
   many(name, what, most, world = this.people) { this.made[name] ??= new Many(what(), most, world); return this.made[name]; }
@@ -170,6 +178,7 @@ export default class Scene {
 
   draw(dt, p, at) {
     this.time += dt;
+    this.last = U.uTime.value;
     const { larder } = p;
     ['blueberry', 'blackberry'].forEach((kind) => {
       const list = larder.filter((f) => f.kind === kind);
@@ -209,6 +218,7 @@ export default class Scene {
     this.place('bed', bed, bedding, 0, 0.55 + 0.45 * (bedding?.k ?? 0));
     this.place('can', can, trash, trash?.turn);
     this.place('truck', truck, car?.on && { x: car.x, y: p.land.height(car.x, car.z) + 0.04, z: car.z }, car?.yaw);
+    if (this.made.truck) this.gone(this.made.truck.mesh);
     this.threads.draw(p, at);
     this.threads.mesh.visible &&= U.uUnder.value < 0.5;
   }

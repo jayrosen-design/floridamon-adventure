@@ -22,8 +22,8 @@ const soft = (p) => p.h > 0.05 && (p.life.land.coverAt(p.x, p.z, 0) > 0.42 || (p
 
 // ---- what lies before it ----
 function sense(p) {
-  p.look = (p.look ?? 0) - 1; // steps until it looks round again
-  if (p.look <= 0) { p.look = 5; p.shelter = trunks(p.life, p.x, p.z, 4)[0] ?? null; }
+  p.peer = (p.peer ?? 0) - 1; // steps until it looks round again
+  if (p.peer <= 0) { p.peer = 5; p.shelter = trunks(p.life, p.x, p.z, 4)[0] ?? null; }
   const { shelter: t } = p;
   p.trunk = !p.perch && t && flat(t, p) - t.r < 1.15 && Math.abs(around(p.yaw, Math.atan2(t.x - p.x, t.z - p.z))) < 1.4 ? t : null;
   p.find = p.perch ? null : p.larder.filter((f) => f.left > 0 && SCENTS[f.kind].act && flat(f, p) < 1.45).sort((a, b) => flat(a, p) - flat(b, p))[0] ?? null;
@@ -43,7 +43,7 @@ function does(p, goal) {
 
 function start(p, state) {
   const { life, find: f } = p;
-  const clip = { meal: 'dig', stand: p.perch ? 'cling' : 'stand', nurse: 'sit' }[state] ?? (state === 'rake' ? 'dig' : state);
+  const clip = { meal: 'dig', stand: p.perch ? 'cling' : 'stand' }[state] ?? (state === 'rake' ? 'dig' : state);
   Object.assign(p, { state, t: 0, v: 0, food0: f });
   if (state === 'meal') life.play(p, f.kind === 'palmetto' && f.left === 1 ? 'sit' : /berry/.test(f.kind) ? 'eat' : clip, /berry/.test(f.kind) ? 0.16 : 0); else if (!(state === 'stand' && p.perch)) life.play(p, clip, 0); // eslint-disable-line no-nested-ternary
   if (state === 'rake') p.bedding ??= { x: p.x, z: p.z, h: p.h, k: 0 };
@@ -142,6 +142,7 @@ function steer(p, dt, way, push, input) {
 
 function needs(p, dt) {
   const { hero, male } = p;
+  p.seenTo = p.life.time;
   p.stir = (p.stir ?? 0) - dt;
   if (p.stir <= 0) { p.stir = 1.5; stock(p, 34, 62); }
   sniff(p, dt);

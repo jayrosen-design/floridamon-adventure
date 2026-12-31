@@ -91,6 +91,7 @@ const MALE = {
     think: () => true, // step does it all
     step(life, c, dt) {
       const { p } = c;
+      if (life.time - p.seenTo > 1) c.stage = 'leave'; // free roam let her go: no harm comes to her while nobody plays her
       const low = p.cubs.filter((k) => !(k.grip > 0 && k.up > 1.2)).sort((a, b) => flat(a, c) - flat(b, c))[0];
       const to = c.stage === 'leave' ? c.home : low ?? p.sent ?? p.cubs[0];
       const d = flat(to, c);
@@ -110,7 +111,9 @@ const MALE = {
       life.lean(c, dt);
       if (c.stage === 'look') { c.yaw = turnTo(c.yaw, Math.atan2(to.x - c.x, to.z - c.z), 2 * dt); life.play(c, 'stand'); life.advance(c, dt / life.length(c, 'stand')); } else { c.state = 'go'; life.step(c, dt, c.v > 2.2); }
       c.scent.x = c.x; c.scent.z = c.z; c.scent.h = c.h; // his smell comes with him
-      if (c.stage === 'leave' && flat(c, p) > 34 && flat(c, p.cubs[0]) > 30) { life.all.splice(life.all.indexOf(c), 1); p.larder.splice(p.larder.indexOf(c.scent), 1); p.male = null; p.on('gone'); }
+      if (c.stage === 'leave') c.off = (c.off ?? 0) + dt;
+      const gone = c.stage === 'leave' && ((flat(c, p) > 34 && flat(c, p.cubs[0]) > 30) || (c.off > 45 && flat(c, p) > 16)); // out of sight, or held up by a pond
+      if (gone) { life.all.splice(life.all.indexOf(c), 1); p.larder.splice(p.larder.indexOf(c.scent), 1); p.male = null; p.on('gone'); }
     },
   },
 };
