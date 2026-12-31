@@ -209,7 +209,7 @@ export function send(f, only = null) {
   if (!at) { f.wait = 10; return null; }
   const s = { ...(SPECIES[id] ?? SPECIES.osprey), id, wings: how.air ? HIGH[id] : undefined, kind: 'walk', way: how.air ? SWOOP : RAID };
   if (how.air) s.zone = [-9, 99];
-  const c = life.add(s, at.x, at.z, { keep: true, air: Boolean(how.air), f, prey: p, hunts: 'raid', state: 'hunt', mood: how.air ? 'circle' : 'creep', since: 0, turned: 0, nerve: how.nerve, waits: 6.5 });
+  const c = life.add(s, at.x, at.z, { keep: true, kin: p, air: Boolean(how.air), f, prey: p, hunts: 'raid', state: 'hunt', mood: how.air ? 'circle' : 'creep', since: 0, turned: 0, nerve: how.nerve, waits: 6.5 });
   if (how.air) Object.assign(c, { y: 18, yaw: way(c, p), v: 8, vy: 0 });
   f.raid = { c, seen: false };
   f.before = id;

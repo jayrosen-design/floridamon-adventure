@@ -236,11 +236,11 @@ export function family(p) {
   p.family = f; // eslint-disable-line no-param-reassign
   const at = (from, to) => life.land.find(life.rnd, p.x, p.z, from, to, (h) => h > -0.12 && h < 0.9, 60) ?? p;
   const m = at(1.4, 3);
-  f.mate = life.add({ ...SPECIES[CRANE], way: MATE, zone: [-0.32, 9] }, m.x, m.z, { keep: true, mate: true, size: 1.05, f, side: life.rnd() < 0.5 ? 1 : -1 });
+  f.mate = life.add({ ...SPECIES[CRANE], way: MATE, zone: [-0.32, 9] }, m.x, m.z, { keep: true, kin: p, mate: true, size: 1.05, f, side: life.rnd() < 0.5 ? 1 : -1 });
   const lay = () => {
     const day = life.hunt.day ?? 1;
     const n = day > 1 ? left[day] ?? 2 : 2;
-    f.colts = Array.from({ length: n || 2 }, (_, i) => { const c = at(0.9, 1.8); return life.add(YOUNG, c.x, c.z, { keep: true, young: true, f, side: i ? 1 : -1, fill: 0.34 + 0.2 * i }); });
+    f.colts = Array.from({ length: n || 2 }, (_, i) => { const c = at(0.9, 1.8); return life.add(YOUNG, c.x, c.z, { keep: true, kin: p, young: true, f, side: i ? 1 : -1, fill: 0.34 + 0.2 * i }); });
     p.on('family', { again: n === 0 });
   };
   if (life.herd.open) life.herd.open([COLT, OPEN, 'tawny_mole_cricket', 'grass_tuft']).then(lay, () => {}); else lay(); // without a screen there is nothing to load

@@ -273,7 +273,7 @@ function steer(p, dt, dir, push, input) {
   p.brave = p.state === 'stand' || p.state === 'kick';
   if (p.air) { p.look = 1; p.tree = null; p.fly(dt, dir, push, input); carry(life, p, dt); return; } // it never looks for a tree: a crane cannot hold on to a branch
   const what = f.dance && p.state === 'free' ? dancing : DO[p.state];
-  if (!what) { p.hero.land = threat(p) ? 2.4 : 1.15; p.walk(dt, dir, push); carry(life, p, dt); return; }
+  if (!what) { p.hero.land = threat(p) ? 1.6 : 1.15; p.walk(dt, dir, push); carry(life, p, dt); return; }
   what(p, dt, dir, push, input);
   if (!['dance', 'sleep'].includes(p.state) && p.state !== 'free' && what !== dancing) { const k = p.clip === 'march' ? clamp(p.v / 0.55, 0.5, 2) : 1; move(life, p, dt * k); }
   p.x += Math.sin(p.yaw) * p.v * dt;
@@ -381,7 +381,7 @@ function bugle(sound, far, pan, her) { if (her) [150, 700].forEach((ms) => setTi
 const NOTES = [392, 440, 523.25, 587.33, 659.25, 783.99, 880];
 
 function heard(what, data, p, game) {
-  const { guide, sound, effects, follow, ui, ring, tell, meet, fed, buzz } = game;
+  const { g, guide, sound, effects, follow, ui, ring, tell, meet, fed, buzz } = game;
   const f = p.family;
   const side = (c) => { const d = Math.max(1, flat(c, p)); return [clamp(d / 60, 0.03, 0.92), (-Math.cos(follow.view) * (c.x - p.x) + Math.sin(follow.view) * (c.z - p.z)) / d]; };
   const word = (c) => inText(guide[c.s.id].name);
@@ -390,7 +390,7 @@ function heard(what, data, p, game) {
     family() { meet(COLT); if (data.again) ui.hint('A year has passed. Two new colts walk behind you.', { long: 5500 }); },
     peep() { const [far, pan] = side(data); [0, 0.13].forEach((wait) => sound.burst({ from: 2500, to: 3300, q: 14, long: 0.1, loud: 0.32 * (1 - far), wait, pan, attack: 0.02 })); effects.signs('note', data.x, data.y + 0.62, data.z, 0.045, 1); },
     peck() { sound.burst({ from: 1500, to: 600, long: 0.07, loud: 0.22 }); },
-    stab() { const at = tip(); if (data.y < -0.02) { sound.splash(0.25); ring(at.x, at.z, 0.25, -0.04); effects.splash(at.x, 0, at.z, 0.22, 5); } else [0, 0.33, 0.62].forEach((wait) => sound.burst({ from: 620, to: 240, long: 0.09, loud: 0.3, wait })); effects.puff(at.x, Math.max(data.y, 0) + 0.04, at.z, 0.16, 3); },
+    stab() { const at = tip(); if (data.y < -0.02) { if (g.time > 60) tell('paint', 'Before they nest, some cranes rub wet mud into their feathers. Brown birds are hard to see in a marsh.', { long: 6000 }); sound.splash(0.25); ring(at.x, at.z, 0.25, -0.04); effects.splash(at.x, 0, at.z, 0.22, 5); } else [0, 0.33, 0.62].forEach((wait) => sound.burst({ from: 620, to: 240, long: 0.09, loud: 0.3, wait })); effects.puff(at.x, Math.max(data.y, 0) + 0.04, at.z, 0.16, 3); },
     roots() { sound.eat(); tell('roots', 'Seeds and roots. You swallow them yourself. Try the next glint.', { long: 4200 }); },
     find() { sound.chime(1); buzz(20); meet(data.s.id); ui.find(data.s.id, hungriest(f) ? 'Caught! Take it to a hungry colt.' : 'Caught! Swallow it.'); if (data.s.id === 'tawny_mole_cricket') tell('cricket', 'A mole cricket. They came from South America, and they tunnel under lawns and eat the grass. Cranes dig them up.', { long: 6000 }); },
     wait() { ui.hint('Wait for a hungry colt to run to you.', { long: 2600 }); },
