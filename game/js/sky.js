@@ -83,15 +83,16 @@ void main() {
     float seen = 1.0, body = 0.0;
     float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); // hides the steps between the layers
     vec3 cloud = vec3(0.0);
+    float soft = 0.035 + 0.034 / (float(uLayers) * (h + 0.09)); // far away one layer moves the edge further: it is softer there
     for (int i = 0; i < uLayers; i += 1) {
       float up = (float(i) + grain) / float(uLayers);
       vec2 p = d.xz * (1.0 + up * 0.13) / (h + 0.09);
       float n = heap(p, drift);
-      float thick = smoothstep(cover + up * up * 0.15, cover + up * up * 0.15 + 0.07, n);
+      float thick = smoothstep(-soft, soft, n - cover - up * up * 0.15 - 0.035);
       if (thick <= 0.0) continue;
       float ahead = heap(p + toSun * 0.5, drift) * 0.6 + heap(p + toSun * 1.4, drift) * 0.4;
       float lit = clamp(0.46 + up * 0.46 + (n - ahead) * 3.6 - max(ahead - cover, 0.0) * 1.3 * (0.6 + uCloud), 0.0, 1.0);
-      float a = thick * min(1.0, 2.6 / float(uLayers));
+      float a = thick * min(1.0, 2.6 / float(uLayers) * (i == 0 ? 0.5 + grain : 1.0)); // the first layer stands for all below it: without this the grain shows
       cloud += mix(dark, light, lit * lit * (3.0 - 2.0 * lit)) * a * seen;
       seen *= 1.0 - a;
       if (seen < 0.02) break;
