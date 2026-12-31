@@ -5,6 +5,7 @@ import { crossed } from '../game/js/heroes/eastern_indigo_snake.js';
 import { challenge, faces, open as bare } from '../game/js/heroes/snake_duel.js';
 import { shine } from '../game/js/heroes/snake_trails.js';
 import { SPECIES } from '../game/js/species.js';
+import { trees } from '../game/js/ways/trees.js';
 import { begin, open } from './stage.mjs';
 
 const views = Object.fromEntries(await Promise.all(['scrub', 'pineland', 'canaveral'].map(async (id) => [id, await open(id)])));
@@ -177,6 +178,26 @@ test('it lays its eggs at the end of a burrow and nowhere else', () => {
   assert.ok(p.nest.done && p.nest.eggs >= 4 && p.nest.eggs <= 12, `${p.nest?.eggs} eggs`);
   assert.notEqual(w.story.goal.kind, 'eggs');
   assert.equal(p.state, 'free');
+});
+
+test('it winds its way up a trunk and comes down head first, without a jump', () => {
+  const w = snake('pineland');
+  const { p, life } = w;
+  out(w);
+  const [t] = trees(life, p.x, p.z, 60, { longleaf_pine: 1, slash_pine: 1 }).filter((q) => q.y > 0.3 && q.s > 0.6).sort((a, b) => flat(a, p) - flat(b, p));
+  for (let i = 0; i < 3000 && !p.tree; i += 1) w.step(1 / 30, w.to(t.x, t.z));
+  assert.ok(p.tree, 'it did not find the trunk');
+  w.press('extra');
+  let [top, jump, last] = [0, 0, null];
+  const go = (seconds, stick) => wait(w, seconds, () => { const q = [p.x, p.y, p.z]; if (last) jump = Math.max(jump, Math.hypot(...q.map((v, k) => v - last[k]))); last = q; top = Math.max(top, p.y - p.h); return stick(); });
+  go(9, () => ({ x: -Math.sin(p.look ?? p.yaw), y: Math.cos(p.look ?? p.yaw) }));
+  assert.ok(p.trunk && top > 1.1 && top < 1.8, `${top.toFixed(2)} m up`);
+  p.coils.shape();
+  for (let d = 0; d < 1; d += 0.1) { const [[x, , z]] = p.coils.at(d); const far = Math.hypot(x - t.x, z - t.z); assert.ok(far > 0.25 * t.s && far < 0.55 * t.s, `a part hangs ${far.toFixed(2)} m from the middle of the trunk`); }
+  w.press('extra');
+  go(12, () => ({ x: 0, y: 0 }));
+  assert.ok(!p.trunk && Math.abs(p.y - p.h) < 0.15, 'it is still up there');
+  assert.ok(jump < 0.08, `it jumped ${jump.toFixed(2)} m`);
 });
 
 test('a car hits it wherever its body lies on the lane', () => {

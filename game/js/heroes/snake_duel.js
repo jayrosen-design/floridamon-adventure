@@ -149,7 +149,7 @@ export function meet(p) {
 }
 
 /** Is it time to look out? */
-export const faces = (p) => Boolean(p.rival && !p.grip && !p.den && p.rival.duel.stage !== 'calm' && flat(p.rival, p) < NOTICE * 1.6);
+export const faces = (p) => Boolean(p.rival && !p.grip && !p.den && !p.trunk && p.rival.duel.stage !== 'calm' && flat(p.rival, p) < NOTICE * 1.6);
 /** Lies the head of the other one there for the taking? */
 export const open = (p) => faces(p) && ['spent', 'back'].includes(p.rival.duel.stage) && flat(p, snout(p.rival)) < 0.95;
 

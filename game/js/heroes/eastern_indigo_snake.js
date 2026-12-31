@@ -5,6 +5,7 @@ import { SPECIES } from '../species.js';
 import { around, clamp, damp, lerp, smooth, turnTo } from '../util.js';
 import { bed, eat } from './goals.js';
 import Body from './snake_body.js';
+import { climb, nearest, start } from './snake_climb.js';
 import { challenge, duck, faces, grip, loose, meet, open, RATTLER, seize, VENOM } from './snake_duel.js';
 import { coat } from './snake_skin.js';
 import { Arrows, follow as track, lick, SMELLS } from './snake_trails.js';
@@ -90,8 +91,8 @@ function below(p, dt, way, push) {
 }
 
 // ---- on the ground ----
-/** The heap of a burrow stops others, but not whoever goes in. */
-const byHole = (p, at) => p.hole && flat(at, p.hole) < 0.6;
+/** The heap of a burrow stops others, but not whoever goes in; nor does a trunk that it has just come down from. */
+const byHole = (p, at) => (p.hole && flat(at, p.hole) < 0.6) || (p.left?.until > p.life.time && flat(at, p.left) < 0.6);
 
 /** Moves the head on; the body comes after it. calm: how much of its bends is left where there is no room. */
 function slide(p, dt, calm = 1) {
@@ -109,7 +110,7 @@ function slide(p, dt, calm = 1) {
     // round a trunk, not against it
     if (land.clearOf(p, p.hero.width) && ds > 0) { const off = around(Math.atan2(p.x - x, p.z - z), p.yaw + Math.PI); if (Math.abs(off) < 1.4) p.yaw += (Math.sign(off) || 1) * Math.min(6 * dt, 1.5 - Math.abs(off)); }
   }
-  p.coils.go({ x: p.x, z: p.z, yaw: p.yaw, ds, waves: (0.012 + 0.045 * clamp(p.v / 0.6)) * calm * (p.curled > 0 ? 0 : 1), floor: under(p), fix: b ? null : (at) => { if (!byHole(p, at)) land.clearOf(at, 0.035); } });
+  p.coils.go({ x: p.x, z: p.z, yaw: p.yaw, ds, waves: (0.012 + 0.045 * clamp(p.v / 0.6)) * calm * (p.curled > 0 ? 0 : 1), floor: under(p), fix: b ? null : (at) => { if (!byHole(p, at)) land.clearOf(at, 0.09); } });
   p.h = b ? b.ground(p.down) : land.height(p.x, p.z);
   if (p.h < DEEPEST && ds > 0) { const [sx, sz] = land.slope(p.x, p.z, 0.4); const g = Math.hypot(sx, sz) || 1; p.x += (sx / g) * ds * 1.2; p.z += (sz / g) * ds * 1.2; p.on('deep'); }
   p.y = floor(p, p.x, p.z);
@@ -118,7 +119,7 @@ function slide(p, dt, calm = 1) {
 /** In free roam it wakes up in the body of a wild one: in the burrow where that one sat, or wherever it was. */
 function wake(p) {
   const [near] = p.y < p.h - 0.6 ? burrows(p.life, p.x, p.z, 3) : [];
-  Object.assign(p, { air: false, den: null, grip: null, down: 0, curled: 0 });
+  Object.assign(p, { air: false, den: null, grip: null, trunk: null, down: 0, curled: 0 });
   if (near) { const b = burrow(p, near); Object.assign(p, { den: b, hole: b, yaw: b.turn, down: 1.6, ...b.at(1.6) }); }
   p.coils.settle(p.x, p.z, p.yaw, under(p));
 }
@@ -162,7 +163,7 @@ function steer(p, dt, way, push, input) {
   if (p.air || flat(p, p.was) > 0.5) wake(p);
   const duel = faces(p);
   const calm = way === null && p.state !== 'attack' && !duel && !p.jaws;
-  if (p.grip) { p.v = 0; grip(p, dt, input); } else if (p.state === 'attack') { strike(p, dt); slide(p, dt); } else if ((p.den && p.still > 2.5 && calm) || (!p.den && p.still > 4 && calm && life.climate?.beam > 0.3) || p.state === 'sleep' || p.state === 'lay') { curl(p, dt); if (p.state === 'lay') lay(p); } else {
+  if (p.grip) { p.v = 0; grip(p, dt, input); } else if (p.trunk) climb(p, dt, way === null ? 0 : push * Math.cos(around(p.look ?? p.yaw, way)), under(p)); else if (p.state === 'attack') { strike(p, dt); slide(p, dt); } else if ((p.den && p.still > 2.5 && calm) || (!p.den && p.still > 4 && calm && life.climate?.beam > 0.3) || p.state === 'sleep' || p.state === 'lay') { curl(p, dt); if (p.state === 'lay') lay(p); } else {
     if (way !== null) p.curled = 0;
     if (p.den) below(p, dt, way, push);
     else {
@@ -227,7 +228,7 @@ function dart(p) {
 /** What it could grab now. In a burrow whoever sits before its nose, outside whoever is close enough. */
 function sense(p) {
   p.close = false;
-  if (p.grip || faces(p)) return;
+  if (p.grip || p.trunk || faces(p)) return;
   const { reach, lunge, cone } = p.hero;
   const far = (reach + lunge) * 1.02;
   let best = 1e9;
@@ -242,6 +243,7 @@ function sense(p) {
 }
 
 function press(p, input) {
+  if (p.trunk) { if (input.took('second')) lick(p); input.took('main'); return true; }
   if (p.grip) { input.took('second'); return true; } // grip() takes the other one
   if (faces(p)) {
     if (input.took('second')) duck(p);
@@ -267,6 +269,8 @@ function hiss(p) {
 const nests = (p) => p.goal === 'eggs' && p.den && p.state === 'free' && !p.nest && p.down > p.den.long - DEEP;
 
 function call(p) {
+  if (p.trunk) { p.trunk.down = true; return true; }
+  if (p.tree && p.state === 'free' && !faces(p) && !after(p)) { start(p); return true; }
   if (!nests(p)) return hiss(p);
   const { x, z } = p.den.at(p.den.long - 0.32, -0.06);
   Object.assign(p, { state: 'lay', t: 0, v: 0, curled: 0, nest: { x, y: p.den.floor(p.den.long - 0.32) + 0.012, z, eggs: 0, shut: 0, all: 5 + Math.floor(p.life.rnd() * 5) } });
@@ -292,6 +296,7 @@ function needs(p, dt) {
     all.forEach((b) => { if (!p.been.has(b.key)) lodge(p, burrow(p, b)); });
     p.hole = all[0] && flat(all[0], p) < NEAR ? burrow(p, all[0]) : null;
     meet(p);
+    p.tree = p.den || p.trunk || p.h < 0 || (p.hole && flat(p.hole, p) < 1.5) ? null : nearest(p);
     if (p.den) p.on('lodgers', life.all.filter((c) => c.b === p.den && Math.abs(c.down - p.down) < 0.8));
   }
   // a sleeper that hears it come too fast is off
@@ -388,7 +393,7 @@ function heard(what, data, p, game) {
     const found = p.trails.filter((t) => t.points.some((q) => flat(q, p) < 8)).length;
     tell(found ? 'lick' : 'lick0', found ? 'Your tongue picks up tiny bits of scent. Its two tips feel on which side a trail is stronger.' : 'No trail here. Go on a little and try again.', { long: 6000 });
   } else if (what === 'trail') { sound.chime(1); ui.hint(SMELLS[data.kind].say, { long: 6500 }); } else if (what === 'hiss') {
-    sound.burst({ type: 'highpass', from: 2600, to: 1900, long: 1.5, loud: 0.5, attack: 0.12 });
+    sound.voice(p.id, 0.05, 0, { most: 1.6 });
     rustle(0.25, 0.1);
     buzz(60);
     tell('hiss', 'You flatten your neck, hiss and shake your tail in the leaves. It is all show: you hardly ever bite people.', { long: 6500 });
@@ -406,7 +411,7 @@ function heard(what, data, p, game) {
     game.fed(data);
     if (VENOM.includes(data.s.id)) { ui.cheer(`${guide[data.s.id].name} eaten`); tell('ruler', 'Indigo snakes hunt every kind of snake, even venomous ones. That is why scientists named them after a Greek word for the ruler of the forest.', { long: 7500 }); }
   } else if (what === 'lodgers') data.forEach((c) => { if (!MET[c.s.id] || p.met.has(c.s.id)) return; p.met.add(c.s.id); effects.signs(c.s.id === OWNER ? 'heart' : 'spark', c.x, c.y + 0.16, c.z, 0.03, 2); ui.hint(MET[c.s.id], { long: 6000 }); });
-  else if (what === 'nest') rustle(); else if (what === 'swerve') { sound.flap(0.7); ui.hint('It missed you!', { long: 2200 }); } else if (what === 'deep') tell('deep', 'Too far out. Your trails are on land.'); else if (what === 'egg') { sound.chime(1); effects.signs('spark', data.x, data.y + 0.08, data.z, 0.03, 2); } else if (what === 'laid') { effects.signs('heart', p.x, p.y + 0.15, p.z, 0.05, 3); ui.hint(`${data.eggs} long white eggs. In about three months the young hatch, and nobody has to show them how to be a snake.`, { long: 8000 }); } else if (what === 'shared') { sound.chime(3); ui.hint('Outside the sand burns, down here it stays cool. Many indigo snakes depend on the burrows that tortoises dig.', { long: 7000 }); } else if (what === 'attack') rustle(0.2); else return false;
+  else if (what === 'nest') rustle(); else if (what === 'swerve') { sound.flap(0.7); ui.hint('It missed you!', { long: 2200 }); } else if (what === 'climb') { rustle(0.2); tell('climb', 'Indigo snakes mostly stay on the ground. Now and then one climbs a shrub or a tree to look for food.', { long: 6000 }); } else if (what === 'down') rustle(); else if (what === 'deep') tell('deep', 'Too far out. Your trails are on land.'); else if (what === 'egg') { sound.chime(1); effects.signs('spark', data.x, data.y + 0.08, data.z, 0.03, 2); } else if (what === 'laid') { effects.signs('heart', p.x, p.y + 0.15, p.z, 0.05, 3); ui.hint(`${data.eggs} long white eggs. In about three months the young hatch, and nobody has to show them how to be a snake.`, { long: 8000 }); } else if (what === 'shared') { sound.chime(3); ui.hint('Outside the sand burns, down here it stays cool. Many indigo snakes depend on the burrows that tortoises dig.', { long: 7000 }); } else if (what === 'attack') rustle(0.2); else return false;
   return true;
 }
 
@@ -442,7 +447,7 @@ function show(dt, p, game) {
   const c = p.rival;
   if (c?.alive && c.s.id === RATTLER && (c.coils?.shake ?? 0) > 0.4) {
     p.buzzing = (p.buzzing ?? 0) - dt;
-    if (p.buzzing <= 0) { p.buzzing = 0.085; const near = clamp(1.2 - flat(c, p) / 5); sound.burst({ type: 'highpass', from: 5200, to: 4300, long: 0.07, loud: 0.16 * near * (c.duel.stage === 'tell' ? 1.7 : 1), attack: 0.01 }); }
+    if (p.buzzing <= 0) { p.buzzing = 1.5; sound.voice(RATTLER, clamp(flat(c, p) / 7, 0.05, 0.9), 0, { most: 1.7 }); }
   }
   const road = people.events.find((e) => e.cars);
   if (road && crossed(p, road.cars)) people.on('harm', 'road');
@@ -452,17 +457,18 @@ function show(dt, p, game) {
 export default {
   name: 'Eastern indigo snake', lives: 'Follows trails with its tongue and fears no rattlesnake.',
   size: 1.1, main: ['bite', 'Grab'], back: 1.7, up: 0.75, look: 0.08, gap: 0.12,
-  land: 0.6, water: 0.5, turn: 4.2, reach: 0.32, lunge: 0.32, cone: 1, width: 0.05,
+  land: 0.6, water: 0.5, turn: 4.2, reach: 0.32, lunge: 0.32, cone: 1, width: 0.1,
   clip: 'idle', hit: 0.32, over: 1.1, meal: 1, hunger: 1 / 420, near: { all: 0.7, soar: 0.9 },
   front: 0.06, thick: 0.1, wide: 0.12, push: 0.1, wake: 0, mouth: () => [0.08, 0.02, 1.6], home: 'burrow',
   fears: 'Hawks, cars, and people who are afraid of snakes', flight: 'Slip into a burrow or under a bush. If it dives at you, tap Dart when the button lights up.',
   hunted: 2.2, begin: 7.7, bed: [18.7, 6],
   plan, goals, press, steer, needs, sense, heard, show, coat,
-  gone(p, { g }) { p.tone = 1; g.people?.burrow?.open(null); g.people?.arrows?.hide(); if (p.grip) loose(p); Object.assign(p, { rival: null, foe: null }); if (p.den) { const at = p.den.at(-0.4); Object.assign(p, { ...at, den: null, h: p.land.height(at.x, at.z) }); p.y = p.h; } },
+  gone(p, { g }) { p.trunk = null; p.tone = 1; g.people?.burrow?.open(null); g.people?.arrows?.hide(); if (p.grip) loose(p); Object.assign(p, { rival: null, foe: null }); if (p.den) { const at = p.den.at(-0.4); Object.assign(p, { ...at, den: null, h: p.land.height(at.x, at.z) }); p.y = p.h; } },
   rests: ({ player: p }) => p.still > 0.6 && inside(p),
   bodies: (place) => [RATTLER, OWNER, ...SLEEPERS[place]], comes: (place) => (BARE.includes(place) ? [HAWK] : []), meets: [RATTLER, HAWK, 'gopher_frog', 'beach_mouse'],
   icons: {
     tongue: '<path d="M4 14c0-3 3-5.500 6.500-5.500 3 0 5.500 1.500 5.500 3.500M4 14c1.500 2 4 3 6.500 3 3 0 5.500-1.500 5.500-3.500M16 12.500h3M19 12.500l2.500-2M19 12.500l2.500 2M9 11.500h.01"/>',
+    climb: '<path d="M9 3v18M15 3v18M7 17c4-1 10-2 10-4s-10-2-10-4 5-3 9-3.500M16 5.500h.01"/>',
     hiss: '<path d="M4 9c4-3 9-3 12 0M4 15c4 3 9 3 12 0M4 9v6M18.500 9.500l3-1.500M19 12h3M18.500 14.500l3 1.500M8 11h.01"/>',
     dodge: '<path d="M20 12H8M12 7l-5 5 5 5M4 6v12"/>',
     egg: '<path d="M8 8.500a3.500 3.500 0 1 0 .01 0M16 8.500a3.500 3.500 0 1 0 .01 0M12 14a3.500 3.500 0 1 0 .01 0"/>',
@@ -485,7 +491,7 @@ export default {
   buttons(p) {
     if (p.grip) { const held = p.grip.c.duel.stage === 'held'; return { main: ['bite', 'Hold', { want: held, off: !held }], second: ['dodge', 'Dodge', { off: true }], extra: ['hiss', 'Hiss', { hidden: true }], ready: held ? p.grip.k : 0 }; }
     if (faces(p)) return { main: ['bite', 'Grab', { want: open(p) }], second: ['dodge', 'Dodge', { want: p.rival.duel.stage === 'tell' }], extra: ['hiss', 'Hiss', {}], ready: 0 };
-    return { main: ['bite', 'Grab', {}], second: after(p) && !p.den ? ['run', 'Dart', { want: late(p), off: p.rest <= 0.12 }] : ['tongue', 'Tongue', { want: !p.lick }], extra: nests(p) ? ['egg', 'Nest', { want: true }] : ['hiss', 'Hiss', { hidden: p.state !== 'free' }], ready: 0 };
+    return { main: ['bite', 'Grab', {}], second: after(p) && !p.den ? ['run', 'Dart', { want: late(p), off: p.rest <= 0.12 }] : ['tongue', 'Tongue', { want: !p.lick }], extra: nests(p) ? ['egg', 'Nest', { want: true }] : p.trunk ? ['climb', 'Down', { off: p.trunk.down }] : p.tree && !after(p) ? ['climb', 'Climb', {}] : ['hiss', 'Hiss', { hidden: p.state !== 'free' }], ready: 0 };
   },
   ends: {
     eaten: () => ['The hawk was faster', 'Big hawks hunt young indigo snakes. A grown one has few enemies, apart from people and their cars. Bushes and burrows keep it safe.'],
