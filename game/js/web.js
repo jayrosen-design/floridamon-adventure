@@ -59,5 +59,5 @@ export function hardship(id, place, web) {
   const rare = Boolean(prey.length) && many(prey) < 10 && !web.eats[id].some((p) => SMALL[p]); // flies come in hundreds
   const level = Math.min(3, 1 + (hunters.length ? 1 : 0) + (many(hunters) > 6 ? 1 : 0) + (rare ? 1 : 0));
   const n = hunters.length;
-  return { level, word: ['Easy', 'Medium', 'Hard'][level - 1], why: `${n ? `${n} kind${n > 1 ? 's' : ''} of animal${n > 1 ? 's' : ''} hunt${n > 1 ? '' : 's'} it here` : HEROES[id].rival ? 'Only a bigger one of its own kind attacks it' : 'Nobody here hunts it'}${rare ? ', and prey is rare' : ''}.` };
+  return { level, word: ['Easy', 'Medium', 'Hard'][level - 1], why: `${n ? `${n} kind${n > 1 ? 's' : ''} of animal${n > 1 ? 's' : ''} hunt${n > 1 ? '' : 's'} it here` : HEROES[id]?.rival ? 'Only a bigger one of its own kind attacks it' : 'Nobody here hunts it'}${rare ? ', and prey is rare' : ''}.` };
 }
