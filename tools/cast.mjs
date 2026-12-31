@@ -177,6 +177,13 @@ export const CAST = {
   osprey_nest_platform: { made: true, near: 7000, far: 1200, pic: 1024, clips: [['idle', 'idle', 0, null, 2]] },
   great_horned_owl: { near: 2200, far: 420, pic: 256, clips: usual(8, 10) },
   great_horned_owl_flying: { made: true, near: 2000, far: 420, pic: 256, clips: flyer },
+  mexican_free_tailed_bat: { near: 1500, far: 240, pic: 256, clips: [['idle', 'batHang'], ['eat', 'eat', 0, 0.2353, 60], ['move', 'move', 0, 0.2, 60]] }, // ten wing beats a second: two of them are the whole clip
+  mississippi_kite: { near: 1900, far: 420, pic: 256, clips: soarer },
+  brown_anole: { near: 1500, far: 280, pic: 256, clips: usual(6, 10) },
+  eastern_gray_squirrel: { near: 2200, far: 420, pic: 256, clips: usual(6, 8) },
+  nine_banded_armadillo: { near: 2200, far: 420, pic: 256, clips: usual(6, 8) },
+  pond_slider: { near: 2200, far: 420, pic: 256, clips: usual(6, 8) },
+  giant_leopard_moth: { near: 1200, far: 240, pic: 256, clips: usual(8, 8, 40) },
 
   // ---- animals that come in crowds: few bones and few triangles, so that hundreds can be drawn ----
   yellowtail_snapper: { made: true, near: 1300, far: 200, pic: 256, clips: shoal(1.9) },

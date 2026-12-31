@@ -1,5 +1,5 @@
 # grid.py <id> <folder with id's laser points>: makes 512 m x 512 m, 1 m grids for one site: ground, canopy, vegetation, points per class, aerial colour
-import sys, io, math, urllib.request, numpy as np
+import os, sys, io, math, urllib.request, numpy as np
 from common import site
 from PIL import Image
 from scipy import ndimage as nd
@@ -10,8 +10,12 @@ def img(url, more, scale=1):
 dem = np.array(img('https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage', '&pixelType=F32&interpolation=RSP_BilinearInterpolation')).astype('f4')
 if dem.ndim == 3: dem = dem[..., 0]
 import tifffile
-b = urllib.request.urlopen(f'https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer/exportImage?bbox={E0-half},{N0-half},{E0+half},{N0+half}&bboxSR=32617&imageSR=32617&size={px*2},{px*2}&format=tiff&pixelType=U8&bandIds=0,1,2,3&interpolation=RSP_BilinearInterpolation&f=image', timeout=60).read()
-air = tifffile.imread(io.BytesIO(b)); print(name, dem.shape, air.shape, dem.min(), dem.max())
+saved = f'{here}/{name}_air.npy'  # from air.py: the photo of one known year
+if os.path.exists(saved): air = np.load(saved)
+else:
+    b = urllib.request.urlopen(f'https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer/exportImage?bbox={E0-half},{N0-half},{E0+half},{N0+half}&bboxSR=32617&imageSR=32617&size={px*2},{px*2}&format=tiff&pixelType=U8&bandIds=0,1,2,3&interpolation=RSP_BilinearInterpolation&f=image', timeout=60).read()
+    air = tifffile.imread(io.BytesIO(b))
+print(name, dem.shape, air.shape, dem.min(), dem.max())
 # world x = towards the sea (turned east), z = turned south
 g = np.arange(N) + .5 - N / 2; X, Z = np.meshgrid(g, g)
 e, n = X * c + Z * s, X * s - Z * c     # metres east and north of the middle

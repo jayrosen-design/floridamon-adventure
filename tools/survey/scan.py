@@ -3,7 +3,12 @@ import sys, json, io, math, urllib.request, concurrent.futures as cf, numpy as n
 from common import site
 S = site(sys.argv[1]); ds, here = sys.argv[2:4]; name = S.GRID; E0, N0, deg = S.MIDDLE; half = 370 if deg else 256
 B = ds if ds.startswith('http') else f'https://s3-us-west-2.amazonaws.com/usgs-lidar-public/{ds}/'
-get = lambda p: urllib.request.urlopen(B + p, timeout=40).read()
+def get(p, more=6):
+    """One file of the store; a broken line is tried again."""
+    try: return urllib.request.urlopen(B + p, timeout=40).read()
+    except Exception:
+        if not more: raise
+        return get(p, more - 1)
 a, f = 6378137.0, 1 / 298.257223563
 e2 = f * (2 - f); n = f / (2 - f); k0 = .9996
 def utm(lat, lon):

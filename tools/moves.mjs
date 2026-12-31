@@ -413,6 +413,24 @@ const MOVES = {
     at(rig, t) { const p = rig.pose(); basket(rig, p, 2.5); rig.turn(p, 'head', 10 + 7 * sin(TAU * t * 2), 5 * sin(TAU * t), 0); rig.turn(p, 'lip', 9 + 9 * sin(TAU * t * 3), 0, 0); four(rig, p, t * 18, { up: 30 }); return p; },
   },
   darnerHang: { seconds: 6, fps: 6, loop: true, at(rig, t) { const p = hangs(rig); nods(rig, p, t); return p; } },
+  // ---- a bat asleep: head down, belly to the wood, the hands folded back along the arms ----
+  batHang: {
+    seconds: 5,
+    fps: 6,
+    loop: true,
+    at(rig, t) {
+      const p = rig.pose();
+      rig.turn(p, 'root', 90, 0, 0);
+      rig.turn(p, 'head', -24 + 3 * sin(TAU * t), 5 * sin(TAU * t * 2), 0);
+      [['L', 1], ['R', -1]].forEach(([s, q]) => {
+        rig.turn(p, `wing${s}0`, 0, q * 34, q * -30);
+        rig.turn(p, `wing${s}1`, 0, q * -98, 0);
+        rig.turn(p, `wing${s}2`, 0, q * 158, 0);
+        rig.turn(p, `wing${s}3`, 0, q * 14, 0);
+      });
+      return p;
+    },
+  },
   darnerShiver: { seconds: 0.2, fps: 120, loop: true, beats: 5, at(rig, t) { const p = hangs(rig); four(rig, p, t * 5, { up: 7, ahead: 0.5, twist: 4, lift: 9 }); return p; } },
   darnerLay: {
     seconds: 1.6,
