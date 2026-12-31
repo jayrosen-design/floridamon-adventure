@@ -109,6 +109,20 @@ function fight(options) {
   return { w, p, c, near };
 }
 
+test('on a slow connection the duel waits until the body of the rattlesnake has loaded', () => {
+  const w = snake();
+  const { kinds } = views.scrub.herd;
+  const { eastern_diamondback_rattlesnake: body, ...others } = kinds;
+  w.life.herd = { ...w.life.herd, kinds: others };
+  out(w);
+  goal(w, 'duel');
+  wait(w, 2);
+  assert.ok(!w.p.foe, 'a rattlesnake without a body');
+  others.eastern_diamondback_rattlesnake = body;
+  wait(w, 0.5);
+  assert.ok(w.p.foe?.alive, 'nobody came');
+});
+
 test('who dodges the strike of a rattlesnake can take it by the head and swallow it', () => {
   const { w, p, c, near } = fight();
   wait(w, 60, () => {

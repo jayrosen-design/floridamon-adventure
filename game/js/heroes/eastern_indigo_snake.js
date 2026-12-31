@@ -327,7 +327,7 @@ const goals = {
     step(story) {
       const { player: p, goal } = story;
       p.wins0 ??= p.wins;
-      if (!p.grip && !(p.foe?.alive && p.life.all.includes(p.foe) && flat(p.foe, p) < 60)) p.foe = challenge(p);
+      if (!p.grip && !(p.foe?.alive && p.life.all.includes(p.foe) && flat(p.foe, p) < 60) && p.life.herd.kinds[RATTLER]) p.foe = challenge(p); // its body may still be loading
       goal.have = Math.min(goal.need, p.wins - p.wins0);
       if (goal.have >= goal.need) { p.wins0 = undefined; story.done(); }
     },
