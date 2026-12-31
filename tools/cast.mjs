@@ -8,6 +8,7 @@ const soarer = [['idle', 'idle', 0, 6, 6], ['eat', 'eat', 0, null, 8], ['move', 
 const climber = [['idle', 'peckerIdle'], ['eat', 'peckerEat'], ['fly', 'peckerFly']];
 const darner = [['idle', 'darnerHover'], ['move', 'darnerFly'], ['perch', 'darnerHang']];
 const fish = [['idle', 'idle', 0, 4, 8], ['move', 'move', 0, null, 20]];
+const shoal = (beat) => [['idle', 'idle', 0, null, 8], ['move', 'move', 0, null, 16 * beat]]; // one tail beat, beat: how many in a second
 
 export const CAST = {
   american_alligator: { hero: true, near: 4200, far: 800, pic: 512, clips: [...usual(), ['swim', 'gatorSwim'], ['bite', 'gatorBite'], ['bellow', 'gatorBellow'], ['float', 'gatorFloat']] },
@@ -162,5 +163,16 @@ export const CAST = {
   osprey_nest_platform: { made: true, near: 7000, far: 1200, pic: 1024, clips: [['idle', 'idle', 0, null, 2]] },
   great_horned_owl: { near: 2200, far: 420, pic: 256, clips: usual(8, 10) },
   great_horned_owl_flying: { made: true, near: 2000, far: 420, pic: 256, clips: flyer },
+
+  // ---- animals that come in crowds: few bones and few triangles, so that hundreds can be drawn ----
+  yellowtail_snapper: { made: true, near: 1300, far: 200, pic: 256, clips: shoal(1.9) },
+  french_grunt: { made: true, near: 1300, far: 200, pic: 256, clips: shoal(2.4) },
+  sergeant_major: { made: true, near: 1300, far: 200, pic: 256, clips: shoal(2.6) },
+  blue_chromis: { made: true, near: 1200, far: 180, pic: 256, clips: shoal(3) },
+  bluehead: { made: true, near: 1100, far: 160, pic: 256, clips: shoal(3.4) },
+  reef_silverside: { made: true, near: 900, far: 120, pic: 256, clips: shoal(4.6) },
+  gray_snapper: { made: true, near: 1300, far: 200, pic: 256, clips: shoal(1.8) },
+  pinfish: { made: true, near: 1300, far: 200, pic: 256, clips: shoal(2.7) },
+  bay_anchovy: { made: true, near: 900, far: 120, pic: 256, clips: shoal(4.8) },
 };
 export default CAST;
