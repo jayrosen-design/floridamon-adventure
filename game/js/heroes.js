@@ -19,6 +19,7 @@
 // bodies(place): bodies that are loaded only when it is played there, such as its young. meets: animals the guide must know for it, though they do not live in its places.
 // Plant eaters take sense, show and the mark for their food from heroes/graze.js.
 import american_alligator from './heroes/american_alligator.js';
+import barred_owl from './heroes/barred_owl.js';
 import bottlenose_dolphin from './heroes/bottlenose_dolphin.js';
 import florida_scrub_jay from './heroes/florida_scrub_jay.js';
 import florida_panther from './heroes/florida_panther.js';
@@ -48,5 +49,6 @@ export const HEROES = {
   caribbean_reef_octopus,
   marsh_rabbit,
   osprey,
+  barred_owl,
 };
 export default HEROES;

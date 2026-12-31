@@ -7,7 +7,7 @@ import { around, clamp, damp, turnTo } from '../util.js';
 const awake = ([from, to], hour) => (from < to ? hour >= from && hour <= to : hour >= from || hour <= to);
 
 /** The trees round a spot that a table knows. */
-function trees(life, x, z, reach, table) {
+export function trees(life, x, z, reach, table) {
   const { land, flora } = life;
   const out = [];
   const cell = (v) => Math.floor((v + HALF) / CHUNK);
@@ -19,6 +19,9 @@ function trees(life, x, z, reach, table) {
   }
   return out;
 }
+
+/** The bare spots on the limbs of the trees round a spot, where an owl or a hawk can stand. */
+export const limbs = (life, x, z, reach) => trees(life, x, z, reach, BRANCH).flatMap((t) => { const [s, k] = [Math.sin(t.turn) * t.s, Math.cos(t.turn) * t.s]; return BRANCH[t.id].map(([bx, by, bz]) => ({ x: t.x + bx * k + bz * s, y: t.y + by * t.s, z: t.z + bz * k - bx * s, tree: t })); });
 
 /** One step through the air towards a spot: a few beats, then a glide that sinks a little and swings up at the end. */
 function fly(life, c, dt, g, speed) {
@@ -55,9 +58,8 @@ function branch(life, c, x, z, reach) {
   const free = (p) => { const d = Math.hypot(p.x - c.x, p.z - c.z); return d > 3 && !life.all.some((o) => o.spot && Math.hypot(o.spot.x - p.x, o.spot.z - p.z) < 1); };
   const rails = awake(c.s.day, life.hour) && rnd() < 0.4 ? (life.land.rails ?? []).filter((p) => Math.hypot(p.x - x, p.z - z) < reach && !crowded(life, p) && free(p)) : [];
   if (rails.length) return rnd.pick(rails);
-  const list = trees(life, x, z, reach, BRANCH).flatMap((t) => { const [s, k] = [Math.sin(t.turn) * t.s, Math.cos(t.turn) * t.s]; return BRANCH[t.id].map(([bx, by, bz]) => ({ x: t.x + bx * k + bz * s, y: t.y + by * t.s, z: t.z + bz * k - bx * s })); })
-    .filter((p) => p.y > lo && p.y < hi && free(p));
-  if (list.length) return rnd.pick(list);
+  const list = limbs(life, x, z, reach).filter((p) => p.y > lo && p.y < hi && free(p));
+  if (list.length) { const { x: px, y, z: pz } = rnd.pick(list); return { x: px, y, z: pz }; }
   const t = life.twig(x, z);
   return { x: t.x, y: t.y, z: t.z };
 }

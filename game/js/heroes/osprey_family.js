@@ -19,7 +19,7 @@ const seconds = (life, c, body = c.s.wings) => life.herd.kinds[body]?.head.clips
 const near = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 /** A big bird on the wing: turns towards a spot, climbs or sinks to it, and leans into the turn. */
-function wing(life, c, to, speed, turn, dt) {
+export function wing(life, c, to, speed, turn, dt) {
   const before = c.yaw;
   const far = near(c, to);
   c.yaw = turnTo(c.yaw, Math.atan2(to.x - c.x, to.z - c.z), turn * dt);

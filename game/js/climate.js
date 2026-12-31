@@ -41,6 +41,7 @@ export const BODIES = {
   caribbean_reef_octopus: { best: [20, 29.6], slow: 12, worst: 33, sun: 0, pace: 40, cool: 'Go deeper. There the water is cooler.', warm: 'Stay in your den.' },
   marsh_rabbit: { ease: 31, full: 46, pace: 22, cool: 'Sit still in the shade, or go into the water.' },
   osprey: { ease: 33.5, full: 53, pace: 30, cool: 'Glide high up, or rest with open wings.' },
+  barred_owl: { ease: 32, full: 49, pace: 28, cool: 'Sit still in the shade.' },
 };
 const SIGNS = { hot: ['Getting hot', 'Too hot'], cold: ['Getting cold', 'Too cold'], dry: ['Skin is drying', 'Skin too dry'] };
 const SAYS = { hot: 'You are too hot.', cold: 'You are too cold.', dry: 'Your skin is drying out.' };

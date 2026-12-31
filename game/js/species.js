@@ -178,6 +178,8 @@ export const SPECIES = {
   upside_down_jelly: { kind: 'walk', group: 5, zone: [-1.5, -0.3], like: [-1.1, -0.4], walk: 0.004, run: 0.006, sight: 0.1, far: 26, feed: 0.1, eats: [], fearless: true, size: [0.8, 1.35] },
   green_heron: wader({ wings: 'green_heron_flying', zone: [-0.24, 0.8], like: [-0.18, 0.3], walk: 0.25, run: 0.9, sight: 8, far: 44, feed: 0.35, reach: 0.4, eats: ['eastern_mosquitofish', 'sand_fiddler_crab', 'mangrove_tree_crab'] }),
   florida_stone_crab: { kind: 'walk', deep: true, zone: [-9, -0.1], walk: 0.07, run: 0.8, sight: 1, far: 26, feed: 0.4, reach: 0.12, eats: [], grazes: true, day: [18.5, 7], size: [0.5, 0.75] },
+  // the barred owl you play brings them in (heroes/barred_owl.js)
+  marsh_rice_rat: beast({ zone: [-0.12, 9], like: [0.0, 1.4], walk: 0.4, run: 2.5, eats: [], grazes: true, far: 34, sight: 4, feed: 0.42, reach: 0.15, day: [18.4, 6.6] }),
 };
 /** New prey for hunters named above: [hunter, prey, …]. One line for each addition. */
 const ALSO = [
@@ -223,6 +225,7 @@ const ALSO = [
   ['green_moray', 'florida_stone_crab'],
   ['barred_owl', 'marsh_rabbit'],
   ['osprey', 'spotted_seatrout', 'pinfish'],
+  ['barred_owl', 'marsh_rice_rat', 'green_anole', 'bluegill'],
   ['barred_owl', 'red_winged_blackbird', 'snowy_egret'],
   ['red_shouldered_hawk', 'red_winged_blackbird'],
   ['red_tailed_hawk', 'red_winged_blackbird'],
