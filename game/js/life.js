@@ -45,7 +45,7 @@ export default class Life {
     this.fauna.forEach((f) => {
       const s = SPECIES[f.id];
       if (!s) return;
-      const near = player.near[s.kind === 'soar' ? 'soar' : 'all'];
+      const near = player.near[f.id] ?? player.near[s.kind === 'soar' ? 'soar' : 'all'];
       const far = s.far * (s.far > 60 ? Math.max(near, 0.75) : near);
       let n = 0;
       for (let i = this.all.length - 1; i >= 0; i -= 1) {

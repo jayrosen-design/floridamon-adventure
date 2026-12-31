@@ -61,8 +61,8 @@ function smell(p) {
     const k = strong * (1 - along / long) * smooth(wide, wide * 0.4, across);
     if (k > (p.scent?.k ?? 0.06)) p.scent = { x: c.x, y: c.y, z: c.z, k, bait: Boolean(c.bait) };
   };
-  p.life.all.forEach((c) => { if (RAYS.includes(c.s.id) && c.alive) trail(c, 60, 0.8); });
-  if (p.bait) trail(p.bait, 80, 1.6);
+  p.life.all.forEach((c) => { if (RAYS.includes(c.s.id) && c.alive) trail(c, 95, 0.8); });
+  if (p.bait) trail(p.bait, 95, 1.6);
   if (p.scent) p.on('smell', p.scent);
 }
 
@@ -302,7 +302,7 @@ function needs(p, dt) {
   const { hero, life } = p;
   const strands = p.h > -1.45;
   const stops = p.v < 0.5 && p.state !== 'pin' && p.state !== 'attack';
-  const flow = leaning(p) ? 1 / 15 : 1 / 60;
+  const flow = leaning(p) ? 1 / 15 : 1 / 150;
   p.breath = Math.min(1, p.breath + dt * (p.hook ? -1 / 21 : strands ? -1 / 26 : stops ? -1 / 34 : p.state === 'pin' ? 0 : flow)); // eslint-disable-line no-nested-ternary
   if (leaning(p) && !p.hook) { p.food = Math.min(1, p.food + dt * hero.hunger * life.hunt.level.need * 0.4); p.leaned = (p.leaned ?? 0) + dt; }
   if (strands) p.on('shallow');
@@ -393,7 +393,7 @@ const edge = ({ player: p }) => p.h > EDGE[0] - 0.4 && p.h < EDGE[1] + 0.8;
 export default {
   name: 'Great hammerhead', size: 0.9, main: ['bite', 'Bite'], back: 6.3, up: 1.5, look: 0.1, gap: 0.35, sea: true, shallow: -1.05,
   land: SLOW, water: 2.4, turn: 1.15, reach: 2.1, lunge: 2.4, cone: 0.85, width: 0.4,
-  clip: 'bite', hit: 0.41, over: 0.95, meal: 0.62, hunger: 1 / 290, near: { all: 1, soar: 1 },
+  clip: 'bite', hit: 0.41, over: 0.95, meal: 0.62, hunger: 1 / 290, near: { all: 1, soar: 1, southern_stingray: 1.7, spotted_eagle_ray: 1.4, atlantic_tarpon: 1.5, nassau_grouper: 3.5, nurse_shark: 1.7 }, // what it hunts is far apart
   front: 1.7, thick: 0.45, wide: 1.3, push: 0.5, wake: 0, mouth: () => [1.5, -0.16, 0.4], brings: ['atlantic_tarpon'], alone: true, // nobody hunts a grown one, except people
   lives: 'Feels rays through the sand, holds them down with its head, never stops swimming.',
   changed: 'A great hammerhead feels electricity only from very close, and nobody can see it. In the game the sense reaches farther and shows as rings in the sand, and a smell shows as a thread.',
@@ -402,7 +402,7 @@ export default {
   plan: (n) => [
     eat(n, `Find ${n} meals`, 'Rays hide in the sand between the corals. Hold Search to swim low and slowly, and look for faint rings.'),
     { kind: 'chase', need: 1, text: 'Catch a tarpon', hint: 'Tarpon gather in the Keys in spring, and great hammerheads follow them. Come close, then use a burst. It costs strength.', nice: 'Fast as silver' },
-    mate('Meet another great hammerhead', 'You swim alone most of the time. How great hammerheads find each other is still a riddle. Swim to the mark.', 'Two tall fins'),
+    mate('Meet another great hammerhead', 'You swim alone most of the time. Most sharks mate close to the bottom, but great hammerheads were seen mating near the surface. Swim to the mark.', 'Two tall fins'),
     bed('Glide into the night', 'Nobody knows how a great hammerhead sleeps. When it is dark, lean on your side and glide slowly along the outer edge of the reef.'),
   ],
   ends: {

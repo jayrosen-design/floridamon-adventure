@@ -35,7 +35,7 @@ const RING = /* glsl */`
     gl_FragColor = vec4(vec3(0.42, 0.66, 0.86) * a * 0.62, 0.0);
   }`;
 
-/** A smell: a thin, wavy band in the water from the head towards where it comes from. */
+/** A smell: a thin, wavy band in the water from the head towards where it comes from. It rises a little on the way, so that it can be seen past the body from behind. */
 const THREAD_VERTEX = /* glsl */`
   uniform vec3 uFrom, uTo;
   varying vec2 vQ;
@@ -44,10 +44,10 @@ const THREAD_VERTEX = /* glsl */`
     vec3 way = uTo - uFrom;
     vec3 side = normalize(vec3(way.z, 0.0, -way.x) + 0.0001);
     float far = vQ.y * length(way), t = uTime * 0.7;
-    vec3 p = uFrom + way * vQ.y + side * (sin(far * 0.9 + t) * 0.22 + sin(far * 2.3 - t * 1.6) * 0.07) * smoothstep(0.0, 0.25, vQ.y);
-    p.y += (sin(far * 1.3 + t * 1.2) * 0.13 + sin(far * 2.9 + t) * 0.05) * smoothstep(0.0, 0.25, vQ.y);
+    vec3 p = uFrom + way * vQ.y + side * (sin(far * 0.42 + t * 0.7) * 0.34 + sin(far * 1.3 - t) * 0.06) * smoothstep(0.0, 0.25, vQ.y);
+    p.y += sin(far * 0.9 + t * 1.2) * 0.08 * smoothstep(0.0, 0.25, vQ.y) + 1.7 * vQ.y;
     vec3 eye = normalize(p - cameraPosition);
-    p += normalize(cross(eye, normalize(way + 0.0001))) * vQ.x * (0.05 + 0.10 * vQ.y);
+    p += normalize(cross(eye, normalize(way + 0.0001))) * vQ.x * (0.05 + 0.12 * vQ.y);
     gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
   }`;
 const THREAD = /* glsl */`
@@ -59,7 +59,7 @@ const THREAD = /* glsl */`
     float a = (1.0 - vQ.x * vQ.x) * smoothstep(0.0, 0.12, vQ.y) * smoothstep(1.0, 0.55, vQ.y) * smoothstep(0.30, 0.70, wisp);
     a *= uStrong;
     if (a < 0.004) discard;
-    gl_FragColor = vec4(uTone * (uUp * 1.6 + uSunCol * uSun.y * 0.35 + 0.05), a);
+    gl_FragColor = vec4(uTone * (uUp * 1.2 + uSunCol * uSun.y * 0.12 + 0.05), a);
   }`;
 
 function flat(x, z, Type = THREE.BufferGeometry) { const q = new THREE.PlaneGeometry(2, 2, x, z).rotateX(-Math.PI / 2); const g = new Type(); g.setIndex(q.index); g.setAttribute('position', q.attributes.position); return g; }
@@ -109,7 +109,7 @@ function rings(s, p) {
 
 function thread(s, p, dt) {
   const { scent } = p;
-  s.strong = damp(s.strong, scent && !p.hook && p.state === 'free' ? clamp(0.18 + scent.k * 0.5, 0, 0.6) : 0, 1.5, dt); // eslint-disable-line no-param-reassign
+  s.strong = damp(s.strong, scent && !p.hook && p.state === 'free' ? clamp(0.22 + scent.k * 0.5, 0, 0.6) : 0, 1.5, dt); // eslint-disable-line no-param-reassign
   s.thread.visible = s.strong > 0.02;
   if (!s.thread.visible) return;
   const { uFrom, uTo, uTone, uStrong } = s.thread.material.uniforms;
@@ -118,7 +118,7 @@ function thread(s, p, dt) {
   if (!scent) return;
   const [dx, dz] = [scent.x - uFrom.value.x, scent.z - uFrom.value.z];
   const d = Math.hypot(dx, dz) || 1;
-  const k = Math.min(d, 8) / d;
+  const k = Math.min(d, 10) / d;
   const to = [uFrom.value.x + dx * k, uFrom.value.y + clamp(scent.y - p.y, -2, 2) * k, uFrom.value.z + dz * k];
   if (s.strong < 0.05) uTo.value.set(...to); else uTo.value.lerp(new THREE.Vector3(...to), 1 - Math.exp(-dt * 2.5));
   uTone.value.set(...(scent.bait ? [0.86, 0.50, 0.36] : [0.66, 0.74, 0.46]));
