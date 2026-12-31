@@ -157,5 +157,33 @@
   "help": "Use less fertilizer, and keep oil, paint and trash out of street drains. They lead to the bay.",
   "source": "https://www.nps.gov/cana/learn/nature/fish.htm",
   "sourceName": "National Park Service"
+ },
+ {
+  "id": "water_strider",
+  "name": "Water strider",
+  "sci": "Gerridae",
+  "group": "Insects and spiders",
+  "size": "About 0.6 inches long, some kinds smaller",
+  "eats": "Insects that fall on the water",
+  "about": "It stands on the skin of the water and does not get its feet wet. The middle legs row, the hind legs steer and the short front legs grab food. It feels the ripples of a struggling insect and skates to it.",
+  "status": "Not listed",
+  "risk": "It is common. It needs quiet, open water, and bug sprays near a pond can kill it.",
+  "help": "Keep soap and bug spray out of ponds. Soap weakens the skin of the water that it stands on.",
+  "source": "https://extension.umaine.edu/home-and-garden-ipm/fact-sheets/common-name-listing/water-striders/",
+  "sourceName": "University of Maine"
+ },
+ {
+  "id": "whirligig_beetle",
+  "name": "Whirligig beetle",
+  "sci": "Dineutus",
+  "group": "Insects and spiders",
+  "size": "0.25 to 0.75 inches long, by kind",
+  "eats": "Insects that fall on the water, dead or alive",
+  "about": "Groups of them spin in circles on the water. Each beetle has two pairs of eyes, one to look above the water and one to look below. It carries air under its wings when it dives.",
+  "status": "Not listed",
+  "risk": "Its young grow up on the bottom of ponds and slow streams, so dirty water and bug sprays can harm them.",
+  "help": "Leave plants growing in a pond. Whirligigs lay their eggs on them under water.",
+  "source": "https://mdc.mo.gov/discover-nature/field-guide/whirligig-beetles",
+  "sourceName": "Missouri DOC"
  }
 ]
