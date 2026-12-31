@@ -12,6 +12,8 @@ const DASH = 0.85; // m/s, for the last few steps to the hole
 const NEAR = 8; // m from a hole at which it runs for it
 const BACK = 0.24; // m that stay free between its middle and the end of the tunnel
 const SCRAPE = 2.6; // seconds of digging
+const START = 0.9; // m that the first scrapes open
+const LOADS = 6; // of sand, for a new burrow
 const [SCOOP, LAY, COVER] = [6, 0.9, 3.5]; // seconds: the nest, each egg, the sand on top
 const HOT = 50; // sand of so many degrees Celsius drives everybody underground
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -89,7 +91,7 @@ function below(p, dt, way, push) {
   p.v = damp(p.v, Math.abs(want) * clamp(ready), 6, dt);
   p.down = Math.min(p.down + (inward ? 1 : -1) * p.v * dt, Math.max(end, 0.05));
   if (p.down < -0.02) { leave(p); return; }
-  const { x, z } = b.at(p.down);
+  const { x, z } = b.at(p.down, 0.035); // the guests keep to the other wall
   Object.assign(p, { x, z, h: b.ground(p.down), roll: damp(p.roll, 0, 6, dt) });
   p.y = damp(p.y, b.floor(p.down), 20, dt);
   p.pitch = damp(p.pitch, Math.atan(b.slope(p.down)) * -Math.cos(around(p.yaw, b.in)), 9, dt);
@@ -109,7 +111,15 @@ function homeward(p) {
   return Math.atan2(at.x - p.x, at.z - p.z);
 }
 
+/** In free roam it wakes up in the body of a wild one: in the burrow where that one sat, or wherever it stood. */
+function wake(p) {
+  const [near] = p.y < p.h - 1 ? burrows(p.life, p.x, p.z, 3) : [];
+  Object.assign(p, { air: false, den: near ? burrow(p, near) : null, down: 1.4, pitch: 0, been: !near });
+  if (!near) p.y = p.h;
+}
+
 function steer(p, dt, way, push, input) {
+  if (p.air || (p.den && flat(p, p.den.at(p.down)) > 0.4)) wake(p);
   if (p.den) { below(p, dt, way, push); return; }
   const { hero, life, land } = p;
   const { clips } = life.herd.kinds[p.id].head;
@@ -183,22 +193,21 @@ function opened(p) {
   const { site, life } = p;
   p.state = 'free';
   if (!site || site.b) return;
-  const plant = sprout(p, site);
-  site.b = new Burrow(p.land, { ...site, plant, key: 'new' }, 0.9);
-  site.b.each = (LONG - 0.9) / (LOADS - 1);
-  p.known.set('new', site.b);
+  sprout(p, site);
+  const [at] = burrows(life, site.x, site.z, 1);
+  site.b = Object.assign(new Burrow(p.land, at, START), { each: (LONG - START) / (LOADS - 1) });
+  p.known.set(at.key, site.b);
   p.hole = site.b;
   life.home = site.b;
   p.on('opened', site.b);
 }
 
 /** A burrow like the others of the land. It grows with every load of sand. */
-function sprout({ land, life: { flora } }, { x, z, turn }) {
+function sprout({ land, life: { flora } }, { x, z, turn }, s = 0.3) {
   const c = land.chunkAt(Math.floor((x + 256) / 32), Math.floor((z + 256) / 32));
   const kind = flora.kinds.findIndex((k) => k.id === 'gopher_burrow');
-  const plant = { kind, x: (x - c.ox) * c.fx, y: land.height(x, z) - 0.02, z: (z - c.oz) * c.fz, s: 0.3, turn, tone: 0.5, float: false, set: true };
+  const plant = { kind, x: (x - c.ox) * c.fx, y: land.height(x, z) - 0.02, z: (z - c.oz) * c.fz, s, turn, tone: 0.5, float: false, set: true };
   land.chunks[c.index].push(plant);
-  return plant;
 }
 
 /** What the third button does here and now. */
@@ -279,7 +288,6 @@ function needs(p, dt) {
 const above = (at, up) => ({ x: at.x, y: at.y + up, z: at.z });
 /** The door of its home, for whoever is not in there. */
 const door = (p, b = p.home) => { if (p.den === b) return null; const at = b.at(-0.1); return { ...at, y: b.h + 0.55 }; };
-const LOADS = 6; // of sand, for a new burrow
 const inside = (p) => p.den && p.down > Math.min(1.2, p.den.long - 0.5);
 
 const goals = {
@@ -330,8 +338,8 @@ const goals = {
       p.story = story;
       p.site ??= lot(p);
       const { b } = p.site;
-      goal.have = b ? 1 + Math.round((b.long - 0.9) / b.each) : 0;
-      if (b) b.plant.s = 0.3 + 0.65 * smooth(0.9, LONG, b.long);
+      goal.have = b ? 1 + Math.round((b.long - START) / b.each) : 0;
+      if (b) b.plant.s = 0.3 + 0.65 * smooth(START, LONG, b.long);
       if (goal.have >= goal.need && p.state === 'free') { Object.assign(p, { home: b, room: undefined }); story.done(); }
     },
     mark: ({ player: p }) => { if (!p.site || p.state !== 'free' || job(p, p.story)) return null; return p.site.b ? door(p, p.site.b) : { x: p.site.x, y: p.site.h + 0.3, z: p.site.z }; },
@@ -374,6 +382,7 @@ export default {
   fears: 'Heat, cars, dogs and people who build on its land', flight: 'Run for your burrow, or pull into your shell.',
   begin: 7.7, bed: [18.7, 6],
   plan, goals, press, steer, needs, sense, heard, show,
+  gone(p, { g }) { if (p.den) { leave(p); p.h = p.land.height(p.x, p.z); p.y = p.h; } p.tone = 1; g.people?.burrow?.open(null); },
   leaves: MENU,
   rests: ({ player: p }) => p.still > 0.6 && Boolean(inside(p)),
   bodies: (place) => GUESTS[place], comes: () => ['coyote'], meets: ['virginia_opossum', 'beach_mouse', 'coyote'], hunted: 11,
@@ -387,7 +396,9 @@ export default {
     const { life } = p;
     Object.assign(p, { known: new Map(), guests: [], met: new Set(), around: [], down: 0, den: null, straight: false });
     const [first] = burrows(life, p.x, p.z, 60).filter((b) => roomy(p, b));
-    p.home = burrow(p, first ?? { x: p.x, z: p.z, turn: p.yaw, key: 'home', size: 1 });
+    if (!first) sprout(p, { x: p.x, z: p.z, turn: p.yaw }, 0.95);
+    p.home = burrow(p, first ?? burrows(life, p.x, p.z, 1)[0]);
+    life.all = life.all.filter((c) => !c.guest); // in free roam yesterday's guests are still there
     // the day begins at home, a few steps from the light
     Object.assign(p, { den: p.home, down: 2.1, yaw: p.home.turn, y: p.home.floor(2.1), outward: true });
     Object.assign(p, p.home.at(2.1));
@@ -469,8 +480,8 @@ function fling(p, { effects, view }, hind) {
 
 function show(dt, p, game) {
   const { g, follow, view } = game;
-  p.eyes ??= new Inside(view, g.people, g.place.id);
-  const { eyes } = p;
+  g.people.burrow ??= new Inside(view, g.people, g.place.id);
+  const { burrow: eyes } = g.people;
   eyes.lay(p.nest);
   if (p.state === 'dig' || (p.state === 'nest' && p.clip === 'scoop')) fling(p, game, p.state === 'nest');
   if (p.state === 'shell') { g.wake = true; g.blink = damp(g.blink ?? 0, 0.93, 7, dt); } // it sees nothing in there
@@ -480,7 +491,7 @@ function show(dt, p, game) {
   const flatView = !view.xr; // with a headset the head decides where the eye is
   eyes.open(p.den && flatView ? p.den : null);
   if (!p.den || !flatView) { p.side = undefined; p.tone = 1; return; }
-  const full = p.crowd && p.guests.some((c) => c.down === null || Math.abs(c.down - c.seat) > 0.1);
+  const full = p.crowd && (p.smoke?.t < 60 || p.guests.some((c) => c.down === null || Math.abs(c.down - c.seat) > 0.1)); // room for everybody in the picture
   follow.view = eyes.look(dt, p.down, full ? 1 : 0);
   follow.free = 0;
   p.side = follow.view;

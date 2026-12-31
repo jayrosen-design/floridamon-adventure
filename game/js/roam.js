@@ -331,6 +331,7 @@ export default class Roam {
     if (lead) { lead.stop(); this.lead = null; this.pushed = -0.5; return lead.c; }
     if (!mind) return null;
     const { p, c } = mind;
+    p.hero.gone?.(p, this.game);
     Object.assign(c, { x: p.x, y: p.y, z: p.z, h: p.h, yaw: p.yaw, pitch: 0, roll: 0, bend: 0, v: p.v, size: p.size, tone: p.tone, food: p.food, air: p.air, under: p.under, clip: 'idle', old: null, mix: 0, state: 'idle', t: 2, goal: null, prey: null, follow: null, lead: null, pace: undefined, hunts: null, rest: 0, alive: true, own: true, glow: 0 });
     if (p.target) p.target.glow = 0;
     p.jaws = null;

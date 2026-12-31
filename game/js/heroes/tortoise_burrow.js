@@ -41,7 +41,7 @@ const FRAGMENT = /* glsl */`
     float day = exp(-max(vPart.z, 0.0) * 1.15); // daylight from the mouth
     float near = exp(-pow(distance(vP, uMe.xyz) / uMe.w, 2.0));
     vec3 light = vec3(0.046, 0.043, 0.043) + vec3(0.46, 0.41, 0.35) * near;
-    if (vPart.x < 0.5) light = light * 0.62 + (uUp * 0.55 + uSunCol * 0.04) * exp(-max(vPart.y, 0.0) * 1.7);
+    if (vPart.x < 0.5) light = light * 0.42 + (uUp * 0.55 + uSunCol * 0.04) * exp(-max(vPart.y, 0.0) * 1.7);
     else light = light * (0.42 + 0.58 * clamp(n.y * 0.5 + 0.5, 0.0, 1.0)) + (uUp * 1.1 + uSunCol * 0.10) * day;
     if (vPart.x > 1.5) c = mix(vec3(0.20, 0.115, 0.055), vec3(0.012, 0.011, 0.012), vPart.y) + (vPart.y > 0.5 ? 0.10 * pow(max(n.y, 0.0), 12.0) : 0.0);
     gl_FragColor = vec4(c * light, 1.0);
@@ -83,13 +83,14 @@ export class Burrow {
   /** From a place in the world: how far in it is, and how far to the side. */
   from({ x, z }) { const [a, b] = [x - this.x, z - this.z]; return [a * this.dx + b * this.dz, b * this.dx - a * this.dz]; }
 
-  /** How high the dug sand lies at a spot in front of it; the same shape as in tools/sculpt/sand.py. */
+  /** How far the dug sand in front of it rises above the ground at a spot; the same shape as in tools/sculpt/sand.py. The heap is level, the ground is not. */
   heap(p) {
     const [s, side] = this.from(p).map((v) => v / Math.max(this.heaped, 0.05));
     const [x, z] = [side, -s];
     if (Math.abs(x) > 1.4 || z < 0 || z > 1.6) return 0;
     const lane = Math.exp(-((x / 0.17) ** 2)) * smooth(0, 0.1, z) * smooth(1.35, 0.5, z);
-    return this.heaped * (0.10 * Math.exp(-(((Math.abs(x) - 0.36) / 0.16) ** 2 + ((z - 0.22) / 0.34) ** 2)) + 0.035 * Math.exp(-((x / 0.75) ** 4 + ((z - 0.5) / 0.8) ** 4)) + 0.17 * Math.exp(-((x / 0.62) ** 2 + ((z - 0.78) / 0.42) ** 2)) * (1 - 0.45 * lane));
+    const sand = this.heaped * (0.10 * Math.exp(-(((Math.abs(x) - 0.36) / 0.16) ** 2 + ((z - 0.22) / 0.34) ** 2)) + 0.035 * Math.exp(-((x / 0.75) ** 4 + ((z - 0.5) / 0.8) ** 4)) + 0.17 * Math.exp(-((x / 0.62) ** 2 + ((z - 0.78) / 0.42) ** 2)) * (1 - 0.45 * lane));
+    return Math.max(0, this.h - 0.02 + sand - this.land.height(p.x, p.z));
   }
 
   /** How wide and how high it is at a spot. The end is a small room, just big enough to turn round in. */
@@ -160,9 +161,9 @@ function section(b) {
   const coarse = [0.08, 0.25, 0.5, 0.9, 1.5, 2.4, 3.8, 6, 9.5, FAR];
   const face = [-b.dz, 0, b.dx];
   const [above, below, wall] = [[], [], []];
-  [...coarse.map((v) => -v).reverse(), ...inside, ...coarse.map((v) => b.long + v)].forEach((s) => {
+  [...coarse.map((v) => -v).reverse(), ...inside, b.long + 0.001, ...coarse.map((v) => b.long + v)].forEach((s) => {
     const open = s >= 0 && s <= b.long;
-    const top = b.ground(s, CUT) + (s > -0.3 ? b.heaped * 0.225 * Math.exp(-(((s - 0.14) / 0.44) ** 2)) : 0) * smooth(-0.1, 0, s);
+    const top = Math.max(b.ground(s, CUT), s > 0 ? b.h - 0.02 + b.heaped * 0.225 * Math.exp(-(((s - 0.14) / 0.44) ** 2)) : -9);
     const floor = open ? b.floor(s) : s < 0 ? top - 0.02 : b.floor(b.long); // eslint-disable-line no-nested-ternary
     const [wide, high] = open ? b.room(s).map((v) => Math.max(v, CUT * 1.05)) : [0, 0]; // the last bit is closed by the lid below
     const share = open ? Math.sqrt(1 - (CUT / wide) ** 2) : 0;
@@ -295,7 +296,7 @@ export default class Inside {
     const half = Math.tan((FOV * Math.PI) / 360);
     const tall = camera.aspect < 0.8;
     const far = Math.max(lerp(tall ? 0.62 : 0.95, tall ? 1.3 : 1.9, this.wide) / (half * camera.aspect), lerp(0.62, 1.3, this.wide) / half);
-    const mid = lerp(y + 0.22 - 0.3 * smooth(0, 0.9, top - y), y + 0.12, this.wide); // the words stand low in the picture, so the tunnel runs above them
+    const mid = lerp(y + 0.22 - 0.24 * smooth(0, 0.9, top - y), y + 0.12, this.wide); // the words stand low in the picture, so the tunnel runs above them
     const eye = b.at(this.s, CUT + far);
     const at = b.at(this.s);
     this.high = damp(this.high ?? mid, mid, 4 * quick, dt);
