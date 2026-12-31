@@ -137,7 +137,7 @@ const FRAGMENT = /* glsl */`
     c = mix(c, vec3(0.9, 0.12, 0.05) * (0.3 + uDay), max(-vR.y, 0.0) * 0.6);
     // at night the animal you play stands out a little from the dark
     float mine = (1.0 - uDay) * (1.0 - uUnder) * smoothstep(uGap.w * 14.0, uGap.w * 5.0, distance(vP, uGap.xyz));
-    c += mine * (plain * 0.34 + vec3(0.10, 0.14, 0.22) * pow(1.0 - max(dot(n, e), 0.0), 2.0));
+    c += mine * (plain * 0.15 + vec3(0.10, 0.14, 0.22) * pow(1.0 - abs(dot(n, e)), 8.0));
     #ifdef COAT
     c += coatGlow(n, e);
     #endif
@@ -151,7 +151,7 @@ const HIDES = [
   [/frog|salamander|toad/, [0.55, 0.60, 0.25, 0.9], 0.006, 12, 0.10],
   [/manatee|dolphin/, [0.35, 0.20, 0.15, 0.6], 0.0035, 16, 0.05],
   [/alligator|crocodile|turtle|softshell|gopher|snake|cottonmouth|rattle|racer|anole|iguana|skink|lizard|diamondback|terrapin/, [0.22, 0.12, 0.08, 0.35], 0.006, 14, 0.02],
-  [/rabbit|deer|otter|panther|bobcat|raccoon|bear|squirrel|armadillo|opossum|boar|hog|fox|mouse|kitten|bison/, [0.60, 0.30, 0.18, 0.9], 0.0028, 22, 0.035],
+  [/rabbit|deer|otter|panther|bobcat|raccoon|bear|squirrel|armadillo|opossum|boar|hog|fox|mouse|kitten|bison|_bat/, [0.60, 0.30, 0.18, 0.9], 0.0028, 22, 0.035],
   [/gar|bass|gill|mullet|ray|trout|shark|sawfish|snook|tarpon|sheepshead|snapper|grunt|sergeant|chromis|wrasse|bluehead|silverside|pinfish|anchovy|tang|angelfish|parrotfish|butterflyfish|fish|minnow|mosquitofish|bonnethead|red_drum/, [0.50, 0.42, 0.32, 0.8], 0.004, 15, 0.06],
   [/darner|dasher|pennant|pondhawk|butterfly|swallowtail|moth|bee|beetle|cricket|grasshopper|fly|spider|crab|snail/, [0.45, 0.40, 0.20, 0.8], 0.005, 8, 0.08],
 ];
