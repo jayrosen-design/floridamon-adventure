@@ -15,7 +15,10 @@ const NEAR = 6; // m to a burrow that it takes notice of
 const DRAW = 0.15; // seconds in which it gathers itself for a strike
 const DEEP = 1.4; // m from the end of a tunnel: here it is quiet enough for eggs
 const [CURL, EACH] = [3, 0.8]; // seconds: until it lies round its nest, and for each egg
+const CREEP = 0.3; // m/s: nobody notices it at that speed
 const DART = 4; // times as fast, for a moment
+const LATE = 12; // m from a diving hawk: now
+const DEEPEST = -1; // m: it swims across a pond, but not out to sea
 const HAWK = 'red_tailed_hawk';
 const OWNER = 'gopher_tortoise';
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -102,6 +105,7 @@ function slide(p, dt, calm = 1) {
   }
   p.coils.go({ x: p.x, z: p.z, yaw: p.yaw, ds, waves: (0.012 + 0.045 * clamp(p.v / 0.6)) * calm * (p.curled > 0 ? 0 : 1), floor: under(p), fix: b ? null : (at) => { if (!byHole(p, at)) land.clearOf(at, 0.035); } });
   p.h = b ? b.ground(p.down) : land.height(p.x, p.z);
+  if (p.h < DEEPEST && ds > 0) { const [sx, sz] = land.slope(p.x, p.z, 0.4); const g = Math.hypot(sx, sz) || 1; p.x += (sx / g) * ds * 1.2; p.z += (sz / g) * ds * 1.2; p.on('deep'); }
   p.y = floor(p, p.x, p.z);
 }
 
@@ -166,6 +170,7 @@ function steer(p, dt, way, push, input) {
         want = push * (p.h < -0.05 ? hero.water : hero.land) * (p.run > 0 ? DART : 1) * clamp(1.25 - Math.abs(off) * 0.35, 0.35, 1) * (p.sick > 0 ? 0.6 : 1);
         p.yaw = turnTo(p.yaw, to, Math.min(hero.turn, p.v / TIGHT) * dt);
       } else Object.assign(p, { straight: false, angle: null });
+      if (p.close && p.run <= 0) want = Math.min(want, CREEP); // close to its prey it glides without a sound
       if (p.run > 0 && !want) want = hero.land * DART; // straight on, if nobody says where to
       p.v = damp(p.v, want, want > p.v ? (p.run > 0 ? 12 : 3.5) : 7, dt); // eslint-disable-line no-nested-ternary
       if (p.hole) mouth(p, p.hole, dt);
@@ -202,8 +207,20 @@ function taste(p, dt) {
 /** Who is after it now. */
 const after = (p) => p.life.all.find((c) => c.prey === p && c.state !== 'up');
 
+/** Does it dive so close that it cannot turn any more? */
+const late = (p) => { const c = after(p); return c?.state === 'dive' && flat(c, p) < LATE; };
+
+/** Off to the side, for a moment. When a hawk is almost there, it strikes the empty ground. */
+function dart(p) {
+  if (late(p)) { p.grace = Math.max(p.grace, 1.3); p.on('swerve'); }
+  p.run = 1.2;
+  p.rest -= 0.08;
+  p.on('dart');
+}
+
 /** What it could grab now. In a burrow whoever sits before its nose, outside whoever is close enough. */
 function sense(p) {
+  p.close = false;
   if (p.grip || faces(p)) return;
   const { reach, lunge, cone } = p.hero;
   const far = (reach + lunge) * 1.02;
@@ -212,6 +229,7 @@ function sense(p) {
     if (!p.can(c) || VENOM.includes(c.s.id) || (p.den ? c.b !== p.den : c.b || (c.air && c.y - p.y > 0.4))) return;
     const d = flat(c, p);
     const off = Math.abs(around(p.yaw, Math.atan2(c.x - p.x, c.z - p.z)));
+    if (d < 2 && off < 0.9) p.close = true;
     if (d < far * 1.5 && off < cone * (d < 0.25 ? 1.6 : 1) && d + off * 0.2 < best) { best = d + off * 0.2; p.target = c; }
   });
   if (p.target) p.target.glow = flat(p.target, p) < far ? 1 : 0.35;
@@ -224,7 +242,7 @@ function press(p, input) {
     if (input.took('main')) seize(p);
     return true;
   }
-  if (input.took('second')) { if (!after(p)) lick(p); else if (!p.den && p.run <= 0 && p.rest > 0.12) { p.run = 1.2; p.rest -= 0.08; p.on('dart'); } }
+  if (input.took('second')) { if (!after(p)) lick(p); else if (!p.den && p.run <= 0 && p.rest > 0.12) dart(p); }
   return false;
 }
 
@@ -271,7 +289,7 @@ function needs(p, dt) {
   }
   // a sleeper that hears it come too fast is off
   if (p.den) life.all.forEach((c) => { if (c.b === p.den && p.can(c) && !c.off && p.v > 0.36 && c.down - p.down < 0.9 && c.down > p.down && life.rnd() < dt * 0.9) Object.assign(c, { off: true, quick: 1.1 }); });
-  if (p.den) p.seen = 0;
+  if (p.den) p.seen = 0; else if (p.v <= CREEP * 1.1) p.seen = Math.min(p.seen, 0.12);
   // a hawk loses it in a burrow and under a bush
   const hawk = after(p);
   if (hawk?.state === 'dive' && !hawk.aim && (p.den || p.land.coverAt(p.x, p.z, 0) > 0.75)) { Object.assign(hawk, { state: 'up', prey: null, food: 0.8 }); p.on('unseen', hawk); }
@@ -370,7 +388,7 @@ function heard(what, data, p, game) {
     follow.shake = 0.9; // eslint-disable-line no-param-reassign
     buzz(120);
     ui.hint(p.bites > 1 ? 'It hit you again. Dodge when it draws back its head, not before.' : 'It bit you. The venom of a rattlesnake does little to an indigo snake, but it hurts.', { bad: true, long: 4500 });
-  } else if (what === 'early') ui.hint('Too early! Wait until its strike has missed.', { bad: true, long: 2600 }); else if (what === 'seized') { sound.snap?.(); follow.shake = 0.7; buzz(50); ui.hint('You have its head! Hold the button and press it to the ground.', { long: 3600 }); } else if (what === 'press') { buzz(15); rustle(0.16); } else if (what === 'slip') ui.hint('It has slipped away. Get ready again.', { long: 3000 }); // eslint-disable-line no-param-reassign
+  } else if (what === 'early') ui.hint('Too early! Wait until its strike has missed.', { bad: true, long: 2600 }); else if (what === 'seized') { sound.snap(); follow.shake = 0.7; buzz(50); ui.hint('You have its head! Hold the button and press it to the ground.', { long: 3600 }); } else if (what === 'press') { buzz(15); rustle(0.16); } else if (what === 'slip') ui.hint('It has slipped away. Get ready again.', { long: 3000 }); // eslint-disable-line no-param-reassign
   else if (what === 'pinned') { sound.chime(2); ui.hint('Got it. You swallow a snake head first, in one piece. That takes a while.', { long: 5000 }); } else if (what === 'eat') {
     sound.eat();
     buzz(35);
@@ -378,7 +396,7 @@ function heard(what, data, p, game) {
     game.fed(data);
     if (VENOM.includes(data.s.id)) { ui.cheer(`${guide[data.s.id].name} eaten`); tell('ruler', 'Indigo snakes hunt every kind of snake, even venomous ones. That is why scientists named them after a Greek word for the ruler of the forest.', { long: 7500 }); }
   } else if (what === 'lodgers') data.forEach((c) => { if (!MET[c.s.id] || p.met.has(c.s.id)) return; p.met.add(c.s.id); effects.signs(c.s.id === OWNER ? 'heart' : 'spark', c.x, c.y + 0.16, c.z, 0.03, 2); ui.hint(MET[c.s.id], { long: 6000 }); });
-  else if (what === 'nest') rustle(); else if (what === 'egg') { sound.chime(1); effects.signs('spark', data.x, data.y + 0.08, data.z, 0.03, 2); } else if (what === 'laid') { effects.signs('heart', p.x, p.y + 0.15, p.z, 0.05, 3); ui.hint(`${data.eggs} long white eggs. In about three months the young hatch, and nobody has to show them how to be a snake.`, { long: 8000 }); } else if (what === 'shared') { sound.chime(3); ui.hint('Outside the sand burns, down here it stays cool. Without the burrows of tortoises there would be far fewer indigo snakes.', { long: 7000 }); } else if (what === 'attack') rustle(0.2); else return false;
+  else if (what === 'nest') rustle(); else if (what === 'swerve') { sound.flap(0.7); ui.hint('It missed you!', { long: 2200 }); } else if (what === 'deep') tell('deep', 'Too far out. Your trails are on land.'); else if (what === 'egg') { sound.chime(1); effects.signs('spark', data.x, data.y + 0.08, data.z, 0.03, 2); } else if (what === 'laid') { effects.signs('heart', p.x, p.y + 0.15, p.z, 0.05, 3); ui.hint(`${data.eggs} long white eggs. In about three months the young hatch, and nobody has to show them how to be a snake.`, { long: 8000 }); } else if (what === 'shared') { sound.chime(3); ui.hint('Outside the sand burns, down here it stays cool. Without the burrows of tortoises there would be far fewer indigo snakes.', { long: 7000 }); } else if (what === 'attack') rustle(0.2); else return false;
   return true;
 }
 
@@ -424,10 +442,10 @@ function show(dt, p, game) {
 export default {
   name: 'Eastern indigo snake', lives: 'Follows trails with its tongue and fears no rattlesnake.',
   size: 1.1, main: ['bite', 'Grab'], back: 1.7, up: 0.75, look: 0.08, gap: 0.12,
-  land: 0.6, water: 0.5, turn: 4.2, reach: 0.32, lunge: 0.32, cone: 1, width: 0.05, deepest: -3, shallow: 9,
+  land: 0.6, water: 0.5, turn: 4.2, reach: 0.32, lunge: 0.32, cone: 1, width: 0.05,
   clip: 'idle', hit: 0.32, over: 1.1, meal: 1, hunger: 1 / 420, near: { all: 0.7, soar: 0.9 },
   front: 0.06, thick: 0.1, wide: 0.12, push: 0.1, wake: 0, mouth: () => [0.08, 0.02, 1.6], home: 'burrow',
-  fears: 'Hawks, cars, and people who are afraid of snakes', flight: 'Slip into a burrow or under a bush. If it dives at you, tap Dart at the last moment.',
+  fears: 'Hawks, cars, and people who are afraid of snakes', flight: 'Slip into a burrow or under a bush. If it dives at you, tap Dart when the button lights up.',
   hunted: 2.2, begin: 7.7, bed: [18.7, 6],
   plan, goals, press, steer, needs, sense, heard, show,
   gone(p, { g }) { p.tone = 1; g.people?.burrow?.open(null); if (p.den) { const at = p.den.at(-0.4); Object.assign(p, { ...at, den: null, h: p.land.height(at.x, at.z) }); p.y = p.h; } },
@@ -457,7 +475,7 @@ export default {
   buttons(p) {
     if (p.grip) { const held = p.grip.c.duel.stage === 'held'; return { main: ['bite', 'Hold', { want: held, off: !held }], second: ['dodge', 'Dodge', { off: true }], extra: ['hiss', 'Hiss', { hidden: true }], ready: held ? p.grip.k : 0 }; }
     if (faces(p)) return { main: ['bite', 'Grab', { want: open(p) }], second: ['dodge', 'Dodge', { want: p.rival.duel.stage === 'tell' }], extra: ['hiss', 'Hiss', {}], ready: 0 };
-    return { main: ['bite', 'Grab', {}], second: after(p) && !p.den ? ['run', 'Dart', { want: true, off: p.rest <= 0.12 }] : ['tongue', 'Tongue', { want: !p.lick }], extra: nests(p) ? ['egg', 'Nest', { want: true }] : ['hiss', 'Hiss', { hidden: p.state !== 'free' }], ready: 0 };
+    return { main: ['bite', 'Grab', {}], second: after(p) && !p.den ? ['run', 'Dart', { want: late(p), off: p.rest <= 0.12 }] : ['tongue', 'Tongue', { want: !p.lick }], extra: nests(p) ? ['egg', 'Nest', { want: true }] : ['hiss', 'Hiss', { hidden: p.state !== 'free' }], ready: 0 };
   },
   ends: {
     eaten: () => ['The hawk was faster', 'A big hawk can carry off a snake. A grown indigo snake has few other enemies. Bushes and burrows keep it safe.'],

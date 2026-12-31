@@ -39,7 +39,7 @@ function hunt(w) {
   let [best, far] = [null, 40];
   life.all.forEach((c) => { const d = w.away(c); if (p.can(c) && !c.keep && d < far && (!c.air || c.den) && c.h > -0.05) { far = d; best = c; } });
   if (best?.den) { const b = p.hole && Math.hypot(p.hole.x - (best.den.fx ?? best.den.x), p.hole.z - (best.den.fz ?? best.den.z)) < 0.6 ? p.hole : null; return b ? down(w, b) : w.to(best.den.fx ?? best.den.x, best.den.fz ?? best.den.z); }
-  if (best) return w.to(best.x, best.z, far < 1.3 ? 0.35 : 1);
+  if (best) return w.to(best.x, best.z);
   const m = story.prey();
   return m ? w.to(m.x, m.z) : { x: 0.3, y: 1 };
 }
@@ -50,8 +50,9 @@ export default (w) => {
   if (p.grip) { if (w.n % 8 === 0) w.press('main'); return STILL; }
   if (faces(p)) return duel(w);
   const hawk = life.all.find((c) => c.prey === p);
-  if (!hawk?.aim) w.swerve = null;
-  if (hawk && !w.careless && !p.den) { if (hawk.aim) { w.swerve ??= p.yaw + 1.2; w.press('second'); } if (p.hole && w.away(p.hole) < 2) return down(w, p.hole); const a = w.swerve ?? p.yaw; return { x: -Math.sin(a), y: Math.cos(a) }; } // away from there when it cannot turn any more
+  const close = hawk?.state === 'dive' && w.away(hawk) < 10;
+  if (!close) w.swerve = null;
+  if (hawk && !w.careless && !p.den) { if (close) { w.swerve ??= p.yaw + 1.2; w.press('second'); } if (p.hole && w.away(p.hole) < 2) return down(w, p.hole); const a = w.swerve ?? p.yaw; return { x: -Math.sin(a), y: Math.cos(a) }; } // away from there when it cannot turn any more
   if (!w.careless) { if (p.body.hot > 0.45 || w.people.threat) w.cooling = true; else if (p.body.hot < 0.08 && !w.people.threat) w.cooling = false; }
   if (p.food < (kind === 'bed' ? 0.5 : 0.3)) w.hungry = true; else if (p.food > 0.7) w.hungry = false;
   if (w.careless) return kind === 'duel' ? w.to(p.foe?.x ?? p.x, p.foe?.z ?? p.z) : hunt(w);
