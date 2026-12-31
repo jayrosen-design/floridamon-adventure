@@ -138,7 +138,7 @@ function send(p, kind) {
   p.warn(c);
 }
 
-/** Smells a bat in the grass and walks up to it. */
+/** Smells a bat in the grass and comes up to it: a snake under the houses, a raccoon anywhere else. */
 const SEEKER = { think: () => true,
   step(life, c, dt, p) {
     const d = flat(c, p);
@@ -146,15 +146,15 @@ const SEEKER = { think: () => true,
     c.lost = off ? (c.lost ?? 0) + dt : 0;
     if (c.lost > 1.5) { c.state = 'go'; c.goal = { x: c.x + (c.x - p.x), z: c.z + (c.z - p.z) }; if (d > 30 || c.lost > 20) { drop(life, c); return; } } else c.goal = { x: p.x, z: p.z };
     const rush = !off && d < 3.2;
-    life.walk(c, dt, (rush ? 1.9 : 0.75) * life.hunt.level.fast);
+    life.walk(c, dt, (rush ? c.s.run : c.s.walk) * life.hunt.level.fast);
     c.y = damp(c.y, life.level(c), 14, dt);
     life.lean(c, dt);
     life.step(c, dt, rush);
     if (!off && d < 0.42) p.hurt(c);
   } };
-const FOOT = { ...SPECIES.raccoon, id: 'raccoon', way: SEEKER };
+const FOOT = { raccoon: { ...SPECIES.raccoon, id: 'raccoon', walk: 0.75, run: 1.9, way: SEEKER }, snake: { ...SPECIES.eastern_indigo_snake, id: 'yellow_rat_snake', walk: 0.45, run: 0.9, way: SEEKER } };
 
-/** Whoever flies alone at dusk is seen by the hawk at the houses. Later an owl calls before it comes, and lamps show it the way. On the ground a raccoon follows its nose. */
+/** Whoever flies alone at dusk is seen by the hawk at the houses. Later an owl calls before it comes, and lamps show it the way. On the ground a snake or a raccoon follows its nose. */
 export function dangers(p, dt) {
   const { life, life: { rnd, hour, hunt: { level } } } = p;
   if (p.hunter) { if (!life.all.includes(p.hunter)) p.hunter = null; else if (p.hunter.state !== 'hunt' && gap(p.hunter, p) > 45) { drop(life, p.hunter); p.hunter = null; } }
@@ -168,9 +168,10 @@ export function dangers(p, dt) {
     if (p.owlIn < 3.2 && p.owlAt === null) { p.owlAt = p.yaw + rnd.range(-1.2, 1.2); p.on('owl', { x: p.x + Math.sin(p.owlAt) * 30, z: p.z + Math.cos(p.owlAt) * 30 }); }
     if (p.owlIn <= 0 && p.grace <= 0) { p.owlIn = rnd.range(60, 95) / level.often; send(p, 'owl'); }
   }
-  if (p.down > 7 && !p.seeker && life.byId.raccoon) {
-    const at = life.land.find(rnd, p.x, p.z, 11, 17, (g) => g > 0.02, 60);
-    if (at) { p.seeker = life.add(FOOT, at.x, at.z, { keep: true, state: 'hunt', prey: p }); p.warn(p.seeker); }
+  if (p.down > 7 && !p.seeker) {
+    const snake = h && flat(h, p) < 16;
+    const at = life.land.find(rnd, p.x, p.z, snake ? 6 : 11, snake ? 9 : 17, (g) => g > 0.02, 60);
+    if (at) { p.seeker = life.add(snake ? FOOT.snake : FOOT.raccoon, at.x, at.z, { keep: true, state: 'hunt', prey: p }); p.warn(p.seeker); }
   }
   if (p.seeker && !life.all.includes(p.seeker)) p.seeker = null;
 }

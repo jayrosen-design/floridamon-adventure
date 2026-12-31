@@ -146,6 +146,7 @@ export const CAST = {
   florida_mouse: { near: 1500, far: 280, pic: 256, clips: runner() },
   eastern_cottontail: { near: 2200, far: 420, pic: 256, clips: runner() },
   eastern_indigo_snake: { near: 2600, far: 520, clips: usual(6, 8, 14) },
+  yellow_rat_snake: { near: 2400, far: 480, clips: usual(6, 8, 14) },
   florida_sand_skink: { near: 1300, far: 240, pic: 256, clips: usual(6, 8) },
   florida_scrub_lizard: { near: 1700, far: 300, pic: 256, clips: usual(6, 10, 24) },
   gopher_frog: { near: 1900, far: 340, pic: 256, clips: usual(6, 10) },

@@ -71,7 +71,7 @@ const SAY = {
   down: ['You are on the ground. Taking off from flat ground is hard for a free-tailed bat. Crawl to a tree and climb, or flap hard three times.', { bad: true, long: 8000 }],
 };
 
-function heard(what, data, p, { sound, effects, ring, tell, ui, fed, buzz, guide, g }) {
+function heard(what, data, p, { sound, effects, ring, tell, ui, fed, buzz, guide }) {
   const side = (at) => clamp(-(Math.cos(p.yaw) * (at.x - p.x) - Math.sin(p.yaw) * (at.z - p.z)) / 20, -1, 1);
   const does = {
     chirp() { const { k } = data; sound.tone(2500 + 900 * k, 1500 + 500 * k, 0.05 - 0.025 * k, 0.016 + 0.02 * k, 0, 'sine'); if (k > 0.75) buzz(8); }, // a real call is far too high for us
@@ -80,7 +80,7 @@ function heard(what, data, p, { sound, effects, ring, tell, ui, fed, buzz, guide
     miss() { tell('miss', 'Missed! Scoop when the ring is gold and close.'); },
     drops() { sound.tone(1700, 500, 0.3, 0.05, 0, 'sine'); tell('drops', ...SAY.drops); },
     stoop() { sound.burst({ type: 'bandpass', from: 300, to: 1500, q: 0.8, long: 0.9, loud: 0.4, attack: 0.1 }); },
-    sip() { ring(p.x, p.z, 0.12, -0.03); effects.splash(p.x, 0, p.z, 0.12, 5); sound.splash(0.12); buzz(20); effects.signs('spark', p.x, p.y + 0.1, p.z, 0.03, 3); if (p.sips < SIPS && g.story?.goal?.kind === 'out') ui.count(g.story.goal); },
+    sip() { ring(p.x, p.z, 0.12, -0.03); effects.splash(p.x, 0, p.z, 0.12, 5); sound.splash(0.12); buzz(20); effects.signs('spark', p.x, p.y + 0.1, p.z, 0.03, 3); },
     hold() { sound.burst({ from: 1300, to: 500, long: 0.07, loud: 0.25 }); tell('hold', ...SAY.hold); },
     down() { sound.burst({ type: 'lowpass', from: 300, to: 90, long: 0.12, loud: 0.3 }); ui.hint(...SAY.down); },
     climb() { sound.burst({ from: 1500, to: 900, long: 0.4, loud: 0.12 }); },
@@ -116,6 +116,7 @@ function show(dt, p, game) {
   }
   if (goal?.kind === 'out' && p.perch && crowd(p)) tell('go', 'They are leaving! Push, or tap Let go.', { long: 5000 });
   if (p.lone > 4 && !p.hunter) tell('lone', 'You are alone in the open sky, and a hawk watches from a branch. Get back into the river of bats.', { bad: true, long: 5200 });
+  if (p.air && crowd(p)?.home === false && g.place.seats.some(([x, z]) => flat({ x, z }, p) < 45)) tell('people', 'People stand at the fence and look up. They came to see you. Nobody has to fear a bat that is left alone.', { long: 6500 });
   if (p.rain > 0.5) tell('rain', 'Heavy rain! It drowns your echoes and makes your wings heavy. Free-tailed bats wait for it to end at home.', { long: 6500 });
   if (p.lamps.some((l) => flat(l, p) < 12)) tell('lamp', 'Lamps draw moths out of the dark. The food is easy, but an owl can see you here too.', { long: 6000 });
   if (goal?.kind === 'bed' && g.hour < 12 && g.hour > 4.6 && !p.perch) tell('home', 'It will be light soon. The others dive home now.', { long: 5000 });
@@ -129,7 +130,8 @@ export default {
   front: 0.05, thick: 0.12, wide: 0.12, push: 0, wake: 0, mouth: () => [0.05, -0.01, 0.4],
   fears: 'Hawks at dusk, owls at night, and the ground', flight: 'Fold your wings and dive, or turn sharply!', fed: 'You ate',
   begin: 20.25, bed: [4.95, 17],
-  meets: ['corn_earworm', 'june_beetle'],
+  bodies: () => ['yellow_rat_snake'], meets: ['corn_earworm', 'june_beetle', 'yellow_rat_snake'],
+  changed: 'Real calls are far too high for us, and over in a hundredth of a second. Here you hear them low, and see them run out slowly. Hawks and owls come more often than on a real night, a sip is one tap, and a bat on the ground gets up more easily than a real one.',
   icons: {
     scoop: '<path d="M2 8c3-3 6-3 8 0 0 0 1-2 2-2s2 2 2 2c2-3 5-3 8 0-3 1-4 3-5 6-2-1-3 0-5 3-2-3-3-4-5-3-1-3-2-5-5-6zM12 20h.01"/>',
     sip: '<path d="M4 7c4 0 6 2 8 5 2-3 4-5 8-5M12 12v3M2 19c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/>',
@@ -175,8 +177,9 @@ export default {
   heard,
   show,
   quit(p) { hush(); clear(p); },
+  lessons: { campus: ['Never shut a bat in', 'Bats also sleep in attics, under bridges and in old palms. From April 16 to August 14 nobody in Florida may close their way in, because pups that cannot fly yet would be shut inside. Leave dead leaves on a palm tree, and never touch a bat. One that is left alone harms nobody.', 'mexican_free_tailed_bat'] },
   ends: {
     hunger: () => ['You ran out of food', 'A free-tailed bat that expects a pup can eat more than half its own weight in one night. Dark skies and gardens without spray leave enough insects for it.'],
-    eaten: (by) => (by.s.id === 'raccoon' ? ['The raccoon found you on the ground', 'A bat on the ground can hardly get up again. Never touch one. A wildlife rescue knows what to do.'] : [`The ${by.s.id === 'barred_owl' ? 'barred owl' : 'red-shouldered hawk'} caught you`, 'Owls and hawks take a few bats. In a big crowd each one is safer.']),
+    eaten: (by) => (['raccoon', 'yellow_rat_snake'].includes(by.s.id) ? [`The ${by.s.id === 'raccoon' ? 'raccoon' : 'rat snake'} found you on the ground`, 'A bat on the ground can hardly get up again. Never touch one. A wildlife rescue knows what to do.'] : [`The ${by.s.id === 'barred_owl' ? 'barred owl' : 'red-shouldered hawk'} caught you`, 'Owls and hawks take a few bats. In a big crowd each one is safer.']),
   },
 };

@@ -161,8 +161,8 @@ test('an owl is heard before it comes', () => {
   assert.ok(at.warn - at.owl > 2, JSON.stringify(at));
 });
 
-test('from flat ground it needs three hard beats or a trunk, and a raccoon does not leave it all night', () => {
-  const down = () => { const w = begin(view, ID, { seed: 9 }); const p = up(w, { x: -140, z: -125 }); Object.assign(p, { air: false, down: 0.01, v: 0, rest: 1, h: view.land.height(-140, -125) }); p.y = p.h; return [w, p]; };
+test('from flat ground it needs three hard beats or a trunk, and somebody smells a bat that stays there: a snake under the houses, a raccoon elsewhere', () => {
+  const down = (x = -140, z = -125) => { const w = begin(view, ID, { seed: 9 }); const p = up(w, { x, z }); Object.assign(p, { air: false, down: 0.01, v: 0, rest: 1, h: view.land.height(x, z) }); p.y = p.h; return [w, p]; };
   const [w, p] = down();
   for (let i = 0; i < 60; i += 1) w.step(DT, { x: 0, y: 1 });
   assert.ok(!p.air && Math.hypot(p.x + 140, p.z + 125) < 1.6, 'it only crawls');
@@ -170,10 +170,12 @@ test('from flat ground it needs three hard beats or a trunk, and a raccoon does 
   assert.ok(!p.air, 'one beat is not enough');
   for (let k = 0; k < 3; k += 1) { w.press('main'); for (let i = 0; i < 6; i += 1) w.step(DT); }
   assert.ok(p.air, 'three are');
-  const [v, q] = down();
-  const got = hears(q);
-  for (let i = 0; i < 30 * 40 && q.hearts === 3; i += 1) v.step(DT);
-  assert.ok(got.some(([what, d]) => what === 'warn' && d.s.id === 'raccoon') && q.hearts === 2, 'nobody came');
+  for (const [who, x, z] of [['raccoon', -128, -110], ['yellow_rat_snake', EAST.x, EAST.z]]) {
+    const [v, q] = down(x, z);
+    const got = hears(q);
+    for (let i = 0; i < 30 * 45 && q.hearts === 3; i += 1) v.step(DT);
+    assert.ok(got.some(([what, d]) => what === 'warn' && d.s.id === who) && q.hearts === 2, `no ${who} came`);
+  }
 });
 
 test('a wall stops it, and it comes home from below, finds a free place and hangs there', () => {
