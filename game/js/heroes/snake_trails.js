@@ -107,7 +107,7 @@ export class Arrows {
         attribute vec4 spot, tint; // where it lies and which way it points; its color and how bright it is
         varying vec4 vC; varying vec2 vQ;
         void main() {
-          float s = sin(spot.w), c = cos(spot.w); float size = 0.034 + 0.020 * min(tint.a, 1.0);
+          float s = sin(spot.w), c = cos(spot.w); float size = 0.042 + 0.036 * min(tint.a, 1.0); // the fresher, the bigger
           vec2 q = position.xz * vec2(0.8, 1.0) * size;
           vec3 p = spot.xyz + vec3(c * q.x + s * q.y, 0.0, c * q.y - s * q.x);
           p.y = landAt(p.xz) + 0.018;
@@ -119,9 +119,9 @@ export class Arrows {
       fragmentShader: `${COMMON}
         varying vec4 vC; varying vec2 vQ;
         void main() {
-          float a = clamp(vC.a, 0.0, 1.0) * smoothstep(1.05, 0.8, abs(vQ.x));
+          float a = pow(clamp(vC.a, 0.0, 1.0), 0.6) * smoothstep(1.05, 0.8, abs(vQ.x));
           if (a < 0.01) discard;
-          gl_FragColor = vec4(mix(vC.rgb, vec3(1.0), (0.12 + 0.3 * max(vC.a - 0.7, 0.0)) * (1.0 - uDay)) * (0.42 + 0.30 * uDay), a * 0.95); // by day full colors, because pale ones are lost on white sand
+          gl_FragColor = vec4(mix(vC.rgb, vec3(1.0), (0.12 + 0.3 * max(vC.a - 0.7, 0.0)) * (1.0 - uDay)) * (0.42 + 0.22 * uDay), a * 0.97); // by day full colors, because pale ones are lost on white sand
         }`,
     }));
     this.mesh.frustumCulled = false;
