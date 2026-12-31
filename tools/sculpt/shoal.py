@@ -58,7 +58,7 @@ class Shoal(Animal):
             if first[share] == c.name:
                 bake.append({**m, 'F': m['F'] if half is None else m['F'][half]})
         info = self._write(full, self._bake(bake, self.tex), 'full')
-        print(f'{self.id}: {info["tris"]} tris, {info["size"][2]:.3f} m long, {info["size"][1]:.3f} m high, body picture {box["body"][0] * k * 256:.0f} of 256 px long')
+        print(f'{self.id}: {info["tris"]} tris, {info["size"][2]:.3f} m long, {info["size"][1]:.3f} m high, {max(b[0] for b in box.values()) * k * 256:.0f} of 256 px long in the picture')
 
 
 class Fish:
@@ -482,5 +482,6 @@ def bay_anchovy():
     f.finish(4.8, .58)
 
 
-for name in sys.argv[1:]:
-    globals()[name]()
+if __name__ == '__main__':
+    for name in sys.argv[1:]:
+        globals()[name]()
