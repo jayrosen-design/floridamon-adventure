@@ -32,6 +32,7 @@ export default class Post {
     this.quality = quality;
     this.open = 1; // how far the eye is opened
     this.keen = 1; // how much less light than a person the animal needs under water
+    this.shade = 0; // how much of the sky is hidden by leaves where the eye is
     const small = () => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
     this.main = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: quality.samples });
     this.down = Array.from({ length: LEVELS }, small);
@@ -93,13 +94,14 @@ export default class Post {
 
   run(p, target) { this.renderer.setRenderTarget(target); this.renderer.render(p.scene, flat); }
 
-  /** What the eye gets used to: under water it opens for the dark, not at once, and makes up for some of the red light that is missing. */
+  /** What the eye gets used to: it opens for the dark, not at once, and under water it makes up for some of the red light that is missing. */
   adapt(camera, dt) {
-    const { uUnder, uSkin, uAbsorb, uDeepLit } = U;
+    const { uUnder, uSkin, uAbsorb, uDeepLit, uUp, uSunCol } = U;
     const { tint } = this.finish.u;
     const under = uUnder.value > 0.5;
     const lit = uDeepLit.value;
-    this.open += ((under ? clamp((0.32 * this.keen / Math.max(lit.x, lit.y, lit.z, 0.001)) ** 0.45, 1, 2.4 * this.keen ** 0.1) : 1) - this.open) * Math.min(1, dt * 2.5);
+    const ashore = uUp.value.y * (1 - 0.55 * this.shade) + uSunCol.value.y * 0.5 * (1 - 0.5 * this.shade); // the light on the ground round the eye
+    this.open += ((under ? clamp((0.32 * this.keen / Math.max(lit.x, lit.y, lit.z, 0.001)) ** 0.45, 1, 2.4 * this.keen ** 0.1) : clamp((0.9 / ashore) ** 0.45, 1, 2)) - this.open) * Math.min(1, dt * 2.5);
     const deep = under ? Math.max(0, uSkin.value - camera.position.y) : 0;
     tint.value.set(...uAbsorb.value.toArray().map((v) => Math.min(2.6, Math.exp(v * deep * 0.5)) * this.open * this.gain));
   }

@@ -804,6 +804,8 @@ function step(dt) {
   const shut = g.night !== null && g.night !== undefined ? smooth(1.2, 3.2, g.night) : 0;
   if (g.wake) { g.blink = Math.max(0, g.blink - dt * 0.9); if (g.blink <= 0) g.wake = false; }
   const u = view.post.finish.u;
+  const { x: ex, y: ey, z: ez } = view.camera.position;
+  view.post.shade = g.climate.at(ex, ey, ez).shade;
   u.blink.value = Math.max(shut, g.wake ? g.blink ** 2 : 0, g.dying > 0 ? smooth(1.2, 0, g.dying) : 0);
   u.hurt.value = Math.max(p.flash, p.food < 0.12 ? 0.35 : 0);
   // the heart beats faster the nearer it comes, and the picture closes in with every beat
