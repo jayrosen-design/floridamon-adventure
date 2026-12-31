@@ -19,10 +19,10 @@ export default class Life {
     Object.assign(this, { view, place, land: view.land, flora: view.flora, herd: view.herd });
     this.rnd = random(seed * 7 + place.seed);
     this.all = [];
-    this.fauna = Object.entries(fauna).map(([id, count]) => ({ id, count, plenty: 1 }));
+    this.fauna = Object.entries(fauna).map(([id, count]) => ({ id, count: SPECIES[id]?.seldom && !this.rnd.chance(SPECIES[id].seldom) ? 0 : count, plenty: 1 }));
     this.byId = Object.fromEntries(this.fauna.map((f) => [f.id, f]));
     this.fears = {}; // who each animal runs from
-    Object.values(SPECIES).forEach((s) => s.eats.forEach((id) => { (this.fears[id] ??= new Set()).add(s.id); }));
+    Object.values(SPECIES).forEach((s) => [...s.eats, ...(s.scares ?? [])].forEach((id) => { (this.fears[id] ??= new Set()).add(s.id); }));
     this.alarm = null; // {x, z, r, t}: people or thunder nearby
     this.spill = null;
     this.on = () => {}; // what happened, for sounds and splashes

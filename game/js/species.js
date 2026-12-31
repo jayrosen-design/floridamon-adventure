@@ -1,12 +1,14 @@
 // Who lives here and how: where each animal goes, how fast, what it eats and when it wakes.
 // way: a way of living of its own, from ways/: { think(life, c, player), step(life, c, dt, player) }. think returns true when it has decided; step moves the animal and replaces the usual walk, swim or flight.
 // bed: a fish that keeps close to the bottom.
+// scares: who flees from it although it does not eat them. seldom: how often one is there at all, as a share of days. buries: hides under sand when it rests.
 // zone: lowest and highest land it stands on or swims over (metres, water at 0). far: how far from the player it is kept. feed: how much of a meal it is.
 import { DRIFT, REEF } from './ways/reef.js';
 import bask from './ways/bask.js';
 import { climber, sitter } from './ways/trees.js';
 import burrow from './ways/burrow.js';
 import lookout from './ways/lookout.js';
+import leans from './ways/hammerhead.js';
 import { greets } from './ways/manatee.js';
 import sandswim from './ways/sandswim.js';
 import treetop from './ways/treetop.js';
@@ -76,7 +78,10 @@ export const SPECIES = {
   striped_mullet: fish({ group: 6, zone: [-9, -0.17], like: [-0.75, -0.19], walk: 0.5, run: 3.4, far: 40, feed: 0.4, leaps: true }),
   spotted_seatrout: fish({ group: 4, zone: [-9, -0.7], walk: 0.5, run: 3.2, far: 40, feed: 0.42, eats: ['eastern_mosquitofish'], reach: 0.2 }),
   bull_shark: fish({ zone: [-9, -1.15], walk: 1.4, run: 5.6, rush: 6, far: 110, sight: 15, feed: 1, eats: ['striped_mullet', 'spotted_seatrout', 'spotted_eagle_ray', 'bottlenose_dolphin'], strike: 'bite', bite: [0.1, 0.45], reach: 1.05, fearless: true, size: [0.8, 0.95] }),
-  spotted_eagle_ray: fish({ zone: [-9, -1.6], walk: 0.9, run: 4, far: 80, sight: 5, feed: 1, size: [0.7, 0.9] }),
+  // hunts alone, and on most days none is about. It swims leaning to one side: ways/hammerhead.js
+  great_hammerhead: fish({ way: leans, seldom: 0.35, zone: [-9, -1.3], like: [-9, -2.6], walk: 1.0, run: 6.2, rush: 6, far: 120, sight: 14, feed: 1, eats: ['southern_stingray', 'spotted_eagle_ray', 'nurse_shark', 'nassau_grouper', 'atlantic_tarpon'], scares: ['great_barracuda', 'gray_snapper', 'yellowtail_snapper', 'french_grunt', 'atlantic_blue_tang', 'stoplight_parrotfish', 'reef_silverside', 'striped_mullet', 'green_sea_turtle', 'hawksbill_sea_turtle', 'loggerhead_sea_turtle'], strike: 'bite', bite: [0.1, 0.5], reach: 1.5, fearless: true, size: [0.75, 0.95] }),
+  atlantic_tarpon: fish({ group: 2, zone: [-9, -2.2], walk: 1.1, run: 6.4, far: 75, sight: 8, feed: 1, eats: ['striped_mullet', 'gray_snapper'], reach: 0.4, size: [0.75, 0.95] }),
+  spotted_eagle_ray: fish({ zone: [-9, -1.6], walk: 0.9, run: 5.4, far: 80, sight: 7, feed: 1, size: [0.7, 0.9] }),
   bottlenose_dolphin: fish({ group: 3, zone: [-9, -1.9], walk: 1.8, run: 6, far: 130, sight: 6, feed: 1, eats: ['striped_mullet', 'spotted_seatrout'], strike: 'bite', reach: 0.8, breathes: true, fearless: true }),
   florida_manatee: fish({ way: greets, group: 2, zone: [-9, -0.98], walk: 0.4, run: 1.6, far: 80, sight: 3, feed: 1, breathes: true, fearless: true, size: [0.8, 1] }),
   loggerhead_sea_turtle: fish({ zone: [-9, -1.3], walk: 0.5, run: 2, far: 90, sight: 4, feed: 1, breathes: true, size: [0.62, 0.72] }),
@@ -102,7 +107,7 @@ export const SPECIES = {
   nassau_grouper: reef({ hover: [0.6, 1.2], walk: 0.3, run: 3.4, sight: 3.5, far: 36, feed: 0.6, roam: 6, eats: ['atlantic_blue_tang', 'foureye_butterflyfish', 'caribbean_spiny_lobster'], reach: 0.35, size: [0.8, 1.05] }),
   goliath_grouper: reef({ zone: [-9, -2.6], hover: [1.0, 1.7], walk: 0.4, run: 2.6, sight: 3, far: 60, feed: 1, roam: 7, eats: ['caribbean_spiny_lobster', 'stoplight_parrotfish'], reach: 0.7, fearless: true, size: [0.8, 1] }),
   green_moray: reef({ hover: [0.1, 0.4], den: true, walk: 0.4, run: 2, sight: 2.5, far: 30, feed: 0.6, eats: ['caribbean_reef_octopus', 'caribbean_spiny_lobster', 'stoplight_parrotfish'], reach: 0.5, day: [18.8, 6], fearless: true, size: [0.65, 0.9] }),
-  southern_stingray: reef({ zone: [-9, -1.4], hover: [0.05, 0.5], flat: true, walk: 0.6, run: 3.4, sight: 4, far: 55, feed: 0.8, roam: 14, eats: ['queen_conch'], grazes: true, reach: 0.4, size: [0.55, 0.85] }),
+  southern_stingray: reef({ zone: [-9, -1.4], hover: [0.05, 0.5], flat: true, buries: true, walk: 0.6, run: 4.6, sight: 6.5, far: 55, feed: 0.8, roam: 14, eats: ['queen_conch'], grazes: true, reach: 0.4, size: [0.55, 0.85] }),
   moon_jelly: fish({ way: DRIFT, zone: [-9, -1.6], walk: 0.05, run: 0.05, far: 26, feed: 0.05, fearless: true, size: [0.7, 1.2] }),
   caribbean_reef_octopus: { kind: 'walk', deep: true, zone: [-9, -0.8], walk: 0.1, run: 1.6, sight: 3, far: 30, feed: 0.4, reach: 0.4, eats: ['caribbean_spiny_lobster', 'foureye_butterflyfish'], day: [19, 6], size: [0.8, 1.1] },
   caribbean_spiny_lobster: { kind: 'walk', deep: true, group: 2, zone: [-9, -0.8], walk: 0.09, run: 2, sight: 1.8, far: 26, feed: 0.4, reach: 0.15, eats: ['long_spined_urchin'], grazes: true, day: [18.8, 6.2], size: [0.8, 1.1] },

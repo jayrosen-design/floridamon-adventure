@@ -10,8 +10,8 @@ export default {
   site: 'Grecian Rocks, John Pennekamp Coral Reef State Park, Key Largo',
   line: 'A city built by tiny animals',
   at: [25.108, -80.306],
-  animals: ['bottlenose_dolphin', 'loggerhead_sea_turtle', 'caribbean_reef_octopus'],
-  start: { bottlenose_dolphin: [106, 14], loggerhead_sea_turtle: [96, 8], caribbean_reef_octopus: [79, -15] },
+  animals: ['bottlenose_dolphin', 'loggerhead_sea_turtle', 'caribbean_reef_octopus', 'great_hammerhead'],
+  start: { bottlenose_dolphin: [106, 14], loggerhead_sea_turtle: [96, 8], caribbean_reef_octopus: [79, -15], great_hammerhead: [122, 26] },
   seed: 53,
   yaw: -1.5, // towards the reef
   boats: true,
@@ -54,7 +54,7 @@ export default {
     { id: 'sargassum', float: true, reach: 2.4, gap: 3.9, size: [0.7, 1.7], at: (x, z, h, n) => 0.30 * smooth(0.28, 0.5, n(x * 0.045 + 5, z * 0.012, 2)) }, // in lines along the wind
   ],
   /** How many of each live round the player. */
-  fauna: { striped_mullet: 7, atlantic_blue_tang: 8, yellowtail_snapper: 5, french_grunt: 6, sergeant_major: 5, blue_chromis: 6, bluehead: 6, reef_silverside: 10, gray_snapper: 4, stoplight_parrotfish: 5, foureye_butterflyfish: 4, french_angelfish: 2, queen_angelfish: 2, nassau_grouper: 1, goliath_grouper: 1, green_moray: 2, great_barracuda: 2, nurse_shark: 1, bull_shark: 1, southern_stingray: 1, spotted_eagle_ray: 1, green_sea_turtle: 1, hawksbill_sea_turtle: 1, loggerhead_sea_turtle: 1, bottlenose_dolphin: 3, caribbean_spiny_lobster: 5, queen_conch: 4, long_spined_urchin: 8, caribbean_reef_octopus: 2, moon_jelly: 5, brown_pelican: 1, laughing_gull: 2, magnificent_frigatebird: 1 },
+  fauna: { striped_mullet: 7, atlantic_blue_tang: 8, yellowtail_snapper: 5, french_grunt: 6, sergeant_major: 5, blue_chromis: 6, bluehead: 6, reef_silverside: 10, gray_snapper: 4, stoplight_parrotfish: 5, foureye_butterflyfish: 4, french_angelfish: 2, queen_angelfish: 2, nassau_grouper: 1, goliath_grouper: 1, green_moray: 2, great_barracuda: 2, nurse_shark: 1, bull_shark: 1, great_hammerhead: 1, southern_stingray: 1, spotted_eagle_ray: 1, green_sea_turtle: 1, hawksbill_sea_turtle: 1, loggerhead_sea_turtle: 1, bottlenose_dolphin: 3, caribbean_spiny_lobster: 5, queen_conch: 4, long_spined_urchin: 8, caribbean_reef_octopus: 2, moon_jelly: 5, brown_pelican: 1, laughing_gull: 2, magnificent_frigatebird: 1 },
   /** The many: schools, flocks and insects, see crowd.js. */
   crowd: [
     { id: 'brown_pelican', way: 'fleet', n: 4, line: true, glides: true, away: [10, 38], pace: 9, every: [60, 150] },

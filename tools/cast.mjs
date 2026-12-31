@@ -65,6 +65,8 @@ export const CAST = {
   spotted_eagle_ray: { near: 2200, far: 420, clips: fish },
   spotted_seatrout: { near: 1500, far: 280, pic: 256, clips: fish },
   bull_shark: { near: 2600, far: 520, clips: [...fish, ['bite', 'sharkBite']] },
+  great_hammerhead: { hero: true, made: true, near: 3200, far: 640, clips: [['idle', 'idle', 0, null, 8], ['move', 'hammerSwim'], ['search', 'hammerSearch'], ['rush', 'hammerRush'], ['pin', 'hammerPin'], ['bite', 'hammerBite'], ['fight', 'hammerFight']] },
+  atlantic_tarpon: { near: 1800, far: 340, clips: fish },
   loggerhead_sea_turtle: { hero: true, near: 2800, far: 560, clips: [...fish, ['crush', 'turtleCrush'], ['stroke', 'turtleStroke'], ['glide', 'turtleGlide'], ['rest', 'turtleRest'], ['breath', 'turtleBreath'], ['crawl', 'turtleCrawl'], ['sweep', 'turtleSweep'], ['dig', 'turtleDig'], ['lay', 'turtleLay']] },
   florida_manatee: { hero: true, near: 2600, far: 520, clips: [...fish, ['graze', 'manateeGraze'], ['float', 'manateeFloat'], ['rest', 'manateeRest'], ['glide', 'manateeGlide'], ['breathe', 'manateeBreathe'], ['nuzzle', 'manateeNuzzle'], ['nurse', 'manateeNurse']] },
   green_sea_turtle: { near: 2800, far: 560, clips: usual(8, 8) },

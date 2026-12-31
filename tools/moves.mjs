@@ -65,6 +65,18 @@ function rabbitBody(rig, p, t, power, sunk) {
   });
 }
 
+/** A hammerhead with its jaws shut and a wave that runs from head to tail. ways: how far each part of its back points to the side, in degrees. The middle of the body stays where it is. */
+function hammerBody(rig, ways, gape = 0) {
+  const p = rig.pose();
+  const { jaw, root } = rig.index;
+  p[jaw].r.slerpQuaternions(rig.sample('idle', 0)[jaw].r, rig.rest[jaw].r, gape); // the model rests with its jaws open
+  ways.forEach((a, i) => rig.turn(p, `spine${i}`, 0, a - (ways[i - 1] ?? 0), 0));
+  p[root].t.x -= rig.at(p, 'spine4').x;
+  return p;
+}
+/** power: how wide the tail swings. beats: how often in one round. sweep: how far the head swings by itself, once in a round. */
+const hammerWave = (t, power, beats = 1, sweep = 0) => [2.4, 1.5, 1.2, 2, 4, 7.5, 12, 17, 23].map((a, i) => a * power * sin(TAU * t * beats - i * 0.52) + (i ? 0 : sweep * sin(TAU * t)));
+
 /** Where the feet of a climbing bird hold the bark, in metres. */
 const grip = (rig) => { const p = rig.pose(); return rig.at(p, 'footL').add(rig.at(p, 'footR')).multiplyScalar(0.5); };
 /** A clip of a bird that was modelled on a piece of trunk: head up, back towards +z, and its feet at the origin, so the game can hang it on any trunk. */
@@ -450,6 +462,72 @@ const MOVES = {
       const shut = p[jaw].r.clone();
       p[jaw].r.copy(new Quaternion().slerpQuaternions(shut, rig.rest[jaw].r, gape));
       [0, 0, 3, 4, 6, 8, 10, 12, 14].forEach((a, i) => rig.turn(p, `spine${i}`, 0, a * sin(TAU * t * 1.4 - i * 0.5) * (1 - t * 0.6), 0));
+      return p;
+    },
+  },
+  /** Upright, with the head held steady while the long tail drives it. */
+  hammerSwim: { seconds: 1.7, fps: 18, loop: true, speed: 0.3, at: (rig, t) => hammerBody(rig, hammerWave(t, 1)) },
+  /** Low over the sand: the wide head swings from side to side like a metal detector. */
+  hammerSearch: {
+    seconds: 3.2,
+    fps: 16,
+    loop: true,
+    speed: 0.26,
+    at(rig, t) {
+      const p = hammerBody(rig, hammerWave(t, 0.75, 2, 15));
+      rig.turn(p, 'spine0', 5, 0, 5 * sin(TAU * t));
+      rig.turn(p, 'spine1', -5, 0, -5 * sin(TAU * t));
+      return p;
+    },
+  },
+  /** A burst after quick prey: the tail swings wide, the front fins press down. */
+  hammerRush: {
+    seconds: 0.62,
+    fps: 30,
+    loop: true,
+    speed: 1.5,
+    at(rig, t) {
+      const p = hammerBody(rig, hammerWave(t, 1.45));
+      rig.turn(p, 'pecL', 0, 0, -14);
+      rig.turn(p, 'pecR', 0, 0, 14);
+      return p;
+    },
+  },
+  /** The head lies flat on a ray and presses it into the sand; the tail stands higher and pushes. */
+  hammerPin: {
+    seconds: 0.9,
+    fps: 24,
+    loop: true,
+    at(rig, t) {
+      const p = hammerBody(rig, hammerWave(t, 0.8, 1, 5));
+      rig.turn(p, 'spine0', -18, 0, 4 * sin(TAU * t));
+      rig.turn(p, 'spine1', 18, 0, -4 * sin(TAU * t));
+      [3, 4, 5].forEach((i) => rig.turn(p, `spine${i}`, -4, 0, 0));
+      return p;
+    },
+  },
+  /** The jaws open under the head, close, and a turn of the whole body tears the bite loose. */
+  hammerBite: {
+    seconds: 0.9,
+    fps: 30,
+    at(rig, t) {
+      const twist = track(t, [0, 0], [0.42, 0], [0.62, 17], [0.82, -9], [1, 0]);
+      const p = hammerBody(rig, hammerWave(t, 0.9 * (1 - t * 0.6), 1.4).map((a, i) => (i < 3 ? a * (1 - t) + twist * (1 - i * 0.3) : a * (t < 0.9 ? 1 : (1 - t) * 10))), track(t, [0, 0], [0.32, 1.35], [0.46, 0], [1, 0]));
+      const lift = track(t, [0, 0], [0.3, -16], [0.46, 7], [1, 0]);
+      rig.turn(p, 'spine0', lift, 0, twist * 0.5);
+      rig.turn(p, 'spine1', -lift, 0, -twist * 0.5);
+      return p;
+    },
+  },
+  /** On a line: it throws its head from side to side. */
+  hammerFight: {
+    seconds: 0.8,
+    fps: 26,
+    loop: true,
+    at(rig, t) {
+      const p = hammerBody(rig, hammerWave(t, 1.3, 1, 21), 0.35);
+      rig.turn(p, 'spine0', -8, 0, 9 * sin(TAU * t));
+      rig.turn(p, 'spine1', 8, 0, -9 * sin(TAU * t));
       return p;
     },
   },

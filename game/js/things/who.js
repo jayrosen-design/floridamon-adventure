@@ -3,6 +3,7 @@ import { SPECIES } from '../species.js';
 
 /** Short names for a sentence. */
 const SHORT = {
+  great_hammerhead: 'hammerhead', atlantic_tarpon: 'tarpon',
   white_tailed_deer: 'deer', north_american_river_otter: 'otter', bottlenose_dolphin: 'dolphin', florida_manatee: 'manatee', loggerhead_sea_turtle: 'loggerhead turtle', green_sea_turtle: 'green turtle', hawksbill_sea_turtle: 'hawksbill turtle',
   florida_black_bear: 'black bear', american_alligator: 'alligator', american_crocodile: 'crocodile', florida_panther: 'panther', american_bison: 'bison', florida_cracker_horse: 'wild horse', eastern_cottontail: 'cottontail', shermans_fox_squirrel: 'fox squirrel',
   atlantic_ghost_crab: 'ghost crab', sand_fiddler_crab: 'fiddler crab', southern_leopard_frog: 'leopard frog', florida_scrub_jay: 'scrub-jay', northern_mockingbird: 'mockingbird', eastern_indigo_snake: 'indigo snake', eastern_diamondback_rattlesnake: 'rattlesnake',

@@ -39,6 +39,7 @@ export const BODIES = {
   florida_manatee: { ease: 32, full: 38, pace: 60, cold: 20, cool: 'Dive. Deep water is cooler.', warm: 'Swim to a spring. It is warm all year.' },
   common_green_darner: { best: [22, 41], slow: 12, worst: 47, sun: 10, fly: 6, pace: 4, cool: 'Sit down on a stem in the shade.', warm: 'Sit in the sun and shiver.', night: 'The sun is going. Look for a place to sleep.' },
   caribbean_reef_octopus: { best: [20, 29.6], slow: 12, worst: 33, sun: 0, pace: 40, cool: 'Go deeper. There the water is cooler.', warm: 'Stay in your den.' },
+  great_hammerhead: { best: [20, 31], slow: 12, worst: 35, sun: 0, pace: 60, cool: 'Dive. Deep water is cooler.', warm: 'Swim to warmer water.' },
   marsh_rabbit: { ease: 31, full: 46, pace: 22, cool: 'Sit still in the shade, or go into the water.' },
   osprey: { ease: 33.5, full: 53, pace: 30, cool: 'Glide high up, or rest with open wings.' },
 };
