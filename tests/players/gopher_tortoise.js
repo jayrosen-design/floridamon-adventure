@@ -5,12 +5,12 @@ const near = (w, list) => list.filter(w.life.full).sort((a, b) => w.away(a) - w.
 
 /** From plant to plant. */
 function graze(w) {
-  const { p, story } = w;
+  const { p } = w;
   if (p.den) return out(w); // eslint-disable-line no-use-before-define
   if (p.target?.glow === 1) { w.press('main'); return STILL; }
   // not over its own door
   const hidden = (f) => { const b = p.hole; if (!b) return false; const [s] = b.from(p); const [t, side] = b.from(f); return s < 0 && t > -0.2 && Math.abs(side) < t * 0.8 + 0.8; };
-  const f = near(w, p.around.filter((q) => !hidden(q))) ?? story.mark();
+  const f = near(w, p.around.filter((q) => !hidden(q))) ?? p.hero.goals.eat.mark({ player: p, life: w.life, idle: 99 }); // where it would be shown
   if (f && hidden(f)) { const at = p.hole.at(0.4, (Math.sign(p.hole.from(p)[1]) || 1) * 1.3); return w.to(at.x, at.z); } // round it
   return f ? w.to(f.x, f.z, w.away(f) < 0.4 ? 0.6 : 1) : { x: 0.3, y: 1 };
 }

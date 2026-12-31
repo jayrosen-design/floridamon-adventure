@@ -355,11 +355,12 @@ const goals = {
   bed: { mark: ({ player: p }) => (inside(p) ? null : door(p)) },
 };
 
-/** Open sand for a second burrow, not far from the first, with ground over the tunnel. */
+/** Open sand for a second burrow, not far from the first, with ground over the tunnel. Not behind its door either: whoever turns round there walks in again. */
 function lot(p) {
   const { land, home, life } = p;
-  const good = (h, x, z) => h > home.h - 0.6 && h > 1 && land.coverAt(x, z, 3) < 0.5 && burrows(life, x, z, 7).length === 0 && !land.clearOf({ x, z }, 1.2) && !life.tops(x, z, 1.1, (k) => k.top > 0.5).length;
-  const at = land.find(life.rnd, home.x, home.z, 7.5, 13, good, 300) ?? land.find(life.rnd, home.x, home.z, 9, 40, (h) => h > 0.9, 200) ?? { ...home.at(-9), h: home.h };
+  const front = (x, z) => { const [s, side] = home.from({ x, z }); return s < Math.abs(side); };
+  const good = (h, x, z) => front(x, z) && h > home.h - 0.6 && h > 1 && land.coverAt(x, z, 3) < 0.5 && burrows(life, x, z, 7).length === 0 && !land.clearOf({ x, z }, 1.2) && !life.tops(x, z, 1.1, (k) => k.top > 0.5).length;
+  const at = land.find(life.rnd, home.x, home.z, 7.5, 13, good, 300) ?? land.find(life.rnd, home.x, home.z, 9, 40, (h, x, z) => front(x, z) && h > 0.9, 200) ?? { ...home.at(-9), h: home.h };
   let best = [-1e9, 0];
   for (let a = 0; a < 6.28; a += 0.4) { let k = 1e9; for (let s = 1; s < LONG + 1; s += 0.6) k = Math.min(k, land.height(at.x - Math.sin(a) * s, at.z - Math.cos(a) * s)); if (k > best[0]) best = [k, a]; } // into the slope, never out of it
   return { ...at, turn: best[1], b: null };
