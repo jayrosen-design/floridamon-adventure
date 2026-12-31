@@ -2,7 +2,7 @@
 
 Live a day as a wild animal in the real Florida: fourteen animals, from a dragonfly to a manatee, in nine real places from the Panhandle to the Keys. Eat, hide, find a mate or feed your young, and sleep, while weather, day and night and a whole food chain go on around you.
 
-By **jayrosen-design**. It runs in the browser, on phones and computers.
+By **jayrosen-design**. It runs in the browser, on phones and computers, in your own room and in VR.
 
 ![A heron at Paynes Prairie, in the game](game/data/pictures/place_paynes.webp)
 
@@ -23,6 +23,38 @@ Open the address it prints (Node 22 or newer). `npm install` is only needed for 
 | Call, dance, breathe, sleep | Third button | F | X |
 
 **For classrooms.** "For teachers" on the title screen has three short tasks for every place, with notes on what to look for. The tasks fit the Florida standards SC.4.L.17.3 and SC.4.L.17.4. Every day ends with a report that can be copied, and the last 60 days stand in a table. Nobody signs in, and nothing that is played leaves the device. A link that ends in `#` and the id of a place, such as `#canaveral`, opens that place.
+
+## Free roam
+
+**Free roam** on the title screen, or **Let go and watch** on the pause card, turns you into a visitor whom no animal sees, hears or smells. Fly through the place, dive, and watch what happens without you.
+
+- **Follow an animal, or live its life.** Tap one to see what it is doing and how hungry it is. "Live as it" takes it over as it is, with its hunger, its family and its goal. Let go again, and it lives on by itself. The fourteen animals of the game have their full day; most other kinds can be led ("Lead it").
+- **Take care of the land.** The tray holds plants and trees, food, helps such as an osprey platform or a cage for a turtle nest, boats, and things that do not belong there, such as a traffic cone. Animals never come running because something was put down. Those that pass by may sniff, perch, hide, get tangled or stay away, as studies describe. An animal can also be protected for a while.
+- **Change the sky.** Hour, weather, and hot, dry or windy days.
+- **Photograph it.** Five lenses from 16 to 600 mm with their real field of view, depth of field and shutter times. A photo gets points for sharpness, light, size, behavior and composition, and each place has nine pictures to find. Food can bring an animal closer, and a pine cone or a shell makes it look up or move off. Neither ever hits an animal. Photos stay in the browser and can be saved as files.
+
+You fly where you look. Space and Shift go straight up and down. With the camera out, Space takes the photo and Shift throws.
+
+## In your room and in VR
+
+On a device that can do it, the title, the choice of an animal and the pause card have a button **Play in your room** or **Play in VR**. In your room, a round piece of the land stands on your floor or table like a model, with the animal in its middle. In VR you stand in the place yourself, behind the animal. The page must come from a secure address (`https`, or `localhost`).
+
+| Device | What it does |
+| --- | --- |
+| Android phone or tablet with Chrome and ARCore | Finds your floor. Tap to put the model down, then walk round it. Spread two fingers to make it bigger, twist them to turn it |
+| iPhone, iPad and other phones without WebXR | Shows the picture of the camera behind the model. It feels how you turn the device, but cannot follow your steps. Two fingers bring you closer, take you round, and up or down. The picture is not recorded and not sent |
+| Quest 3, Quest 2 and other headsets | The model in your room (in gray on Quest 2), or VR, sitting or standing |
+
+| | Controllers | Bare hands |
+| --- | --- | --- |
+| Move | Left stick | Pinch with the left hand, then draw it away |
+| Turn in steps | Right stick. Up and down makes the model bigger or smaller | Turn your head, or walk |
+| Big button | Trigger | Pinch with the right hand |
+| Second button | Grip | Thumb and middle finger of the right hand |
+| Third button | A or X | Thumb and middle finger of the left hand |
+| Pause and menu | B or Y | Hold your palm before your eyes |
+
+The buttons on the panels can be pointed at or touched. For comfort, only your own head tilts the view in VR, and the edges of the picture go dark while you move. The pause card can switch that off.
 
 ## The animals
 
@@ -115,19 +147,24 @@ People press on wild Florida, and people help. Each place lists its events in `p
 | `game/js/web.js`, `chart.js`, `book.js`, `school.js` | Food web, map of Florida, field guide, and the teachers' page with the reports |
 | `game/js/places`, `species.js` | One file per place, and how each kind of animal lives |
 | `game/js/life.js`, `ways` | The living world: fear, hunger, hunting, flocks, sleep. Kinds that need their own way of living have a file in `ways` |
+| `game/js/crowd.js`, `hunt.js` | The many: schools, flocks and swarms that come and go. And how hunters stalk, rush and give up |
 | `game/js/heroes` | One file per animal you can play: body, camera, moves, words and goals. `heroes.js` explains the fields |
 | `game/js/player.js`, `story.js` | How the animal you play moves, and how its day goes |
 | `game/js/weather.js`, `sky.js` | Weather, sun and moon |
 | `game/js/climate.js`, `moods.js` | How warm and damp it is, what that does to your body, and what the wild animals do about it |
 | `game/js/people.js`, `events` | Human traces, and one file for each thing people do |
+| `game/js/roam.js`, `drive.js`, `roam_panel.js` | Free roam: the visitor nobody sees, taking an animal over and leading one, and the buttons for it |
+| `game/js/photo.js`, `photo_panel.js`, `throws.js`, `album.js` | The photographer: lenses, light and points, the finder, throwing, and the photos kept on the device |
+| `game/js/garden.js` | The caretaker's tray |
 | `game/js/things.js`, `things` | What a caretaker can put into the world: plants, food, helps, things that do not belong there, and boats |
 | `game/js/land.js`, `ground.js`, `water.js`, `grass.js`, `flora.js`, `herd.js` | The surveyed land and everything drawn on it |
+| `game/js/xr.js`, `xr_look.js`, `xr_hands.js`, `xr_panel.js`, `xr_phone.js` | Your own room and VR: sessions and where the world stands, how it is cut and colored, controllers and hands, the panels, and phones |
 | `game/js/light.js`, `view.js`, `post.js`, `sharp.js` | Light, the order of drawing, the finish, and the sharpness that adapts to the machine |
 | `game/js/gpu.js`, `gpu_data.js`, `meadow.js` | Drawing with WebGPU where the browser offers it, and the dense grass that only WebGPU can do |
 | `tools/shaders.mjs` | Translates the shaders for WebGPU into `game/data/shaders.json` |
 | `tools/survey` | Turns public survey data into a place, with one file per site |
 | `tools/animals.mjs`, `plants.mjs`, `extras.mjs` | Pack models, facts, voices and pictures from a copy of Floridamon next to this folder |
-| `tests` | `npm test` checks the food web, the land, the climate and the goals. `npm run days` lives whole days as every animal in every place, without a screen. `npm run gpu` draws the same moments with WebGL and WebGPU and compares the pictures |
+| `tests` | `npm test` checks the food web, the land, the climate and the goals. `npm run days` lives whole days as every animal in every place, without a screen. `node tests/census.mjs` counts what is in view. `npm run gpu` draws the same moments with WebGL and WebGPU and compares the pictures. `xr.test.mjs` plays in a browser with a stand-in for a headset, and is skipped when Playwright is not installed |
 
 Add `?quality=low`, `mid` or `high` to the address to choose the detail by hand. `?quality=ultra` adds several times as much grass, only with WebGPU and for strong graphics cards.
 

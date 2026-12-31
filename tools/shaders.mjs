@@ -205,7 +205,7 @@ async function collect() {
 }
 
 /** All files of the game that hold shaders, with their text. */
-const holders = () => readdirSync(path.join(root, 'game/js'), { recursive: true }).filter((f) => f.endsWith('.js')).sort()
+const holders = () => readdirSync(path.join(root, 'game/js'), { recursive: true }).filter((f) => f.endsWith('.js') && !/^xr/.test(f)).sort() // rooms and headsets are always drawn with WebGL
   .map((f) => [f.replaceAll('\\', '/'), readFileSync(path.join(root, 'game/js', f), 'utf8').replaceAll('\r', '')]).filter(([, text]) => /gl_Position|gl_FragColor|\buniform (float|int|vec|mat|sampler)/.test(text));
 
 /** Changes with every shader; tests/shaders.test.mjs compares it. */

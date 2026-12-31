@@ -28,6 +28,7 @@ import { clamp, inText, smooth } from './util.js';
 import View, { QUALITY } from './view.js';
 import Weather from './weather.js';
 import foodWeb from './web.js';
+import Xr, { alone, prepare } from './xr.js';
 
 const canvas = $('world');
 const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -49,7 +50,7 @@ school.onClear = keep;
 /** WebGPU draws where it works; ?gpu=webgl or ?gpu=webgpu chooses by hand. */
 async function modern() {
   const want = ask.get('gpu');
-  if (want === 'webgl' || !navigator.gpu) return null;
+  if (want === 'webgl' || !navigator.gpu || alone) return null; // the browser of a headset gives its sessions to WebGL only
   try { return await (await import('./gpu.js')).openGpu(canvas, want === 'webgpu'); } catch (e) { console.warn('No WebGPU, so WebGL draws.', e); return null; }
 }
 
@@ -61,11 +62,12 @@ function tier() {
   if (QUALITY[ask.get('quality')]) return QUALITY[ask.get('quality')];
   const touch = window.matchMedia('(pointer: coarse)').matches;
   const weak = (navigator.deviceMemory ?? 8) <= 3 || (navigator.hardwareConcurrency ?? 8) <= 3;
-  if (weak) return QUALITY.low;
+  if (weak || alone) return QUALITY.low;
   return touch ? QUALITY.mid : QUALITY.high;
 }
 
 let view;
+prepare(canvas);
 try { view = new View(canvas, tier(), renderer); } catch { ui.busy(0, 'This game needs WebGL 2, which this browser does not offer.'); throw new Error('No WebGL 2'); }
 const input = new Input(canvas, $('stick'), { main: $('main'), second: $('second'), extra: $('extra') });
 const effects = new Effects(view.quality);
@@ -178,7 +180,7 @@ function sideOf(p) {
 const near = (c) => { const d = Math.hypot(c.x - g.player.x, c.z - g.player.z); return { far: clamp(d / 45), pan: (-Math.cos(follow.view) * (c.x - g.player.x) + Math.sin(follow.view) * (c.z - g.player.z)) / Math.max(d, 1) }; };
 const long = (c) => { const { size } = view.herd.kinds[c.s.id].head; return Math.max(...size) * c.size; };
 const ring = (x, z, r, power) => view.water.drop(x, z, r, power);
-const buzz = (ms) => { try { if (g.mode === 'play') navigator.vibrate?.(ms); } catch { /* not allowed here */ } };
+const buzz = (ms) => { try { if (g.mode === 'play') { xr.buzz(ms); navigator.vibrate?.(ms); } } catch { /* not allowed here */ } };
 const once = new Set();
 const tell = (key, text, opts) => { if (once.has(key)) return; once.add(key); ui.hint(text, opts); };
 
@@ -352,7 +354,7 @@ function start(day = 1) {
   ui.goal(g.story.goal);
   ui.cheer(`${turn()} ${day}`);
   const touch = window.matchMedia('(pointer: coarse)').matches;
-  setTimeout(() => { if (g.mode === 'play' && g.day === day) ui.hint(day === 1 ? `${touch ? 'Drag anywhere to move. A light push is slow and quiet.' : 'WASD or drag to move. Hold C to creep.'}` : g.story.goal.hint, { long: 6000 }); }, 900);
+  setTimeout(() => { if (g.mode === 'play' && g.day === day) ui.hint(day === 1 ? xr.help ?? `${touch ? 'Drag anywhere to move. A light push is slow and quiet.' : 'WASD or drag to move. Hold C to creep.'}` : g.story.goal.hint, { long: 6000 }); }, 900);
   if (day === 1) setTimeout(() => { if (g.mode === 'play' && g.day === 1) ui.hint(g.story.goal?.hint, { long: 6500 }); }, 7600);
 }
 
@@ -591,7 +593,7 @@ ui.sound(saved.sound);
 ['day', 'lost'].forEach((d) => $(d).addEventListener('cancel', (e) => e.preventDefault()));
 input.onPause = pause;
 input.onTouch = () => sound.wake();
-document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); sound.ctx?.suspend(); sound.tune?.pause(); } else if (sound.ctx) { sound.ctx.resume(); if (sound.name) sound.tune?.play().catch(() => {}); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden && xr.session && !xr.paged) return; if (document.hidden) { pause(); sound.ctx?.suspend(); sound.tune?.pause(); } else if (sound.ctx) { sound.ctx.resume(); if (sound.name) sound.tune?.play().catch(() => {}); } });
 
 // ---- one frame ----
 let last = performance.now();
@@ -623,6 +625,7 @@ function push() {
 /** From a place in the world to a place on the screen, kept inside the edges. */
 function onScreen(at, high, edge = 46) {
   spot.set(at.x, at.y + high, at.z);
+  if (xr.on) { const pin = xr.pin(spot); if (pin) return pin; }
   const ahead = spot.clone().applyMatrix4(view.camera.matrixWorldInverse).z < 0;
   spot.project(view.camera);
   const [w, h] = [canvas.clientWidth, canvas.clientHeight];
@@ -709,13 +712,19 @@ function looking(dt) {
   panel.update(dt, g.hour);
 }
 
+/** Is there nothing to play or to look at? */
+function rests(real) {
+  const busy = !g.life || g.mode === 'map' || g.mode === 'paused' || g.mode === 'report';
+  if (busy && g.mode === 'report' && g.life) sound.update(real / 1000, { hour: g.hour, weather: g.weather, under: false, place: g.place, night: 1, still: true });
+  return busy;
+}
+
 function frame(now) {
   requestAnimationFrame(frame);
   const real = now - last;
   if (real < 6) return;
   last = now;
-  const busy = !g.life || g.mode === 'map' || g.mode === 'paused' || g.mode === 'report';
-  if (busy) { if (g.mode === 'report' && g.life) sound.update(real / 1000, { hour: g.hour, weather: g.weather, under: false, place: g.place, night: 1, still: true }); return; }
+  if (xr.on || rests(real)) return; // xr.js keeps its own time
   if (panel.photo.film) { panel.photo.expose(step); return; }
   view.scale = sharp.next(real);
   step(Math.min(real / 1000, 0.05));
@@ -729,6 +738,7 @@ function step(dt) {
   const playing = g.mode === 'play';
   const { roam } = g;
   const roams = g.mode === 'roam';
+  if (xr.on && panel.photo.on) panel.photo.put(false); // its finder is made for a page
   if (playing) g.hour = (g.hour + dt * (g.night !== null && g.night !== undefined ? 0.9 : (roam ? roam.hours(g.story.pace(g.hour, sky.rise, sky.fall)) : g.story.pace(g.hour, sky.rise, sky.fall)))) % 24;
   else if (roams) g.hour = (g.hour + dt * roam.hours()) % 24;
   else if (g.mode === 'title') g.hour = 8 + ((g.time * 0.01) % 2);
@@ -805,8 +815,9 @@ function step(dt) {
   sound.update(dt, { hour: g.hour, weather, climate: g.climate, under: view.under, place, night, coast: place.water.waves * smooth(-90, 40, p.x), still: !playing && !roams, danger: playing ? danger : 0 });
 }
 
+const xr = new Xr({ g, view, input, ui, follow, effects, step, rests, pause });
 ui.map(coast, (id) => { if (visits) { visit(id); return; } select(id); enter('select'); });
 land();
 requestAnimationFrame(frame);
-window.game = { g, view, ui, step, start, settle, open, select, input, panel, follow, sound, effects, book, school }; // for tests and for the curious
+window.game = { g, view, ui, step, start, settle, open, select, input, panel, follow, sound, effects, book, school, xr }; // for tests and for the curious
 if (!g.place) { const id = PLACES[ask.get('place')] ? ask.get('place') : first; open(id).catch((e) => { console.error(e); g.ready = null; }); }

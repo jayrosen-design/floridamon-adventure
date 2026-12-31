@@ -386,6 +386,7 @@ export default class Flora {
               const p = list[q];
               const k = kinds[p.kind];
               const [x, z] = [p.x * c.fx + c.ox, p.z * c.fz + c.oz];
+              if (this.round && Math.hypot(x - this.round.x, z - this.round.y) > this.round.z) continue; // a model of the land shows only what is rooted in it, see xr.js
               const d = Math.hypot(x - eye.x, z - eye.z, k.far ? 0 : eye.y - p.y);
               const turn = p.faces ? Math.atan2(Math.sin(p.turn) * c.fx, Math.cos(p.turn) * c.fz) : p.turn; // what sits on a trunk looks away from it, also in the mirrored land
               const [high, wide] = [Math.max(Math.abs(p.y), Math.abs(p.y + k.top * p.s)), k.wide * p.s + (k.tall ? 1 : 0.3)];

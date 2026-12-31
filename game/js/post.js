@@ -7,6 +7,16 @@ const flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 const vertexShader = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 const LEVELS = 4;
 
+/** Colours like film, for the finish and for XR, where every material does it at its own end. */
+export const GRADE = /* glsl */`
+vec3 film(vec3 x) { x *= 0.80; return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+vec3 grade(vec3 c) {
+  c = pow(film(c), vec3(1.0 / 2.2));
+  c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 1.13);
+  return mix(c, c * c * (3.0 - 2.0 * c), 0.22);
+}
+`;
+
 function pass(fragmentShader, uniforms, extra = {}) {
   const material = new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms, depthTest: false, depthWrite: false, blending: THREE.NoBlending, ...extra });
   const scene = new THREE.Scene();
@@ -44,7 +54,7 @@ export default class Post {
         for (int i = 0; i < 20; i += 1) { vec3 c = texture2D(tMap, uv).rgb; float o = length(uv - sun); lit += min(c, vec3(4.0)) * keep * exp(-o * o * 6.0); keep *= 0.94; uv += way; }
         gl_FragColor = vec4(lit / 12.0, 1.0); }`, { tMap: v(null), sun: v(new THREE.Vector2()) });
     this.finish = pass(`uniform sampler2D tMap, tBloom, tShafts; uniform float grain, bloom, beam, uTime, uUnder, hurt, fear, blink, sleepy, wash; uniform sampler2D uNoise; uniform vec2 aspect; uniform vec3 tint; varying vec2 vUv;
-      vec3 film(vec3 x) { x *= 0.80; return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+      ${GRADE}
       void main() {
         vec2 uv = vUv;
         if (uUnder > 0.5) uv = 0.5 + (uv - 0.5) * 0.994 + vec2(sin(uv.y * 14.0 + uTime * 1.7), cos(uv.x * 11.0 + uTime * 1.3)) * 0.0028; // never past the edge of the picture
@@ -56,11 +66,7 @@ export default class Post {
         c += texture2D(tBloom, uv).rgb * bloom;
         c += texture2D(tShafts, uv).rgb * beam;
         c *= 1.0 - smoothstep(0.16, 0.75, edge) * 0.42;
-        c = film(c * tint);
-        c = pow(c, vec3(1.0 / 2.2));
-        float g = dot(c, vec3(0.3, 0.59, 0.11));
-        c = mix(vec3(g), c, 1.13);
-        c = mix(c, c * c * (3.0 - 2.0 * c), 0.22);
+        c = grade(c * tint);
         c = mix(c, vec3(0.62, 0.05, 0.02), hurt * smoothstep(0.05, 0.42, edge) * 0.7);
         // fear: the edges go dark and the colours fade
         c = mix(c, vec3(dot(c, vec3(0.3, 0.59, 0.11))) * vec3(0.98, 0.95, 1.0), fear * 0.35);
