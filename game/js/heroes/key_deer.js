@@ -380,7 +380,7 @@ function heard(what, data, p, { sound, effects, follow, ring, ui, tell, meet, bu
     return true;
   }
   if (what === 'call') {
-    if (p.says === 'alarm') { stamp(0.55); stamp(1.02); sound.voice('key_deer', 0.12, 0, { most: 2.2 }); effects.signs('spark', p.x, p.y + 0.8, p.z, 0.1, 3); } else { grunt(0.1); grunt(0.5); effects.signs('note', nose.x, p.y + 0.95, nose.z, 0.1, 2); }
+    if (p.says === 'alarm') { stamp(0.55); stamp(1.02); sound.voice('key_deer', 0.12, 0, { most: 2.2 }); const at = ahead(p, -0.45); effects.signs('spark', at.x, p.y + 0.85, at.z, 0.1, 3); } else { grunt(0.1); grunt(0.5); effects.signs('note', nose.x, p.y + 0.95, nose.z, 0.1, 2); }
     buzz(20);
   } else if (what === 'answer') bleat(data, 0.7); else if (what === 'hears') {
     if (data === p.fawn) { bleat(data, 0.3); tell('ears', 'Your ears turn. Your fawn lies over there, at the mark.', { long: 5200 }); }
