@@ -34,6 +34,7 @@ import great_blue_heron from './heroes/great_blue_heron.js';
 import great_hammerhead from './heroes/great_hammerhead.js';
 import loggerhead_sea_turtle from './heroes/loggerhead_sea_turtle.js';
 import marsh_rabbit from './heroes/marsh_rabbit.js';
+import mexican_free_tailed_bat from './heroes/mexican_free_tailed_bat.js';
 import north_american_river_otter from './heroes/north_american_river_otter.js';
 import osprey from './heroes/osprey.js';
 import palamedes_swallowtail from './heroes/palamedes_swallowtail.js';
@@ -60,5 +61,6 @@ export const HEROES = {
   florida_black_bear,
   great_hammerhead,
   gopher_tortoise,
+  mexican_free_tailed_bat,
 };
 export default HEROES;

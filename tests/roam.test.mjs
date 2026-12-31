@@ -286,3 +286,35 @@ test('in free roam a wild tortoise can be taken over, outside and in its burrow,
   assert.ok(p.den === null);
   assert.ok(Math.abs(d.y - d.h) < 0.3 || d.den, `left at ${d.y}`);
 });
+
+test('in free roam a wild bat can be taken over while it sleeps between the boards and while it hunts, and goes on living', async () => {
+  const view = await open('campus');
+  const [, h] = view.place.houses;
+  const bed = view.land.height(h.x, h.z) + h.floor;
+  for (const hour of [11, 22.5]) {
+    const w = visit(view, { hour });
+    const { roam, g, life } = w;
+    Object.assign(g.player, { x: h.x, z: h.z + 12 });
+    w.step(20);
+    const c = life.all.find((o) => o.s.id === 'mexican_free_tailed_bat' && (hour > 20 || o.state === 'sleep')) ?? w.put('mexican_free_tailed_bat');
+    const was = c.state;
+    roam.choose({ c });
+    assert.equal(roam.be(), 'full');
+    const { player: p } = g;
+    w.step(10);
+    assert.ok(sound(p) && p.alive);
+    if (hour === 11) assert.ok(was === 'sleep' && p.perch?.board && p.y > bed - 0.6 && p.y < bed + 0.6, `${was}, ${(p.y - bed).toFixed(1)} m from the boards`); else assert.ok(p.air && !p.perch && p.v > 3, 'it flies on');
+    w.look.y = 1;
+    w.step(60);
+    w.look.y = 0;
+    assert.ok(p.air && !p.perch, 'it lets go when the stick is pushed');
+    roam.release();
+    assert.ok(life.all.includes(c));
+    w.step(60);
+    assert.ok(sound(c) && !p.hunter && !p.seeker);
+    roam.choose({ c });
+    roam.be();
+    w.step(5);
+    assert.ok(sound(g.player) && g.player.alive);
+  }
+});

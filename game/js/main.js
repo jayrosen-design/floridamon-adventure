@@ -128,6 +128,7 @@ function settle(animal, day = 1, visitor = false) {
   g.animal = animal;
   suit(animal, place).catch(() => {});
   view.post.keen = visitor ? 1 : HEROES[animal].keen ?? 1;
+  U.uEars.value.x = 0; // only a bat sees with its ears
   g.day = day;
   g.seed = Math.floor(Math.random() * 1e6);
   g.life = new Life(view, place, FAUNA[place.id], g.seed);
