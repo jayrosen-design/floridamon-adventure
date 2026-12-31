@@ -376,6 +376,9 @@ function buttons(p) {
   };
 }
 
+const PAST = 1.05; // from the hollow the view goes past the trunk, because an eye right behind the owl would hang inside the tree
+const beside = ({ perch, face: way }, view) => (perch.hollow && Math.abs(around(perch.face, way)) < PAST ? perch.face + PAST * (around(perch.face, view) < 0 ? -1 : 1) : way);
+
 /** Every frame: eyes that gather light, a view that follows the face, and the sounds made visible. */
 function show(dt, p, game) {
   const { follow, tell } = game;
@@ -383,8 +386,10 @@ function show(dt, p, game) {
   [U.uUp, U.uDown].forEach((u) => u.value.multiplyScalar(1 + 1.6 * night));
   U.uSunCol.value.multiplyScalar(1 + 0.6 * night);
   if (p.perch && p.state !== 'sleep') { // who turns the view turns the head
-    if (follow.free < 0.25) look(p, follow.view, 6 * dt); else follow.view += around(follow.view, p.face) * (1 - Math.exp(-(p.fish ? 2 : 5) * dt));
+    if (follow.free < 0.25) look(p, follow.view, 6 * dt); else follow.view += around(follow.view, beside(p, follow.view)) * (1 - Math.exp(-(p.fish ? 2 : 5) * dt));
   } else if (p.state === 'swoop') follow.view += around(follow.view, p.yaw) * (1 - Math.exp(-3.5 * dt));
+  const { young } = p.perch ?? {};
+  if (young) { const a = Math.atan2(young.x - p.x, young.z - p.z); U.uGap.value.set(young.x + Math.sin(a) * 0.2, young.y + 0.24, young.z + Math.cos(a) * 0.2, 0.55); } // leaves make way for the young one too
   if (Math.abs(p.twist) > 3.3) tell('neck', 'An owl can turn its head three quarters of the way round. Its neck has twice as many bones as yours.', { long: 6000 });
   if (night > 0.9) tell('night', 'It is night. Your big eyes gather light, but your ears find the food.');
   if (p.perch && quiet(p) < 0.62) tell(`wind${game.g.day}`, 'Wind and rain cover the small noises. You must be closer to hear them.', { long: 5000 });
@@ -445,7 +450,7 @@ export default {
     Object.assign(p, { twist: 0, face: p.yaw, focus: 0, night: 1, task: 'eat' });
     home(p);
     const { lip } = p.home;
-    if (lip && near(p, lip) < 34) Object.assign(p, { perch: lip, x: lip.x, y: lip.y, z: lip.z, yaw: lip.face, face: lip.face, h: p.land.height(lip.x, lip.z) });
+    if (lip && near(p, lip) < 34) Object.assign(p, { perch: lip, x: lip.x, y: lip.y, z: lip.z, yaw: lip.face + PAST, face: lip.face + PAST, h: p.land.height(lip.x, lip.z) });
     settle(p);
   },
   sense,

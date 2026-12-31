@@ -37,7 +37,7 @@ export function home(p) {
   const r = girth(tree.id, up / tree.s) * tree.s;
   const at = (far, high) => ({ x: tree.x + Math.sin(side) * far, y: Math.max(tree.y, 0) + up + high, z: tree.z + Math.cos(side) * far });
   const lip = { ...at(r + LIP, 0.05), hollow: true, face: side };
-  const free = (s) => { const h = Math.max(p.land.height(s.x, s.z), 0); return s.y - h > 1.7 && s.y - h < 8 && near(s, lip) > 4; };
+  const free = (s) => { const h = Math.max(p.land.height(s.x, s.z), 0); return s.tree.s > 0.55 && s.y - h > 1.7 && s.y - h < 8 && near(s, lip) > 4; };
   const list = limbs(life, tree.x, tree.z, 34).filter(free).sort((a, b) => Math.abs(near(a, lip) - 10) - Math.abs(near(b, lip) - 10));
   const nests = list.length ? [list[0], list.find((s) => near(s, list[0]) > 4)].filter(Boolean) : [];
   p.home = { ...at(r - 0.05, 0), side, tree, lip, nests: nests.map((s) => { const a = Math.atan2(s.tree.x - s.x, s.tree.z - s.z); return { seat: s, tree: s.tree, spot: { x: s.x + Math.sin(a) * 0.42, y: s.y + 0.01, z: s.z + Math.cos(a) * 0.42 }, in: a }; }) };
