@@ -38,7 +38,7 @@ export function tasks(place, guide) {
   const both = eats[prey].filter((p) => eats[calm].includes(p));
   return [
     ['Who eats whom?', `Live a day as the ${name(first)}. Write down what you eat and who hunts you. Then draw a food chain with you in it, from the sun up to the top.`,
-      `Food here: ${names(eats[first])}. Hunters here: ${hunters(first).length ? names(hunters(first)) : 'none'}. One chain: ${['sun', ...chain.map((id) => (id ? name(id) : 'plants'))].join(' → ')}.`],
+      `Food here: ${eats[first].length ? names(eats[first]) : guide[first].eats.toLowerCase()}. Hunters here: ${hunters(first).length ? names(hunters(first)) : 'none'}. One chain: ${['sun', ...chain.map((id) => (id ? name(id) : 'plants'))].join(' → ')}.`],
     prey === calm
       ? ['Slow or fast?', `Live the same day twice as the ${name(prey)}. Creep and hide on the first day, hurry on the second. Compare your day reports. When were you hunted more often?`, awake(prey)]
       : ['One place, two lives', `Half of the class lives a day as the ${name(prey)}, the other half as the ${name(calm)}. Compare your day reports. Who was awake when? Who ate what? Who was hunted more often, and why?`,
@@ -71,7 +71,7 @@ export default class School {
     $('taskPlace').addEventListener('change', () => this.show($('taskPlace').value));
     $('sites').replaceChildren(...list.map((p) => make('li', {}, make('b', { textContent: p.name }), `: ${p.site}, ${p.at[0].toFixed(3)}° N, ${(-p.at[1]).toFixed(3)}° W. ${p.notes ?? ''}`)));
     $('changed').append(...[...new Set(Object.values(HEROES).map((h) => h.changed).filter(Boolean))].map((textContent) => make('li', { textContent })));
-    $('voices').replaceChildren(...Object.values(guide).filter((a) => a.sound).map((a) => make('li', {}, `${a.name}: ${a.sound.what}.`, ...(a.sound.by ? [' ', link(a.sound.source, a.sound.by), `, ${a.sound.license}`] : []))));
+    $('voices').replaceChildren(...Object.values(guide).filter((a) => a.sound).flatMap((a) => [a.sound, ...(a.sound.more ?? [])].map((s) => make('li', {}, `${a.name}: ${s.what}.`, ...(s.by ? [' ', link(s.source, s.by), `, ${s.license}`] : [])))));
     $('print').addEventListener('click', () => window.print());
     $('clearDays').addEventListener('click', () => { days.length = 0; this.onClear(); this.table(); $('daysTitle').focus(); });
     TABS.forEach(([tab, page], i) => {

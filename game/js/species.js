@@ -216,6 +216,8 @@ export const SPECIES = {
   seaside_sparrow: { kind: 'walk', zone: [0.05, 1], like: [0.2, 0.8], walk: 0.25, run: 1.6, sight: 5, far: 34, feed: 0.2, reach: 0.12, eats: [], grazes: true, day: [5.8, 20] }, // it would rather run through the rushes than fly
   willet: { kind: 'walk', zone: [-0.1, 1.2], like: [-0.02, 0.35], walk: 0.45, run: 1.8, sight: 9, far: 50, feed: 0.35, reach: 0.25, eats: ['sand_fiddler_crab'], grazes: true, day: [5.6, 20.3] },
   royal_tern: { kind: 'walk', group: 3, zone: [-0.05, 1], like: [0.05, 0.5], walk: 0.3, run: 1.4, sight: 9, far: 55, feed: 0.35, eats: [], day: [6, 20] },
+  // the barred owl you play brings them in (heroes/barred_owl.js)
+  marsh_rice_rat: beast({ zone: [-0.12, 9], like: [0.0, 1.4], walk: 0.4, run: 2.5, eats: [], grazes: true, far: 34, sight: 4, feed: 0.42, reach: 0.15, day: [18.4, 6.6] }),
 };
 /** New prey for hunters named above: [hunter, prey, …]. One line for each addition. */
 const ALSO = [
@@ -261,6 +263,7 @@ const ALSO = [
   ['green_moray', 'florida_stone_crab'],
   ['barred_owl', 'marsh_rabbit'],
   ['osprey', 'spotted_seatrout', 'pinfish'],
+  ['barred_owl', 'marsh_rice_rat', 'green_anole', 'bluegill'],
   ['barred_owl', 'red_winged_blackbird', 'snowy_egret'],
   ['red_shouldered_hawk', 'red_winged_blackbird'],
   ['red_tailed_hawk', 'red_winged_blackbird'],
@@ -314,6 +317,7 @@ const ALSO = [
   ['green_heron', 'brown_anole'],
   ['great_blue_heron', 'brown_anole', 'blue_land_crab'],
   ['american_alligator', 'green_iguana'],
+  ['eastern_indigo_snake', 'eastern_diamondback_rattlesnake', 'florida_scrub_lizard', 'green_anole', 'beach_mouse'],
 ];
 /** Kinds named above that live by a way of their own as well. */
 SPECIES.gopher_tortoise.way = burrow;

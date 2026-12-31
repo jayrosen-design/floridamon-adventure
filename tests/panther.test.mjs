@@ -33,10 +33,15 @@ test('it is hardest to see low, still and among leaves', () => {
   assert.ok(p.low);
   p.target = null; w.hold('second', false); run(w, 1);
   assert.ok(!p.low, 'still low after the button was let go');
-  p.look = 1e9; // no new look at the plants: the same place with and without cover
+  p.scan = 1e9; // no new look at the plants: the same place with and without cover
   p.cover = 0; run(w, 2); const bare = p.seen;
   p.cover = 1; run(w, 2);
   assert.ok(p.seen < bare * 0.8);
+});
+
+test('it knows how well it is hidden, whichever way the camera looks', () => {
+  const { w, p } = meet(200);
+  [-2, 2].forEach((way) => { p.cover = 9; run(w, 0.5, () => { p.look = way; return { x: 0, y: 0 }; }); assert.ok(p.cover <= 1, `looking to ${way} it kept the cover ${p.cover}`); });
 });
 
 test('a deer that looks up forgets a panther that freezes, and runs from one that comes on', () => {
@@ -136,7 +141,7 @@ test('it sleeps by day and only where plants hide it', () => {
   w.story.at = w.story.plan.length - 1; w.story.begin();
   run(w, 3);
   assert.ok(!w.story.bed, 'a panther went to bed at dusk');
-  w.hour = 8; w.life.hour = 8; p.look = 1e9; p.cover = 0.1; run(w, 2);
+  w.hour = 8; w.life.hour = 8; p.scan = 1e9; p.cover = 0.1; run(w, 2);
   assert.ok(!w.story.bed, 'it lay down in the open');
   p.cover = 0.8; run(w, 2);
   assert.ok(w.story.bed);

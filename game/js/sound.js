@@ -8,6 +8,7 @@ export default class Sound {
     this.score = new Score(songs);
     this.on = on;
     this.guide = guide;
+    this.more = new Set(Object.values(guide).flatMap((a) => a.sound?.more ?? []).map((v) => v.id)); // the other calls of an animal that has several
     this.clips = {};
     this.wait = 4;
     this.spoke = {};
@@ -60,7 +61,7 @@ export default class Sound {
   async clip(id) {
     if (this.clips[id] === undefined) {
       this.clips[id] = null;
-      if (this.guide[id]?.sound) try { this.clips[id] = await this.ctx.decodeAudioData(await get(`data/sounds/${id}.mp3`, 'arrayBuffer', new AbortController())); } catch { this.clips[id] = false; }
+      if (this.guide[id]?.sound || this.more.has(id)) try { this.clips[id] = await this.ctx.decodeAudioData(await get(`data/sounds/${id}.mp3`, 'arrayBuffer', new AbortController())); } catch { this.clips[id] = false; }
     }
     return this.clips[id];
   }

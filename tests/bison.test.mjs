@@ -269,6 +269,21 @@ test('a lying cow gets up when she wants to graze', () => {
   assert.equal(p.state, 'attack');
 });
 
+test('in the evening the herd leaves the wet edge and lies down on dry ground', () => {
+  const w = shore();
+  const { p } = w;
+  w.life.all = w.life.all.filter((c) => c !== w.foe);
+  goal(w, 'bed');
+  w.hour = 17;
+  Object.assign(p.mob, { x: -78, z: 4, to: null });
+  p.mob.list.forEach((c, i) => Object.assign(c, { x: -78 + i, z: 5 + (i % 2) * 3 }));
+  assert.ok(p.land.height(p.mob.x, p.mob.z) < 0.1);
+  run(w, 70, () => { const m = w.story.mark(); return m && flat(m, p) > 2 ? w.to(m.x, m.z) : undefined; });
+  assert.ok(p.land.height(p.mob.x, p.mob.z) > 0.15);
+  assert.ok(p.h > 0.06 && p.low >= 1, `she lies at ${p.h.toFixed(2)} m`);
+  assert.ok(w.life.all.filter((c) => c.mob === p.mob).every((c) => c.h > 0), 'and so do the others');
+});
+
 test('a wild bison can be taken over and let go, and its herd stays one herd', () => {
   const { place, land } = view;
   const life = new Life(view, place, place.fauna, 9);

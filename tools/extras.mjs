@@ -16,6 +16,7 @@ const to = path.join(here, '../game/data');
 
 const all = Object.fromEntries([...['animals', 'flora'].map((f) => path.join(from, `data/${f}.json`)), path.join(here, 'own.json')].flatMap((f) => JSON.parse(readFileSync(f, 'utf8'))).map((a) => [a.id, a])); // own.json: kinds that Floridamon does not have, with their pictures in sculpt/out
 Object.assign(all, FLIES);
+const MORE = JSON.parse(readFileSync(path.join(here, 'voices.json'), 'utf8')); // further calls of an animal, recorded like its first one: sculpt/out/<id>.mp3
 const HEARD = Object.values(PLACES).flatMap(({ chorus: { day, night } }) => [...day, ...night]); // some are heard but not seen
 const FOUND = ['american_bird_grasshopper', 'burmese_python']; // the jay you play eats one, the other hunts the rabbit you play, and neither is part of a place's list of animals
 const ids = [...new Set([...Object.values(FAUNA).flatMap((f) => Object.keys(f)), ...Object.values(PLACES).flatMap((p) => [...p.animals, ...p.animals.flatMap((id) => HEROES[id].brings ?? []), p.lesson[2]].filter(Boolean)), ...HEARD, ...FLOWERS, ...FOUND, ...Object.keys(FLIES), ...Object.values(HEROES).flatMap((h) => h.meets ?? [])])].sort();
@@ -33,9 +34,10 @@ await Promise.all(ids.map(async (id) => {
   const using = (food) => { const list = a.animals?.filter((b) => ids.includes(b.id) && FOOD.test(b.how) === food) ?? []; return list.length ? Object.fromEntries(list.map((b) => [b.id, b.how])) : undefined; };
   const voice = path.join(from, 'sounds', `${id}.mp3`);
   const heard = existsSync(voice);
-  guide[id] = { name, sci, group, size, eats, about, status, risk, help, source, sourceName, feeds: using(true), hosts: using(false), ...(heard ? { sound: { what: sound.what, by: sound.by, license: sound.license, source: sound.source } } : {}) };
+  guide[id] = { name, sci, group, size, eats, about, status, risk, help, source, sourceName, feeds: using(true), hosts: using(false), ...(heard ? { sound: { what: sound.what, by: sound.by, license: sound.license, source: sound.source, more: MORE[id] } } : {}) };
   if (heard) { copyFileSync(voice, path.join(to, 'sounds', `${id}.mp3`)); bytes += statSync(voice).size; }
-  const picture = [path.join(from, 'pictures', `${id}.webp`), path.join(here, 'sculpt/out', `${id}.webp`)].find(existsSync);
+  MORE[id]?.forEach((v) => copyFileSync(path.join(here, 'sculpt/out', `${v.id}.mp3`), path.join(to, 'sounds', `${v.id}.mp3`)));
+  const picture = [path.join(here, 'sculpt/out', `${id}.webp`), path.join(from, 'pictures', `${id}.webp`)].find(existsSync); // our own first: the Key deer you play has no antlers
   const copy = path.join(to, 'pictures', `${id}.webp`);
   if (!picture) { console.log('no picture', id); return; }
   if (eats || FLOWERS.includes(id)) copyFileSync(picture, copy); else await sharp(picture).resize(300).webp({ quality: 74 }).toFile(copy); // a tree is only shown small

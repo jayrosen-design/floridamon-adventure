@@ -41,7 +41,7 @@ export default {
   weather: { clear: 6, cloudy: 3, mist: 1, rain: 1, storm: 2 },
   tree(h, t, x, z, r) {
     if (t > 9.5) return x > 120 && z > 150 ? 'live_oak' : 'slash_pine'; // old oaks shade the keeper's house, pines stand on the islands
-    return choose(r, t > 4 ? [['cabbage_palm', 0.72], ['southern_red_cedar', 0.24], ['live_oak', 0.04]] : [['cabbage_palm', 0.45], ['southern_red_cedar', 0.55]]);
+    return choose(r, t > 4 ? [['cabbage_palm', 0.72], ['southern_red_cedar', 0.24], ['live_oak', 0.04]] : [['cabbage_palm', 0.25], ['southern_red_cedar', 0.75]]);
   },
   plants: [
     ...['cabbage_palm', 'slash_pine', 'live_oak', 'southern_red_cedar'].map((id) => ({ id })),
@@ -51,7 +51,7 @@ export default {
     { id: 'glasswort', gap: 0.95, size: [0.7, 1.3], at: (x, z, h, n, veg) => (h > 0.36 && h < 0.85 && veg < 0.1 && x < 166 && z < 190 ? 0.05 + smooth(-0.1, 0.3, n(x * 0.07 - 31, z * 0.07, 3)) * 0.6 : 0) },
     { id: 'oyster_clump', gap: 0.85, size: [0.7, 1.4], stiff: true, at: (x, z, h, n) => (h > -0.34 && h < -0.02 && x < -60 && z < 60 ? smooth(0.12, 0.36, n(x * 0.06 + 3, z * 0.06, 2)) * 0.6 : 0) },
     { id: 'turtle_grass', reach: 1.5, gap: 0.95, size: [0.7, 1.05], at: (x, z, h, n, veg) => (h < -0.34 && x > 190 && veg > 0.1 ? 0.75 : 0) },
-    { id: 'saltbush', gap: 1.9, size: [0.55, 1.05], at: (x, z, h, n, veg) => (h > 0.5 && (x > 150 || z > 190) ? (veg > 0.5 && veg < 3 ? 0.6 : smooth(0.12, 0.34, n(x * 0.05 + 21, z * 0.05, 2)) * 0.45) : 0) },
+    { id: 'saltbush', gap: 2.3, size: [0.55, 1.05], at: (x, z, h, n, veg) => (h > 0.5 && (x > 150 || z > 190) ? (veg > 0.5 && veg < 3 ? 0.6 : smooth(0.12, 0.34, n(x * 0.05 + 21, z * 0.05, 2)) * 0.45) : 0) },
     { id: 'spanish_needles', gap: 1.1, size: [0.6, 1.0], at: (x, z, h, n) => (h > 0.7 && (x > 150 || z > 190) ? smooth(0.05, 0.35, n(x * 0.08 - 60, z * 0.08, 2)) * 0.5 : 0) },
     { id: 'southern_cattail', gap: 0.95, size: [0.6, 0.85], at: (x, z, h, n) => (z > 232 && h > -0.35 && h < 0.12 ? smooth(0.05, 0.3, n(x * 0.05 + 5, z * 0.09, 2)) * 0.7 : 0) },
     { id: 'saw_palmetto', gap: 2.8, size: [0.6, 1.0], at: (x, z, h, n, veg) => (h > 0.6 && veg > 0.8 && veg < 2.6 && x < 160 && z < 192 ? 0.4 : 0) },

@@ -33,7 +33,7 @@ function sand(p, d = 3) {
 }
 
 function off(p, goal, hold = false) {
-  Object.assign(p, { air: true, perch: null, state: 'free', goal, hold, up: 0, turn: 0, look: 0, vy: 1.8, v: Math.max(p.v, 2.2), clip: 'move', mix: 0 });
+  Object.assign(p, { air: true, perch: null, state: 'free', goal, hold, up: 0, turn: 0, scan: 0, vy: 1.8, v: Math.max(p.v, 2.2), clip: 'move', mix: 0 });
   p.on('fly');
 }
 
@@ -191,12 +191,12 @@ function sit(p, dt, dir, push) {
 function fly(p, dt, dir, push) {
   const { life, land } = p;
   p.up += dt;
-  p.look = (p.look ?? 0) - dt;
+  p.scan = (p.scan ?? 0) - dt;
   const on = p.push2 && p.hold && p.up > 0.3 && p.rest > 0.05;
   if (p.hold && p.up > 0.3 && !p.push2) p.hold = false;
   if (on) p.up = 0.31; // the time to come down counts from when it lets go
-  if (p.look <= 0) {
-    p.look = 0.12;
+  if (p.scan <= 0) {
+    p.scan = 0.12;
     const a = { x: p.x + Math.sin(p.yaw) * 2.2, z: p.z + Math.cos(p.yaw) * 2.2 };
     p.over = life.tops(a.x, a.z, 2, (k) => k.top > 0.9).reduce((m, q) => Math.max(m, tall(q) < 6 ? q.y : 0), land.height(a.x, a.z));
     if (on) p.goal = twig(p, p.yaw, 3, 16, 8);

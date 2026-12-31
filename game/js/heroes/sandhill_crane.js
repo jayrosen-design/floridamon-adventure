@@ -271,7 +271,7 @@ const DO = {
 function steer(p, dt, dir, push, input) {
   const { family: f, life, land } = p;
   p.brave = p.state === 'stand' || p.state === 'kick';
-  if (p.air) { p.look = 1; p.tree = null; p.fly(dt, dir, push, input); carry(life, p, dt); return; } // it never looks for a tree: a crane cannot hold on to a branch
+  if (p.air) { p.treeIn = 1; p.tree = null; p.fly(dt, dir, push, input); carry(life, p, dt); return; } // it never looks for a tree: a crane cannot hold on to a branch
   const what = f.dance && p.state === 'free' ? dancing : DO[p.state];
   if (!what) { p.hero.land = threat(p) ? 1.6 : 1.15; p.walk(dt, dir, push); carry(life, p, dt); return; }
   what(p, dt, dir, push, input);

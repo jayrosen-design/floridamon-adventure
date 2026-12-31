@@ -179,6 +179,7 @@ test('a second burrow grows with every load of sand, and the others can use it',
   assert.ok(Math.abs(p.home.long - LONG) < 0.01 && p.home === p.site.b);
   assert.equal(burrows(life, x, z, 60).length, before + 1);
   assert.ok(p.home.plant.s > 0.9);
+  assert.equal(burrows(tortoise('pineland').life, x, z, 60).length, before, 'the hole is still there on the next day');
 });
 
 test('a planned fire drives everybody into the burrow and passes over it', () => {

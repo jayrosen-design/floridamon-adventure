@@ -16,8 +16,8 @@ const PLY = [0.105, 0.075, 0.048];
 const FUR = [0.060, 0.042, 0.030];
 const BROWN = [0.105, 0.062, 0.036];
 const STEEL = [0.30, 0.31, 0.31];
-const LEAVE = [0.2, 0.75, 1.4]; // hours after sunset: the first bats, the end of the crowd, the last ones. The day of the game runs faster than a real one, so the stream takes a little longer by its clock
-const HOME = [-1.6, -0.75, -0.5]; // hours before sunrise: the same on the way back
+export const LEAVE = [0.2, 0.75, 1.4]; // hours after sunset: the first bats, the end of the crowd, the last ones. The day of the game runs faster than a real one, so the stream takes a little longer by its clock
+export const HOME = [-1.6, -0.75, -0.5]; // hours before sunrise: the same on the way back
 
 /** A flat piece with corners in order. */
 function face(b, points, colour) {

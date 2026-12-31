@@ -25,7 +25,7 @@ const TENDER = { everglades: ['duck_potato', 'southern_cattail'], paynes: ['sout
 export const fresh = (land, x, z, h) => (h < -0.12 || h > 1.6 ? 0 : clamp(1.15 - Math.abs(land.coverAt(x, z, 0) - 0.28) * 2.6 + land.coverAt(x, z, 1) * 0.25 - land.coverAt(x, z, 2)) * 0.8 * (1 - 0.5 * smooth(0.4, 1.4, h)));
 
 /** How well plants hide a rabbit at a spot: tall grass, sawgrass, cattails, ferns, palmetto. */
-function cover(life, x, z) {
+export function cover(life, x, z) {
   const { kinds } = life.flora;
   const wide = (id) => kinds.find((k) => k.id === id).wide;
   const plants = life.tops(x, z, 1.3, (k) => !k.float && k.top > 0.35 && k.top < 3.5 && k.wide > 0.3);
@@ -33,7 +33,7 @@ function cover(life, x, z) {
 }
 
 /** The nearest spot round a place that fits, from near to far. */
-function seek({ land }, { x, z }, near, far, fits) {
+export function seek({ land }, { x, z }, near, far, fits) {
   for (let r = near, a = 0; r < far; r += 0.03, a += 2.4) {
     const at = { x: x + Math.cos(a) * r, z: z + Math.sin(a) * r };
     at.h = land.height(at.x, at.z);

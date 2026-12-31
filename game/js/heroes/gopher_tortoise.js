@@ -23,7 +23,7 @@ const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const MENU = { scrub: ['wiregrass', 'prickly_pear'], pineland: ['wiregrass', 'tickseed', 'orange_milkwort'], canaveral: ['beach_sunflower', 'prickly_pear', 'railroad_vine'] };
 const CLUMP = ['beach_sunflower']; // wide enough for a bite here, a bite there and one more
 /** Low plants with some light, not the bare sand and not the deep shade. */
-const low = (land, x, z, h) => (h < 0.15 ? 0 : clamp(0.25 + land.coverAt(x, z, 1) * 0.8 + land.coverAt(x, z, 0) * 0.35 - land.coverAt(x, z, 2) * 0.5 - land.coverAt(x, z, 3) * 0.3));
+const low = (land, x, z, h) => (h < 0.15 ? 0 : clamp(0.45 + land.coverAt(x, z, 1) * 0.8 + land.coverAt(x, z, 0) * 0.35 - land.coverAt(x, z, 2) * 0.5 - land.coverAt(x, z, 3) * 0.3));
 
 /** Everything to eat round a spot, nearest first. */
 function food(life, x, z, far) {
@@ -40,7 +40,7 @@ function sense(p) {
   if (p.den) return;
   const { reach, lunge, cone } = p.hero;
   const f = p.around.find((q) => p.life.full(q) && flat(q, p) < reach + lunge && (flat(q, p) < 0.14 || Math.abs(around(p.yaw, Math.atan2(q.x - p.x, q.z - p.z))) < cone));
-  if (f) p.target = { ...f, s: { id: f.id, feed: f.id === 'prickly_pear' ? 0.16 : 0.085, far: 0 }, size: 0, alive: true, leaves: true, again: 120, glow: 1 };
+  if (f) p.target = { ...f, s: { id: f.id, feed: f.id === 'prickly_pear' ? 0.16 : 0.1, far: 0 }, size: 0, alive: true, leaves: true, again: 120, glow: 1 };
 }
 
 // ---- in and out ----
@@ -130,6 +130,7 @@ function steer(p, dt, way, push, input) {
   let want = 0;
   let to = way;
   if (p.homing && (p.run <= 0 || p.state !== 'free')) p.homing = null;
+  if (!p.hole || flat(p, p.hole) > 1.8) p.straight = false; // far enough from the door
   if (p.state === 'attack') {
     if (!p.done && p.prey) p.yaw = turnTo(p.yaw, Math.atan2(p.prey.x - p.x, p.prey.z - p.z), 2.4 * dt);
     want = p.t < hero.hit ? Math.min(p.dash, 0.3) : 0;
@@ -157,7 +158,7 @@ function steer(p, dt, way, push, input) {
   const h = land.height(p.x, p.z);
   if (h < hero.deepest && h < p.h) { const [sx, sz] = land.slope(p.x, p.z, 0.4); const g = Math.hypot(sx, sz) || 1; p.x += (sx / g) * p.v * dt * 1.2; p.z += (sz / g) * p.v * dt * 1.2; p.on('wet'); } // it never swims
   p.h = land.height(p.x, p.z);
-  p.y = damp(p.y, p.h + (p.hole?.heap(p) ?? 0) + (p.over ?? 0) * 0.15 - (p.state === 'nest' ? 0.02 : 0), 14, dt);
+  p.y = damp(p.y, p.h + (p.hole?.heap(p) ?? 0) + (p.over ?? 0) * 0.15 - (p.state === 'nest' ? 0.05 : 0), 14, dt);
   p.over = damp(p.over ?? 0, p.state === 'back' ? 1 : 0, 5, dt); // 1: it lies on its back
   const { pitch } = p;
   life.lean(p, dt);
@@ -212,7 +213,7 @@ function opened(p) {
 function sprout({ land, life: { flora } }, { x, z, turn }, s = 0.3) {
   const c = land.chunkAt(Math.floor((x + 256) / 32), Math.floor((z + 256) / 32));
   const kind = flora.kinds.findIndex((k) => k.id === 'gopher_burrow');
-  const plant = { kind, x: (x - c.ox) * c.fx, y: land.sit(x, z, s), z: (z - c.oz) * c.fz, s, turn, tone: 0.5, float: false, set: true };
+  const plant = { kind, x: (x - c.ox) * c.fx, y: land.sit(x, z, s), z: (z - c.oz) * c.fz, s, turn, tone: 0.5, float: false, set: true, dug: true };
   land.chunks[c.index].push(plant);
 }
 
@@ -318,7 +319,8 @@ const goals = {
       const { player: p, goal, life } = story;
       const home = flat(p, p.home) < 10;
       p.fired ??= fires(life.place);
-      if (p.smoke === null) { p.fired = false; goal.hint = HEAT; } // too wet to burn
+      if (p.smoke === null) p.fired = false; // too wet to burn
+      if (!p.fired) goal.hint = life.hour < 16.5 ? HEAT : DUSK;
       if (p.fired && !p.smoke && home) p.smoke = { x: p.home.x, z: p.home.z, lit: false }; // events/fire.js lights it, or sets it to null
       if (p.smoke?.lit) p.smoke.t = (p.smoke.t ?? 0) + dt;
       if (!p.crowd && !p.fired && home) { p.crowd = true; call(p, true); }
@@ -353,28 +355,31 @@ const goals = {
   bed: { mark: ({ player: p }) => (inside(p) ? null : door(p)) },
 };
 
-/** Open sand for a second burrow, not far from the first, with ground over the tunnel. */
+/** Open sand for a second burrow, not far from the first, with ground over the tunnel. Not behind its door either: whoever turns round there walks in again. */
 function lot(p) {
   const { land, home, life } = p;
-  const good = (h, x, z) => h > home.h - 0.6 && h > 1 && land.coverAt(x, z, 3) < 0.5 && burrows(life, x, z, 7).length === 0 && !land.clearOf({ x, z }, 1.2) && !life.tops(x, z, 1.1, (k) => k.top > 0.5).length;
-  const at = land.find(life.rnd, home.x, home.z, 7.5, 13, good, 300) ?? land.find(life.rnd, home.x, home.z, 9, 40, (h) => h > 0.9, 200) ?? { ...home.at(-9), h: home.h };
+  const front = (x, z) => { const [s, side] = home.from({ x, z }); return s < Math.abs(side); };
+  const good = (h, x, z) => front(x, z) && h > home.h - 0.6 && h > 1 && land.coverAt(x, z, 3) < 0.5 && burrows(life, x, z, 7).length === 0 && !land.clearOf({ x, z }, 1.2) && !life.tops(x, z, 1.1, (k) => k.top > 0.5).length;
+  const at = land.find(life.rnd, home.x, home.z, 7.5, 13, good, 300) ?? land.find(life.rnd, home.x, home.z, 9, 40, (h, x, z) => front(x, z) && h > 0.9, 200) ?? { ...home.at(-9), h: home.h };
   let best = [-1e9, 0];
   for (let a = 0; a < 6.28; a += 0.4) { let k = 1e9; for (let s = 1; s < LONG + 1; s += 0.6) k = Math.min(k, land.height(at.x - Math.sin(a) * s, at.z - Math.cos(a) * s)); if (k > best[0]) best = [k, a]; } // into the slope, never out of it
   return { ...at, turn: best[1], b: null };
 }
 
 const HEAT = 'The sand gets too hot to walk on. Go home, and let your neighbors in too.';
+const DUSK = 'Evening comes, and your neighbors look for shelter. Go home, and let them in.';
 /** The pine woods burn right over the burrow. In the scrub and on the dunes there is too much bare sand for that. */
 const fires = (place) => place.id === 'pineland';
 const plan = (n, place) => {
-  const food1 = eat(n + 6, `Graze on ${n + 6} low plants`, 'Your food shines a little. Eat in the cool of the morning, and never go far from your burrow.');
+  const much = Math.min(n, 4) + 5; // the other goals grow, and grazing takes its time
+  const food1 = eat(much, `Graze on ${much} low plants`, 'Your food shines a little. Eat in the cool of the morning, and never go far from your burrow.');
   const night = bed('Sleep in your burrow', 'Before it gets dark, go down into your burrow. It is warm there all night.');
   const guests = { kind: 'guests', need: Math.min(n + 1, GUESTS[place.id].length + LODGERS.length), text: `Meet ${Math.min(n + 1, GUESTS[place.id].length + LODGERS.length)} guests in your burrow`, hint: 'More than 350 kinds of animals use burrows like yours. Go down and see who has come in.', nice: 'Everybody is welcome' };
   const dig = { kind: 'dig', need: LOADS, text: 'Dig another burrow', hint: 'Go to the open sand at the mark. A tortoise often has more than one burrow.', nice: 'A new home' };
   const refuge = { kind: 'refuge', need: GUESTS[place.id].length, text: 'Give everybody shelter', hint: fires(place) ? 'It smells of smoke. Go home: fire passes over a burrow, and your neighbors know that too.' : HEAT, nice: 'Room for everybody' };
   const suitor = { kind: 'court', need: 1, text: 'Let a male court you', hint: 'A male has found you. Stay where you are, and let him walk round you.', nice: 'A pair' };
   if (n === 4) return [food1, refuge, suitor, night];
-  if (n > 5) return [food1, dig, refuge, night];
+  if (n > 5) return [food1, refuge, dig, night]; // the heat comes at noon
   if (n === 3) return [food1, guests, { kind: 'eggs', need: 1, text: 'Lay your eggs', hint: 'Go to the heap of sand in front of your burrow. The sun will keep the eggs warm there.', nice: 'Safe in the warm sand' }, night];
   return [food1, dig, guests, night];
 };
@@ -383,7 +388,7 @@ export default {
   name: 'Gopher tortoise', lives: 'Grazes near its burrow and shares it with everybody.',
   size: 1, main: ['bite', 'Eat'], back: 1.05, up: 0.40, look: 0.10, gap: 0.09,
   land: 0.27, water: 0.1, turn: 2.6, reach: 0.30, lunge: 0.10, cone: 1.2, width: 0.13, deepest: 0.05,
-  clip: 'bite', hit: 0.5, over: 1.0, meal: 1, hunger: 1 / 420, near: { all: 0.7, soar: 0.9 },
+  clip: 'bite', hit: 0.5, over: 1.0, meal: 1, hunger: 1 / 540, near: { all: 0.7, soar: 0.9 },
   front: 0.17, thick: 0.13, wide: 0.12, push: 0.17, wake: 0, mouth: () => [0.2, 0.05, 0.3], home: 'burrow',
   fears: 'Heat, cars, dogs and people who build on its land', flight: 'Run for your burrow, or pull into your shell.',
   begin: 7.7, bed: [18.7, 6],
@@ -401,6 +406,7 @@ export default {
   born(p) {
     const { life } = p;
     Object.assign(p, { known: new Map(), guests: [], met: new Set(), around: [], down: 0, den: null, straight: false });
+    p.land.chunks.forEach((c, i) => { p.land.chunks[i] = c.filter((q) => !q.dug); }); // the holes of earlier days have fallen in, or there would soon be no room for a new one
     const [first] = burrows(life, p.x, p.z, 60).filter((b) => roomy(p, b));
     if (!first) sprout(p, { x: p.x, z: p.z, turn: p.yaw }, 0.95);
     p.home = burrow(p, first ?? burrows(life, p.x, p.z, 1)[0]);
@@ -434,7 +440,7 @@ export default {
   lessons: {
     scrub: ['One burrow, hundreds of guests', 'More than 350 kinds of animals have been found in tortoise burrows, and some can hardly live without them. When a burrow is closed or built over, all of them lose their home. In Florida the tortoise and its burrow are both protected by law.', 'gopher_tortoise'],
     pineland: ['Why a tortoise needs fire', 'Small fires, lit on purpose, keep pine woods open. Then the sun reaches the ground, and grass and flowers can grow there. Where it never burns, shrubs take the light, and a tortoise finds less and less to eat.', 'gopher_tortoise'],
-    canaveral: ['A tortoise on the road', 'Many tortoises die on roads, often females that look for a place to lay. If you see one, stop where it is safe and carry it across, the way it was going. Never put it into water: it lives on land.', 'gopher_tortoise'],
+    canaveral: ['A tortoise on the road', 'Many gopher tortoises are killed by cars. If you see one on a road, stop where it is safe and carry it across, the way it was going. Never put it into water: it lives on land.', 'gopher_tortoise'],
   },
   changed: 'A real tortoise walks more slowly, and its tunnel is a little tighter. It stays inside for most of the day, often for days. The guests come one after another here so that you can meet them. Real ones come and go at night, and not all of them live in every burrow.',
 };
@@ -468,7 +474,7 @@ function heard(what, data, p, game) {
     effects.signs('heart', p.x, p.y + 0.2, p.z, 0.05, 3);
     ui.hint(`${data.eggs} eggs, round and white. The warm sand hatches them in 80 to 110 days. You will not guard them, and raccoons, armadillos and snakes find most nests.`, { long: 9000 });
   } else if (what === 'guest') { sound.chime(2); if (data.c) effects.signs('heart', data.c.x, data.c.y + 0.16, data.c.z, 0.03, 2); ui.hint(TOLD[data.id], { long: 6500 }); } else if (what === 'noon') tell('noon', `The sand is ${Math.round(g.climate.sand * 1.8 + 32)}°F now. Everybody goes into your burrow, where it is cool. Go down too.`, { long: 7500 });
-  else if (what === 'flames') ui.hint('Smoke! Everybody runs for your burrow. Go down and make room.', { long: 6000 }); else if (what === 'saved') { sound.chime(3); ui.hint(data.fire ? 'The fire has passed over you. Down here the air stayed cool, and everybody is alive.' : 'Outside the sand burns, down here it stays cool. Everybody has come through the heat.', { long: 7000 }); } else if (what === 'courted') { effects.signs('heart', p.x, p.y + 0.25, p.z, 0.06, 6); sound.chime(2); ui.hint('He bobbed his head and walked round you. That is how gopher tortoises court. Now he goes his own way.', { long: 7000 }); } else if (what === 'knock') { sound.burst({ from: 700, to: 300, q: 2, long: 0.08, loud: 0.5 }); follow.shake = 0.5; tell('knock', 'Its teeth slip off your shell. Stay inside.'); } else if (what === 'flipped') { sound.thud?.(0.4); ui.hint('You are on your back. Rock from side to side to turn over.', { long: 5000 }); } else if (what === 'righted') { sand(0.25); ui.hint('Back on your feet.'); }
+  else if (what === 'flames') ui.hint('Smoke! Everybody runs for your burrow. Go down and make room.', { long: 6000 }); else if (what === 'saved') { sound.chime(3); ui.hint(data.fire ? 'The fire has passed over you. Down here the air stayed cool, and everybody is alive.' : g.hour < 17.5 ? 'Outside the sand burns, down here it stays cool. Everybody has come through the heat.' : 'Nobody has to stay outside tonight. Down here it is never very hot and never very cold.', { long: 7000 }); } else if (what === 'courted') { effects.signs('heart', p.x, p.y + 0.25, p.z, 0.06, 6); sound.chime(2); ui.hint('He bobbed his head and walked round you. That is how gopher tortoises court. Now he goes his own way.', { long: 7000 }); } else if (what === 'knock') { sound.burst({ from: 700, to: 300, q: 2, long: 0.08, loud: 0.5 }); follow.shake = 0.5; tell('knock', 'Its teeth slip off your shell. Stay inside.'); } else if (what === 'flipped') { sound.thud?.(0.4); ui.hint('You are on your back. Rock from side to side to turn over.', { long: 5000 }); } else if (what === 'righted') { sand(0.25); ui.hint('Back on your feet.'); }
   else if (what === 'opened') ui.hint('The hole is open. Go in and dig on from inside.'); else if (what === 'wet') tell('wet', 'Too wet. A gopher tortoise is a land animal.'); else if (what === 'nest' || what === 'dig' || what === 'peek' || what === 'dug' || what === 'rock') sand(0.12); else return false;
   return true;
 }

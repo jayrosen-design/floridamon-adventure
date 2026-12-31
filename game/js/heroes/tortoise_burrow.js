@@ -134,7 +134,7 @@ class Body {
       v.set(Math.cos(a) * Math.sin(b), Math.cos(b), Math.sin(a) * Math.sin(b));
       const n = v.clone().applyMatrix3(turned).normalize();
       return this.point(v.clone().applyMatrix4(m).toArray(), n.toArray(), part);
-    })));
+    })).reverse()); // reversed, so that the front of each face looks out
   }
 
   /** A thin leg or feeler from a to b. */

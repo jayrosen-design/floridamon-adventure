@@ -228,7 +228,7 @@ test('every animal has a tip for whatever can go wrong, and at night it does not
   const tip = (id, kind, hour) => { const p = { id, body: { ...w.p.body, hot: 0, cold: 0, dry: 0, sign: null, [kind]: 0.9 }, on() {}, lose() {} }; w.climate.hour = hour; w.climate.tell(p, BODIES[id], 0.1); return p.body.sign.tip; };
   Object.keys(HEROES).forEach((id) => {
     const b = BODIES[id];
-    const kinds = ['hot', ...(b.best || b.cold ? ['cold'] : []), ...(b.dries ? ['dry'] : [])];
+    const kinds = ['hot', ...(b.best || b.cold ? ['cold'] : []), ...(b.dries || b.thirst ? ['dry'] : [])];
     kinds.forEach((kind) => [9, 21].forEach((hour) => { const t = tip(id, kind, hour); assert.ok(!t.includes('undefined') && !(hour === 21 && /in the sun/.test(t)), `${id}, ${kind} at ${hour}: ${t}`); }));
   });
 });

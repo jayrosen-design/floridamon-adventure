@@ -160,6 +160,8 @@ export const U = {
   uFlow: { value: new THREE.Vector2() }, // the current, metres a second
   uOpen: v(20), // where the open sea begins (x)
   uFloor: c3(), // colour of the ground under water, for its mirror picture and for sand that is stirred up
+  uEars: { value: new THREE.Vector4(0, 0, 46, 0) }, // for an animal that sees with its ears: how much of the picture is heard, 1 for an even glow instead of waves, how far a call carries
+  uCall: { value: Array.from({ length: 3 }, () => new THREE.Vector4(0, 0, 0, -1)) }, // its last calls: from where, and how far each has come (m)
   uSpill: { value: new THREE.Vector4(0, 0, 1, 0) }, // an oil spill: where, how wide, how strong
   uBurn: v(null), uBurnAt: { value: new THREE.Vector4(0, 0, 1, 0) }, // a planned fire: when it reaches each spot; its corner, 1 / width, and the seconds since it was lit (0: none)
 };
@@ -173,7 +175,8 @@ uniform float uTime, uWet, uFog, uMist, uCloud, uClip, uUnder, uDay, uSwell, uSh
 uniform vec3 uSun, uSunCol, uUp, uDown, uZenith, uHorizon, uGlow, uDeep, uAbsorb, uDeepLit, uDisk, uSight, uBeam, uFloor;
 uniform int uRays;
 uniform vec2 uNear, uFlow;
-uniform vec4 uWind, uMap, uGap, uBurnAt;
+uniform vec4 uWind, uMap, uGap, uBurnAt, uEars;
+uniform vec4 uCall[3];
 uniform vec3 uEye;
 uniform sampler2D uLand, uCover, uNoise, uAerial, uNet, uBurn;
 uniform mat4 uShadowMat, uShadowNear;
@@ -337,6 +340,27 @@ vec3 murk(vec3 c, vec3 d, float wet) {
   }
   return c * exp(-w * uSight) + hang;
 }
+// how an echo looks by the way it has come: gold close by, green farther off, violet from far away
+vec3 echoTone(float d) { return mix(mix(vec3(1.0, 0.64, 0.32), vec3(0.20, 0.82, 0.74), smoothstep(2.5, 14.0, d)), vec3(0.50, 0.40, 1.0), smoothstep(15.0, 46.0, d)); }
+// the world as a bat hears it: a call runs out, what it meets throws it back and shines for a moment. Smooth water throws it on, away from the bat, and stays dark but for the spot right below
+vec3 heard(vec3 c, vec3 p) {
+  vec3 grey = vec3(0.3, 0.59, 0.11);
+  float skin = min(dot(c, grey) / max(dot(uUp + uSunCol * 0.4, grey), 0.004), 1.2); // pale and open things stand out
+  float back = 0.0, front = 0.0;
+  for (int i = 0; i < 3; i += 1) {
+    float d = distance(p, uCall[i].xyz), past = uCall[i].w - d;
+    if (uEars.y > 0.5) { back = exp(-d * 0.055); break; }
+    if (past < 0.0) continue;
+    float k = smoothstep(uEars.z, uEars.z * 0.2, d);
+    back = max(back, k * exp(-past * 0.036));
+    front = max(front, k * exp(-past * past * 2.2));
+  }
+  vec3 to = p - uGap.xyz;
+  float far = length(to);
+  if (abs(p.y) < 0.12 && landAt(p.xz) < -0.03) { float below = smoothstep(0.955, 1.0, -to.y / max(far, 0.01)); back *= 0.10 + 1.6 * below; front *= 0.16; }
+  vec3 seen = c * mix(vec3(1.0), vec3(0.34, 0.33, 0.50), uEars.x);
+  return seen + echoTone(far) * (0.05 + skin) * (back * 0.62 + front * 0.55) * uEars.x * 0.5;
+}
 // the colour of the water between the eye and a thing, then the haze of the air
 vec3 veil(vec3 c, vec3 p) {
   vec3 way = p - cameraPosition;
@@ -356,7 +380,8 @@ vec3 veil(vec3 c, vec3 p) {
   float low = exp(-max(min(p.y, cameraPosition.y), 0.0) * 0.35);
   float f = 1.0 - exp(-pow(far * uFog, 1.25) - far * uMist * low);
   vec3 air = skyBase(vec3(d.x, max(d.y, 0.0) * 0.6 + 0.01, d.z));
-  return mix(c, air, clamp(f, 0.0, 1.0));
+  c = mix(c, air, clamp(f, 0.0, 1.0));
+  return uEars.x > 0.0 ? heard(c, p) : c;
 }
 `;
 
