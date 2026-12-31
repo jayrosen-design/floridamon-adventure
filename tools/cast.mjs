@@ -34,6 +34,8 @@ export const CAST = {
   sandhill_crane_flying: { hero: true, made: true, near: 2600, far: 500, clips: flyer },
   sandhill_crane_open: { hero: true, made: true, near: 4200, far: 700, clips: [['idle', 'craneFolded'], ['bow', 'craneBow'], ['leap', 'craneLeap'], ['toss', 'craneToss'], ['stand', 'craneStand'], ['march', 'craneMarch'], ['kick', 'craneKick']] },
   sandhill_crane_young: { made: true, near: 2800, far: 520, clips: [...usual(8, 20, 36), ['beg', 'beg', 0, null, 30], ['hide', 'hide', 0, null, 6], ['rest', 'rest', 0, null, 6], ['doze', 'doze', 0, null, 6], ['hop', 'hop', 0, null, 28]] },
+  tawny_mole_cricket: { made: true, near: 1200, far: 200, pic: 256, clips: [['idle', 'idle', 0, null, 12]] },
+  grass_tuft: { made: true, near: 360, far: 120, pic: 64, clips: [['idle', 'idle', 0, null, 2]] },
   brown_pelican: { near: 2800, far: 560, clips: usual() },
   brown_pelican_flying: { made: true, near: 2200, far: 480, clips: flyer },
   laughing_gull: { near: 1800, far: 380, pic: 256, clips: usual() },

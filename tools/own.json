@@ -185,5 +185,19 @@
   "help": "Leave plants growing in a pond. Whirligigs lay their eggs on them under water.",
   "source": "https://mdc.mo.gov/discover-nature/field-guide/whirligig-beetles",
   "sourceName": "Missouri DOC"
+ },
+ {
+  "id": "tawny_mole_cricket",
+  "name": "Tawny mole cricket",
+  "sci": "Neoscapteriscus vicinus",
+  "group": "Insects and spiders",
+  "size": "About 1.5 inches long",
+  "eats": "Grass roots, leaves and stems",
+  "about": "It digs with front legs like shovels and lives in tunnels in the top 10 inches of the soil. After sunset it comes up to feed, and the males trill. Cranes, toads and armadillos eat it.",
+  "status": "Introduced, invasive",
+  "risk": "It came to Georgia from South America by accident and was first seen there in 1899. Now it damages pastures and lawns all over Florida.",
+  "help": "Do not spray where cranes feed. A small wasp was brought from South America to hold mole crickets back.",
+  "source": "https://edis.ifas.ufl.edu/publication/IN391",
+  "sourceName": "UF/IFAS"
  }
 ]
