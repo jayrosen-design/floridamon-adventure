@@ -19,7 +19,8 @@ export default (w) => {
     let best = null;
     let close = 1e9;
     life.all.forEach((c) => {
-      if (!p.can(c) || c.h > -1.8 || (goal === 'chase' && !hungry(w, 0.3) && c.s.id !== 'atlantic_tarpon')) return;
+      if (!p.can(c) || c.h > -1.8) return;
+      if ((goal === 'chase' && !hungry(w, 0.3)) !== (c.s.id === 'atlantic_tarpon')) return; // a tarpon only leads a hungry shark far away
       const d = w.away(c) * (c.s.id === 'southern_stingray' || goal === 'chase' ? 1 : 2.5);
       if (d < close) { close = d; best = c; }
     });
