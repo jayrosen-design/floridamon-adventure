@@ -16,8 +16,8 @@ export default {
   city: [-0.25, -0.97], // towards Gainesville
   events: ['fire'], // the park burns the prairie in turns, as lightning once did
   water: { deep: [0.034, 0.046, 0.026], absorb: [0.66, 0.50, 0.78], clear: 2, waves: 0, scum: 0.8 },
-  ground: { dry: [0.74, 0.70, 0.56], sand: 0.45, moss: [0.36, 0.42, 0.17] },
-  grass: { tall: 0.98, short: 0.40, low: [0.070, 0.080, 0.025], high: [0.300, 0.270, 0.110], turf: [0.120, 0.150, 0.050] },
+  ground: { dry: [0.46, 0.41, 0.30], sand: 0.08, moss: [0.36, 0.42, 0.17] },
+  grass: { tall: 0.98, short: 0.40, low: [0.070, 0.080, 0.025], high: [0.300, 0.270, 0.110], turf: [0.092, 0.142, 0.036] },
   weather: { clear: 5, cloudy: 3, mist: 3, rain: 2, storm: 2 },
   tree(h, t, x, z, r) {
     if (h > 1.1) return t > 6 ? choose(r, [['live_oak', 0.55], ['southern_magnolia', 0.16], ['cabbage_palm', 0.14], ['slash_pine', 0.15]]) : choose(r, [['cabbage_palm', 0.5], ['saw_palmetto', 0.5]]);

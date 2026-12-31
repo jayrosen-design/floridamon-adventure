@@ -48,7 +48,9 @@ export default class View {
 
   async open(place, step) {
     this.close();
-    this.pictures ??= Object.fromEntries(await Promise.all(['grass', 'soil', 'gravel'].map(async (n) => [n, await openPicture(`data/${n}.webp`, { repeat: true })])));
+    const litter = place.ground.litter ?? 'leaves';
+    this.pictures ??= {};
+    await Promise.all(['turf', 'earth', 'rubble', litter].map(async (n) => { this.pictures[n] ??= await openPicture(`data/ground/${n}.webp`, { repeat: true }); }));
     // first everything is fetched, then the place is built in one go: if a file fails, nothing stands half finished
     const [survey, tint, plants] = await Promise.all([openSurvey(`data/places/${place.id}.txt`), openPicture(`data/places/${place.id}.webp`, { colour: false }), Flora.parts(place, step)]);
     step?.();

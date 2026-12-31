@@ -43,9 +43,9 @@ export default class Post {
       vec3 film(vec3 x) { x *= 0.80; return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
       void main() {
         vec2 uv = vUv;
-        if (uUnder > 0.5) uv += vec2(sin(uv.y * 14.0 + uTime * 1.7), cos(uv.x * 11.0 + uTime * 1.3)) * 0.0028;
+        if (uUnder > 0.5) uv = 0.5 + (uv - 0.5) * 0.994 + vec2(sin(uv.y * 14.0 + uTime * 1.7), cos(uv.x * 11.0 + uTime * 1.3)) * 0.0028; // never past the edge of the picture
         // water runs off the eye as it comes up, or closes over it
-        if (wash > 0.01) uv = clamp(uv + (texture2D(uNoise, vUv * vec2(1.1, 0.22) + vec2(0.0, uTime * (uUnder > 0.5 ? -0.5 : 0.5))).gr - 0.5) * vec2(0.03, 0.06) * wash, 0.0, 1.0);
+        if (wash > 0.01) uv = 1.0 - abs(1.0 - abs(uv + (texture2D(uNoise, vUv * vec2(1.1, 0.22) + vec2(0.0, uTime * (uUnder > 0.5 ? -0.5 : 0.5))).gr - 0.5) * vec2(0.03, 0.06) * wash)); // mirrored at the edges
         vec2 o = uv - 0.5;
         float edge = dot(o, o);
         vec3 c = texture2D(tMap, uv).rgb;
@@ -91,7 +91,7 @@ export default class Post {
     const lit = uDeepLit.value;
     this.open += ((under ? clamp((0.32 * this.keen / Math.max(lit.x, lit.y, lit.z, 0.001)) ** 0.45, 1, 2.4 * this.keen ** 0.1) : 1) - this.open) * Math.min(1, dt * 2.5);
     const deep = under ? Math.max(0, uSkin.value - camera.position.y) : 0;
-    tint.value.set(...uAbsorb.value.toArray().map((v) => Math.min(1.9, Math.exp(v * deep * 0.25)) * this.open));
+    tint.value.set(...uAbsorb.value.toArray().map((v) => Math.min(2.6, Math.exp(v * deep * 0.5)) * this.open));
   }
 
   render(camera, dt) {

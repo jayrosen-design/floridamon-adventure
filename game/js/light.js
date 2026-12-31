@@ -167,7 +167,7 @@ export const LIGHT = /* glsl */`
 uniform sampler2DShadow uShadow;
 ${SKY}
 float shadowAt(vec3 p, vec3 n) {
-  vec3 c = (uShadowMat * vec4(p + n * 0.05, 1.0)).xyz;
+  vec3 c = (uShadowMat * vec4(p + n * 0.055, 1.0)).xyz;
   vec2 e = abs(c.xy - 0.5);
   float edge = smoothstep(0.5, 0.40, max(e.x, e.y));
   if (edge <= 0.0 || c.z > 1.0) return 1.0;
@@ -197,13 +197,14 @@ vec3 shade(vec3 albedo, vec3 n, vec3 p, float rough, float shine, float ao, floa
   vec3 up = uUp, low = uDown;
   if (deep > 0.0) {
     vec3 through = exp(-deep * uAbsorb);
+    float skin = smoothstep(0.0, 0.2, deep); // a film of water changes nothing yet
     // a low sun mostly glances off the surface. Cloudy water spreads the sunlight: less of it comes straight down, more from everywhere
     float spread = 1.0 - exp(-deep * min(uSight.g, uSight.b) * 0.35);
     float net = uNets * smoothstep(0.0, 0.2, deep) * (1.0 - spread);
     up = (up + sun * uSun.y * spread * 0.4) * through;
     low *= through;
-    sun *= through * mix(0.25, 0.82, smoothstep(0.05, 0.5, uSun.y)) * (1.0 - 0.7 * spread) * (net > 0.01 ? mix(1.0, netAt(p, deep), net) : 1.0);
-    shine *= 0.3; // wet things only glisten in the air
+    sun *= through * mix(1.0, mix(0.25, 0.82, smoothstep(0.05, 0.5, uSun.y)), skin) * (1.0 - 0.7 * spread) * (net > 0.01 ? mix(1.0, netAt(p, deep), net) : 1.0);
+    shine *= 1.0 - 0.7 * skin; // wet things only glisten in the air
   }
   vec3 light = mix(low, up, n.y * 0.5 + 0.5) * ao + sun * max(nl, 0.0);
   vec3 c = albedo * light;
@@ -343,7 +344,7 @@ export class Shadow {
     depth.magFilter = THREE.LinearFilter;
     this.target = new THREE.WebGLRenderTarget(size, size, { depthTexture: depth, colorSpace: THREE.NoColorSpace, generateMipmaps: false });
     this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 260);
-    this.bias = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5 - 0.0006, 0, 0, 0, 1);
+    this.bias = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5 - 0.0001, 0, 0, 0, 1);
     U.uShadow.value = depth;
     U.uShadowTexel.value = 1 / size;
   }

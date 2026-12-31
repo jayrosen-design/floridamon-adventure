@@ -24,7 +24,7 @@ export default {
   // water the colour of tea, dyed by leaves; clear: how far one sees sideways under it (m)
   water: { deep: [0.020, 0.013, 0.005], absorb: [0.55, 1.0, 1.9], waves: 0, scum: 0.32, clear: 1.6 },
   wind: 0.3, // the giants keep it off the water
-  ground: { dry: [0.40, 0.33, 0.24], sand: 0, moss: [0.30, 0.36, 0.15] },
+  ground: { dry: [0.40, 0.33, 0.24], sand: 0, moss: [0.30, 0.36, 0.15], litter: 'sprays', strewn: 0.1 },
   grass: { tall: 1.05, short: 0.34, low: [0.052, 0.066, 0.022], high: [0.200, 0.215, 0.085], turf: [0.105, 0.135, 0.044] },
   weather: { clear: 3, cloudy: 3, mist: 3, rain: 2, storm: 3 },
   // prescribed fire keeps pines and prairie open; biologists fly and walk to count the storks and look after the marsh

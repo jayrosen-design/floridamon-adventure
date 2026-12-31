@@ -73,9 +73,9 @@ export default class Ground {
       defines: { ...(bed && { BED: 1 }), ...(ground.spring && { SPRING: 1 }) },
       uniforms: {
         ...(bed && { uSandy: { value: new THREE.Vector3(...bed.sand) }, uRock: { value: new THREE.Vector3(...bed.rock) }, uWeed: { value: new THREE.Vector3(...bed.weed) } }),
-        tTurf: { value: pictures.grass }, tSoil: { value: pictures.soil }, tGravel: { value: pictures.gravel },
+        tTurf: { value: pictures.turf }, tSoil: { value: pictures.earth }, tGravel: { value: pictures.rubble }, tLitter: { value: pictures[ground.litter ?? 'leaves'] },
         uDry: { value: new THREE.Vector3(...ground.dry) }, uSand: { value: ground.sand }, uSandCol: { value: new THREE.Vector3(...(ground.white ?? [0.40, 0.355, 0.285])) }, uMossy: { value: new THREE.Vector3(...ground.moss) },
-        uTurf: { value: new THREE.Vector3(...grass.turf) }, uLowG: { value: new THREE.Vector3(...grass.low) }, uHighG: { value: new THREE.Vector3(...grass.high) }, uTide: { value: (place.water.mark ?? 0.4) - 0.3 }, uShell: { value: ground.shell ?? 0 }, uMud: { value: new THREE.Vector3(...(ground.mud ?? [1, 1, 1])) }, uTallG: { value: grass.tall }, uGrassFar: U.uGrassFar ??= { value: 100 },
+        uTurf: { value: new THREE.Vector3(...grass.turf) }, uLowG: { value: new THREE.Vector3(...grass.low) }, uHighG: { value: new THREE.Vector3(...grass.high) }, uTide: { value: (place.water.mark ?? 0.4) - 0.3 }, uShell: { value: ground.shell ?? 0 }, uStrewn: { value: ground.strewn ?? 0 }, uMud: { value: new THREE.Vector3(...(ground.mud ?? [1, 1, 1])) }, uTallG: { value: grass.tall }, uGrassFar: U.uGrassFar ??= { value: 100 },
       },
       vertex: /* glsl */`
         attribute vec3 tile;
@@ -96,10 +96,10 @@ export default class Ground {
       fragment: /* glsl */`
         varying vec3 vP;
         varying float vTop;
-        uniform sampler2D tTurf, tSoil, tGravel;
+        uniform sampler2D tTurf, tSoil, tGravel, tLitter; // their fourth channel is the height
         uniform vec3 uDry, uSandCol, uMossy, uTurf, uLowG, uHighG;
         uniform float uSand;
-        uniform float uTide, uShell;
+        uniform float uTide, uShell, uStrewn;
         uniform vec3 uMud;
         #ifdef BED
         uniform vec3 uSandy, uRock, uWeed;
@@ -121,19 +121,23 @@ export default class Ground {
           vec4 mid = texture(uNoise, q * 0.071);
           float far = distance(cameraPosition, vP);
           // the same picture at two sizes and angles never looks tiled
-          vec3 turf = mix(texture(tTurf, q * 0.55).rgb, texture(tTurf, mat2(0.8, 0.6, -0.6, 0.8) * q * 0.13).rgb, 0.45);
-          vec3 soil = mix(texture(tSoil, q * 0.62).rgb, texture(tSoil, mat2(0.8, 0.6, -0.6, 0.8) * q * 0.17).rgb, 0.4);
-          soil = mix(soil, vec3(lum0(soil)) * vec3(1.06, 1.0, 0.88), 0.6);
+          vec2 turned = mat2(0.8, 0.6, -0.6, 0.8) * q;
+          vec4 turf1 = texture(tTurf, q * 0.62), soil1 = texture(tSoil, q * 0.62), fallen = texture(tLitter, q * 0.62);
+          float away = smoothstep(3.0, 14.0, far);
+          vec3 turf = mix(turf1.rgb, texture(tTurf, turned * 0.17).rgb, 0.15 + 0.35 * away);
+          vec3 soil = mix(soil1.rgb, texture(tSoil, turned * 0.17).rgb, 0.15 + 0.35 * away);
+          soil *= 0.85;
           vec4 grain = texture(uNoise, q * 1.7);
           vec3 sand = uSandCol * (0.86 + 0.20 * mid.g + 0.10 * grain.a) * (1.0 - 0.10 * smoothstep(0.45, 0.7, texture(uNoise, q * vec2(0.11, 0.42)).r));
           vec3 bare = mix(soil * uDry * 1.15, sand, clamp(uSand * 0.9 + (big.g - 0.5) * 0.4 * step(0.01, uSand), 0.0, 1.0));
           float lum = dot(turf, vec3(0.3, 0.6, 0.1));
-          vec3 lawn = mix(uTurf, uLowG * 1.6, 0.35) * (0.35 + lum * 2.0) * mix(vec3(1.0), vec3(1.22, 1.06, 0.75), smoothstep(0.4, 0.7, big.r));
+          vec3 lawn = mix(uTurf, uLowG * 1.6, 0.35) * (0.35 + lum * 2.3) * mix(vec3(1.0), vec3(1.22, 1.06, 0.75), smoothstep(0.4, 0.7, big.r));
           float green = clamp(max(cover.g, cover.r * 0.8) + (mid.r - 0.5) * 0.7, 0.0, 1.0) * (1.0 - cover.a * 0.4);
           vec3 seen = tintAt(q, 0.7);
           vec3 c = mix(bare, lawn, smoothstep(0.25, 0.65, green)) * seen;
-          // leaf litter under the trees
-          c = mix(c, mix(soil, vec3(lum0(soil)), 0.45) * vec3(0.60, 0.52, 0.40) * uMud * (0.6 + mid.g * 0.6), smoothstep(0.25, 0.8, cover.a) * (1.0 - uSand * 0.6) * 0.8);
+          // what falls from the trees: it lies thickest under them, and its highest pieces reach furthest
+          float strewn = smoothstep(0.42, 0.58, cover.a * 0.9 + uStrewn + (mid.g - 0.5) * 0.7 + (fallen.a - 0.5) * 0.35) * (1.0 - uSand * 0.5) * (1.0 - 0.7 * smoothstep(0.35, 0.8, green));
+          c = mix(c, mix(fallen.rgb, texture(tLitter, turned * 0.17).rgb, 0.45 * away) * (0.55 + mid.g * 0.4) * uMud, strewn);
           c = mix(c, uMossy * (0.4 + lum), smoothstep(0.5, 0.8, mid.r) * smoothstep(0.3, 0.9, cover.a) * 0.35);
           vec3 mud = mix(vec3(0.075, 0.062, 0.036), vec3(0.115, 0.112, 0.055), mid.r) * (0.55 + dot(soil, vec3(1.2)) ) * uMud;
           float sea = uSwell * smoothstep(uOpen, uOpen + 30.0, vP.x);
@@ -179,11 +183,20 @@ export default class Ground {
           c *= 1.0 + 0.10 * sin(crest) * combed;
           #endif
           // small lumps from the light and dark of the pictures
-          float bump = (grain.g - 0.5) * 0.5 + (mid.g - 0.5) * 0.9;
+          float bump = (grain.g - 0.5) * 0.3 + (mid.g - 0.5) * 0.9;
           #ifdef BED
           bump += mark * 0.10 * pale + rough * 3.0 * (1.0 - pale) * (1.0 - weed);
           #endif
           n = normalize(n + vec3(dFdx(bump), 0.0, dFdy(bump)) * 0.8 / (1.0 + far * 0.2));
+          // every needle, crumb and shell has a bright and a dark side
+          float step1 = max(0.0025, far * 0.0016);
+          #define RISE(t, scale) (vec2(texture(t, (q + vec2(step1, 0.0)) * scale).a, texture(t, (q + vec2(0.0, step1)) * scale).a) - texture(t, q * scale).a)
+          #ifdef BED
+          vec2 rise = RISE(tGravel, 0.83) * 0.045 * (1.0 - pale * 0.8) * (1.0 - weed);
+          #else
+          vec2 rise = mix(mix(RISE(tSoil, 0.62) * 0.012, RISE(tTurf, 0.62) * 0.016, smoothstep(0.35, 0.75, green)), RISE(tLitter, 0.62) * 0.014, strewn) * (1.0 - 0.7 * wet) * (1.0 - 0.6 * uSand);
+          #endif
+          n = normalize(n - vec3(rise.x, 0.0, rise.y) / step1 * 1.2 * smoothstep(30.0, 4.0, far));
           #ifndef BED
           n = normalize(n + vec3(0.22 * combed * cos(crest), 0.0, 0.0));
           #endif

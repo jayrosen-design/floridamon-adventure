@@ -142,7 +142,7 @@ export default class Book {
       ...(hosts.length ? [make('h3', { textContent: 'Who else needs me?' }), make('ul', { className: 'plainly' }, ...hosts.map(([b, how]) => make('li', {}, make('b', { textContent: guide[b].name }), `: ${how}`)))] : []),
       make('h3', { textContent: 'Good to know' }),
       make('p', { textContent: a.about }),
-      make('dl', {}, ...row('Size', a.size), ...row('In the game', place.fauna[id] && `About ${place.fauna[id]} near you here`), ...row('Status', a.status), ...row('Threat', a.risk), ...row('You can help', a.help)),
+      make('dl', {}, ...row('Size', a.size), ...row('In the game', place.fauna[id] && `About ${place.fauna[id] + (place.crowd ?? []).reduce((n, c) => n + (c.id === id ? c.n : 0), 0)} near you here`), ...row('Status', a.status), ...row('Threat', a.risk), ...row('You can help', a.help)),
       ...(a.source ? [make('p', { className: 'source' }, 'Source: ', link(a.source, a.sourceName))] : []),
     );
     $('entry').scrollTop = 0;

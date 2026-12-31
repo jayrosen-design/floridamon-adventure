@@ -11,7 +11,7 @@ export default {
   line: 'A city built by tiny animals',
   at: [25.108, -80.306],
   animals: ['bottlenose_dolphin', 'loggerhead_sea_turtle', 'caribbean_reef_octopus'],
-  start: { bottlenose_dolphin: [122, 14], loggerhead_sea_turtle: [122, 14], caribbean_reef_octopus: [79, -15] },
+  start: { bottlenose_dolphin: [106, 14], loggerhead_sea_turtle: [96, 8], caribbean_reef_octopus: [79, -15] },
   seed: 53,
   yaw: -1.5, // towards the reef
   boats: true,
@@ -29,7 +29,7 @@ export default {
     weed: ['green_sea_turtle', 'queen_conch'],
     sand: ['southern_stingray', 'nurse_shark'],
   },
-  water: { deep: [0.006, 0.062, 0.120], absorb: [0.25, 0.105, 0.085], waves: 0.5, scum: 0, clear: 25, open: -999 },
+  water: { deep: [0.010, 0.105, 0.165], absorb: [0.22, 0.066, 0.052], waves: 0.5, scum: 0, clear: 25, open: -999 },
   ground: { dry: [1.0, 0.95, 0.82], sand: 1, moss: [0.40, 0.44, 0.22], bed: { sand: [0.60, 0.565, 0.47], rock: [0.255, 0.190, 0.115], weed: [0.165, 0.185, 0.085] } },
   grass: { thick: 2.4, tall: 0.27, short: 0.10, low: [0.045, 0.070, 0.022], high: [0.150, 0.225, 0.070], turf: [0.150, 0.125, 0.050] },
   weather: { clear: 7, cloudy: 3, mist: 0, rain: 1, storm: 2 },
@@ -54,7 +54,7 @@ export default {
     { id: 'laughing_gull', way: 'fleet', n: 9, loose: true, glides: true, away: [8, 30], pace: 6 },
     { id: 'magnificent_frigatebird', way: 'fleet', n: 5, circles: true, away: [30, 75] },
     // small fish that feed on the drifting plankton hang over the corals in clouds
-    { id: 'blue_chromis', way: 'school', n: 60, of: 7, cloud: true, apart: 3.4, hover: [0.7, 2.6], mat: 0.35 },
+    { id: 'blue_chromis', way: 'school', n: 21, of: 7, cloud: true, apart: 3.4, hover: [0.7, 2.6], mat: 0.35 },
     { id: 'sergeant_major', way: 'school', n: 26, of: 6, cloud: true, apart: 3, hover: [0.5, 2.4], mat: 0.3 },
     { id: 'bluehead', way: 'school', n: 34, of: 7, cloud: true, apart: 4, hover: [0.15, 0.9], mat: 0.35 },
     { id: 'reef_silverside', way: 'school', n: 260, of: 3, apart: 2, hover: [0.4, 1.8] },

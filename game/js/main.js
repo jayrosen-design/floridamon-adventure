@@ -192,6 +192,7 @@ function seen(what, c, other) {
   if (what === 'splash') { effects.splash(c.x, 0, c.z, size, 12); ring(c.x, c.z, size * 0.4, -0.05); sound.splash(size * 0.6, far, pan); } else if (what === 'wake') ring(c.x + Math.sin(c.yaw) * size * 0.3, c.z + Math.cos(c.yaw) * size * 0.3, Math.max(0.08, size * 0.12), -0.012);
   else if (what === 'knock') [0, 0.16, 0.31].forEach((wait) => sound.burst({ from: 850, to: 420, q: 3, long: 0.07, loud: 0.5 * (1 - far), wait, pan })); // a woodpecker at work
   else if (what === 'call') sound.speak(c, view.camera.position, follow.view);
+  else if (what === 'burst') { for (let i = 0; i < 6; i += 1) setTimeout(() => sound.flap(0.55 + Math.random() * 0.4, clamp(far + i * 0.05), clamp(pan + Math.random() - 0.5, -1, 1)), i * 70 + Math.random() * 60); } // a whole flock takes off
   else if (what === 'fly') { sound.flap(0.7, far, pan); if (c.h < 0) { ring(c.x, c.z, 0.3, -0.04); effects.splash(c.x, 0, c.z, 0.4, 6); } } else if (what === 'blow') { effects.puff(c.x, 0.15, c.z, 0.7, 8, 1); sound.burst({ type: 'highpass', from: 1500, to: 900, long: 0.5, loud: 0.2 * (1 - far) }); } else if (what === 'flee') { if (c.h < -0.05 && !c.air) { ring(c.x, c.z, size * 0.3, -0.03); sound.splash(size * 0.3, far + 0.2, pan); } if (Math.random() < 0.35) sound.speak(c, view.camera.position, follow.view); } else if (what === 'catch') { if (other.h < 0) { effects.splash(other.x, 0, other.z, long(other), 10); ring(other.x, other.z, 0.3, -0.05); sound.splash(0.3, far, pan); } if (other.s.wings) effects.feathers(other.x, other.y + 0.4, other.z, 1, 0); }
 }
 
@@ -493,7 +494,7 @@ function fireflies(dt) {
     c.dark = (c.dark ?? Math.random() * 6) - dt; // eslint-disable-line no-param-reassign
     if (c.dark > 0) return;
     c.dark = 5 + Math.random() * 1.6; // eslint-disable-line no-param-reassign
-    effects.add('glow', c.x, c.y, c.z, { size: 0.075, vx: Math.sin(c.yaw) * 0.2, vy: -0.12, vz: Math.cos(c.yaw) * 0.2, fall: -1.3, life: 0.6 });
+    effects.add('glow', c.x, c.y, c.z, { size: clamp(0.011 * Math.hypot(c.x - view.camera.position.x, c.y - view.camera.position.y, c.z - view.camera.position.z), 0.014, 0.075), vx: Math.sin(c.yaw) * 0.2, vy: -0.12, vz: Math.cos(c.yaw) * 0.2, fall: -1.3, life: 0.6 });
   };
   g.life.all.forEach((c) => { if (c.s.glows) flash(c); });
   g.life.crowd.bands.forEach((b) => { if (b.s.glows) b.list.forEach((m) => { if (m.show > 0.5) flash(m); }); });
