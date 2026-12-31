@@ -356,7 +356,8 @@ const goals = {
 };
 
 const plan = (n) => {
-  const food = eat(n - 1, `Catch ${n - 1} animals`, 'Tap Tongue and look at the ground. Arrows show which way your prey went. Follow the bright end.');
+  const many = Math.min(n - 1, 3);
+  const food = eat(many, `Catch ${many} animals`, 'Tap Tongue and look at the ground. Arrows show which way your prey went. Follow the bright end.');
   const duel = { kind: 'duel', need: 1, text: 'Beat a rattlesnake', hint: 'Red arrows lead to a rattlesnake. Go close, wait until it draws back, and tap Dodge. When its strike hits nothing, tap Grab.', nice: 'Ruler of the forest' };
   const eggs = { kind: 'eggs', need: 1, text: 'Lay your eggs', hint: 'Go down to the end of a tortoise burrow. It is dark, damp and warm there, just right for your eggs.', nice: 'Safe in the dark' };
   const refuge = { kind: 'refuge', need: 1, text: 'Share a burrow in the heat', hint: 'When the sun gets strong, slip into a burrow with somebody at home, and lie down beside its owner, the gopher tortoise.', nice: 'Good neighbors' };

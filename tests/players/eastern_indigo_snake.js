@@ -49,15 +49,15 @@ export default (w) => {
   const { kind } = story.goal;
   if (p.grip) { if (w.n % 8 === 0) w.press('main'); return STILL; }
   if (faces(p)) return duel(w);
-  const hawk = life.all.find((c) => c.prey === p);
+  const hawk = life.all.find((c) => c.prey === p && c.air && w.away(c) < 45);
   const close = hawk?.state === 'dive' && w.away(hawk) < 10;
   if (!close) w.swerve = null;
   if (hawk && !w.careless && !p.den) { if (close) { w.swerve ??= p.yaw + 1.2; w.press('second'); } if (p.hole && w.away(p.hole) < 2) return down(w, p.hole); const a = w.swerve ?? p.yaw; return { x: -Math.sin(a), y: Math.cos(a) }; } // away from there when it cannot turn any more
-  if (!w.careless) { if (p.body.hot > 0.45 || w.people.threat) w.cooling = true; else if (p.body.hot < 0.08 && !w.people.threat) w.cooling = false; }
+  if (!w.careless) { if (p.body.hot > 0.22 || w.people.threat) w.cooling = true; else if (p.body.hot < 0.08 && !w.people.threat) w.cooling = false; }
   if (p.food < (kind === 'bed' ? 0.5 : 0.3)) w.hungry = true; else if (p.food > 0.7) w.hungry = false;
   if (w.careless) return kind === 'duel' ? w.to(p.foe?.x ?? p.x, p.foe?.z ?? p.z) : hunt(w);
   if (story.bed) { w.press('extra'); return STILL; }
-  if (w.cooling && (p.den || p.hole)) return down(w, p.den ?? p.hole);
+  if (w.cooling) { const b = p.den ?? p.hole ?? [...p.known.values()].sort((a, c) => w.away(a) - w.away(c))[0]; if (b && w.away(b) < 40) return down(w, b); }
   if (w.hungry || kind === 'eat') return hunt(w);
   if (kind === 'duel') { if (p.den) return out(w); return p.foe ? w.to(p.foe.x, p.foe.z) : STILL; }
   const b = hole(w);
