@@ -158,7 +158,7 @@ function steer(p, dt, way, push, input) {
   const h = land.height(p.x, p.z);
   if (h < hero.deepest && h < p.h) { const [sx, sz] = land.slope(p.x, p.z, 0.4); const g = Math.hypot(sx, sz) || 1; p.x += (sx / g) * p.v * dt * 1.2; p.z += (sz / g) * p.v * dt * 1.2; p.on('wet'); } // it never swims
   p.h = land.height(p.x, p.z);
-  p.y = damp(p.y, p.h + (p.hole?.heap(p) ?? 0) + (p.over ?? 0) * 0.15 - (p.state === 'nest' ? 0.02 : 0), 14, dt);
+  p.y = damp(p.y, p.h + (p.hole?.heap(p) ?? 0) + (p.over ?? 0) * 0.15 - (p.state === 'nest' ? 0.05 : 0), 14, dt);
   p.over = damp(p.over ?? 0, p.state === 'back' ? 1 : 0, 5, dt); // 1: it lies on its back
   const { pitch } = p;
   life.lean(p, dt);
