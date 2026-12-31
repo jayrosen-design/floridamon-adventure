@@ -81,7 +81,8 @@ function paint(x, y, v, name) {
     c = mix(c, [46, 34, 30], ease(1.40, 1.47, v.z)); // the nose
     [-1, 1].forEach((q) => { c = mix(c, [58, 38, 30], 0.85 * ease(0.075, 0.035, Math.hypot(v.x - q * 0.175, v.y - 1.145, v.z - 1.265))); });
   }
-  c.forEach((k, i) => { data[o + i] = Math.min(255, k * hair); });
+  const gray = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11;
+  c.forEach((k, i) => { data[o + i] = Math.min(255, (gray + (k - gray) * 0.62) * hair * 0.92); }); // paler than on photos, because sun and film of the game deepen every color
 }
 const uv = old.map((_, i) => UV.getElement(i, []).map((v) => v * size));
 for (let i = 0; i < index.length; i += 3) {

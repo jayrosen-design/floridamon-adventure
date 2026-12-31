@@ -176,7 +176,7 @@ function leave(life, c, from, near, far, away) {
 function watch(life, c, m) {
   const { rnd, people = [] } = life;
   const w = people.find((q) => flat(q, c) < 9);
-  if (w && !(c.shy > life.time)) { c.shy = life.time + 25; if (leave(life, c, c, 13, 20, Math.atan2(c.x - w.x, c.z - w.z))) { c.fright = true; m.on?.('people', w); } }
+  if (w && !(c.shy > life.time)) { c.shy = life.time + 25; if (leave(life, c, c, 13, 20, Math.atan2(c.x - w.x, c.z - w.z))) { c.fright = true; m.on?.('intruders', w); } }
   const foe = c.foe ?? (c.h < 0.06 && !(c.safe > life.time) ? life.all.find((q) => q.s.id === 'american_alligator' && q.alive && !q.young && !q.air && q.state !== 'flee' && !q.hunts && flat(q, c) < 11) : null);
   if (!foe) return;
   if (!c.foe) {
@@ -234,8 +234,8 @@ export const CALF = {
           if (c.alone > 55) { c.called = 30; m.lose?.('calf'); } // another cow brings it back
         }
       } else if (c.nurse) {
-        to = { x: m.x + k * 0.62 * side - s * 0.42, z: m.z - s * 0.62 * side - k * 0.42 }; // at her flank, nose under her belly
-        if (flat(c, to) < 0.22) { to = null; c.yaw = turnTo(c.yaw, m.yaw + Math.PI - side * 0.5, 3 * dt); }
+        to = { x: m.x + k * 0.62 * side - s * 0.32, z: m.z - s * 0.62 * side - k * 0.32 }; // at her flank, nose under her belly
+        if (flat(c, to) < 0.22) { to = null; c.yaw = turnTo(c.yaw, m.yaw + Math.PI + side, 3 * dt); }
         speed = 1.4;
       } else {
         if (d > LOST && !c.called) { c.mode = 'off'; c.alone = 0; m.on?.('behind', c); }

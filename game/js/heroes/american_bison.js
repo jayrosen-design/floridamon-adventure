@@ -269,7 +269,7 @@ const WORDS = {
   strays: ['Your calf has wandered off into the grass. Call it.', { long: 5200 }],
   behind: ['Your calf cannot keep up. Go back, or call it.', { bad: true, long: 5200 }],
   tired: ['Your calf is swimming, and it is getting tired. Lead it to the bank.', { bad: true, long: 4600 }],
-  people: ['People are too close, and your calf runs. Lead it away from the path. They should stay 75 feet away.', { bad: true, long: 6500 }],
+  intruders: ['People are too close, and your calf runs. Lead it away from the path. They should stay 75 feet away.', { bad: true, long: 6500 }],
   gator: ['An alligator swims toward your calf! Get between them, or charge.', { bad: true, long: 5200 }],
   alone: ['You are far from the herd. Go back to the others. A bison alone has only its own eyes and nose.', { bad: true, long: 6000 }],
   spent: ['Out of breath. Stand still for a while, or lie down.', {}],
@@ -294,7 +294,7 @@ function heard(what, data, p, { sound, effects, follow, ring, ui, tell, meet, bu
     effects.signs('note', data.x, data.y + 1, data.z, 0.1, 2);
   } else if (what === 'found') { effects.signs('heart', data.x, data.y + 0.9, data.z, 0.1, 2); ui.hint(null); } else if (what === 'back') { grunt(66, 0.4, 0.2); ui.cheer('With the herd again'); } else if (what === 'saved') { sound.chime(2); ui.cheer('It turned away'); } else if (what === 'run') { grunt(60, 0.5); buzz(30); } else if (what === 'hook') { grunt(80, 0.8); follow.shake = 0.7; } else if (what === 'bump') { sound.burst({ type: 'lowpass', from: 300, to: 60, long: 0.3, loud: 0.9 }); follow.shake = 1.2; buzz(90); } else if (what === 'paw') [0.45, 1.05, 1.7, 2.3].forEach((wait) => { sound.burst({ type: 'lowpass', from: 700, to: 130, long: 0.24, loud: 0.5, wait }); rip(wait, 0.16); });
   else if (what === 'rolls') [0.6, 1.5, 2.4, 3.3, 4.2].forEach((wait) => sound.burst({ type: 'lowpass', from: 480, to: 90, long: 0.5, loud: 0.45, wait, attack: 0.08 }));
-  else if (what === 'rolled') { if (data.rolls >= ROLLS) ui.hint(p.mud > 0 ? 'Mud all over. Flies cannot bite through it, and it keeps you cool. The hollow fills with water now, and frogs will find it.' : 'Dust all over. Flies cannot bite through it. In the next rain this hollow turns into a pond.', { long: 7500 }); } else if (what === 'shake') { grunt(70, 0.3, 0.2); [0.3, 0.5, 0.7, 0.9].forEach((wait) => sound.flap(0.4, 0.1 + wait * 0.4)); } else if (what === 'drink') [0.4, 1, 1.6, 2.2].forEach((wait) => sound.burst({ from: 420, to: 900, q: 3, long: 0.14, loud: 0.2, wait }));
+  else if (what === 'rolled') { if (data.rolls >= ROLLS) ui.hint(p.mud > 0 ? 'Mud all over. It keeps flies off and cools you. The hollow fills with water now, and frogs will find it.' : 'Dust all over. It keeps flies off. In the next rain this hollow turns into a pond.', { long: 7500 }); } else if (what === 'shake') { grunt(70, 0.3, 0.2); [0.3, 0.5, 0.7, 0.9].forEach((wait) => sound.flap(0.4, 0.1 + wait * 0.4)); } else if (what === 'drink') [0.4, 1, 1.6, 2.2].forEach((wait) => sound.burst({ from: 420, to: 900, q: 3, long: 0.14, loud: 0.2, wait }));
   else if (what === 'hurt' && LOST[data.why]) { sound.hurt(); follow.shake = 1; buzz(120); ui.hint(LOST[data.why], { bad: true, long: 6000 }); } else return false;
   if (what === 'drink') ring(head.x, head.z, 0.2, -0.03);
   return true;
@@ -357,9 +357,9 @@ export default {
   clip: 'eat', hit: 0.8, over: 1.7, meal: 1, hunger: 1 / 520, near: { all: 1, soar: 1 },
   front: 1.3, thick: 0.4, wide: 0.7, push: 0.75, mouth: () => [1.2, 0.2, 0.3], call: 'call',
   fears: 'Heat, deep water for her calf, and being alone', flight: 'Stay between it and your calf.', alone: true,
-  changed: 'The park took its bulls out in 2012, so calves are rare there now. A new wallow fills with water at once here. A real one waits for rain.',
+  changed: 'The park took its bulls out in 2012, so there are probably no small calves there now. A new wallow fills with water at once here. A real one waits for rain.',
   begin: 6.9, bed: [19.8, 5], plan, goals, press, steer, needs, heard, show, coat,
-  sense: (p) => p.graze(p),
+  sense: (p) => p.graze(p), leaves: { paynes: ['muhly_grass'] },
   rests: ({ player: p }) => p.still > 2 && p.h > 0.06 && company(p) < 12 && p.calf?.mode !== 'off',
   bodies: () => [CALF.id],
   icons: {
@@ -383,7 +383,7 @@ export default {
     return { main, second: ['charge', 'Charge', { want: Boolean(calf?.foe), off: p.rest < 0.2 }], extra: ['call', 'Call', { want: calf?.mode === 'off' || (story.goal?.kind === 'nurse' && !story.goal.called) }], ready: 0 };
   },
   ends: {
-    calf: () => ['Your calf is gone', 'It was out of sight for too long. In the first weeks a calf is seldom more than ten feet from its mother, and the whole herd looks out for it.'],
+    calf: () => ['Your calf is gone', 'It was out of sight for too long. In its first two weeks a calf is seldom more than ten feet from its mother, and the whole herd looks out for it.'],
     herd: () => ['You lost the herd', 'Bison live together, because many ears and noses notice danger sooner than two. A cow with a small calf needs the others.'],
     gator: () => ['Your calf is hurt', 'Large alligators sometimes catch calves of cattle at the water. Nobody has shown that they take bison here, but every mother keeps between her calf and the marsh.'],
     hunger: () => ['You ran out of strength', 'So big a body needs grass all day long. On a large open prairie there is always fresh grass somewhere else.'],

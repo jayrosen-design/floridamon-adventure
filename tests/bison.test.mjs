@@ -124,6 +124,23 @@ test('the calf keeps to her side, wanders off now and then, and comes when she c
   assert.equal(p.hearts, 3);
 });
 
+test('it drinks with its nose under her belly, in front of the hind legs', () => {
+  const w = calm();
+  const { p } = w;
+  const { calf } = p;
+  goal(w, 'nurse');
+  run(w, 1);
+  w.press('extra');
+  run(w, 5);
+  assert.equal(calf.clip, 'nurse');
+  const nose = { x: calf.x + Math.sin(calf.yaw) * 0.55, z: calf.z + Math.cos(calf.yaw) * 0.55 };
+  const [dx, dz] = [nose.x - p.x, nose.z - p.z];
+  const [side, along] = [dx * Math.cos(p.yaw) - dz * Math.sin(p.yaw), dx * Math.sin(p.yaw) + dz * Math.cos(p.yaw)];
+  assert.ok(Math.abs(side) < 0.3 && along > -0.85 && along < -0.35, `${side.toFixed(2)} m aside, ${along.toFixed(2)} m along`);
+  run(w, 6);
+  assert.notEqual(w.story.goal.kind, 'nurse');
+});
+
 test('a calf that nobody calls is lost for a heart, and another cow brings it back', () => {
   const w = calm();
   const { p } = w;
@@ -195,7 +212,7 @@ test('people who come too close make the calf run', () => {
   w.people.update = function also(...a) { update.apply(this, a); w.life.people.push({ x: p.calf.x + 5, z: p.calf.z }); };
   run(w, 1.5);
   w.people.update = update;
-  assert.ok(w.said.includes('people'));
+  assert.ok(w.said.includes('intruders'));
   run(w, 4);
   assert.ok(flat(p.calf, p) > 8);
 });
