@@ -163,7 +163,7 @@ export default class Roam {
     follow.view = Math.atan2(c.x - camera.position.x, c.z - camera.position.z);
     follow.free = 0;
     const { id } = c.s;
-    if (game.meet(id)) { game.ui.find(id, 'New in your field guide'); game.sound.chime(1); }
+    if (game.meet(id)) { game.ui.hint(`New in your field guide: ${inText(this.name(c))}.`, { long: 3000 }); game.sound.chime(1); } else game.ui.hint(null);
   }
 
   /** Takes the visitor to where something happens. */

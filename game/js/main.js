@@ -422,7 +422,7 @@ const panel = new RoamPanel(ui, {
   read: (id) => { g.held = g.mode; g.mode = 'paused'; input.on = false; card('guide', id); },
   hour: (h) => { g.hour = h; },
 });
-input.onTap = (x, y) => { if (g.mode !== 'roam' || g.roam.lead) return; const box = canvas.getBoundingClientRect(); const one = g.roam.find((x - box.left) / box.width, (y - box.top) / box.height); if (one) g.roam.choose(one); };
+input.onTap = (x, y) => { if (g.mode !== 'roam' || g.roam.lead) return; if (panel.open) { panel.sheet(null); return; } const box = canvas.getBoundingClientRect(); const one = g.roam.find((x - box.left) / box.width, (y - box.top) / box.height); if (one) g.roam.choose(one); };
 
 /** Closes the diary of a day and keeps it, but not more than the last 60. */
 function finish(end) {
@@ -640,6 +640,7 @@ function live(dt, stick, night) {
   if (people.oiled(p) && p.sick < 1) { p.sick = 4; note('people', 'oil'); tell('oil', 'Oil on the water. It ruins feathers and burns skin. Get out!', { bad: true, long: 6500 }); }
   if (g.night !== null && g.night !== undefined) { g.night += dt; if (g.night > 3.4 && g.mode === 'play') report(); }
   if (g.dying > 0) { g.dying -= dt; if (g.dying <= 0) lost(); }
+  if (g.player !== p) return; // in free roam the visitor looks on at once
   if (p.rest < 0.06 && p.alive) tell('tired', 'You are tired. Stay still for a while.');
   // tell the player who else is about
   g.look = (g.look ?? 0) - dt;

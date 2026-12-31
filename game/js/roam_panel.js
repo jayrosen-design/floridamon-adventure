@@ -77,7 +77,7 @@ export default class RoamPanel {
       $('petName').textContent = roam.name(c);
       const how = roam.can(c);
       $('petBe').hidden = !how;
-      $('petBe').textContent = how === 'full' ? 'Live as this animal' : 'Lead this animal';
+      $('petBe').textContent = how === 'full' ? 'Live as it' : 'Lead it';
     }
     ui.put('petDoes', roam.does(c));
     const food = Math.round(clamp(c.food) * 20) * 5;
