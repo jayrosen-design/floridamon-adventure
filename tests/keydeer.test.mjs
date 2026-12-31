@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { fill, hole, next, sweet } from '../game/js/heroes/deer_water.js';
-import { LURED } from '../game/js/ways/deer.js';
+import { LURED, drop } from '../game/js/ways/deer.js';
 import { begin, open } from './stage.mjs';
 
 const keys = await open('keys');
@@ -24,6 +24,16 @@ test('a fawn stays only where leaves hide it, picks its own bed and does not mov
   assert.ok(button(w).extra[2].off, 'it can be hidden in the open');
   w.press('extra'); w.run(3);
   assert.equal(p.fawn.mode, 'heel');
+  Object.assign(p, { x: p.x + 40 }); // much too fast for it
+  w.run(1);
+  assert.ok(p.fawn.left && w.said.includes('behind') && w.story.goal.kind === 'hide', 'a fawn left behind counts as hidden');
+  Object.assign(p, { x: p.x - 40 });
+  w.press('extra'); w.run(2);
+  assert.ok(p.fawn.mode === 'heel' && !p.fawn.left);
+  drop(w.life, p.fawn);
+  w.run(1);
+  assert.equal(w.story.goal.kind, 'hide', 'a fawn that only ducks counts as hidden');
+  w.run(9);
   tuck(w);
   assert.equal(p.fawn.mode, 'hide');
   assert.ok(w.said.includes('hidden') && w.story.goal.kind === 'kinds', w.said.join());

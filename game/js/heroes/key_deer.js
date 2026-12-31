@@ -251,9 +251,9 @@ const goals = {
       const { player: p } = story;
       const c = p.fawn;
       p.hides = c?.mode === 'heel';
-      if (c?.mode === 'hide' && c.lies && c.until > 1e8) { p.hides = false; story.done(); }
+      if (c?.mode === 'hide' && c.lies && c.until > 1e8 && !c.left) { p.hides = false; story.done(); }
     },
-    mark: ({ player: p }) => { if (!p.hides || p.leaves > THICK) return null; if (!p.spot || flat(p.spot, p) > 30) p.spot = thicket(p, p, 9, 40); return p.spot ? above(p.spot, 0.8, p.land) : null; },
+    mark: (story) => { const { player: p } = story; if (!p.hides) return toFawn(story); if (p.leaves > THICK) return null; if (!p.spot || flat(p.spot, p) > 30) p.spot = thicket(p, p, 9, 40); return p.spot ? above(p.spot, 0.8, p.land) : null; },
   },
   water: {
     step(story) {

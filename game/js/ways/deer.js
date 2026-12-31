@@ -1,5 +1,5 @@
 // The fawn of a Key deer, and the dog that nobody has on a leash.
-// Fawn: mode heel: it follows. bed: it walks to the bed it has picked. hide: it lies flat and does not move. nurse: it drinks. bolt: it runs off and hides again. until: when it gets up by itself after an alarm.
+// Fawn: mode heel: it follows. bed: it walks to the bed it has picked. hide: it lies flat and does not move. nurse: it drinks. bolt: it runs off and hides again. until: when it gets up by itself after an alarm. left: it could not keep up.
 // Dog: mode nose: it follows a scent in wide turns. look: it has seen you. chase: it runs after you. home: somebody whistles.
 import { clamp, turnTo } from '../util.js';
 import { cover, seek } from '../heroes/marsh_rabbit.js';
@@ -66,7 +66,7 @@ export const FAWN = {
         if (off > (m.v > 0.3 ? 0.3 : 1.6)) to = at;
         speed = clamp(m.v + off * 0.9, 0.5, 7.5);
         if (m.low > 0.9 && !to) { down = true; rest = late(life) ? 'sleep' : 'rest'; }
-        if (d > FAR && !alone) { Object.assign(c, { mode: 'hide', until: 1e9, lies: true }); m.on?.('behind', c); }
+        if (d > FAR && !alone) { Object.assign(c, { mode: 'hide', until: 1e9, lies: true, left: true }); m.on?.('behind', c); }
       }
       if (lie(life, c, dt, down && !to, rest)) { c.v = 0; stand(life, c, dt); return; }
       go(life, c, dt, to, speed * (c.floats ? 0.35 : 1));
@@ -76,7 +76,7 @@ export const FAWN = {
   },
 };
 /** Up, and to her side. */
-export const heel = (c) => Object.assign(c, { mode: 'heel', until: 1e9, lies: false, drinks: false });
+export const heel = (c) => Object.assign(c, { mode: 'heel', until: 1e9, lies: false, left: false, drinks: false });
 /** To a bed that it knows. */
 export const hide = (c, at, mode = 'bed') => Object.assign(c, { mode, bed: at, tries: 0, until: 1e9, lies: false, drinks: false });
 /** Flat on the ground where it stands, until the danger is gone. */
