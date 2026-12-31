@@ -1,4 +1,6 @@
 // What a simple player does towards the goals that most animals share. Each function gives the stick, and presses buttons on the way.
+import { FULL } from '../../game/js/story.js';
+
 const STILL = { x: 0, y: 0 };
 const spot = (w, far, fits) => w.land.find(w.life.rnd, w.p.x, w.p.z, 0, far, fits, 80);
 
@@ -62,7 +64,7 @@ export function rest(w, where = hide) { if (w.story.bed) { w.press('extra'); ret
 export function call(w) { if (w.story.mate && !w.story.mate.follow && w.p.state === 'free') w.press('extra'); return STILL; }
 
 /** Is it time to eat? */
-export const hungry = (w, limit) => w.story.goal.kind === 'eat' || w.p.food < limit;
+export const hungry = (w, limit) => w.story.goal.kind === 'eat' || w.p.food < (w.story.goal.kind === 'bed' ? FULL + 0.1 : limit);
 
 /** The usual answer to each goal; more: answers of its own. */
 export const goals = (w, more = {}) => ({ bask, cover: hide, mate: call, bed: rest, ...more })[w.story.goal.kind]?.(w) ?? STILL;

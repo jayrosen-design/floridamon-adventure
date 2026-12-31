@@ -21,7 +21,7 @@ export default (w) => {
   if (shots && !p.fish) return land(p.tree && w.away(p.tree) < w.away(p.rim) ? p.tree : p.rim); // people with guns: down, and keep still
   if (thief?.state === 'hunt' && w.away(thief) < 11 && p.fish) { w.hold('second', false); w.side ??= life.rnd() < 0.5 ? 1 : -1; return w.to(p.x + Math.cos(p.yaw) * 9 * w.side, p.z - Math.sin(p.yaw) * 9 * w.side); } // a sharp turn
   w.side = null;
-  if (p.fish || p.stick || (goal.kind === 'bed' && p.food > 0.35)) return land(p.rim);
+  if (p.fish || p.stick || (goal.kind === 'bed' && p.food > 0.5)) return land(p.rim);
   if (goal.kind === 'stick' && p.food > 0.35) { if (p.branch) { w.press('main'); return STILL; } const t = story.mark(); return t ? go(t, t.y + 0.5) : STILL; }
   if (p.target && off(p.target) && p.y > 9) { w.hold('second'); if (p.focus > 0.9) w.press('main'); return STILL; }
   let best = null;

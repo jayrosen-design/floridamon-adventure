@@ -607,6 +607,8 @@ function step(dt) {
   const night = 1 - sky.day;
   const look = input.read(dt);
   p.look = playing ? follow.view : Math.atan2(p.x - camera.position.x, p.z - camera.position.z); // where the eye looks: most of the many gather there
+  const threat = playing && people?.threat;
+  life.hunt.near = threat ? 0.25 + 0.65 * clamp(1.1 - Math.hypot(threat.x - p.x, threat.z - p.z) / 60) : 0;
   life.update(dt, g.time, g.hour, playing ? p : { ...p, alive: false, seen: 0, id: '' });
   p.rain = weather.rain;
   p.shown = !playing; // in the menu

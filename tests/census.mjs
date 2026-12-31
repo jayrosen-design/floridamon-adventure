@@ -84,7 +84,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
     const view = await open(id); // eslint-disable-line no-await-in-loop
     for (const animal of PLACES[id].animals.filter((a) => who === 'all' || who.split(',').includes(a))) {
       for (let s = 1; s <= Number(seeds); s += 1) {
-        const { w, frames, cost } = await live(view, animal, { seed: s * 5, careless: process.argv.includes('--careless') }); // eslint-disable-line no-await-in-loop
+        const { w, frames, cost } = await live(view, animal, { seed: s * 5, careless: process.argv.includes('--careless'), most: process.argv.includes('--careless') ? 130 : 420 }); // eslint-disable-line no-await-in-loop
         const t = tell(frames);
         if (process.argv.includes('--json')) console.log(JSON.stringify({ place: id, animal, seed: s, ...t, hunts: w.hunts, hits: w.hits, danger: Math.round(w.danger), time: Math.round(w.time), alive: w.p.alive }));
         else console.log(`${id.padEnd(11)}${animal.padEnd(27)} land: ${String(t.all).padStart(4)} in view, insects ${String(t.insects).padStart(3)} (in ${t.withInsects}% of pictures), birds ${String(t.birds).padStart(3)} (${t.withBirds}%) | under water: ${t.water ? `${t.fish} (least ${t.least})` : '-'} | ${t.kinds} kinds | ${w.hunts} hunts, ${w.danger.toFixed(0)} s hunted, ${w.grabs} grabs, ${w.hits} wounds, ${w.slips} slips, ${w.p.alive ? 'alive' : `dead: ${w.p.end.why}`} after ${w.time.toFixed(0)} s | ${cost.toFixed(2)} ms a step`);

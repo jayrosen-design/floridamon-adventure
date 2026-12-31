@@ -278,6 +278,7 @@ export default {
     nuzzle: '<path d="M2 9c4-1.500 8 0 8.500 3S7 17 2 15.500M22 9c-4-1.500-8 0-8.500 3s3.500 5 8.500 3.500M6 11.500v.1M18 11.500v.1"/>',
     roll: '<path d="M20 12a8 8 0 1 1-2.500-5.800M20.500 3v4.500H16"/><path d="M8.500 13.500c1.500 1.800 5.500 1.800 7 0"/>',
   },
+  boats: true, // nothing hunts it: motor boats are its danger, and they come often
   begin: 8, bed: [20, 6], mate: { far: [22, 38], gap: 3, size: 0.98 },
   plan: (n) => [
     eat(n + 5, `Graze ${n + 5} mouthfuls`, 'Go to the plants on the bottom and hold Graze. Manatees eat for up to eight hours a day.'),

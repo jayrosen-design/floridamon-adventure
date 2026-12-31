@@ -22,7 +22,7 @@ export default (w) => {
   if (quick) return quick;
   if (w.people.shots) { w.hold('second'); p.target = null; return STILL; } // down into the grass until it is quiet
   if (p.low && !['deer', 'eat'].includes(w.story.goal.kind)) { p.target = null; w.hold('second', false); }
-  if (w.story.goal.kind === 'eat' || (p.food < 0.25 && p.kill?.meals === 3)) return stalk(w, (c) => !deer(c));
+  if (w.story.goal.kind === 'eat' || (p.food < (w.story.goal.kind === 'bed' ? 0.55 : 0.25) && p.kill?.meals === 3)) return stalk(w, (c) => !deer(c));
   return goals(w, {
     deer: () => stalk(w, deer),
     cache: () => { const at = go(w); if (at === STILL) w.press('main'); return at; },

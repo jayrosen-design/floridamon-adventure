@@ -236,6 +236,7 @@ export default {
   front: 0.75, thick: 0.45, wide: 0.7, push: 0.5, wake: 0, mouth: () => [0.72, -0.04, 1.05],
   lives: 'Crushes conchs and crabs, breathes air, digs its nest on a dark beach.',
   fears: 'Bull sharks, motor boats, lost nets and bright lights', flight: 'Stroke hard and turn your shell to it!',
+  hunted: 1.7, // its day is long
   begin: 8, begins: { canaveral: 18 }, bed: [19.9, 8], mate: { far: [24, 40], gap: 2.6, size: 1 },
   plan: (n, place) => (place?.id === 'canaveral' ? cape(n) : reef(n)),
   ends: {

@@ -2,12 +2,15 @@
 import { HEROES } from './heroes.js';
 import { clamp, random } from './util.js';
 
+/** Nobody sleeps on an empty stomach. */
+export const FULL = 0.45;
+
 const within = ([a, b], h) => (a < b ? h >= a && h < b : h >= a || h < b);
 
 export default class Story {
   constructor(player, life, day, seed) {
     Object.assign(this, { player, life, day, hero: HEROES[player.id], rnd: random(seed + day * 17) });
-    this.plan = this.hero.plan(Math.min(3 + day - 1, 6), life.place);
+    this.plan = this.hero.plan(Math.min(2 + day + life.hunt.level.more, 7), life.place);
     this.at = 0;
     this.eaten = {};
     this.on = () => {};
@@ -60,7 +63,10 @@ export default class Story {
   }
 
   /** Can the animal lie down here now? */
-  get bed() { return this.goal?.kind === 'bed' && within(this.hero.bed, this.life.hour) && this.cozy; }
+  get bed() { return this.goal?.kind === 'bed' && within(this.hero.bed, this.life.hour) && this.cozy && !this.empty; }
+
+  /** Too hungry to sleep? */
+  get empty() { return this.player.food < FULL; }
 
   /** A fit place to sleep, whatever the hour. */
   get cozy() {
@@ -103,8 +109,10 @@ export default class Story {
     const now = within(hero.bed, hour);
     goal.have = now ? 1 : ((hour - this.from + 24) % 24) / ((late - this.from + 24) % 24);
     this.good = this.cozy;
-    goal.hint = this.good && !now ? `A good place. Stay here until ${late > 12 ? 'it gets dark' : 'the sun comes up'}.` : `${this.own}${this.go ? ' Go to the mark and stay there.' : ''}`;
-    if (this.good && !good && !now) this.on('goal', goal);
+    // eslint-disable-next-line no-nested-ternary
+    goal.hint = this.empty ? 'You are too hungry to sleep. Eat first.' : this.good && !now ? `A good place. Stay here until ${late > 12 ? 'it gets dark' : 'the sun comes up'}.` : `${this.own}${this.go ? ' Go to the mark and stay there.' : ''}`;
+    if ((this.good && !good && !now) || (this.empty && !this.told)) this.on('goal', goal);
+    this.told = this.empty;
   }
 
   /** The nearest thing to eat, for whoever starves or has looked for long. */
@@ -146,7 +154,7 @@ export default class Story {
   /** Where the next thing to do is, if it has a place. */
   mark() {
     const { mate, player, hero, life } = this;
-    const hungry = player.food < 0.2 && !(this.goal?.kind === 'feed' && player.load) && !(this.goal?.kind === 'bed' && within(hero.bed, life.hour)) && !(hero.sea && player.h > -0.4);
+    const hungry = (player.food < 0.2 || (this.goal?.kind === 'bed' && this.empty)) && !(this.goal?.kind === 'feed' && player.load) && !(hero.sea && player.h > -0.4);
     const goal = hungry ? { kind: 'eat' } : this.goal;
     if (mate && !hungry) return mate.follow && Math.hypot(mate.x - player.x, mate.z - player.z) < mate.gap * 1.5 ? null : { x: mate.x, y: mate.y + hero.look + 0.4, z: mate.z };
     const own = hero.goals?.[goal?.kind]?.mark;
@@ -168,7 +176,7 @@ export default class Story {
   /** Game hours for each real second. Slow at dawn and dusk, quick once only the wait for bed is left. */
   pace(hour, rise, fall) {
     const edge = Math.min(Math.abs(hour - rise), Math.abs(hour - fall));
-    const wait = this.goal?.kind === 'bed' && !within(this.hero.bed, hour) ? (this.good ? 4.5 : 3.4) : 1; // eslint-disable-line no-nested-ternary
+    const wait = this.goal?.kind === 'bed' && !this.empty && !within(this.hero.bed, hour) ? (this.good ? 4.5 : 3.4) : 1; // eslint-disable-line no-nested-ternary
     return (1 / 27) * (0.55 + 0.45 * clamp(edge / 1.4)) * wait;
   }
 }

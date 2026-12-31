@@ -225,8 +225,8 @@ export default class People {
   /** What belongs to the place takes turns with a motor boat, a launch at the Cape, or shots, at which everything takes flight. */
   disturb(player, life, hour) {
     this.turn += 1;
-    if (this.turn % 2 && this.events.some((e) => e.start?.(player, life, hour))) return;
-    if (this.boat && player.hero?.sea && (this.turn % 2 || this.place.open) && hour > 7 && hour < 20) { // it comes from the side and passes close by
+    if (this.turn % 2 && !(player.hero?.boats && this.boat) && this.events.some((e) => e.start?.(player, life, hour))) return;
+    if (this.boat && player.hero?.sea && (this.turn % 2 || this.place.open || player.hero.boats) && hour > 7 && hour < 20) { // it comes from the side and passes close by
       let a = player.yaw + (this.rnd() < 0.5 ? 1 : -1) * this.rnd.range(1.2, 1.9);
       if (this.land.height(player.x - Math.sin(a) * 85, player.z - Math.cos(a) * 85) > -0.9) a += Math.PI; // not across the land
       this.trip = { x: player.x - Math.sin(a) * 85, z: Math.cos(a) * -85 + player.z, a, t: 0, sound: 0 };
@@ -304,7 +304,8 @@ export default class People {
     });
     Object.values(this.rubbish).forEach((r) => r.done());
     this.next -= dt;
-    if (this.next <= 0 && player.alive && player.state !== 'sleep') { this.next = Math.max(70, 170 - this.day * 15) + this.rnd() * 60; this.disturb(player, life, hour); }
+    if (player.hero?.boats && this.boat) this.next = Math.min(this.next, 55);
+    if (this.next <= 0 && player.alive && player.state !== 'sleep') { this.next = player.hero.boats && this.boat ? this.rnd.range(35, 60) / life.hunt.level.often : Math.max(70, 170 - this.day * 15) + this.rnd() * 60; this.disturb(player, life, hour); }
     if (this.trip) this.pass(dt, time, player);
     if (this.launch) {
       this.launch.t += dt;

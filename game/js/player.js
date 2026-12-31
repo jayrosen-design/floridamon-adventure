@@ -47,7 +47,7 @@ export default class Player {
   live(dt) {
     const { hero } = this;
     if (this.state === 'sleep') { this.rest = Math.min(1, this.rest + dt * 0.12); return; }
-    this.food = Math.max(0, this.food - dt * hero.hunger * (this.run > 0 || this.air ? 1.5 : 1) * (this.sick > 0 ? 2.5 : 1));
+    this.food = Math.max(0, this.food - dt * hero.hunger * this.life.hunt.level.need * (this.run > 0 || this.air ? 1.5 : 1) * (this.sick > 0 ? 2.5 : 1));
     this.rest = Math.max(0, this.rest - dt * (hero.sea ? 0 : this.air ? 0.006 : this.run > 0 ? 0.02 : 0.0021)); // eslint-disable-line no-nested-ternary
     if (this.still > 2 && !this.air) this.rest = Math.min(1, this.rest + dt * (hero.flits ? 0.05 : 0.012));
     hero.needs?.(this, dt);
@@ -69,11 +69,11 @@ export default class Player {
   /** Called by the food chain when jaws or a bill close on us. */
   hurt(by) {
     if (this.grace > 0 || !this.alive || this.jaws) return;
-    if (by.hunts && !this.hero.flits) { this.jaws = { by, k: 0.2, left: this.life.hunt.level.hold, side: 0 }; by.hunts = 'grip'; this.on('grab', by); return; } // eslint-disable-line no-param-reassign
+    if (by.hunts && !this.hero.flits) { by.grabs = (by.grabs ?? 0) + 1; this.jaws = { by, k: 0.25 / by.grabs, left: this.life.hunt.level.hold, side: 0 }; by.hunts = 'grip'; this.on('grab', by); return; } // eslint-disable-line no-param-reassign
     this.wound(by);
   }
 
-  /** In the jaws: every press and every turn of the stick loosens them a little. Whoever holds the button down gets free too, but only just. */
+  /** In the jaws: every press and every turn of the stick loosens them a little. Holding the button down is enough only where hunters are calm. The second time it holds tighter. */
   struggle(dt, stick, input) {
     const { jaws } = this;
     const { by } = jaws;
@@ -81,7 +81,7 @@ export default class Player {
     if (side && side !== jaws.side) { jaws.side = side; jaws.k += 0.09; }
     if (input.took('main')) { jaws.k += 0.13; this.on('yank'); }
     if (input.took('second')) jaws.k += 0.13;
-    jaws.k += dt * (input.held.main || input.held.second ? 0.34 : -0.06);
+    jaws.k += dt * (input.held.main || input.held.second ? 0.26 : -0.06);
     jaws.left -= dt;
     // held in the mouth and shaken
     const t = this.t * 11;

@@ -7,20 +7,20 @@ import { around, clamp, damp } from './util.js';
 const awake = ([from, to], hour) => (from < to ? hour >= from && hour <= to : hour >= from || hour <= to);
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
-/** How dangerous the days are: how often they come and how fast they are. */
-export const NERVE = { calm: { often: 0.4, fast: 0.85, eye: 0.7, hold: 3.4 }, wild: { often: 1, fast: 1, eye: 1, hold: 2.6 }, fierce: { often: 1.7, fast: 1.12, eye: 1.35, hold: 2 } };
+/** How hard the days are. often, fast, eye: how often hunters come, how quick they are and how well they see. hold: seconds to get out of their jaws. need: how fast food is burnt. more: meals on top. */
+export const NERVE = { calm: { often: 0.4, fast: 0.85, eye: 0.7, hold: 3.4, need: 1, more: 0 }, wild: { often: 1, fast: 1, eye: 1, hold: 2.6, need: 1.6, more: 1 }, fierce: { often: 1.7, fast: 1.12, eye: 1.35, hold: 2, need: 2.1, more: 2 } };
 
-/** from: how far off it comes into the picture, rush: from how near it breaks cover, last: seconds that it can keep up, tries: how often it strikes before it gives up. */
+/** from: how far off it comes into the picture, rush: from how near it breaks cover, last: seconds that it can keep up, tries: how often it strikes before it gives up, lurks: it lies in wait, so keeping still is no help close by. */
 const HOW = {
-  american_alligator: { from: [13, 21], rush: 6.5, last: 3.4, tries: 2, rolls: true },
-  american_crocodile: { from: [13, 21], rush: 6.5, last: 3.4, tries: 2, rolls: true },
+  american_alligator: { from: [13, 21], rush: 6.5, last: 3.4, tries: 2, lurks: true },
+  american_crocodile: { from: [13, 21], rush: 6.5, last: 3.4, tries: 2, lurks: true },
   bull_shark: { from: [24, 32], rush: 13, last: 7, tries: 3 },
   florida_panther: { from: [22, 32], rush: 13, last: 6, tries: 2 },
   bobcat: { from: [18, 26], rush: 9, last: 5, tries: 2 },
   gray_fox: { from: [18, 26], rush: 8, last: 5, tries: 2 },
   raccoon: { from: [10, 16], rush: 3.5, last: 3.5, tries: 2 },
   north_american_river_otter: { from: [12, 18], rush: 4.5, last: 4, tries: 2 },
-  burmese_python: { from: [8, 12], rush: 2.2, last: 2.4, tries: 1 },
+  burmese_python: { from: [8, 12], rush: 2.2, last: 2.4, tries: 1, lurks: true },
   florida_cottonmouth: { from: [5, 8], rush: 1.5, last: 2.2, tries: 2 },
   eastern_diamondback_rattlesnake: { from: [6, 9], rush: 1.4, last: 1.6, tries: 1 },
   wader: { from: [8, 13], rush: 1.9, last: 2.6, tries: 3 },
@@ -31,7 +31,7 @@ const how = (s) => HOW[s.id] ?? (s.kind === 'bird' ? HOW.wader : s.sight < 3 ? H
 
 export default class Hunt {
   constructor(life) {
-    Object.assign(this, { life, rnd: life.rnd, level: NERVE.wild, by: null, danger: 0, wait: 15, last: null, day: 1 });
+    Object.assign(this, { life, rnd: life.rnd, level: NERVE.wild, by: null, danger: 0, near: 0, wait: 15, last: null, day: 1 });
   }
 
   /** Seconds until the next one comes. Later days are harder. */
@@ -104,7 +104,7 @@ export default class Hunt {
   take(c, step, player) {
     if (this.by && this.by !== c) return;
     this.by = c;
-    Object.assign(c, { hunts: step, eye: step === 'search' ? 0 : 1, since: 0, tries: how(c.s).tries, sure: { x: player.x, z: player.z }, lead: null, prey: null, state: 'go', goal: null, food: 0.5, hid: 0, told: false });
+    Object.assign(c, { hunts: step, eye: step === 'search' ? 0 : 1, since: 0, tries: how(c.s).tries, sure: { x: player.x, z: player.z }, lead: null, prey: null, state: 'go', goal: null, food: 0.5, hid: 0, told: false, grabs: 0 });
     if (step !== 'search') this.notice(c, player);
   }
 
@@ -133,7 +133,7 @@ export default class Hunt {
     let clear = 1;
     if (!player.hero?.sea) for (let i = 1; i < 4; i += 1) if (land.vegAt(c.x + ((player.x - c.x) * i) / 4, c.z + ((player.z - c.z) * i) / 4) > 1.6) clear *= 0.6;
     // very near it hears and smells us too, and a rival makes himself known from far off
-    const seen = Math.max(player.seen, c.s.id === player.hero?.rival ? 0.75 : 0.42 * clamp(1.5 - d / how(c.s).rush));
+    const seen = Math.max(player.seen, c.s.id === player.hero?.rival ? 0.75 : (how(c.s).lurks ? 0.62 : 0.42) * clamp(1.5 - d / how(c.s).rush));
     return seen * clamp(1.25 - d / (c.s.sight * 1.3)) * front * clear;
   }
 
@@ -207,7 +207,7 @@ export default class Hunt {
   /** How much danger there is, from 0 to 1: sound, picture and marks follow it. */
   feel(dt, player) {
     const { by, life } = this;
-    let want = 0;
+    let want = this.near; // a boat or people: main.js says how close
     if (by) {
       const near = clamp(1.1 - flat(by, player) / (how(by.s).from[1] * 1.1));
       want = { search: 0.12 + 0.2 * near + 0.4 * by.eye, stalk: 0.62 + 0.2 * near, set: 0.85, rush: 1, grip: 1, lost: 0.35 + 0.2 * near }[by.hunts] ?? 0;
