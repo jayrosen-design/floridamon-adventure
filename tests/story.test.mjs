@@ -2,15 +2,18 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { browse, patches } from '../game/js/heroes/graze.js';
+import { NERVE } from '../game/js/hunt.js';
 import Life from '../game/js/life.js';
 import Player from '../game/js/player.js';
-import Story from '../game/js/story.js';
+import Story, { FULL } from '../game/js/story.js';
 
-function day(id, number = 1) {
+function day(id, number = 1, nerve = 'calm') {
   const all = [];
   const life = {
     hour: 9,
     stats: {},
+    hunt: { level: NERVE[nerve] },
+    crowd: { near: () => null },
     land: { find: () => ({ x: 9, z: 9, h: 0 }), coverAt: () => life.cover, vegAt: () => 0 },
     cover: 0,
     flora: { perch: () => ({ x: 5, y: 8, z: 0 }) },
@@ -114,6 +117,23 @@ test('later days ask for more meals, but never more than six', () => {
   assert.deepEqual([1, 2, 4, 9].map((n) => day('pig_frog', n).story.plan[0].need), [3, 4, 6, 6]);
 });
 
+test('braver players need more meals, and the number in the words goes along', () => {
+  const meals = (nerve) => day('pig_frog', 1, nerve).story.plan[0];
+  assert.ok(meals('wild').need > meals('calm').need && meals('fierce').need > meals('wild').need);
+  assert.match(meals('fierce').text, new RegExp(`\\b${meals('fierce').need}\\b`));
+});
+
+test('nobody sleeps on an empty stomach', () => {
+  const { life, player, story } = day('great_blue_heron');
+  story.at = 3; story.begin();
+  life.hour = 20;
+  player.perch = {};
+  wait(story, 1);
+  assert.equal(story.bed, true);
+  player.food = FULL - 0.1;
+  assert.equal(story.bed, false);
+});
+
 test('a butterfly can drink from the fresh flower it wakes up on, but only once', () => {
   const flower = { id: 'tickseed', key: 'a', x: 0, y: 0.5, z: 0, d: 0 };
   const life = { empty: new Map(), time: 0, all: [], land: { height: () => 0.2 }, level: () => 0.2, swims: () => false, blooms: () => [flower], full: (f) => !life.empty.has(f.key), play() {} };
@@ -131,6 +151,7 @@ test('a call from a treetop ends, so the heron can fly on or sleep there', () =>
     all: [],
     land: { height: () => 0.2, clearOf() {}, coverAt: () => 0, vegAt: () => 0 },
     flora: { perch: () => null },
+    hunt: { level: NERVE.calm },
     herd: { kinds: { great_blue_heron: { head: { clips } } } },
     level: () => 0.2,
     swims: () => false,
