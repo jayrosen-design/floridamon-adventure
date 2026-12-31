@@ -39,22 +39,27 @@ const under = (p) => (x, z) => floor(p, x, z);
 
 function enter(p, b) {
   Object.assign(p, { den: b, straight: true, angle: null, still: 0 });
-  if (!p.been.has(b.key)) { p.been.add(b.key); lodge(p, b); }
+  p.life.all.forEach((c) => { if (c.lies && c.den && flat(c.den, b) < 0.5) { host(p.life, c, 0, b); Object.assign(c, { seat: c.lies, down: c.lies, yaw: b.turn, lies: 0 }); } });
   p.on('enter', b);
 }
 
 function leave(p) { const b = p.den; Object.assign(p, { den: null, straight: true, angle: null, down: 0 }); p.on('leave', b); }
 
-/** Who sleeps in a burrow by day: often its owner, now and then a mouse or a frog that hunts at night. */
-function lodge(p, b) {
-  const { life } = p;
-  const { rnd } = life;
+/** Puts somebody to bed in a burrow, seat metres in. */
+function tuck(p, b, id, seat) {
   const at = { fx: b.x, fz: b.z, x: b.x, z: b.z };
-  const hosted = (id) => life.all.some((c) => c.s.id === id && c.den && flat({ x: c.den.fx ?? c.den.x, z: c.den.fz ?? c.den.z }, b) < 0.5);
-  const put = (id, seat) => { const c = life.add(SPECIES[id], b.x, b.z, { den: at, air: true, settled: true, state: 'den', out: life.time + 400, food: 0.9 }); host(life, c, 0, b); Object.assign(c, { seat, down: seat, yaw: b.turn }); };
-  const small = SLEEPERS[life.place.id].filter((id) => life.herd.kinds[id]);
-  if (b !== p.home && !hosted(OWNER) && (p.goal === 'refuge' || rnd() < 0.5)) put(OWNER, b.long - 0.5);
-  if (small.length && !small.some(hosted) && rnd() < 0.6) put(rnd.pick(small), b.long - rnd.range(1.1, 1.8));
+  const c = p.life.add(SPECIES[id], b.x, b.z, { den: at, air: true, settled: true, state: 'den', out: p.life.time + 400, food: 0.9, lies: seat });
+  c.y = -5; // out of sight until the snake comes in
+}
+const hosts = (p, b, id = OWNER) => p.life.all.some((c) => c.s.id === id && c.den && flat({ x: c.den.fx ?? c.den.x, z: c.den.fz ?? c.den.z }, b) < 0.5);
+
+/** Who sleeps in a burrow by day: often its owner, and mostly a mouse or a frog that hunts at night. */
+function lodge(p, b) {
+  const { rnd, herd, place } = p.life;
+  p.been.add(b.key);
+  const small = SLEEPERS[place.id].filter((id) => herd.kinds[id]);
+  if (b !== p.home && !hosts(p, b) && rnd() < 0.5) tuck(p, b, OWNER, b.long - 0.5);
+  if (small.length && !small.some((id) => hosts(p, b, id)) && rnd() < 0.7) tuck(p, b, rnd.pick(small), b.long - rnd.range(1.1, 1.8));
 }
 
 /** The stick as metres along the tunnel, from -1 (out) to 1 (in). p.side: which way the eye looks from the side, when there is one. */
@@ -283,8 +288,9 @@ function needs(p, dt) {
   p.peekAt = (p.peekAt ?? 0) - dt;
   if (p.peekAt <= 0) {
     p.peekAt = 0.25;
-    const [near] = burrows(life, p.x, p.z, NEAR);
-    p.hole = near ? burrow(p, near) : null;
+    const all = burrows(life, p.x, p.z, 28);
+    all.forEach((b) => { if (!p.been.has(b.key)) lodge(p, burrow(p, b)); });
+    p.hole = all[0] && flat(all[0], p) < NEAR ? burrow(p, all[0]) : null;
     meet(p);
     if (p.den) p.on('lodgers', life.all.filter((c) => c.b === p.den && Math.abs(c.down - p.down) < 0.8));
   }
@@ -330,15 +336,19 @@ const goals = {
     /** With the owner of the burrow in the cool. */
     step(story, dt) {
       const { player: p, goal } = story;
-      p.goal = 'refuge';
+      if (!p.friend || !hosts(p, p.friend)) { // somebody is always at home not too far away
+        const [b] = burrows(p.life, p.x, p.z, 120).map((q) => burrow(p, q)).filter((q) => q !== p.home && q.h > 0.8 && clear(p, q)).sort((a, q) => hosts(p, q) - hosts(p, a) || flat(a, p) - flat(q, p));
+        p.friend = b ?? p.home;
+        p.been.add(p.friend.key);
+        if (!hosts(p, p.friend)) tuck(p, p.friend, OWNER, p.friend.long - 0.5);
+      }
       if (inside(p) && owned(p)) goal.have = Math.min(goal.need, goal.have + dt / 9);
       if (goal.have >= goal.need) { p.on('shared'); story.done(); }
     },
-    mark({ player: p }) { if (p.den) return owned(p) ? null : { ...p.den.at(0), y: p.den.h + 0.3 }; const b = shelter(p, (o) => o !== p.home && !(p.been.has(o.key) && !hosts(p, o))); return b && door(b); },
+    mark({ player: p }) { if (p.den) return owned(p) ? null : { ...p.den.at(0), y: p.den.h + 0.3 }; return p.friend && door(p.friend); },
   },
   bed: { mark: ({ player: p }) => { if (inside(p)) return null; const b = p.den ?? shelter(p); return b && (p.den ? { ...b.at(2), y: b.floor(2) + 0.2 } : door(b)); } },
 };
-const hosts = (p, b) => p.life.all.some((c) => c.s.id === OWNER && c.den && flat({ x: c.den.fx ?? c.den.x, z: c.den.fz ?? c.den.z }, b) < 0.5);
 
 const plan = (n) => {
   const food = eat(n - 1, `Catch ${n - 1} animals`, 'Tap Tongue and look at the ground. Arrows show which way your prey went. Follow the bright end.');
