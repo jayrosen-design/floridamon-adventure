@@ -71,12 +71,12 @@ class Bug:
             F = comp.mesh[1]
             self.a.lay(comp, name, (D * r * self.k * 1.4)[..., 1:].reshape(-1, 2), D.reshape(-1, 3)[F][:, :, 0].mean(1) > 0)
 
-    def limb(self, name, rows, bone, paint, sides=3, segments=6, piece='leg', two=True):
-        """A leg or feeler on each side: x, y, z, thickness. All with the same piece wear the same strip of the picture. bone: ends in _ when each side has its own."""
+    def limb(self, name, rows, bone, paint, sides=3, segments=6, piece='leg', long=8):
+        """A leg or feeler on each side: x, y, z, thickness. All with the same piece wear the same strip of the picture. long: how much of the picture's length it gets, in mm. bone: ends in _ when each side has its own."""
         for S, q in SIDES:
             rows_ = np.array(rows, float) * [q, 1, 1, 1] * self.k
             comp = self.a.tube(f'{name}_leg{S}', rows_, bone[:-1] + S if bone.endswith('_') else bone, self.paint(paint), sides=sides, segments=segments)
-            self.a.lay(comp, piece, np.stack([comp.mesh[3] * 8, comp.mesh[4] * 1.2], 1) * self.k)
+            self.a.lay(comp, piece, np.stack([comp.mesh[3] * long, comp.mesh[4] * long * .15], 1) * self.k)
 
     def wing(self, name, hinge, front, back, bone, paint, nu=9, nv=4, opacity=1.0, camber=.3):
         """A wing on each side between two edges, given from the hinge outwards as (x, z)."""
