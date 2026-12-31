@@ -17,7 +17,7 @@ const LASTS = { meal: 1.5, scoop: 1.5, stand: 2.8, rub: 3.6, rake: 2.2, nurse: 3
 const ROAD = { pineland: [[139, -256], [144, -231], [150, -218], [158, -202], [172, -182], [190, -162], [209, -144], [228, -126], [247, -108], [256, -100]] }; // the sand road through the forest, where the laser survey shows it
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const near = (p, far) => p.cubs.length && p.cubs.every((c) => !c.tree && !c.lure && flat(c, p) < far);
-const shade = (p) => (p.life.climate?.at(p.x, p.h, p.z, p.hero.look).shade ?? 1) > 0.45;
+const shade = (p, { x, z, h } = p) => (p.life.climate?.at(x, h, z, p.hero.look).shade ?? 1) > 0.45;
 const soft = (p) => p.h > 0.05 && (p.life.land.coverAt(p.x, p.z, 0) > 0.42 || (p.shelter?.d ?? 9) < 2.4); // a thicket, or the foot of a big tree
 
 // ---- what lies before it ----
@@ -196,7 +196,11 @@ const goals = {
       if (p.cubs.every((c) => c.at && flat(c, c.at) < 0.5)) goal.have = Math.min(1, goal.have + dt / 7);
       if (goal.have >= 1) { p.t = 99; story.done(); }
     },
-    mark({ player: p, life }) { if (p.state === 'nurse' || (shade(p) && p.h > 0)) return null; const t = trunks(life, p.x, p.z, 60).find((k) => k.y > 0.03); return t ? there(t, p, 1) : null; },
+    mark({ player: p, life, goal }) {
+      if (p.state === 'nurse' || (shade(p) && p.h > 0)) return null;
+      if (!goal.cool || flat(goal.cool, p) < 1) goal.cool = p.land.find(life.rnd, p.x, p.z, 2, 60, (h, x, z) => h > 0.05 && shade(p, { x, z, h }) && !p.land.clearOf({ x, z }, 0.8), 300);
+      return goal.cool && there(goal.cool, p, 0.5);
+    },
   },
   honey: {
     step(story) {
