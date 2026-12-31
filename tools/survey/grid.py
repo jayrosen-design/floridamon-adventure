@@ -1,6 +1,7 @@
 # grid.py <id> <folder with id's laser points> [address of an aerial photograph in four bands]: makes 512 m x 512 m, 1 m grids for one site: ground, canopy, vegetation, points per class, aerial colour
 # Without an address the photograph comes from the National Map. With one, its date is known: the NAIP photographs of every year are found through https://planetarycomputer.microsoft.com/api/stac/v1 (collection naip), which also signs their addresses.
-import os, sys, io, math, urllib.request, numpy as np
+# When The National Map does not answer: <name>_dem.tif (1 m) and <name>_air.tif (four bands, 0.5 m, see naip.py) of the same square in the folder are used instead.
+import sys, io, math, os, urllib.request, numpy as np, tifffile
 from common import site
 from PIL import Image
 from scipy import ndimage as nd
@@ -8,14 +9,18 @@ S = site(sys.argv[1]); here = sys.argv[2]; name = S.GRID; E0, N0, deg = S.MIDDLE
 def img(url, more, scale=1):
     q = f'{url}?bbox={E0-half},{N0-half},{E0+half},{N0+half}&bboxSR=32617&imageSR=32617&size={px*scale},{px*scale}&format=tiff{more}&f=image'
     return Image.open(io.BytesIO(urllib.request.urlopen(q, timeout=60).read()))
-dem = np.array(img('https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage', '&pixelType=F32&interpolation=RSP_BilinearInterpolation')).astype('f4')
+dem = tifffile.imread(f'{here}/{name}_dem.tif') if os.path.exists(f'{here}/{name}_dem.tif') else np.array(img('https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage', '&pixelType=F32&interpolation=RSP_BilinearInterpolation')).astype('f4')
 if dem.ndim == 3: dem = dem[..., 0]
-import tifffile
 def photo(url):
     import rasterio; from rasterio.enums import Resampling; from rasterio.vrt import WarpedVRT
     with rasterio.open('/vsicurl/' + url) as src, WarpedVRT(src, crs='EPSG:26917', transform=rasterio.transform.from_origin(E0 - half, N0 + half, .5, .5), width=px * 2, height=px * 2, resampling=Resampling.average) as v: return v.read().transpose(1, 2, 0)
 saved = f'{here}/{name}_air.npy'  # from air.py: the photo of one known year
-air = np.load(saved) if os.path.exists(saved) else photo(sys.argv[3]) if len(sys.argv) > 3 else tifffile.imread(io.BytesIO(urllib.request.urlopen(f'https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer/exportImage?bbox={E0-half},{N0-half},{E0+half},{N0+half}&bboxSR=32617&imageSR=32617&size={px*2},{px*2}&format=tiff&pixelType=U8&bandIds=0,1,2,3&interpolation=RSP_BilinearInterpolation&f=image', timeout=60).read())); print(name, dem.shape, air.shape, dem.min(), dem.max())
+if os.path.exists(saved): air = np.load(saved)
+elif len(sys.argv) > 3: air = photo(sys.argv[3])
+else:
+    b = open(f'{here}/{name}_air.tif', 'rb').read() if os.path.exists(f'{here}/{name}_air.tif') else urllib.request.urlopen(f'https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer/exportImage?bbox={E0-half},{N0-half},{E0+half},{N0+half}&bboxSR=32617&imageSR=32617&size={px*2},{px*2}&format=tiff&pixelType=U8&bandIds=0,1,2,3&interpolation=RSP_BilinearInterpolation&f=image', timeout=60).read()
+    air = tifffile.imread(io.BytesIO(b))
+print(name, dem.shape, air.shape, dem.min(), dem.max())
 # world x = towards the sea (turned east), z = turned south
 g = np.arange(N) + .5 - N / 2; X, Z = np.meshgrid(g, g)
 e, n = X * c + Z * s, X * s - Z * c     # metres east and north of the middle

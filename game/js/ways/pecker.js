@@ -4,8 +4,9 @@ import { around, clamp, damp, lerp, TAU, turnTo } from '../util.js';
 
 // where the middle of the trunk lies and how thick it is, in the models of the two pines: [height, x, z, radius]
 const LONGLEAF = [[0, 0, 0, 0.37], [2, 0.02, 0.02, 0.35], [5, 0.085, 0.035, 0.335], [8, 0.121, 0.055, 0.33], [11, 0.037, 0.093, 0.33], [14, -0.054, 0.126, 0.33]];
-const TRUNK = { longleaf_pine: LONGLEAF, cavity_pine: LONGLEAF, slash_pine: [[0, 0, 0, 0.38], [2, 0.04, -0.02, 0.345], [5, 0.088, -0.04, 0.34], [8, 0.043, -0.017, 0.34], [11, -0.058, 0.075, 0.34], [14, -0.048, 0.071, 0.325]] };
+const TRUNK = { longleaf_pine: LONGLEAF, cavity_pine: LONGLEAF, rockland_pine: [[0, 0, 0, 0.186], [1.5, 0.096, -0.042, 0.135], [3, 0.152, -0.052, 0.135], [4, 0.143, 0, 0.127], [5, 0.094, 0.091, 0.127], [6, 0.026, 0.143, 0.124]], pine_snag: [[0, 0, 0, 0.186], [1.5, 0.073, 0.018, 0.122], [3, 0.095, 0.05, 0.12], [4, 0.07, 0.09, 0.105], [5, 0.03, 0.14, 0.08]], slash_pine: [[0, 0, 0, 0.38], [2, 0.04, -0.02, 0.345], [5, 0.088, -0.04, 0.34], [8, 0.043, -0.017, 0.34], [11, -0.058, 0.075, 0.34], [14, -0.048, 0.071, 0.325]] };
 const TOP = 13.5; // the crown begins above
+const high = (tree) => Math.min(TOP, TRUNK[tree.id].at(-1)[0]);
 const HOLE = 11.2; // the hole of a cavity_pine, on the side its model calls east
 
 /** A spot on the bark: up metres above the foot (for a tree as tall as its model), a = the side it looks to, out = how far from the middle, as a share of the radius. */
@@ -45,7 +46,7 @@ function next(life, c, away = null) {
   if (away) list = list.filter((t) => Math.hypot(t.x - away.x, t.z - away.z) > 12);
   if (!list.length) return;
   const tree = rnd.pick(list);
-  leave(life, c, { tree, up: rnd.range(2.5, 7), a: Math.atan2(c.x - tree.x, c.z - tree.z) + rnd.range(-0.9, 0.9) });
+  leave(life, c, { tree, up: rnd.range(2.5, Math.min(7, high(tree))), a: Math.atan2(c.x - tree.x, c.z - tree.z) + rnd.range(-0.9, 0.9) });
 }
 
 export default {
@@ -73,7 +74,7 @@ export default {
     if (c.state === 'sleep') { hold(c, c.tree, c.up, c.side); c.state = 'idle'; c.t = rnd.range(1, 6); }
     if (c.t > 0) return true;
     const roll = rnd();
-    if (roll < 0.45) { c.state = 'graze'; life.play(c, 'eat'); c.t = rnd.range(4, 9); } else if (roll < 0.85 && c.up < TOP) { c.state = 'go'; c.aim = Math.min(TOP, c.up + rnd.range(0.4, 1.8)); c.turnBy = rnd.range(-0.5, 0.5); c.t = 3; life.play(c, 'idle'); } else next(life, c);
+    if (roll < 0.45) { c.state = 'graze'; life.play(c, 'eat'); c.t = rnd.range(4, 9); } else if (roll < 0.85 && c.up < high(c.tree)) { c.state = 'go'; c.aim = Math.min(high(c.tree), c.up + rnd.range(0.4, 1.8)); c.turnBy = rnd.range(-0.5, 0.5); c.t = 3; life.play(c, 'idle'); } else next(life, c);
     return true;
   },
 
@@ -82,7 +83,7 @@ export default {
     c.h = life.land.height(c.x, c.z);
     if (!c.tree) { // just arrived in the world: on the nearest trunk
       const tree = pines(life, c.x, c.z, 40, c.s.trunks).sort((p, q) => p.d - q.d)[0];
-      if (tree) hold(c, tree, rnd.range(2, 9), rnd() * TAU); else c.y = c.h;
+      if (tree) hold(c, tree, rnd.range(2, Math.min(9, high(tree))), rnd() * TAU); else c.y = c.h;
       return;
     }
     if (!c.air) {

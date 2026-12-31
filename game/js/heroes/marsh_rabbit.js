@@ -20,7 +20,7 @@ const awake = ({ day }, hour) => !day || (day[0] < day[1] ? hour >= day[0] && ho
 
 // ---- the ground ----
 /** What it eats in each place: [at the edge of the water, on dry ground]. Of the plants there, these are the ones that sources name: cattails, duck potato and grasses. */
-const TENDER = { everglades: ['duck_potato', 'southern_cattail'], paynes: ['southern_cattail', 'muhly_grass'], cypress: ['muhly_grass', 'muhly_grass'], pineland: ['wiregrass', 'wiregrass'], marsh: ['southern_cattail', 'smooth_cordgrass'] };
+const TENDER = { everglades: ['duck_potato', 'southern_cattail'], paynes: ['southern_cattail', 'muhly_grass'], cypress: ['muhly_grass', 'muhly_grass'], pineland: ['wiregrass', 'wiregrass'], marsh: ['southern_cattail', 'smooth_cordgrass'], keys: ['muhly_grass', 'muhly_grass'] };
 /** The best leaves grow low and moist, at the edge of cover: never quite in it. */
 export const fresh = (land, x, z, h) => (h < -0.12 || h > 1.6 ? 0 : clamp(1.15 - Math.abs(land.coverAt(x, z, 0) - 0.28) * 2.6 + land.coverAt(x, z, 1) * 0.25 - land.coverAt(x, z, 2)) * 0.8 * (1 - 0.5 * smooth(0.4, 1.4, h)));
 
@@ -59,8 +59,8 @@ function litter(p) {
   });
 }
 
-/** Whom it meets in every marsh, whether the place lists them or not: the owl and the bobcat of the night, and in the Everglades a snake from Asia. */
-const comes = (place) => ['barred_owl', 'bobcat', ...(place === 'everglades' ? ['burmese_python'] : [])];
+/** Whom it meets in every marsh, whether the place lists them or not: the owl and the bobcat of the night, and in the Everglades a snake from Asia. In the Keys there are no bobcats, but another owl and a rattlesnake. */
+const comes = (place) => (place === 'keys' ? ['great_horned_owl', 'eastern_diamondback_rattlesnake'] : ['barred_owl', 'bobcat', ...(place === 'everglades' ? ['burmese_python'] : [])]);
 function neighbours({ life }) {
   comes(life.place.id).filter((id) => !life.byId[id]).forEach((id) => {
     const come = () => { const f = { id, count: 1, plenty: 1 }; life.fauna.push(f); life.byId[id] = f; };
@@ -71,7 +71,7 @@ function neighbours({ life }) {
 // ---- hunters ----
 /** How far off it notices a hunter. Snakes make no sound but have a smell; an owl has neither, only a shadow. Standing still helps most. */
 function sharp(p, c) {
-  if (c.s.kind === 'soar' || c.air || c.s.wings === 'barred_owl_flying') return 0;
+  if (c.s.kind === 'soar' || c.air || /_owl_flying$/.test(c.s.wings)) return 0;
   const calm = p.still > 0.4 ? 1 : 0.6 - 0.3 * clamp(p.v / p.hero.land);
   return (SNAKE.test(c.s.id) ? 7 : 24) * calm;
 }
@@ -391,8 +391,8 @@ export default {
     return { second: ['bolt', 'Bolt', { want: Boolean(p.foe) && p.seen > HIDDEN }], extra: word ?? ['grass', 'Gather', { hidden: !building, off: true }], ready: 0 };
   },
   ends: {
-    eaten: (by) => (by.s.id === 'burmese_python' ? ['The Burmese python caught you', 'Pythons do not belong here. Pets escaped or were let go, and their young spread. In a study in this park, they caused about three of every four rabbit deaths.'] : ['It was quicker this time', 'Almost every hunter in the marsh eats rabbits. A mother can have six or seven litters a year, so there are always new ones.']),
+    eaten: (by, place) => (by.s.id === 'burmese_python' ? ['The Burmese python caught you', 'Pythons do not belong here. Pets escaped or were let go, and their young spread. In a study in this park, they caused about three of every four rabbit deaths.'] : ['It was quicker this time', place === 'keys' ? 'Owls, eagles and snakes hunt rabbits here. These rabbits are endangered, and a mother has only one to three young at a time, so every one counts.' : 'Almost every hunter in the marsh eats rabbits. A mother can have six or seven litters a year, so there are always new ones.']),
     hunger: () => ['You ran out of strength', 'Leaves hold little energy, so a rabbit has to eat again and again. The best ones grow where it can be seen.'],
   },
-  lessons: { everglades: ['Why rabbits became rare here', 'Until the 1980s marsh rabbits were among the mammals people saw most in this park. Then pythons that were pets escaped or were let go, and spread. In 2012 scientists brought 31 rabbits back, and pythons caused about three of every four deaths. Never let a pet go in the wild.', 'burmese_python'] },
+  lessons: { everglades: ['Why rabbits became rare here', 'Until the 1980s marsh rabbits were among the mammals people saw most in this park. Then pythons that were pets escaped or were let go, and spread. In 2012 scientists brought 31 rabbits back, and pythons caused about three of every four deaths. Never let a pet go in the wild.', 'burmese_python'], keys: ['Keep the cat inside', 'Lower Keys marsh rabbits live on a few islands and nowhere else, and they are endangered. In one study, house cats that roam outside caused 53 percent of their deaths. The rising sea floods the marshes they live in, too. A cat that stays inside is safe itself, and so are the rabbits.', 'marsh_rabbit'] },
 };

@@ -152,4 +152,7 @@ test('the food web and the card of the rabbit name the hunters that come for it'
     assert.equal(web.animals.includes('burmese_python'), id === 'everglades');
     assert.ok(Number(/^\d+/.exec(hardship('marsh_rabbit', PLACES[id], web).why)) >= 3, `${id}: ${hardship('marsh_rabbit', PLACES[id], web).why}`);
   });
+  const keys = foodWeb(PLACES.keys, guide).eaten.marsh_rabbit; // no bobcat ever lived on these islands
+  ['great_horned_owl', 'eastern_diamondback_rattlesnake', 'bald_eagle'].forEach((h) => assert.ok(keys.includes(h), `${h} in keys`));
+  ['barred_owl', 'bobcat', 'burmese_python'].forEach((h) => assert.ok(!keys.includes(h), `${h} in keys`));
 });

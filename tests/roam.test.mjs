@@ -91,6 +91,7 @@ for (const id of Object.keys(PLACES)) {
       const me = () => (how === 'full' ? w.g.player : c);
       let gone = 0;
       let far = 0;
+      let fed = 0; // steps with a catch in the bill, when it stands still
       for (let i = 0; i < 420 && c.alive; i += 1) {
         if (i % 45 === 0) { const a = rnd() * 6.283; Object.assign(look, { x: Math.sin(a), y: Math.cos(a) }); }
         if (i % 40 === 20) taps[['main', 'second', 'main', 'extra'][Math.floor(rnd() * 4)]] = true;
@@ -101,10 +102,11 @@ for (const id of Object.keys(PLACES)) {
         const m = me();
         assert.ok(sound(m), `${kind}: no number after ${i} steps`);
         far += Math.hypot(m.x - x, m.z - z);
+        if (['strike', 'eat'].includes(m.state)) fed += 1;
         if (how === 'lead' && !m.air) { const h = view.land.height(m.x, m.z); assert.ok(h > low - 0.6 && h < high + 0.6, `${kind} stands at ${h.toFixed(2)} m, its home is ${low} to ${high}`); }
       }
       if (gone) return;
-      if (how === 'lead') assert.ok(far > Math.min(c.s.walk ?? 1, c.s.swim ?? 9) * 14 * 0.12, `${kind} went only ${far.toFixed(2)} m`);
+      if (how === 'lead') assert.ok(far > Math.min(c.s.walk ?? 1, c.s.swim ?? 9) * ((420 - fed) / 30) * 0.12, `${kind} went only ${far.toFixed(2)} m`);
       Object.assign(look, { x: 0, y: 0 });
       input.held.second = false;
       roam.release();

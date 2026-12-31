@@ -62,6 +62,7 @@ const WORK = {
   canaveral: { say: 'Rangers marked this sea turtle nest. A screen keeps raccoons out, and the hatchlings still get through.', tools: nest },
   cypress: { say: 'Biologists count the birds of the swamp year after year. That is how we know that wood storks nest here less often than they once did.', tools: scope },
   everglades: { say: 'This team looks for Burmese pythons. Since these giant snakes came here from Asia, rabbits and raccoons have become rare.', tools: sack },
+  keys: { say: 'Biologists drive the same road again and again and count the Key deer. That is how we know how many are left.', tools: scope },
   mangrove: { say: 'Biologists catch young sawfish with a net, put a small tag on them and let them go. So they learn where sawfish grow up.', tools: net },
   marsh: { say: 'This team measures how high the marsh stands, to a fraction of an inch. Mud and roots pile up year after year, and the sea is rising too. Who is faster?', tools: pins },
   pineland: { say: 'Biologists watch over the red-cockaded woodpeckers here. Five pairs from this forest were moved to Alabama, to help the birds there.', tools: scope },

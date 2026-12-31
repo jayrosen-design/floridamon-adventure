@@ -10,7 +10,7 @@ import { struggle } from './players/common.js';
 import { begin, open } from './stage.mjs';
 
 // Mean low and high of May in degrees Fahrenheit (normals of 1991 to 2020, between two stations where the place lies between them), afternoon humidity in percent, and the mean water temperature in Celsius where there is a gauge.
-// Air: NCEI normals, Royal Palm also nps.gov/ever. Humidity: climatecenter.fsu.edu. Water: USGS 255200080405001, 02248380, 255449081221800, 02290928, NDBC MLRF1, Silver River SR-3.
+// Air: NCEI normals, Royal Palm also nps.gov/ever. Humidity: climatecenter.fsu.edu, for the Keys the hourly dew point of Key West (NCEI) in the warmth of Big Pine Key. Water: USGS 255200080405001, 02248380, 255449081221800, 02290928, NDBC MLRF1, Silver River SR-3.
 const MEASURED = {
   everglades: { low: 66.5, high: 88.5, damp: 54, water: 28.3 },
   paynes: { low: 62, high: 88, damp: 48 },
@@ -20,6 +20,7 @@ const MEASURED = {
   cypress: { low: 66, high: 91, damp: 49, water: 27.4 },
   scrub: { low: 66, high: 89, damp: 49 },
   pineland: { low: 64.5, high: 85.5, damp: 57 },
+  keys: { low: 76, high: 86.5, damp: 60 },
   mangrove: { low: 69, high: 87.5, damp: 55, water: 28.2 },
   campus: { low: 62.6, high: 87.4, damp: 48 },
   marsh: { low: 66, high: 84, damp: 60, water: 26.6 }, // between the normals of Panacea 1 S and the sensor at Shell Point (NDBC SHPF1); dew point there and at Keaton Beach (KTNF1), water at Apalachicola (APCF1)

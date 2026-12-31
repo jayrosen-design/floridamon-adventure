@@ -149,9 +149,9 @@ const HIDES = [
   [/jelly|octopus|squid|shrimp/, [0.75, 0.55, 0.50, 1.3], 0.004, 9, 0.30],
   [/frog|salamander|toad/, [0.55, 0.60, 0.25, 0.9], 0.006, 12, 0.10],
   [/manatee|dolphin/, [0.35, 0.20, 0.15, 0.6], 0.0035, 16, 0.05],
-  [/alligator|crocodile|turtle|softshell|gopher|snake|cottonmouth|rattle|racer|anole|skink|lizard|diamondback|terrapin/, [0.22, 0.12, 0.08, 0.35], 0.006, 14, 0.02],
+  [/alligator|crocodile|turtle|softshell|gopher|snake|cottonmouth|rattle|racer|anole|iguana|skink|lizard|diamondback|terrapin/, [0.22, 0.12, 0.08, 0.35], 0.006, 14, 0.02],
   [/rabbit|deer|otter|panther|bobcat|raccoon|bear|squirrel|armadillo|opossum|boar|hog|fox|mouse|kitten|bison/, [0.60, 0.30, 0.18, 0.9], 0.0028, 22, 0.035],
-  [/gar|bass|gill|mullet|ray|trout|shark|sawfish|snook|sheepshead|snapper|grunt|sergeant|chromis|wrasse|bluehead|silverside|pinfish|anchovy|tang|angelfish|parrotfish|butterflyfish|fish|minnow|mosquitofish|bonnethead|red_drum/, [0.50, 0.42, 0.32, 0.8], 0.004, 15, 0.06],
+  [/gar|bass|gill|mullet|ray|trout|shark|sawfish|snook|tarpon|sheepshead|snapper|grunt|sergeant|chromis|wrasse|bluehead|silverside|pinfish|anchovy|tang|angelfish|parrotfish|butterflyfish|fish|minnow|mosquitofish|bonnethead|red_drum/, [0.50, 0.42, 0.32, 0.8], 0.004, 15, 0.06],
   [/darner|dasher|pennant|pondhawk|butterfly|swallowtail|moth|bee|beetle|cricket|grasshopper|fly|spider|crab|snail/, [0.45, 0.40, 0.20, 0.8], 0.005, 8, 0.08],
 ];
 const PLUMAGE = [null, [0.42, 0.36, 0.28, 0.9], 0.006, 12, 0.10]; // all others are birds: light comes through their spread feathers
@@ -213,7 +213,7 @@ export default class Herd {
     const skin = await openPicture(`data/animals/${id}.webp`);
     const [pos, nrm, uv, joint, weight, index, poses] = [read('pos', Int16Array), read('nrm', Int8Array), read('uv', Uint16Array), read('joint', Uint8Array), read('weight', Uint8Array), read('index', Uint32Array), read('poses', Int16Array)];
     const defines = head.cut ? { CUT: 1 } : {};
-    const swims = /gar|bass|gill|mosquito|mullet|ray|dolphin|manatee|loggerhead|frog|alligator|softshell|cottonmouth|otter|trout|shark|crocodile|sawfish|snook|sheepshead|blue_crab|jelly|snapper|grunt|sergeant|chromis|bluehead|silverside|pinfish|anchovy|tang|angelfish|parrotfish|butterflyfish|terrapin|bonnethead|red_drum/.test(id);
+    const swims = /gar|bass|gill|mosquito|mullet|ray|dolphin|manatee|loggerhead|frog|alligator|softshell|cottonmouth|otter|trout|shark|crocodile|sawfish|snook|tarpon|sheepshead|blue_crab|jelly|snapper|grunt|sergeant|chromis|bluehead|silverside|pinfish|anchovy|tang|angelfish|parrotfish|butterflyfish|terrapin|bonnethead|red_drum/.test(id);
     const uniforms = { tBones: { value: this.bones }, uReachA: { value: head.reach }, tSkin: { value: skin }, uGloss: { value: new THREE.Vector2(Math.max(0.32, head.rough), swims ? 0.9 : 0.35) }, uNight: { value: 0 }, uReachB: { value: head.reach }, ...hide(id) };
     const side = head.cut ? THREE.DoubleSide : THREE.FrontSide;
     const material = surface({ vertex: VERTEX, fragment: FRAGMENT, uniforms, defines, side });

@@ -44,7 +44,7 @@ test('two hunters never hunt the player at once', () => {
 test('every place holds as many animals as one would meet there: never empty, never a zoo', async () => {
   // birds and bigger animals within 60 m on land; fish within 15 m on the reef, where surveys of the Florida Keys count 186 in a circle of 7.5 m (Bohnsack and others, 1999)
   const bird = (s) => Boolean(s.wings) || ['bird', 'soar', 'hawk'].includes(s.kind);
-  for (const id of ['everglades', 'paynes', 'canaveral', 'spring', 'cypress', 'scrub', 'pineland', 'mangrove', 'marsh', 'reef', 'campus']) {
+  for (const id of ['everglades', 'paynes', 'canaveral', 'spring', 'cypress', 'scrub', 'pineland', 'mangrove', 'marsh', 'keys', 'reef', 'campus']) {
     const view = id === 'everglades' ? marsh : await open(id); // eslint-disable-line no-await-in-loop
     const w = begin(view, view.place.animals[0], { seed: 2 });
     for (let i = 0; i < 40; i += 1) w.step(0.05);

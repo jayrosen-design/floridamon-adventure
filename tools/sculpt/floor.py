@@ -223,6 +223,41 @@ def rubble():
     f.save('rubble', shade=0.75)
 
 
+def caprock():
+    """Bare limestone of the Lower Keys: an old reef, gray from algae and eaten out by the rain into sharp rims and holes, in which soil and pine needles gather."""
+    f = Floor(17)
+    rnd = f.rnd
+    fine, stain = noise(rnd, 0.5, 60, 480), noise(rnd, 1.2, 5, 260)
+    f.h = noise(rnd, 1.6, 2, 40) * 6 + noise(rnd, 1.0, 10, 140) * 2.4 + fine * 0.6
+    pits = np.zeros((N, N))
+    for size in np.minimum(rnd.pareto(1.25, 2300) * 6 + 4, 90):
+        x, y = rnd.uniform(0, N, 2)
+        waves, long = rnd.uniform(0, 6.28, 3), rnd.uniform(0.6, 1.0)
+        r = int(size * 1.5) + 2
+        u, v = np.meshgrid(np.arange(-r, r + 1), np.arange(-r, r + 1))
+        co, si, w = np.cos(waves[2]), np.sin(waves[2]), np.arctan2(v, u)
+        d = np.hypot(u * co + v * si, (v * co - u * si) / long) / size / (1 + 0.16 * np.sin(2 * w + waves[0]) + 0.12 * np.sin(3 * w + waves[1]) + 0.07 * np.sin(7 * w))
+        at = np.ix_((int(y) + np.arange(-r, r + 1)) % N, (int(x) + np.arange(-r, r + 1)) % N)
+        pits[at] = np.maximum(pits[at], np.clip(1 - d ** 4, 0, 1) * min(size * MM * 0.5, 26))
+    f.h -= pits
+    k = np.clip(0.55 + stain * 0.22 + fine * 0.10 - pits * 0.012, 0, 1)[..., None]
+    f.c = np.array((0.150, 0.146, 0.132)) * (1 - k) + np.array((0.520, 0.495, 0.425)) * k
+    soil = blur(f.h, 34) - 5.5 + noise(rnd, 1.0, 6, 90) * 1.2  # it fills the holes to nearly the same height
+    under = f.h < soil
+    f.h = np.where(under, soil + fine * 0.5, f.h)
+    f.c[under] = (np.array((0.105, 0.080, 0.056)) * (1 + 0.25 * noise(rnd, 0.6, 20, 400))[..., None])[under]
+    for size in np.sort(rnd.pareto(2.2, 1100) * 1.6 + 1.6):
+        f.crumb(min(size, 12), [(0.42, 0.40, 0.34), (0.26, 0.25, 0.22), (0.13, 0.10, 0.07)])
+    tones = [(0.42, 0.235, 0.095), (0.34, 0.185, 0.080), (0.47, 0.30, 0.145), (0.36, 0.30, 0.225)]
+    for x, y, t in scatter(f, 1500):
+        if under[int(y), int(x)] or rnd.uniform() < 0.10:  # the wind leaves few needles on the rims
+            tone, long = pick(rnd, tones), rnd.uniform(80, 150)
+            for q in (-1, 1):
+                f.strand(x, y, t + q * rnd.uniform(0.02, 0.09), long, 1.05, tone, rnd.uniform(-0.12, 0.12), high=1.1, ends=0.15)
+    twigs(f, 10)
+    f.save('caprock')
+
+
 def turf():
     """Low grass, in greys that the shader colours: only light and dark count."""
     f = Floor(16)
@@ -234,5 +269,5 @@ def turf():
 
 
 if __name__ == '__main__':
-    for name in sys.argv[1:] or ['earth', 'needles', 'leaves', 'sprays', 'rubble', 'turf']:
+    for name in sys.argv[1:] or ['earth', 'needles', 'leaves', 'sprays', 'rubble', 'caprock', 'turf']:
         globals()[name]()

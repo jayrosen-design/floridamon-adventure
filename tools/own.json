@@ -305,5 +305,76 @@
   "help": "Support parks and refuges that protect whole marshes, with room for them to move inland.",
   "source": "https://myfwc.com/wildlifehabitats/profiles/birds/songbirds/wakulla-seaside-sparrow/",
   "sourceName": "FWC"
+ },
+ {
+  "id": "silver_palm",
+  "name": "Florida silver palm",
+  "sci": "Coccothrinax argentata",
+  "group": "Palms and cycads",
+  "size": "3 to 8 ft tall, seldom up to 29 ft",
+  "about": "The back of each leaf shines like silver when the wind turns it. It grows slowly on almost bare rock, and birds eat its dark purple berries.",
+  "status": "State threatened",
+  "risk": "People have built on much of the pine rockland it lives in, and some plants are dug up and stolen.",
+  "help": "If you buy one, ask the nursery where it comes from.",
+  "source": "https://www.regionalconservation.org/beta/nfyn/plantdetail.asp?tx=Coccarge",
+  "sourceName": "IRC"
+ },
+ {
+  "id": "key_thatch_palm",
+  "name": "Key thatch palm",
+  "sci": "Leucothrinax morrisii",
+  "group": "Palms and cycads",
+  "size": "8 to 15 ft tall, seldom up to 19 ft",
+  "about": "It holds round fans on a thin, pale trunk and carries small white berries. It grows with its roots in cracks of bare limestone.",
+  "status": "State threatened",
+  "risk": "It lives in pine rockland and tropical forest close to the sea, and people have built on much of both.",
+  "help": "Leave wild palms where they grow, and buy young ones from a nursery for native plants.",
+  "source": "https://www.regionalconservation.org/beta/nfyn/plantdetail.asp?tx=Leucmorr",
+  "sourceName": "IRC",
+  "animals": [
+   {
+    "id": "key_deer",
+    "how": "Eats the berries that fall from it."
+   }
+  ]
+ },
+ {
+  "id": "locustberry",
+  "name": "Locustberry",
+  "sci": "Byrsonima lucida",
+  "group": "Shrubs",
+  "size": "5 to 15 ft tall, much lower on bare rock",
+  "about": "Its flowers open white, turn pink and end dark red, so one bush shows all these colors at once. Birds eat its fruit.",
+  "status": "State threatened",
+  "risk": "In Florida it lives in pine rocklands and tropical forest on limestone, and people have cleared much of both.",
+  "help": "Plant one in a garden in the far south of Florida. A small rare butterfly, the Florida duskywing, lays its eggs on it.",
+  "source": "https://www.regionalconservation.org/beta/nfyn/plantdetail.asp?tx=Byrsluci",
+  "sourceName": "IRC"
+ },
+ {
+  "id": "pineland_croton",
+  "name": "Pineland croton",
+  "sci": "Croton linearis",
+  "group": "Shrubs",
+  "size": "1 to 3 ft tall, often as wide",
+  "about": "Two rare butterflies, Bartram's scrub-hairstreak and the Florida leafwing, lay their eggs on this plant and on no other. It flowers all year.",
+  "status": "Not listed",
+  "risk": "It needs open, sunny pine rockland, and not much of that is left.",
+  "help": "Welcome planned burns in the pine rocklands. The croton sprouts again soon after a fire.",
+  "source": "https://www.regionalconservation.org/beta/nfyn/plantdetail.asp?tx=Crotline",
+  "sourceName": "IRC"
+ },
+ {
+  "id": "partridge_pea",
+  "name": "Big Pine partridge pea",
+  "sci": "Chamaecrista lineata var. keyensis",
+  "group": "Wildflowers",
+  "size": "Up to 30 inches tall",
+  "about": "This small bush with yellow flowers grows only on a few islands of the Lower Keys and nowhere else on Earth. After a fire it can grow back from its roots.",
+  "status": "Federally endangered",
+  "risk": "People have built on its rocky pineland, bushes shade it where fires are kept away, and the rising sea brings salt.",
+  "help": "Stay on the trail in the pineland. It also grows right beside the path.",
+  "source": "https://www.fws.gov/species/narrowpod-sensitive-pea-chamaecrista-lineata-var-keyensis",
+  "sourceName": "USFWS"
  }
 ]

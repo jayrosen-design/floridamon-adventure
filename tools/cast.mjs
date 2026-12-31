@@ -169,6 +169,15 @@ export const CAST = {
   upside_down_jelly: { near: 2000, far: 360, pic: 256, clips: [['idle', 'idle', 0, null, 4], ['move', 'move', 0, null, 8]] },
   green_heron: { near: 2600, far: 500, clips: usual() },
   green_heron_flying: { made: true, near: 2000, far: 420, clips: flyer },
+  // the pine rockland of the Lower Keys
+  key_deer: { near: 3400, far: 700, clips: runner() },
+  white_crowned_pigeon: { near: 1900, far: 360, pic: 256, clips: usual(8, 14, 30) },
+  white_crowned_pigeon_flying: { made: true, near: 1500, far: 320, pic: 256, clips: flyer },
+  red_bellied_woodpecker: { bare: true, near: 1800, far: 340, pic: 256, clips: climber },
+  brown_anole: { near: 1500, far: 280, pic: 256, clips: usual(6, 10) },
+  green_iguana: { near: 2400, far: 480, clips: usual(6, 8) },
+  florida_tree_snail: { near: 1300, far: 240, pic: 256, clips: usual(4, 4, 8) },
+  blue_land_crab: { near: 2000, far: 360, pic: 256, clips: usual(6, 8) },
   florida_stone_crab: { near: 1800, far: 340, pic: 256, clips: usual(6, 8) },
   // the family life of the osprey: what only its player meets
   osprey_young: { made: true, near: 2400, far: 480, clips: [...usual(6, 8), ['beg', 'beg', 0, null, 24], ['shake', 'shake', 0, null, 24], ['doze', 'doze', 0, null, 6]] },
@@ -179,7 +188,6 @@ export const CAST = {
   great_horned_owl_flying: { made: true, near: 2000, far: 420, pic: 256, clips: flyer },
   mexican_free_tailed_bat: { near: 1500, far: 240, pic: 256, clips: [['idle', 'batHang'], ['eat', 'eat', 0, 0.2353, 60], ['move', 'move', 0, 0.2, 60]] }, // ten wing beats a second: two of them are the whole clip
   mississippi_kite: { near: 1900, far: 420, pic: 256, clips: soarer },
-  brown_anole: { near: 1500, far: 280, pic: 256, clips: usual(6, 10) },
   eastern_gray_squirrel: { near: 2200, far: 420, pic: 256, clips: usual(6, 8) },
   nine_banded_armadillo: { near: 2200, far: 420, pic: 256, clips: usual(6, 8) },
   pond_slider: { near: 2200, far: 420, pic: 256, clips: usual(6, 8) },

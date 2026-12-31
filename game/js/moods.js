@@ -3,8 +3,8 @@
 import { clamp, smooth } from './util.js';
 
 const TORTOISE = [21, 32]; // it leaves its burrow when the air is between these
-const LIZARDS = ['florida_scrub_lizard', 'green_anole', 'eastern_indigo_snake', 'florida_cottonmouth', 'eastern_diamondback_rattlesnake', 'florida_box_turtle', 'burmese_python'];
-const BEASTS = ['white_tailed_deer', 'american_bison', 'florida_cracker_horse', 'florida_black_bear', 'florida_panther', 'raccoon', 'bobcat', 'gray_fox', 'marsh_rabbit', 'eastern_cottontail', 'shermans_fox_squirrel'];
+const LIZARDS = ['florida_scrub_lizard', 'green_anole', 'eastern_indigo_snake', 'florida_cottonmouth', 'eastern_diamondback_rattlesnake', 'florida_box_turtle', 'burmese_python', 'brown_anole', 'green_iguana'];
+const BEASTS = ['white_tailed_deer', 'key_deer', 'american_bison', 'florida_cracker_horse', 'florida_black_bear', 'florida_panther', 'raccoon', 'bobcat', 'gray_fox', 'marsh_rabbit', 'eastern_cottontail', 'shermans_fox_squirrel'];
 const BIRDS = ['anhinga', 'purple_gallinule', 'northern_bobwhite', 'wood_duck', 'sanderling', 'double_crested_cormorant'];
 
 /** What a kind of animal does now: way is one of WAYS below, much how often it does so instead of its usual things (0 to 1), still how much longer it sits. */

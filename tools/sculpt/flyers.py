@@ -46,6 +46,8 @@ BIRDS = {
                             flight='#4a382b', under='#d8ccb8', belly='#e6dccb', chest='#e2d5c0', thigh='#e0d3bf', beat=2.7, amp=28, eye='#5a3a20', tail='#9f4d2a', skull=.033, fan=.19, open=74, tips='#33281f', marks='#54402f'),
     'green_heron': dict(span=.66, trunk=.18, fat=.040, neck='tucked', broad=1.0, bill=(.062, .0066, 0, '#3a372e'), legs=.10, leg='#d9912e', head='#7a3a24', cap='#1d2b27', nape='#7d3d27', back='#4d6360', top='#3f5a55',
                         flight='#2a3634', under='#5e625e', belly='#7f7a72', chest='#8a4a30', thigh='#7f7a72', beat=3.0, amp=32, eye='#f2c33a'),  # the beat is an estimate
+    'white_crowned_pigeon': dict(span=.59, trunk=.155, fat=.040, neck=.018, broad=.94, bill=(.020, .0046, .002, '#e6dcc8'), legs=0, leg='#b4413a', head='#39414d', cap='#f7f6f2', nape='#3f5a58', back='#39414d', top='#3b4450',
+                                 flight='#2b323c', under='#49525e', belly='#434c58', chest='#3f4854', thigh='#434c58', beat=5.5, amp=40, eye='#f1ead2', tail='#2e353f', skull=.0165, fan=.125, open=44),  # the beat is an estimate
 }
 
 
