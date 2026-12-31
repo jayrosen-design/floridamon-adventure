@@ -49,7 +49,7 @@ async function save({ rig: { doc }, index }, id, points) {
   console.log(id, index.length / 3, 'triangles', box, `${(statSync(file).size / 1e3).toFixed(0)} KB`);
 }
 
-/** The tail hangs in the shadow of the body only while it rests. That painted shadow goes, or the raised flag would be dark. */
+/** The tail hangs in the shadow of the body only while it rests. That painted shadow goes, or the raised flag would be dark. Its light hair becomes as white as it is in life. */
 async function unshade({ part, points, index }) {
   const dark = part.getMaterial().getOcclusionTexture();
   const { data, info: { width, height } } = await sharp(dark.getImage()).removeAlpha().raw().toBuffer({ resolveWithObject: true });
@@ -73,6 +73,14 @@ async function unshade({ part, points, index }) {
   const soft = await sharp(free, { raw: { width, height, channels: 1 } }).blur(width / 170).toColourspace('b-w').raw().toBuffer();
   for (let i = 0; i < width * height; i += 1) data[i * 3] += (255 - data[i * 3]) * Math.min(1, soft[i] / 190);
   dark.setImage(await sharp(data, { raw: { width, height, channels: 3 } }).webp({ quality: 92 }).toBuffer()).setMimeType('image/webp');
+  const skin = part.getMaterial().getBaseColorTexture();
+  const { data: hair, info: { width: wide, height: high } } = await sharp(skin.getImage()).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const where = await sharp(soft, { raw: { width, height, channels: 1 } }).resize(wide, high).toColourspace('b-w').raw().toBuffer();
+  for (let i = 0; i < wide * high; i += 1) {
+    const light = Math.min(1, Math.max(0, (hair[i * 3 + 2] - 105) / 40)) * Math.min(1, where[i] / 190); // brown hair has little blue
+    for (let k = 0; k < 3; k += 1) hair[i * 3 + k] += (252 - hair[i * 3 + k]) * light * 0.85;
+  }
+  skin.setImage(await sharp(hair, { raw: { width: wide, height: high, channels: 3 } }).webp({ quality: 92 }).toBuffer()).setMimeType('image/webp');
 }
 
 // ---- the doe ----
