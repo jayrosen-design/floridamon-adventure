@@ -42,7 +42,7 @@ export default (w) => {
     },
     nurse: () => { const at = mark(w); if (at === STILL && w.p.v < 0.1) w.press('main'); return at; },
     honey: () => climb(w),
-    rub: () => { if (p.rub && w.away(p.rub) < 1.3) { w.press('main'); return STILL; } return mark(w); },
+    rub: () => { if (p.rub && w.away(p.rub) < 1.5) { w.press('main'); return STILL; } return mark(w); },
     resist: () => {
       const [cub] = p.cubs;
       if (cub.lure) { if (w.away(cub) < 12) { w.press('extra'); return STILL; } return w.to(cub.x, cub.z); }
