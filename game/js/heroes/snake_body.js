@@ -3,7 +3,7 @@
 import { clamp, damp, lerp, smooth } from '../util.js';
 
 const STEP = 0.012; // m between two points of the line
-const FRONT = 0.62; // share of a metre behind the head that can leave the line, at size 1
+const FRONT = 0.62; // m behind the head that can leave the line, at size 1
 const WAVE = 0.52; // m from one bend to the next
 const { sin, cos, hypot, exp } = Math;
 
@@ -18,8 +18,8 @@ const mix = (a, b, k) => [0, 1, 2].map((i) => a[i] + (b[i] - a[i]) * k);
 const ZERO = [0, 0, 0];
 
 export default class Body {
-  /** head: of the model, with the names of its bones and where they rest. */
-  constructor({ bones, joints }, size) {
+  /** head: of the model, with the names of its bones and where they rest. share: how much of its length can leave the line. */
+  constructor({ bones, joints }, size, share = 0.45) {
     const bone = (n) => bones.indexOf(n);
     this.size = size;
     this.joints = joints;
@@ -37,9 +37,10 @@ export default class Body {
       return { far: far * size, high: Math.min(p[1], 0.024) * size, t, u, b: cross(t, u) };
     });
     this.long = far * size;
-    this.front = Math.min(FRONT * size, this.long * 0.45);
-    // gather: bends of the neck, 0 to 1. lift: how high the head is. aim: how far it looks aside. nod: down with the nose. jaw, tongue: how far open, how far out. flat: a wide neck. shake: the tail. curl: how long the bends of the way are
-    Object.assign(this, { line: [], s: 0, gather: 0, lift: 0, aim: 0, nod: 0, jaw: 0, tongue: 0, flat: 0, shake: 0, wide: 0, beat: 0, over: 0, time: 0, side: 1, lumps: [] });
+    this.front = Math.min(share > 0.45 ? 9 : FRONT * size, this.long * share);
+    // gather: bends of the neck, 0 to 1. lift: how high the head is. aim: how far it looks aside. nod: down with the nose. jaw, tongue: how far open, how far out. flat: a wide neck. shake: the tail.
+    // lumps: meals on their way down. gut: how far down a long meal reaches. sunk: how much of it is in the mouth of another. hold: where its head is held. writhe: how hard it fights
+    Object.assign(this, { line: [], s: 0, gather: 0, lift: 0, aim: 0, nod: 0, jaw: 0, tongue: 0, flat: 0, shake: 0, wide: 0, beat: 0, over: 0, time: 0, side: 1, lumps: [], gut: 0, full: 0, sunk: 0, hold: null, writhe: 0 });
   }
 
   /** Lays the body down behind a head at x, z that looks along yaw, in soft bends. floor(x, z): how high the ground is. */
@@ -126,6 +127,24 @@ export default class Body {
 
   /** Where all parts are now: for each bone its middle, its way and its up. The front is a chain that begins on the line and may leave it. */
   shape() {
+    const parts = this.sunk > 0 ? this.drawn() : this.free();
+    const { hold, writhe, time, skull, rest } = this;
+    if (!hold && writhe < 0.01) return parts;
+    const by = hold ? hold.map((v, k) => v - skull.p[k]) : ZERO;
+    skull.p = skull.p.map((v, k) => v + by[k]);
+    parts.forEach((q, i) => { const w = 0.055 * writhe * smooth(0, 0.35, rest[i].far - this.sunk) * sin(time * 9 - rest[i].far * 10); const b = cross(q.t, q.u); q.p = q.p.map((v, k) => v + by[k] + b[k] * w); }); // eslint-disable-line no-param-reassign
+    return parts;
+  }
+
+  /** As it lies when another swallows it: what is left of it slides along its own line into the mouth. */
+  drawn() {
+    const { rest, sunk } = this;
+    const at = (far, high) => { const d = Math.max(0, far - sunk); const [p, up] = this.at(d); const t = this.way(d); const u = square(up, t); return { p: p.map((v, k) => v + u[k] * high), t, u, gone: far < sunk }; };
+    this.skull = at(0, 0.02 * this.size);
+    return rest.map(({ far, high }) => at(far, high));
+  }
+
+  free() {
     const { rest, front, size, gather, lift, aim, nod, side } = this;
     const out = rest.map(({ far, high }) => {
       if (far <= front) return null;
@@ -175,9 +194,12 @@ export default class Body {
     const parts = this.shape();
     this.parts = parts;
     const last = parts.length - 1;
-    parts.forEach(({ p, t, u }, i) => {
+    parts.forEach(({ p, t, u, gone }, i) => {
       const { far } = rest[i];
       let [tall, broad] = [1, 1];
+      const meal = this.full * smooth(0.02, 0.1, far) * smooth(this.gut + 0.05, this.gut - 0.08, far);
+      tall += meal * 0.22;
+      broad += meal * 0.26;
       lumps.forEach((l) => { const k = l.r * exp(-(((far - l.d) / l.w) ** 2)); tall += k; broad += k * 1.1; });
       const breath = 0.018 * sin(this.time * 1.5) * smooth(0.1, 0.3, far) * smooth(0.9, 0.6, far / this.long);
       const hood = flat * smooth(0, 0.06, far) * smooth(0.40 * size, 0.18 * size, far);
@@ -186,6 +208,7 @@ export default class Body {
       const wag = shake * 0.014 * smooth(last - 6, last, i) * sin(this.time * 97 + i * 1.3);
       const [ht, hu] = [home(t), home(u)];
       const hb = cross(ht, hu);
+      if (gone) [tall, broad] = [0.05, 0.05];
       const m = frame(rest[i], ht, hu, tall, broad);
       place(this.spine[i], m, joints[this.spine[i]], local(p).map((v, k) => v + hb[k] * wag - hu[k] * 0.005 * hood));
     });
@@ -194,7 +217,8 @@ export default class Body {
     const [t, u] = [home(skull.t), home(skull.u)];
     const ahead = { t: [0, 0, 1], u: [0, 1, 0], b: cross([0, 0, 1], [0, 1, 0]) };
     const b = cross(t, u);
-    const m = frame(ahead, t, u, 1 - 0.1 * flat, 1 + 0.18 * flat);
+    const thin = this.sunk > 0 ? 0.05 : 1;
+    const m = frame(ahead, t, u, (1 - 0.1 * flat) * thin, (1 + 0.18 * flat) * thin);
     const middle = local(skull.p);
     const pivot = joints[names.head];
     const on = (n) => { const q = turned(m, joints[n].map((v, k) => v - pivot[k])); return middle.map((v, k) => v + q[k]); };
@@ -202,11 +226,11 @@ export default class Body {
     [[names.jawL, 1], [names.jawR, -1]].forEach(([n, k]) => {
       const open = this.jaw * 0.85;
       const jt = turn(turn(t, b, -open), u, 0.16 * k * this.jaw);
-      place(n, frame(ahead, jt, square(u, jt), 1, 1), joints[n], on(n));
+      place(n, frame(ahead, jt, square(u, jt), thin, thin), joints[n], on(n));
     });
     const out = Math.max(0.02, this.tongue);
     const wave = this.tongue > 0.1 ? 0.5 * sin(this.time * 31) : 0;
-    const long = (dir, k) => { const f = frame(ahead, dir, square(u, dir), 1, 1); for (let i = 6; i < 9; i += 1) f[i] *= k; return f; };
+    const long = (dir, k) => { const f = frame(ahead, dir, square(u, dir), thin, thin); for (let i = 6; i < 9; i += 1) f[i] *= k; return f; };
     const tt = turn(t, b, wave - 0.1);
     const root = on(names.tongue);
     const tm = long(tt, out);
@@ -216,8 +240,22 @@ export default class Body {
     put(0, [1, 0, 0, 0, 1, 0, 0, 0, 1], ZERO);
   }
 
+  /** Lays the line where the body is now, for whoever is caught in the middle of a movement. */
+  freeze() {
+    const parts = this.shape();
+    const spots = [{ p: this.skull.p, high: 0.02 * this.size }, ...parts.map(({ p }, i) => ({ p, high: this.rest[i].high }))].map(({ p, high }) => [p[0], p[1] - high, p[2]]);
+    const points = [];
+    for (let i = 1; i < spots.length; i += 1) for (let k = 0; k < 4; k += 1) points.push(mix(spots[i - 1], spots[i], k / 4));
+    points.push(spots.at(-1));
+    this.lay(points);
+    Object.assign(this, { gather: 0, lift: 0, aim: 0, nod: 0 });
+  }
+
+  /** Where the tip of its snout is. */
+  mouth() { this.shape(); const { p, t } = this.skull; return p.map((v, k) => v + t[k] * 0.05 * this.size); }
+
   /** What was swallowed slides down the body and is gone at last. */
-  digest(dt) { this.lumps = this.lumps.filter((l) => { l.d += dt * 0.07; l.r = Math.min(l.r, l.full * smooth(this.long * 0.6, this.long * 0.35, l.d)); return l.d < this.long * 0.6; }); } // eslint-disable-line no-param-reassign
+  digest(dt) { this.full = Math.max(0, this.full - dt / 50); this.lumps = this.lumps.filter((l) => { l.d += dt * 0.07; l.r = Math.min(l.r, l.full * smooth(this.long * 0.6, this.long * 0.35, l.d)); return l.d < this.long * 0.6; }); } // eslint-disable-line no-param-reassign
 
   /** Eases the parts that move by themselves to where they should be. */
   ease(dt, to, rate = 6) { Object.entries(to).forEach(([k, v]) => { this[k] = damp(this[k], v, rate, dt); }); }

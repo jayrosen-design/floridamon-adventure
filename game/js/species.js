@@ -313,6 +313,7 @@ const ALSO = [
   ['green_heron', 'brown_anole'],
   ['great_blue_heron', 'brown_anole', 'blue_land_crab'],
   ['american_alligator', 'green_iguana'],
+  ['eastern_indigo_snake', 'eastern_diamondback_rattlesnake', 'florida_scrub_lizard', 'green_anole', 'beach_mouse'],
 ];
 /** Kinds named above that live by a way of their own as well. */
 SPECIES.gopher_tortoise.way = burrow;
