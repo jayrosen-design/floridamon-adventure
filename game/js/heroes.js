@@ -23,6 +23,7 @@ import american_bison from './heroes/american_bison.js';
 import bottlenose_dolphin from './heroes/bottlenose_dolphin.js';
 import florida_scrub_jay from './heroes/florida_scrub_jay.js';
 import florida_panther from './heroes/florida_panther.js';
+import florida_black_bear from './heroes/florida_black_bear.js';
 import florida_manatee from './heroes/florida_manatee.js';
 import common_green_darner from './heroes/common_green_darner.js';
 import caribbean_reef_octopus from './heroes/caribbean_reef_octopus.js';
@@ -52,5 +53,6 @@ export const HEROES = {
   osprey,
   american_bison,
   sandhill_crane,
+  florida_black_bear,
 };
 export default HEROES;

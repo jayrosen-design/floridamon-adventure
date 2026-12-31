@@ -148,8 +148,8 @@ test('the caretaker can make it hotter, colder and drier', async () => {
 });
 
 test('a body finds its balance: bad in the sun of a hot spell, better in the shade, best in the water', async () => {
-  for (const id of ['north_american_river_otter', 'great_blue_heron', 'florida_panther', 'marsh_rabbit']) {
-    const w = begin(await view('everglades'), id); // eslint-disable-line no-await-in-loop
+  for (const id of ['north_american_river_otter', 'great_blue_heron', 'florida_panther', 'marsh_rabbit', 'florida_black_bear']) {
+    const w = begin(await view(PLACES.everglades.animals.includes(id) ? 'everglades' : 'cypress'), id); // eslint-disable-line no-await-in-loop
     w.climate.turn('hot');
     pass(w, 6, 15);
     const { body } = w.p;
@@ -170,8 +170,8 @@ test('the same heat is worse when the air is damp', async () => {
 });
 
 test('nobody dies suddenly: the sign comes long before the harm, even on the hottest day', async () => {
-  for (const id of ['american_alligator', 'great_blue_heron', 'pig_frog', 'palamedes_swallowtail', 'north_american_river_otter', 'florida_panther', 'common_green_darner', 'marsh_rabbit']) {
-    const w = begin(await view('everglades'), id); // eslint-disable-line no-await-in-loop
+  for (const id of ['american_alligator', 'great_blue_heron', 'pig_frog', 'palamedes_swallowtail', 'north_american_river_otter', 'florida_panther', 'common_green_darner', 'marsh_rabbit', 'florida_black_bear']) {
+    const w = begin(await view(PLACES.everglades.animals.includes(id) ? 'everglades' : 'cypress'), id); // eslint-disable-line no-await-in-loop
     w.climate.turn('hot');
     pass(w, 6, 15);
     let sign = null;

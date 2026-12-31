@@ -199,5 +199,83 @@
   "help": "Do not spray where cranes feed. A small wasp was brought from South America to hold mole crickets back.",
   "source": "https://edis.ifas.ufl.edu/publication/IN391",
   "sourceName": "UF/IFAS"
+ },
+ {
+  "id": "shiny_blueberry",
+  "name": "Shiny blueberry",
+  "sci": "Vaccinium myrsinites",
+  "group": "Shrubs",
+  "size": "0.5 to 3 ft tall",
+  "about": "A low bush of pinelands and scrub with small, shiny leaves all year. In Florida its dark berries ripen from May to July.",
+  "status": "Not listed",
+  "risk": "It grows in dry pinelands and scrub, and much of both was cleared for farms, houses and roads.",
+  "help": "Welcome planned burns near you. After a fire it sprouts again from stems under the ground.",
+  "animals": [
+   {
+    "id": "florida_black_bear",
+    "how": "Eats the first ripe berries in late May."
+   },
+   {
+    "id": "white_tailed_deer",
+    "how": "Eats the berries."
+   }
+  ],
+  "source": "https://research.fs.usda.gov/feis/species-reviews/vacmys",
+  "sourceName": "US Forest Service"
+ },
+ {
+  "id": "sand_blackberry",
+  "name": "Sand blackberry",
+  "sci": "Rubus cuneifolius",
+  "group": "Shrubs",
+  "size": "2 to 5 ft tall",
+  "about": "A thorny shrub of sandy woods and fields. Each cane only grows in its first year, bears flowers and berries in its second, and then dies.",
+  "status": "Not listed",
+  "risk": "Common. Gardeners do not like its thorns and often cut it down.",
+  "help": "Leave a thicket at the edge of the yard. It gives food and cover to wildlife all year.",
+  "animals": [
+   {
+    "id": "florida_black_bear",
+    "how": "Eats the ripe berries."
+   },
+   {
+    "id": "raccoon",
+    "how": "Eats the ripe berries."
+   },
+   {
+    "id": "gray_fox",
+    "how": "Eats the ripe berries."
+   }
+  ],
+  "source": "https://plants.ces.ncsu.edu/plants/rubus-cuneifolius/common-name/sand-blackberry/",
+  "sourceName": "NC State Extension"
+ },
+ {
+  "id": "bess_beetle",
+  "name": "Bess beetle",
+  "sci": "Odontotaenius disjunctus",
+  "group": "Insects and spiders",
+  "size": "1.2 to 1.6 inches long",
+  "eats": "Rotting wood",
+  "about": "A whole family lives in one rotten log, and both parents look after the young. A beetle that is disturbed squeaks. It lives in the northern half of Florida and is also called horned passalus.",
+  "status": "Not listed",
+  "risk": "It needs fallen logs, and finds none where dead wood is cleared away.",
+  "help": "Let an old log rot in a quiet corner. This beetle turns it into soil and does not harm houses.",
+  "source": "https://ask.ifas.ufl.edu/publication/IN879",
+  "sourceName": "UF/IFAS"
+ },
+ {
+  "id": "florida_carpenter_ant",
+  "name": "Florida carpenter ant",
+  "sci": "Camponotus floridanus",
+  "group": "Insects and spiders",
+  "size": "Workers 0.2 to 0.4 inches long",
+  "eats": "Nectar, honeydew and insects",
+  "about": "One of the largest ants in Florida. It cannot sting, but it bites and sprays acid. It nests in holes it finds or digs into soft, rotten wood, and several thousand workers can live together.",
+  "status": "Not listed",
+  "risk": "It does well, in the woods and in towns. People fight it where it moves into houses.",
+  "help": "Leave the nests in the woods alone. Around a house, close the gaps in the walls.",
+  "source": "https://ask.ifas.ufl.edu/publication/IN455",
+  "sourceName": "UF/IFAS"
  }
 ]
