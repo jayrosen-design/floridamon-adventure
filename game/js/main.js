@@ -531,11 +531,12 @@ function arrive() {
   if (name === 'title') title(); else if (name === 'map') map(); else select(state.place);
 }
 
-/** The first screen: the title, or the choice of an animal for a link that names a place, with the way there behind it. */
+/** The first screen: the title, or the choice of an animal for a link that names a place (#paynes) or an animal there (#paynes/pig_frog), with the way there behind it. */
 function land() {
-  const id = window.location.hash.slice(1);
+  const [id, animal] = window.location.hash.slice(1).split('/');
   window.history.replaceState({ way: ['title'] }, '', address());
   if (!PLACES[id]) { title(); return; }
+  if (PLACES[id].animals.includes(animal)) g.animal = animal;
   enter('map');
   select(id);
   enter('select');

@@ -14,6 +14,8 @@ npm start
 
 Open the address it prints (Node 22 or newer). `npm install` is only needed for the tests and tools. The game itself is the `game` folder: plain files with no build step, so any web host can serve it.
 
+A link can open a place, or an animal there: `#paynes`, `#paynes/pig_frog`.
+
 | | Touch | Keyboard | Gamepad |
 | --- | --- | --- | --- |
 | Move | Drag anywhere. A light push is slow and quiet | WASD or arrows, hold C to creep | Left stick |
