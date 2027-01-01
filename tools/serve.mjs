@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const types = {
-  html: 'text/html', js: 'text/javascript', mjs: 'text/javascript', json: 'application/json', webp: 'image/webp', glb: 'model/gltf-binary', woff2: 'font/woff2', css: 'text/css', mp3: 'audio/mpeg', png: 'image/png',
+  html: 'text/html', js: 'text/javascript', mjs: 'text/javascript', json: 'application/json', webp: 'image/webp', glb: 'model/gltf-binary', woff2: 'font/woff2', css: 'text/css', mp3: 'audio/mpeg', png: 'image/png', svg: 'image/svg+xml',
 };
 
 export default function serve(port = 0) {

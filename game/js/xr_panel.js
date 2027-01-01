@@ -158,7 +158,7 @@ export default class Panel {
     if ($('day').open) return { title: words('dayTitle'), lines: [words('dayLine'), `${words('factTitle')}. ${words('factText')}`], buttons: [press('nextDay', { big: true }), press('dayQuit'), leave] };
     if ($('lost').open) return { title: words('lostTitle'), lines: [words('lostLine'), `${words('lostFact')}. ${words('lostText')}`], buttons: [press('again', { big: true }), press('lostQuit'), leave] };
     if ($('paused').open) return { title: 'Paused', buttons: [...$('paused').querySelectorAll('.column button')].filter((b) => !b.hidden && !b.dataset.xr && b.id !== 'pausedGuide').map((b) => press(b, { big: b.id === 'resume' })) };
-    if (g.mode === 'title') return { title: $('title').querySelector('h1').textContent, buttons: [press('play', { big: true }), leave] };
+    if (g.mode === 'title') return { title: $('title').querySelector('h1 img').alt, buttons: [press('play', { big: true }), leave] };
     if (g.mode === 'map') return { title: words('mapTitle'), cards: [...$('places').querySelectorAll('.place')].map((e) => ({ label: e.querySelector('b').textContent, picture: e.querySelector('img'), run: () => e.click() })), buttons: [leave] };
     if (g.mode === 'select') {
       const cards = [...$('animals').querySelectorAll('.animal')].map((e) => { const input = e.querySelector('input'); return { label: e.querySelector('b').textContent, picture: e.querySelector('img'), on: input.checked, run: () => input.click() }; });
